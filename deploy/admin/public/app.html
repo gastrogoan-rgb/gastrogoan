@@ -700,15 +700,16 @@ function cobrarLicencia(licId){
   const msg = `Hola${l.name ? ' de ' + l.name : ''} 👋 Te escribimos de GastroGoan para la renovación anual de tu licencia (código ${l.value}).\n\nImporte: 100 €/año.\n${proximoPago ? 'Vencimiento: ' + proximoPago + '\n' : ''}\n¿Nos confirmas el pago cuando puedas? Gracias 🙏`;
   showCobrarModal(msg, email, phone);
 }
-function showCobrarModal(msg, email, phone){
+function showCobrarModal(msg, email, phone, opts){
+  const o = opts || {};
   const root = document.getElementById('modal-root');
   root.innerHTML = `<div class="modal-fondo" onclick="if(event.target===this)cerrarModal()">
     <div class="modal">
-      <h3>💬 Enviar cobro</h3>
+      <h3>${esc(o.titulo || '💬 Enviar cobro')}</h3>
       <textarea readonly style="width:100%;min-height:120px;border:1.5px solid var(--border);border-radius:9px;padding:10px;font-family:inherit;font-size:13px">${esc(msg)}</textarea>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         ${phone ? `<a class="btn btn-wa" style="flex:1" target="_blank" rel="noopener" href="https://wa.me/${esc(phone.replace(/[^0-9]/g,''))}?text=${encodeURIComponent(msg)}">📱 WhatsApp</a>` : ''}
-        ${email ? `<a class="btn btn-light" style="flex:1" href="mailto:${esc(email)}?subject=${encodeURIComponent('Renovación de tu licencia GastroGoan')}&body=${encodeURIComponent(msg)}">✉️ Email</a>` : ''}
+        ${email ? `<a class="btn btn-light" style="flex:1" href="mailto:${esc(email)}?subject=${encodeURIComponent(o.asunto || 'Renovación de tu licencia GastroGoan')}&body=${encodeURIComponent(msg)}">✉️ Email</a>` : ''}
       </div>
       <button class="btn btn-light" onclick="cerrarModal()">Cerrar</button>
     </div>
@@ -798,7 +799,8 @@ async function hacerResetPin(user){
     renderFolders();
     const cuenta = sales.find(s => s.kind==='cuenta' && s.value===user);
     const msg = 'Tu nuevo PIN de GastroGoan 🍽\n\nUsuario: ' + user + '\nPIN: ' + pin + '\n\nEntra con estos datos.';
-    showCobrarModal(msg, cuenta && cuenta.email, cuenta && cuenta.phone);
+    // Ventana propia: antes salía como «Enviar cobro» con el asunto de la renovación, y parecía otra cosa.
+    showCobrarModal(msg, cuenta && cuenta.email, cuenta && cuenta.phone, {titulo: '🔑 PIN nuevo de ' + user, asunto: 'Tu nuevo PIN de GastroGoan'});
   }catch(e){ console.error(e); alert('No se pudo generar el PIN nuevo: ' + (e && e.message)); }
 }
 async function guardarContacto(user){
