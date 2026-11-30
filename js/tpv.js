@@ -742,7 +742,9 @@ function isTogoOrderVisibleNow(o){
   if(!o.time) return true;
   if(o.date && o.date < today) return true;
   const dueMins = minutesUntilScheduled(o.time);
-  return dueMins === null || dueMins <= TOGO_VISIBILITY_WINDOW_MIN;
+  // La misma ventana con la que el pedido llega a cocina (30/11): hora prometida − preparación − margen − reparto. Antes eran 60 min fijos,
+  // así que el TPV lo enseñaba antes de que la cocina lo recibiera.
+  return dueMins === null || dueMins <= margenDeMarchaMs(o) / 60000;
 }
 
 // Pestaña activa dentro de Para Llevar/Delivery: 'activos' (pedidos ya
@@ -781,7 +783,7 @@ function getTodayScheduledLaterOrders(){
     if(o.tipo !== 'takeaway' && o.tipo !== 'delivery') return false;
     if((o.date||today) !== today || !o.time) return false;
     const dueMins = minutesUntilScheduled(o.time);
-    return dueMins !== null && dueMins > TOGO_VISIBILITY_WINDOW_MIN;
+    return dueMins !== null && dueMins > margenDeMarchaMs(o) / 60000;
   }).sort((a,b) => (a.time||'').localeCompare(b.time||''));
 }
 
