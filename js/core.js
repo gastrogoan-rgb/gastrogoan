@@ -591,7 +591,8 @@ async function ggEmailAlVolver(){
       const c = (e && e.code) || '';
       if(c === 'auth/invalid-action-code' || c === 'auth/expired-action-code'){ showToast(t('access.linkExpired')); ggEmailPendienteSet(null); return; }
       if(c === 'auth/invalid-email' || c === 'auth/missing-email'){ showToast(t('access.linkEmailMismatch')); email = ''; continue; }
-      showToast(t('access.linkBad')); ggEmailPendienteSet(null); return;
+      // Diagnóstico: el código de Firebase se muestra junto al aviso para poder leerlo en una tablet, sin consola.
+      showToast(t('access.linkBad') + ' (' + (c || 'sin código') + ')'); ggEmailPendienteSet(null); return;
     }
     if(intento === 2) return;
   }
@@ -611,7 +612,7 @@ async function ggEmailAlVolver(){
       if(!link.exists()) await app.database().ref('gastrogoan/ownerLinked/' + pend.authKey).set(uid);
       await app.database().ref('gastrogoan/ownerByUid/' + uid).set(pend.authKey);
       showToast(t('access.linkDone'));
-    }catch(e){ console.error(e); showToast(t('access.linkBad')); }
+    }catch(e){ console.error(e); showToast(t('access.linkBad') + ' (' + ((e && (e.code || e.message)) || 'sin código') + ')'); }
     return;
   }
   // Recuperar: el email tiene que estar ligado a una cuenta.
