@@ -429,6 +429,8 @@ const MASTER_RESET_CODE = 'GGGG';
 // (online la primera vez en este dispositivo, o contra el PIN guardado las
 // siguientes).
 function enterAsOwner(){
+  // Email de recuperación: se pide una vez por cuenta, entre por donde entre (con internet o con la sesión ya guardada).
+  try{ const l = getOwnerLogin(); if(l && l.authKey) setTimeout(() => ggOfrecerVincularEmail(l.authKey), 3000); }catch(e){}
   setAccessSession({type:'owner'});
   applyOwnerSessionEditRights();
   hideAccessSelectScreen();
@@ -523,7 +525,6 @@ async function confirmOwnerAccess(){
   initPublicRequestsListener();
   checkLicenseRevocation();
   enterAsOwner();
-  try{ ggOfrecerVincularEmail(authKey); }catch(e){}
 }
 
 /* ===== Acceso de propietario por EMAIL (30/11, plan en docs/PLAN-ACCESO-EMAIL.md) =====
