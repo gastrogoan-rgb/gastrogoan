@@ -842,6 +842,41 @@ function openAgregarUsuario(){
     </div>
   </div>`;
 }
+/* ============================================================
+   ENLACE DE ACCESO AL EMAIL DEL PROPIETARIO (30/11, docs/PLAN-ACCESO-EMAIL.md)
+   Se manda desde este panel con la plataforma de siempre. El enlace vuelve a la APP del
+   cliente (nunca a este panel) y lleva la clave de su cuenta: así el aparato que lo abre
+   sabe de qué cuenta es sin haber pedido nada. NO se guarda nada aquí del lado del cliente.
+   La clave de la cuenta (authKey) sale de su usuario y PIN: por eso se guarda en el registro
+   (la entrada 'cuenta') y el reenvío puede hacerse después desde la ficha.
+   ============================================================ */
+const GG_APP_URL = 'https://app.gastrogoan.com/';   // Dominio que tiene que estar en «Dominios autorizados» de la plataforma.
+function emailValido(e){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e || '').trim()); }
+async function enviarEnlaceAccesoPropietario(email, authKey){
+  email = String(email || '').trim();
+  if(!emailValido(email) || !authKey) return {ok: false, reason: 'datos'};
+  const url = GG_APP_URL + '?acceso=email&vincular=' + encodeURIComponent(authKey) + '&email=' + encodeURIComponent(email);
+  try{
+    // Con el tope de 15 s: sin conexión la promesa de Firebase puede no resolverse nunca y el panel quedaría esperando.
+    await Promise.race([
+      getApp().auth().sendSignInLinkToEmail(email, {url: url, handleCodeInApp: true}),
+      new Promise((_, rej) => setTimeout(() => rej({code: 'timeout'}), 15000))
+    ]);
+    return {ok: true};
+  }catch(e){
+    console.error('No se pudo enviar el enlace de acceso', e);
+    return {ok: false, reason: (e && e.code) || 'error'};
+  }
+}
+// Desde la ficha del cliente. Usa la entrada de cuenta MÁS RECIENTE con clave (la ruta del PIN vigente) y el email guardado.
+async function altaReenviarEnlace(user){
+  const cuentas = sales.filter(s => s.kind === 'cuenta' && s.value === user && !s.anulada);
+  const email = (cuentas.find(s => s.email) || {}).email;
+  const authKey = (cuentas.find(s => s.authKey) || {}).authKey;
+  if(!email){ alert('Esta cuenta no tiene email guardado. Añádelo en la ficha del cliente y vuelve a intentarlo.'); return; }
+  const r = await enviarEnlaceAccesoPropietario(email, authKey);
+  alert(r.ok ? 'Enlace de acceso reenviado a ' + email + '.' : 'No se pudo enviar el enlace (' + r.reason + '). Inténtalo de nuevo con conexión.');
+}
 async function checkNuevoUsuario(){
   const el = document.getElementById('nu-check');
   const user = ggOwnerUser(document.getElementById('nu-name').value);
@@ -1052,8 +1087,8 @@ function altaPasos(user, local){
   const L = (t) => `<ul style="margin:6px 0 0 18px;line-height:1.6">${t.map(x => '<li>' + x + '</li>').join('')}</ul>`;
   return [
   {fase:'1 · En este panel', items:[
-    {id:'cuenta', auto: !!cuenta, t:'Cuenta creada (usuario + PIN)', d:'Se marca sola al crearla. Si el cliente ya tenía cuenta, no hace falta otra: salta al código.',
-     btn:[['＋ Agregar usuario','openAgregarUsuario()']]},
+    {id:'cuenta', auto: !!cuenta, t:'Cuenta creada (usuario + PIN)', d:'Se marca sola al crearla. Si el cliente ya tenía cuenta, no hace falta otra: salta al código. Si puso un email, el enlace de acceso se manda solo; si no llegó, se reenvía aquí.',
+     btn:[['＋ Agregar usuario','openAgregarUsuario()']].concat(sales.some(s => s.kind === 'cuenta' && s.value === user && s.email && !s.anulada) ?[['✉️ Reenviar enlace de acceso','altaReenviarEnlace(\''+esc(user)+'\')']] : [])},
     {id:'contacto', auto: !!(cuenta && (cuenta.email || cuenta.phone)), t:'Contacto guardado (email o WhatsApp)', d:'Sin esto los botones de cobro y de mensaje no saben a dónde ir. Se rellena en la ficha del cliente.'},
     {id:'codigo', auto: !!local, t:'Código de negocio emitido', d:'Uno por local. Se marca solo al generarlo.',
      btn: cuenta ? [['＋ Nueva licencia','openNuevaLicencia(\''+esc(user)+'\')']] : []},
