@@ -1325,6 +1325,9 @@ async function confirmBusinessLicensePrompt(){
   // sin pasar por aquí — ver syncOwnerBusinessList).
   const codigoNormalizado = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
   if(codeUsedByOtherSlot(codigoNormalizado, null)){
+    // Mismo criterio que en activateLicenseFromGate: si el hueco que ya tiene ese código es del mismo dueño, se abre (30/11).
+    const otro = getBusinessSlots().find(sl => sl.code === codigoNormalizado && sl.ownerId === currentOwnerId());
+    if(otro){ if(errEl) errEl.style.display = 'none'; switchToBusiness(otro.id); return; }
     showErr(t('gate.codeAlreadyOtherBusiness'));
     return;
   }
