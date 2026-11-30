@@ -521,7 +521,7 @@ async function confirmOwnerAccess(){
     showErr('access.licenseOffline');
     // Línea de diagnóstico (30/11): sin ella, «falta de conexión» no dice si falló el SDK de Firebase, el service worker o la red.
     try{
-      const diag = ' [sdk:' + (typeof firebase === 'undefined' ? 'NO' : 'sí') + ' · sw:' + ((navigator.serviceWorker && navigator.serviceWorker.controller) ? 'sí' : 'no') + ' · red:' + (navigator.onLine ? 'sí' : 'NO') + ' · v:' + (typeof GG_BUILD !== 'undefined' ? GG_BUILD : '?') + ']';
+      const diag = ' [sdk:' + (typeof firebase === 'undefined' ? 'NO' : 'sí') + ' · sw:' + ((navigator.serviceWorker && navigator.serviceWorker.controller) ? 'sí' : 'no') + ' · red:' + (navigator.onLine ? 'sí' : 'NO') + ' · v:' + (typeof GG_BUILD !== 'undefined' ? GG_BUILD : '?') + (window.__ggPlatErr ? ' · err:' + String(window.__ggPlatErr).slice(0, 70) : '') + ']';
       if(errEl) errEl.textContent += diag;
     }catch(e){}
     return;
@@ -7868,7 +7868,7 @@ function getPlatformFirebaseApp(){
     if(!platformAuthPromise){
       platformAuthPromise = app.auth().currentUser
         ? Promise.resolve(app)
-        : app.auth().signInAnonymously().then(()=>app).catch(err => { console.error('Error de autenticación con la plataforma', err); platformAuthPromise = null; return null; });
+        : app.auth().signInAnonymously().then(()=>app).catch(err => { console.error('Error de autenticación con la plataforma', err); window.__ggPlatErr = 'auth:' + ((err && (err.code || err.message)) || '?'); platformAuthPromise = null; return null; });
     }
     return platformAuthPromise.then(a => {
       if(!a) return a;
@@ -10343,6 +10343,7 @@ async function verifyOwnerAccountOnPlatform(authKey){
       }
     }catch(e){
       console.error('Error comprobando la cuenta de propietario', e);
+      window.__ggPlatErr = 'lectura:' + ((e && (e.code || e.message)) || '?');
     }
   }
   return null;
