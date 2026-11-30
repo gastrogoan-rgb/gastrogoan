@@ -17,7 +17,7 @@ const r = await p.evaluate(async()=>{
   const des=altaCuenta('casapaco');
   return {antes:antes.ok+'/'+antes.tot, des:des.ok+'/'+des.tot, w:m.scrollWidth<=m.clientWidth, pastilla:document.querySelector('.folder-pastilla').textContent, msg:altaBienvenidaTexto('casapaco').slice(0,160), enPantalla:document.getElementById('folders').textContent};
 });
-await p.screenshot({path:'/tmp/claude-0/alta2.png'});
+await p.screenshot({path:(process.env.TMPDIR||'/tmp')+'/alta2.png'});
 await b.close();
 const fallos=[];
 import fs from 'node:fs';

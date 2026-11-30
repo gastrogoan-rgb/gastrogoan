@@ -8,5 +8,5 @@ await p.goto('http://127.0.0.1:8957/'+pagina,{waitUntil:'networkidle0'}); await 
 const alto2=await p.evaluate(()=>document.documentElement.scrollHeight);
 const nf=Math.min(+max,Math.ceil(alto2/(h*0.95)));
 console.log(pagina,w,'alto',alto2,'frames',nf,'errores',JSON.stringify(errs));
-for(let i=0;i<nf;i++){ await p.evaluate(y=>window.scrollTo(0,y),i*h*0.95); await new Promise(r=>setTimeout(r,900)); await p.screenshot({path:`/tmp/claude-0/${pref}-${w}-${String(i+1).padStart(2,'0')}.png`}); }
+for(let i=0;i<nf;i++){ await p.evaluate(y=>window.scrollTo(0,y),i*h*0.95); await new Promise(r=>setTimeout(r,900)); await p.screenshot({path:`${process.env.TMPDIR||'/tmp'}/${pref}-${w}-${String(i+1).padStart(2,'0')}.png`}); }
 await b.close();

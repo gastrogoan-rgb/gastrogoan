@@ -99,7 +99,7 @@ await caso('La reserva enviada lleva la mesa MÁS AJUSTADA que quedaba libre (la
   assert.equal(req.tableId, 2, JSON.stringify(req));   // la mesa de 4 (id 2): la de 5 (id 3) se guarda mientras haya una más ajustada
 });
 
-await page.screenshot({path:'/tmp/claude-0/-home-user-gastrogoan/9f1abb2c-92fd-5a33-8aab-42cccc1d20dd/scratchpad/res.png', fullPage:true}).catch(()=>{});
+await page.screenshot({path:(process.env.TMPDIR||'/tmp')+'/res.png', fullPage:true}).catch(()=>{});
 await caso('Ningún error de JavaScript', async ()=>{ assert.deepEqual(errs, []); });
 await browser.close();
 console.log('\n'+'═'.repeat(64)+'\n'+(fallos?`❌ ${fallos} fallaron`:`✅ los ${ok} casos pasaron`));

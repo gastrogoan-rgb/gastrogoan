@@ -7,7 +7,7 @@ import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
 
 const ANCHO = parseInt(process.env.ANCHO || '390', 10), ALTO = parseInt(process.env.ALTO || '844', 10);
-const OUT = process.env.OUT || '/tmp/claude-0/revision'; const SOLO = process.env.VISTAS ? process.env.VISTAS.split(',') : null;
+const OUT = process.env.OUT || (process.env.TMPDIR||'/tmp')+'/revision'; const SOLO = process.env.VISTAS ? process.env.VISTAS.split(',') : null;
 const VENTANAS = process.env.VENTANAS === '1'; const MAX_FOTOS = parseInt(process.env.MAX_FOTOS || '6', 10); const MAX_VENT = parseInt(process.env.MAX_VENT || '10', 10);
 fs.mkdirSync(OUT, {recursive: true});
 
