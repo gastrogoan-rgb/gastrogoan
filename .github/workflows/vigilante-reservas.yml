@@ -1,0 +1,32 @@
+name: Vigilante de reservas
+
+# Cada 5 minutos: si el servidor de reservas no responde, apunta el dominio a Cloudflare; si vuelve, lo devuelve.
+# Ver docs/VIGILANTE-RESERVAS.md. Empieza en SIMULACIÓN (VIGILANTE_ACTIVO=no) hasta que el dueño lo active.
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vigilante-reservas
+  cancel-in-progress: false
+
+jobs:
+  vigilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Comprobar el servidor y el DNS
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ZONE_ID: ${{ secrets.CF_ZONE_ID }}
+          VIGILANTE_ACTIVO: ${{ vars.VIGILANTE_ACTIVO || 'no' }}
+        run: node tools/vigilante/vigilar.mjs
