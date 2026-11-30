@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import {semilla} from './_semilla-publica.mjs';
 
 const ANCHO = parseInt(process.env.ANCHO || '390', 10), ALTO = parseInt(process.env.ALTO || '844', 10), LANG = process.env.LANG_WEB || 'es';
-const OUT = process.env.OUT || '/tmp/claude-0/revweb'; fs.mkdirSync(OUT, {recursive: true});
+const OUT = process.env.OUT || (process.env.TMPDIR||'/tmp')+'/revweb'; fs.mkdirSync(OUT, {recursive: true});
 const browser = await puppeteer.launch({executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'], headless: 'new'});
 const page = await browser.newPage();
 await page.setViewport({width: ANCHO, height: ALTO, isMobile: true, hasTouch: true, deviceScaleFactor: 2});

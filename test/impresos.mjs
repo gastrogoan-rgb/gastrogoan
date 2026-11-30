@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { execSync } from 'node:child_process';
 import jsQR from 'jsqr';
 
-const OUT = process.env.IMPRESOS_OUT || '/tmp/claude-0/impresos';
+const OUT = process.env.IMPRESOS_OUT || (process.env.TMPDIR||'/tmp')+'/impresos';
 fs.mkdirSync(OUT, {recursive: true});
 const SOLO = process.env.SOLO || '';
 const browser = await puppeteer.launch({executablePath:'/opt/pw-browsers/chromium-1194/chrome-linux/chrome', headless:'new', args:['--no-sandbox']});
