@@ -580,7 +580,6 @@ function renderFolderBody(g){
       <span class="dato-et">Usuario</span><span class="dato-val">${esc(g.user)}</span>
       <span class="dato-et">PIN</span><span class="dato-val" title="El PIN solo se ve al emitirlo; luego queda la pista">${g.ultima ? esc(textoPin(g.user, g.ultima) || '—') : '—'}</span>
       <button class="btn btn-sm btn-light" onclick="copiarAcceso('${esc(g.user)}')">Copiar</button>
-      <button class="btn btn-sm btn-light" onclick="hacerResetPin('${esc(g.user)}')">🔁 Nuevo PIN</button>
       <button class="btn btn-sm btn-rojo" onclick="borrarCuenta('${esc(g.user)}')">Borrar cuenta</button>
     </div>
     <div class="fila-dato contacto-edit">
