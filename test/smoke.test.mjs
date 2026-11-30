@@ -308,6 +308,11 @@ test('esPedidoSoloLectura: online (origenOnline o clientRef) es de solo lectura'
   assert.equal(sandbox.esPedidoSoloLectura({}), false, 'una mesa normal no es de solo lectura');
 });
 
+test('esPedidoSoloLectura: un pedido por teléfono tiene token pero SE PUEDE editar', () => {
+  const sandbox = loadTpv({});
+  assert.equal(sandbox.esPedidoSoloLectura({origenTelefono: true, clientRef: 'tok123'}), false, 'si no, no se puede añadir ni un plato');
+});
+
 function pedidoOnlineConLinea(){
   return {id: 1, origenOnline: true, tandas: [],
     items: [{lineId: 'l1', name: 'Plato', qty: 1, price: 10, estado: 'cocina', marchada: 1}]};

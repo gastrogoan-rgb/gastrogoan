@@ -1870,6 +1870,9 @@ function mesaAlergiasTexto(order){
    se saca a un sitio único para que todo lo que toque una línea de un
    pedido online pase por el mismo criterio. */
 function esPedidoSoloLectura(order){
+  // Un pedido que tomó el camarero por teléfono lleva token (clientRef) para el seguimiento y el tablero de listos,
+  // pero lo creó la tablet: se puede editar igual que una mesa. Sin esta excepción, el token lo bloqueaba y no se podía añadir nada.
+  if(order && order.origenTelefono) return false;
   return !!(order && (order.origenOnline || order.clientRef));
 }
 // Antes, para saber si un plato llevaba lácteos o gluten, quien tomaba
