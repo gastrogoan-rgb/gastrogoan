@@ -563,21 +563,34 @@ async function ownerOlvidePin(){
 // Al volver del enlace: completa lo que quedó pendiente (recuperar el PIN o vincular el email a una cuenta antigua).
 async function ggEmailAlVolver(){
   if(typeof location === 'undefined' || location.search.indexOf('acceso=email') < 0) return;
+  // Se guarda el enlace y se limpia la barra YA: si no, cada recarga volvía a preguntar por el email con la dirección del enlace puesta.
+  const href = location.href;
+  try{ history.replaceState(null, '', location.pathname); }catch(e){}
   const app = await ggPlataforma();
   if(!app) { showToast(t('access.linkOffline')); return; }
   const auth = app.auth();
-  if(!auth.isSignInWithEmailLink(location.href)) return;
+  if(!auth.isSignInWithEmailLink(href)) return;
   const pend = ggEmailPendiente() || {};
-  let email = pend.email;
-  if(!email){
-    email = await promptText(t('access.linkConfirmEmail'), '', {title: t('access.linkConfirmEmail'), icon: 'ti-mail'});
-    if(!email || !email.trim()) return;
-    email = email.trim();
+  let email = pend.email || '';
+  // Hasta 3 intentos: un email que no coincide no gasta el enlace, así que se vuelve a preguntar.
+  for(let intento = 0; intento < 3; intento++){
+    if(!email){
+      email = await promptText(t('access.linkConfirmEmail'), '', {title: t('access.linkConfirmTitle'), icon: 'ti-mail'});
+      if(!email || !email.trim()) return;
+      email = email.trim();
+    }
+    try{ await auth.signInWithEmailLink(email, href); break; }
+    catch(e){
+      console.error('Enlace no válido', e);
+      const c = (e && e.code) || '';
+      if(c === 'auth/invalid-action-code' || c === 'auth/expired-action-code'){ showToast(t('access.linkExpired')); ggEmailPendienteSet(null); return; }
+      if(c === 'auth/invalid-email' || c === 'auth/missing-email'){ showToast(t('access.linkEmailMismatch')); email = ''; continue; }
+      showToast(t('access.linkBad')); ggEmailPendienteSet(null); return;
+    }
+    if(intento === 2) return;
   }
-  try{ await auth.signInWithEmailLink(email, location.href); }
-  catch(e){ console.error('Enlace no válido', e); showToast(t('access.linkBad')); return; }
+  if(!auth.currentUser) return;
   ggEmailPendienteSet(null);
-  try{ history.replaceState(null, '', location.pathname); }catch(e){}
   const uid = auth.currentUser.uid;
   if(pend.accion === 'vincular' && pend.authKey){
     // Cuenta antigua: se liga este email a ella (una sola vez; si ya estaba ligada a otro email, no se pisa).
