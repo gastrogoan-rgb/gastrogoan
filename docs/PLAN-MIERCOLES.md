@@ -38,3 +38,51 @@ Firebase (Google), Stripe, GitHub (origen del código) y Cloudflare como DNS y r
 ## Lo que NO se hace el miércoles
 - Cambios en Firebase o en las reglas.
 - Mover la app ni el panel.
+
+---
+
+# PARTE B. Puesta a punto completa (nuevo, 30/11)
+
+Son dos trabajos distintos. La parte A (servidor y dominios) no depende de la parte B, y se hace antes o después según el orden de abajo.
+
+## Normas
+1. Todo lo que aparece en la app funciona, desde cambiar el PIN hasta el cierre de caja.
+2. Cada función se prueba y se marca como verificada en un checklist.
+3. Cada acción queda sincronizada en la nube y se ve igual en cualquier dispositivo.
+4. Se repasan la app, el admin y la web de reservas en su totalidad.
+5. El código de la app no se toca en el reset: solo se borran cuentas de prueba y accesos.
+
+## Fase 0 (lunes o martes): copia y decisiones
+- Copia de `ownerAuth`, `ownerNames`, `codeClaims` e `issuedCodes` de la plataforma.
+- Copia del repositorio y de las reglas actuales.
+- Anotar los datos del cliente que se da de alta de nuevo: usuario, email, teléfono y códigos de sus negocios.
+- Decisiones tuyas: qué cuentas se borran (todas las de prueba) y qué pasa con el PIN offline viejo.
+
+## Fase 1 (miércoles mañana): borrado controlado
+- Borrar las cuentas de prueba desde el admin (botón **Borrar cuenta**), incluida la del cliente, que se vuelve a dar de alta después.
+- Comprobar en la plataforma que no queda ninguna cuenta de prueba.
+- Reset de los aparatos de prueba (datos locales y sesiones).
+
+## Fase 2: barrido por pantallas (tú pruebas, yo guío)
+- Lista de cada pantalla de la app, el admin y la web de reservas.
+- Cada botón, pestaña, ventana y confirmación, probado en móvil, tablet y PC.
+- Por cada una: ¿funciona?, ¿se ve bien?, ¿se sincroniza al otro aparato?
+- Lo que falle se apunta, se arregla antes de seguir y se vuelve a probar.
+
+## Fase 3: acceso completo (lo más delicado)
+- Alta de cuenta nueva, entrada con usuario y PIN, cambio de PIN.
+- Recuperación por email: enlace, PIN nuevo, y que el PIN viejo deje de valer en todos los aparatos.
+- Canje de códigos de negocio y de empleados.
+- Alta del cliente de nuevo, con el email del alta.
+
+## Fase 4: sincronización
+- Cada acción en un aparato debe aparecer en los demás.
+- Yo lo compruebo con el emulador de dos aparatos; tú lo compruebas en tus dispositivos.
+
+## Fase 5: publicación y cierre
+- Un solo sello de versión para todo, después de pasar todas las fases.
+- Checklist firmado por ti antes de empezar a vender.
+
+## Pendientes que hay que decidir
+1. Un PIN viejo que sigue valiendo en un aparato sin conexión: ¿se deja así o se fuerza conexión tras X días?
+2. Confirmar que el enlace de email funciona de extremo a extremo (hoy falla con un error que aún no hemos leído).
