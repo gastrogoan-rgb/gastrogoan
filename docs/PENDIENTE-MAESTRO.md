@@ -12,6 +12,11 @@ Los demás pendientes antiguos siguen en `docs/PENDIENTES.md`, `docs/PENDIENTE.m
 - Pequeños pendientes: «atrás» cierra los paneles antes de salir, textos de ajustes por aparato, prueba de versión vieja en el emulador, herramientas de seguridad y fiscal (escala 2025 del País Vasco comprobada en Álava y Gipuzkoa).
 - Batería completa de anoche: **EXIT 0** (según el coordinador).
 
+**Acceso por email (30/11, rama `claude/beautiful-dijkstra-58bru6`, sin publicar):** el alta del generador manda el enlace al email del propietario y la app lo liga a su cuenta sin preguntar el email (`vincular` y `email` en la URL). Reenvío desde la ficha del cliente. Prueba: `SOLO=acceso-email.mjs bash test/emulador/run.sh` 9/9.
+- [ ] **Yo** · Publicar: `deploy/actualizar.sh`, commit y merge a `main` (incluye el panel: `test/alta-generador.mjs` fallará hasta entonces, por la copia).
+- [ ] **Tú** · Firebase Auth de la plataforma: activar «Enlace de email» y confirmar que `app.gastrogoan.com` está en Dominios autorizados.
+- [ ] **Tú** · Si las reglas de la plataforma cambian en el repositorio, pegarlas en la consola (en esta tanda no han cambiado).
+
 **Lo que queda del dueño (Tú):**
 - [ ] **Tú** · Pegar en Firebase las reglas del pedido en grupo, en los dos sitios: las de cada negocio (`reglas/reglas-de-cada-negocio.json`) y las de la plataforma (`reglas/reglas-de-la-plataforma.json`). **Hasta que no las pegues, el grupo no se ofrece en ningún negocio** (no pasa nada más: sigue todo como pedido normal).
 - [ ] **Tú** · Stripe: revisar la comisión por cobro (parte fija incluida, a cargo del restaurante, no de GastroGoan) y **devolver el cobro de prueba de 0,55 €**.
