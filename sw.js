@@ -3,7 +3,7 @@
 // incrustado) para que la app pueda seguir cargando aunque falle la conexión
 // a mitad de servicio. Los datos de negocio en sí NUNCA pasan por aquí: se
 // guardan en IndexedDB local y eso ya funciona sin conexión de por sí.
-const CACHE_NAME = 'gastrogoan-shell-v1';
+const CACHE_NAME = 'gastrogoan-shell-v2';   // v2 (30/11): se tira la copia vieja del documento y se vuelve a publicar con las cabeceras nuevas
 const SHELL_URL = './';
 
 self.addEventListener('install', event => {
@@ -25,6 +25,14 @@ self.addEventListener('fetch', event => {
   const req = event.request;
   if(req.method !== 'GET') return;
   const url = new URL(req.url);
+
+  /* ⚠️ Lo que NO es de este dominio, ni se toca (30/11).
+     El SDK de Firebase se pide a gstatic.com. Este service worker lo interceptaba con un fetch propio, y ese fetch se rige por el
+     `connect-src` de la cabecera CSP de ESTE fichero, que no incluía gstatic: en cuanto el service worker tomaba el control de la página
+     (de la segunda carga en adelante), el SDK dejaba de cargar. Sin SDK no hay plataforma ni nube: «no se pudo comprobar la licencia por
+     falta de conexión», el asistente de nube pidiendo configurarlo a mano, el negocio vacío... y todo ello solo en el navegador de siempre,
+     nunca en incógnito. Lo ajeno lo gestiona el navegador directamente, con la CSP de la página (que sí permite gstatic en script-src). */
+  if(url.origin !== self.location.origin) return;
 
   /* El documento principal: CACHÉ PRIMERO.
 

@@ -261,6 +261,7 @@ lanzar; node test/entregas.mjs > "$SALIDA/entregas.txt" 2>&1 & P198=$!
 lanzar; node test/entregas-veracidad.mjs > "$SALIDA/entregasver.txt" 2>&1 & P199=$!
 lanzar; node test/sw-reservas.mjs > "$SALIDA/swreservas.txt" 2>&1 & P200=$!
 lanzar; node test/sw-app-offline.mjs > "$SALIDA/swappoff.txt" 2>&1 & P201=$!
+lanzar; node test/sw-externo.mjs > "$SALIDA/swexterno.txt" 2>&1 & PSWEXT=$!
 lanzar; node test/economia-movil.mjs > "$SALIDA/economiamovil.txt" 2>&1 & P202=$!
 lanzar; node test/cocina-movil-1811.mjs > "$SALIDA/cocinamovil1811.txt" 2>&1 & P203=$!
 lanzar; node test/cocina-movil-1811b.mjs > "$SALIDA/cocinamovil1811b.txt" 2>&1 & P204=$!
@@ -532,6 +533,7 @@ espera $P198 "Para llevar y delivery: alarma, modo ocupado, En camino, ventana p
 espera $P199 "Veracidad del seguimiento: estados, ventana, llegada estimada y latido son hechos reales, no relleno" "$SALIDA/entregasver.txt" "es veraz"
 espera $P200 "La web de reservas abre sin red tras la primera visita (bloqueos de LaLiga)" "$SALIDA/swreservas.txt" "abre sin red tras la primera visita"
 espera $P201 "La app abre sin red una vez instalada (bloqueos de LaLiga)" "$SALIDA/swappoff.txt" "abre sin red una vez instalada"
+espera $PSWEXT "El service worker no intercepta lo ajeno (SDK de Firebase) y la CSP lo permite: sin esto, tras la 2.ª carga todo caía en «falta de conexión»" "$SALIDA/swexterno.txt" "los 5 casos pasaron"
 espera $P202 "Gestión Económica y Panel en móvil (vídeo 15/11): Tesorería sin cifras montadas, pestañas, nombres enteros, tablas sin cortar, deducible con botones" "$SALIDA/economiamovil.txt" "Panel en móvil: 5 anchos"
 espera $P203 "Cocina en móvil (vídeo 18/11): «?» de ayuda junto a su rótulo, texto fuera de la lupa, lápiz y ⋯ de cada paso en la fila del número, textarea sin tirador que crece, paso largo sin desbordar" "$SALIDA/cocinamovil1811.txt" "Todo en orden"
 espera $P204 "Cocina en móvil (18/11, datos reales): ningún botón con el texto fuera de su caja, iconos de Personal dentro de la tarjeta, Higiene con las siete secciones a la vista, Proveedores con índice A–Z e historial sin solapes, ningún paso con un lápiz o ⋯ solo en su fila" "$SALIDA/cocinamovil1811b.txt" "Todo en orden"
