@@ -565,12 +565,18 @@ async function ggEmailAlVolver(){
   if(typeof location === 'undefined' || location.search.indexOf('acceso=email') < 0) return;
   // Se guarda el enlace y se limpia la barra YA: si no, cada recarga volvía a preguntar por el email con la dirección del enlace puesta.
   const href = location.href;
+  // El enlace que manda el panel de GastroGoan trae la clave de la cuenta en la URL (`vincular`) y el email (`email`).
+  // Así el aparato del cliente, que nunca pidió nada, sabe de qué cuenta es y no tiene que preguntarle el email.
+  // Se lee ANTES de limpiar la barra. Si la URL trae `vincular`, manda sobre cualquier pendiente guardado aquí.
+  let urlVincular = '', urlEmail = '';
+  try{ const sp = new URL(href).searchParams; urlVincular = sp.get('vincular') || ''; urlEmail = sp.get('email') || ''; }catch(e){}
+  if(urlVincular && !/^[A-Za-z0-9]{16,40}$/.test(urlVincular)) urlVincular = '';
   try{ history.replaceState(null, '', location.pathname); }catch(e){}
   const app = await ggPlataforma();
   if(!app) { showToast(t('access.linkOffline')); return; }
   const auth = app.auth();
   if(!auth.isSignInWithEmailLink(href)) return;
-  const pend = ggEmailPendiente() || {};
+  const pend = urlVincular ? {accion: 'vincular', authKey: urlVincular, email: urlEmail} : (ggEmailPendiente() || {});
   let email = pend.email || '';
   // Hasta 3 intentos: un email que no coincide no gasta el enlace, así que se vuelve a preguntar.
   for(let intento = 0; intento < 3; intento++){
@@ -585,7 +591,8 @@ async function ggEmailAlVolver(){
       const c = (e && e.code) || '';
       if(c === 'auth/invalid-action-code' || c === 'auth/expired-action-code'){ showToast(t('access.linkExpired')); ggEmailPendienteSet(null); return; }
       if(c === 'auth/invalid-email' || c === 'auth/missing-email'){ showToast(t('access.linkEmailMismatch')); email = ''; continue; }
-      showToast(t('access.linkBad')); ggEmailPendienteSet(null); return;
+      // Diagnóstico: el código de Firebase se muestra junto al aviso para poder leerlo en una tablet, sin consola.
+      showToast(t('access.linkBad') + ' (' + (c || 'sin código') + ')'); ggEmailPendienteSet(null); return;
     }
     if(intento === 2) return;
   }
@@ -595,12 +602,17 @@ async function ggEmailAlVolver(){
   if(pend.accion === 'vincular' && pend.authKey){
     // Cuenta antigua: se liga este email a ella (una sola vez; si ya estaba ligada a otro email, no se pisa).
     try{
+      // Una clave que ya no existe (la cuenta se mudó al cambiar el PIN en otro aparato) no se liga:
+      // quedaría huérfana y la recuperación por email nunca la encontraría. Se pide un enlace nuevo.
+      const cuenta = await app.database().ref('gastrogoan/ownerAuth/' + pend.authKey).once('value');
+      if(!cuenta.exists()){ showToast(t('access.linkStale')); return; }
       const link = await app.database().ref('gastrogoan/ownerLinked/' + pend.authKey).once('value');
-      if(link.exists()){ showToast(t('access.linkAlreadyLinked')); return; }
-      await app.database().ref('gastrogoan/ownerLinked/' + pend.authKey).set(uid);
+      if(link.exists() && link.val() !== uid){ showToast(t('access.linkAlreadyLinked')); return; }
+      // Si ya estaba ligada a ESTE email (abrió el enlace dos veces), no se reescribe: solo se confirma.
+      if(!link.exists()) await app.database().ref('gastrogoan/ownerLinked/' + pend.authKey).set(uid);
       await app.database().ref('gastrogoan/ownerByUid/' + uid).set(pend.authKey);
       showToast(t('access.linkDone'));
-    }catch(e){ console.error(e); showToast(t('access.linkBad')); }
+    }catch(e){ console.error(e); showToast(t('access.linkBad') + ' (' + ((e && (e.code || e.message)) || 'sin código') + ')'); }
     return;
   }
   // Recuperar: el email tiene que estar ligado a una cuenta.

@@ -47,3 +47,9 @@ Estado: PLAN. No publicado. Se trabaja en la rama de trabajo y se prueba con el 
 - Prueba de emulador `test/emulador/acceso-email.mjs`: 7 de 7 en verde. Regresión en verde: smoke, reglas, cambio de contraseña, PIN H3, traducciones, GGGG.
 - **Pendiente de publicar:** pegar en la consola de Firebase las reglas de la plataforma (`reglas/reglas-de-la-plataforma.json`) y luego publicar la app.
 - Pendiente de decidir: la copia de la regla en `database.rules.propuesta.json` (es de referencia).
+
+## Estado 30/11 (noche): enlace desde el alta
+- El alta del generador pide el email del propietario (campo «Email del propietario») y manda el enlace de acceso a la app con la clave de la cuenta en la URL (`?acceso=email&vincular=<authKey>&email=<email>`). Si falla, el alta sigue y se reenvía desde la ficha («✉️ Reenviar enlace de acceso»).
+- La app liga la cuenta con esa URL sin pendiente local, y solo si la clave existe en `ownerAuth` (una cuenta que ya cambió de PIN no se liga).
+- Límite: si el cliente cambió el PIN dentro de la app, el panel no conoce la clave nueva; el enlace antiguo avisa de que ya no sirve y la app pide el email una vez (`ggOfrecerVincularEmail`).
+- Prueba: `test/emulador/acceso-email.mjs` casos 4 y 5.

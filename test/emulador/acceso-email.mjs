@@ -107,7 +107,55 @@ await caso('Con el PIN nuevo se verifica la cuenta', async () => { assert.equal(
 const viejo = await C.page.evaluate(async (k) => await verifyOwnerAccountOnPlatform(k), KEY_VIEJA);
 await caso('Con el PIN antiguo ya no', async () => { assert.equal(viejo, false); });
 
-for(const d of [A, B, C]) assert.deepEqual(d.errs, [], 'errores de JavaScript: ' + d.errs.slice(0,3).join(' | '));
+// ---- 4) Enlace DEL PANEL: la clave va en la URL y el aparato no tiene nada pendiente ----
+// Así llega el enlace que manda el alta del generador: el cliente no pidió nada en ese aparato, y la app no debe
+// preguntarle el email (viene en la URL). Se envía con la misma forma que el generador, sin tocar localStorage.
+const USER2 = 'pacopaco', PIN2 = 'vincula1234', EMAIL2 = 'nuevo@test.com';
+const t2 = await aparato('t2');
+const KEY2 = await t2.page.evaluate(([u, p]) => ggOwnerAuthKey(u, p), [USER2, PIN2]);
+await t2.ctx.close();
+await rest(`gastrogoan/ownerLinked/${KEY2}`, 'DELETE');
+await rest(`gastrogoan/ownerAuth/${KEY2}`, 'PUT', {user: USER2, createdAt: 1});
+
+const D = await aparato('D');
+await D.page.evaluate(() => { try{ localStorage.removeItem('gastrogoan_email_pendiente'); }catch(e){} });
+await D.page.evaluate(async (em, k, base) => {
+  const app = await ggPlataforma();
+  const url = base + '/index.html?acceso=email&vincular=' + encodeURIComponent(k) + '&email=' + encodeURIComponent(em);
+  await app.auth().sendSignInLinkToEmail(em, {url, handleCodeInApp: true});
+}, EMAIL2, KEY2, BASE);
+const oob4 = await ultimoOob(EMAIL2);
+const k4 = await apiKey(D);
+await D.page.goto(`${BASE}/index.html?acceso=email&vincular=${KEY2}&email=${encodeURIComponent(EMAIL2)}&mode=signIn&oobCode=${oob4}&apiKey=${k4}&lang=es`, {waitUntil: 'domcontentloaded'});
+await w(4000);
+await caso('Enlace del panel: liga la cuenta sin preguntar el email (viene en la URL)', async () => {
+  const pregunta = await D.page.evaluate(() => !!document.getElementById('generic-text-prompt') && !document.getElementById('generic-text-prompt').closest('.hidden'));
+  assert.equal(pregunta, false, 'la app preguntó el email pese a venir en la URL');
+  const link = await rest(`gastrogoan/ownerLinked/${KEY2}`);
+  assert.ok(typeof link === 'string' && link.length >= 16, 'no quedó ligada: ' + JSON.stringify(link));
+  const porUid = await rest(`gastrogoan/ownerByUid/${link}`);
+  assert.equal(porUid, KEY2, 'ownerByUid no apunta a la cuenta: ' + JSON.stringify(porUid));
+});
+
+// Un enlace con una clave que NO existe (la cuenta cambió de PIN) no liga nada: quedaría huérfana.
+const KEY_FANTASMA = await (async () => { const t = await aparato('t3'); const k = await t.page.evaluate(() => ggOwnerAuthKey('fantasma', 'nadie9999')); await t.ctx.close(); return k; })();
+await rest(`gastrogoan/ownerLinked/${KEY_FANTASMA}`, 'DELETE');
+await rest(`gastrogoan/ownerAuth/${KEY_FANTASMA}`, 'DELETE');
+const E = await aparato('E');
+await E.page.evaluate(async (em, k, base) => {
+  const app = await ggPlataforma();
+  await app.auth().sendSignInLinkToEmail(em, {url: base + '/index.html?acceso=email&vincular=' + encodeURIComponent(k) + '&email=' + encodeURIComponent(em), handleCodeInApp: true});
+}, 'fantasma@test.com', KEY_FANTASMA, BASE);
+const oob5 = await ultimoOob('fantasma@test.com');
+const k5 = await apiKey(E);
+await E.page.goto(`${BASE}/index.html?acceso=email&vincular=${KEY_FANTASMA}&email=fantasma%40test.com&mode=signIn&oobCode=${oob5}&apiKey=${k5}&lang=es`, {waitUntil: 'domcontentloaded'});
+await w(4000);
+await caso('Enlace con una clave inexistente no liga nada', async () => {
+  const link = await rest(`gastrogoan/ownerLinked/${KEY_FANTASMA}`);
+  assert.equal(link, null, 'se ligó una cuenta que no existe: ' + JSON.stringify(link));
+});
+
+for(const d of [A, B, C, D, E]) assert.deepEqual(d.errs, [], 'errores de JavaScript: ' + d.errs.slice(0,3).join(' | '));
 await browser.close();
 console.log(fallos ? `❌ ${fallos} fallaron` : '✅ el acceso por email recupera el PIN y la cuenta antigua queda ligada');
 process.exit(fallos ? 1 : 0);
