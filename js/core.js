@@ -614,6 +614,7 @@ async function ggEmailAlVolver(){
 }
 // Cuenta antigua sin email: se pide una vez, sin bloquear la entrada.
 async function ggOfrecerVincularEmail(authKey){
+  try{ if(sessionStorage.getItem('gg_email_preguntado') === authKey) return; sessionStorage.setItem('gg_email_preguntado', authKey); }catch(e){}
   const app = await ggPlataforma();
   if(!app) return;
   try{ const l = await app.database().ref('gastrogoan/ownerLinked/' + authKey).once('value'); if(l.exists()) return; }catch(e){ return; }
@@ -660,6 +661,7 @@ async function ownerLoginSigueVigente(ms){
 /* Al abrir la app con la sesión de propietario ya iniciada: si la contraseña se cambió en otro aparato, esta sesión deja de valer y se vuelve a la
    pantalla de acceso (con el aviso). Sin internet no hace nada. */
 async function comprobarVigenciaDelAcceso(){
+  try{ const l0 = getOwnerLogin(); if(l0 && l0.authKey && getAccessSession() && getAccessSession().type === 'owner') setTimeout(() => ggOfrecerVincularEmail(l0.authKey), 4000); }catch(e){}
   const s = getAccessSession();
   if(!s || s.type !== 'owner' || !getOwnerLogin()) return;
   const vigente = await ownerLoginSigueVigente(6000);
@@ -1619,6 +1621,8 @@ function requestSwitchBusinessPin(){
   requestBusinessPinAction(t('title.switchBusiness'), t('msg.confirmSwitchBusiness'), () => showBusinessSelectScreen());
 }
 function showBusinessSelectScreen(){
+  // Email de recuperación: también aquí, por si la cuenta ya estaba abierta y no pasó por la entrada.
+  try{ const l = getOwnerLogin(); if(l && l.authKey) setTimeout(() => ggOfrecerVincularEmail(l.authKey), 1500); }catch(e){}
   const screen = document.getElementById('business-select-screen');
   if(!screen) return;
   screen.innerHTML = renderBusinessSelectScreenHtml();
