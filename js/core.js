@@ -6297,6 +6297,10 @@ async function activateLicenseFromGate(){
   // así que un código que ya sea OTRO hueco solo puede ser un error de
   // tecleo, nunca una reinstalación legítima.
   if(codeUsedByOtherSlot(codigoNormalizado, ACTIVE_SLOT)){
+    // Si ese hueco es del MISMO dueño, el código no es un error de tecleo: es el negocio de su cuenta, que este aparato ya tiene
+    // (lo trajo la lista de la cuenta) pero sin cargar. Se abre ese hueco, en vez de decir «ya lo tienes» y dejar al cliente atascado (30/11).
+    const otro = getBusinessSlots().find(sl => sl.id !== ACTIVE_SLOT && sl.code === codigoNormalizado && sl.ownerId === currentOwnerId());
+    if(otro){ if(err0) err0.style.display = 'none'; switchToBusiness(otro.id); return; }
     if(err0){ err0.textContent = t('gate.codeAlreadyOtherBusiness'); err0.style.display = 'block'; }
     return;
   }
