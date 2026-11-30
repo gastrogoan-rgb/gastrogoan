@@ -467,6 +467,7 @@ function entNuevoPedidoTelefono(){
         <div class="field"><label>${escapeHtml(gl({es:'Dirección', ca:'Adreça', en:'Address'}))}</label><input id="tel-dir" autocomplete="off"></div>
         <div class="field"><label>${escapeHtml(gl({es:'Código postal', ca:'Codi postal', en:'Postal code'}))}</label><input id="tel-cp" inputmode="numeric" maxlength="5" autocomplete="off" oninput="entTelCp()"><small id="tel-cp-av" class="txt-xs" style="color:var(--red)"></small></div>
       </div>
+      <div class="field"><label>${escapeHtml(gl({es:'Día', ca:'Dia', en:'Day'}))}</label><input id="tel-fecha" type="date" value="${todayStr()}" min="${todayStr()}"></div>
       <div class="field"><label>${escapeHtml(gl({es:'Hora', ca:'Hora', en:'Time'}))}</label><input id="tel-hora" type="time" value="${hh}"></div>
       <div class="field"><label>${escapeHtml(gl({es:'Notas, alergias o instrucciones', ca:'Notes, al·lèrgies o instruccions', en:'Notes, allergies or instructions'}))}</label><textarea id="tel-notas" rows="2"></textarea></div>
       ${p.pedidoMinimo ? `<p class="txt-xs">${escapeHtml(gl({es:'Mínimo de pedido: ', ca:'Mínim de comanda: ', en:'Order minimum: '}))}${fmtMoney(p.pedidoMinimo)}</p>` : ''}
@@ -487,6 +488,8 @@ function entCrearPedidoTelefono(){
   const tel = document.getElementById('tel-tel').value.trim();
   const dir = (document.getElementById('tel-dir') || {}).value || '', cp = ((document.getElementById('tel-cp') || {}).value || '').replace(/\s+/g, '');
   const hora = document.getElementById('tel-hora').value, notas = document.getElementById('tel-notas').value.trim();
+  const fecha = (document.getElementById('tel-fecha') || {}).value || todayStr();
+  if(fecha < todayStr()){ showToast(gl({es:'El día no puede ser anterior a hoy', ca:'El dia no pot ser anterior a avui', en:'The day cannot be before today'})); return; }
   if(!nombre){ showToast(gl({es:'Falta el nombre', ca:'Falta el nom', en:'Name missing'})); return; }
   if(tipo === 'delivery' && (!dir.trim() || !cp)){ showToast(gl({es:'Faltan la dirección y el código postal', ca:'Falten l\'adreça i el codi postal', en:'Address and postal code missing'})); return; }
   const matched = tel ? findClientByPhone(tel) : null;
@@ -496,7 +499,7 @@ function entCrearPedidoTelefono(){
     const id = genId();
     DB.tpvOrders.push({
       id, tableId: null, tipo, clienteNombre: nombre, clienteTelefono: tel, clienteEmail: '', clienteDireccion: tipo === 'delivery' ? dir.trim() : '', clienteCodigoPostal: tipo === 'delivery' ? cp : '',
-      notas, date: todayStr(), time: hora, costeEnvio: tipo === 'delivery' ? costeEnvioPedidoPublico('delivery', 0, 0) : 0, propina: 0,
+      notas, date: fecha, time: hora, costeEnvio: tipo === 'delivery' ? costeEnvioPedidoPublico('delivery', 0, 0) : 0, propina: 0,
       status: 'abierta', items: [], tandas: [], createdAt: new Date().toISOString(), aceptadoAt: new Date().toISOString(), origenOnline: false, origenTelefono: true,
       clientRef: entNuevoToken(), clientId: matched ? matched.id : null, metodoPagoLocal: null, pagaCon: null
     });

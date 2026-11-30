@@ -10169,16 +10169,20 @@ function getOwnerAuthKey(){
 // mal" y hay que poder avisar de otra forma.
 async function verifyOwnerAccountOnPlatform(authKey){
   if(!authKey) return false;
-  const app = await withTimeout(getPlatformFirebaseApp(), 12000);
-  if(!app) return null;
-  try{
-    const snap = await withTimeout(app.database().ref('gastrogoan/ownerAuth/' + authKey).once('value'), 12000);
-    if(snap === null) return null;
-    return snap.exists();
-  }catch(e){
-    console.error('Error comprobando la cuenta de propietario', e);
-    return null;
+  // Un móvil con cobertura justa tarda más de 12 s en el primer contacto con la nube y la app lo daba por «sin conexión» (30/11, el dueño).
+  // Se reintenta una vez con más margen antes de rendirse: sin internet de verdad sigue saliendo el aviso.
+  for(const espera of [12000, 25000]){
+    try{
+      const app = await withTimeout(getPlatformFirebaseApp(), espera);
+      if(app){
+        const snap = await withTimeout(app.database().ref('gastrogoan/ownerAuth/' + authKey).once('value'), espera);
+        if(snap !== null && snap !== undefined) return snap.exists();
+      }
+    }catch(e){
+      console.error('Error comprobando la cuenta de propietario', e);
+    }
   }
+  return null;
 }
 /* ⚠️ LA LISTA DE NEGOCIOS DE LA CUENTA TIENE QUE SER IGUAL EN TODOS LOS APARATOS (12/11, el caso más grave que ha contado el dueño).
    Un negocio borrado en la tablet seguía saliendo en el iPhone. Causas:
