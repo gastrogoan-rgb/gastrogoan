@@ -1,0 +1,109 @@
+// VIGILANTE DE LA WEB DE RESERVAS (30/11). Lo ejecuta GitHub Actions cada 5 minutos (.github/workflows/vigilante-reservas.yml).
+//
+// Qué hace:
+//  · Si el servidor de Hetzner (5.222.10.11) NO responde 3 veces seguidas, apunta reservas.gastrogoan.com a Cloudflare Pages.
+//  · Si el servidor vuelve a responder, devuelve el registro a su IP.
+//  · No toca ningún otro registro del dominio.
+//
+// Seguridad:
+//  · Por defecto está en SIMULACIÓN (VIGILANTE_ACTIVO=no): solo muestra lo que haría. Se activa con VIGILANTE_ACTIVO=si.
+//  · Necesita un token de Cloudflare que SOLO puede editar DNS de esta zona (secreto de GitHub, nunca en el repositorio).
+//  · Si la API de Cloudflare no responde, no hace nada.
+const CF_BASE = process.env.CF_API_BASE || 'https://api.cloudflare.com/client/v4';
+const CF_TOKEN = process.env.CF_API_TOKEN || '';
+const CF_ZONE = process.env.CF_ZONE_ID || '';
+const ACTIVO = (process.env.VIGILANTE_ACTIVO || 'no') === 'si';
+const IP_HETZNER = process.env.IP_HETZNER || '5.222.10.11';
+const HOST = 'reservas.gastrogoan.com';
+const DESTINO_CLOUDFLARE = process.env.DESTINO_CLOUDFLARE || 'gastrogoan-reservas.pages.dev';
+const URL_SALUD = process.env.URL_SALUD || `https://${HOST}/`;
+const FALLOS_SEGUIDOS = 3;
+const ESPERA_MS = Number(process.env.ESPERA_MS || 60000);
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// Responde «sano» si el servidor da 200 y la página tiene contenido de la app (no un 404 ni una página vacía).
+async function sano(url){
+  try{
+    const r = await fetch(url, {redirect: 'follow', signal: AbortSignal.timeout(20000)});
+    if(r.status !== 200) return false;
+    const t = await r.text();
+    return t.length > 2000 && /reservas|reserva|gastrogoan/i.test(t);
+  }catch(e){ return false; }
+}
+// Con el DNS apuntando a Cloudflare, el dominio siempre responde (lo sirve Cloudflare): el servidor se mira por su IP.
+// Caddy redirige http → https con 308, así que cualquier 200, 301 o 308 significa que el servidor está vivo.
+async function vivoPorIP(){
+  try{
+    const r = await fetch(`http://${IP_HETZNER}/`, {headers: {Host: HOST}, redirect: 'manual', signal: AbortSignal.timeout(20000)});
+    return [200, 301, 308].includes(r.status);
+  }catch(e){ return false; }
+}
+async function cf(metodo, ruta, cuerpo){
+  const r = await fetch(CF_BASE + ruta, {
+    method: metodo,
+    headers: {Authorization: 'Bearer ' + CF_TOKEN, 'Content-Type': 'application/json'},
+    body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+    signal: AbortSignal.timeout(20000),
+  });
+  const j = await r.json();
+  if(!j.success) throw new Error('Cloudflare: ' + JSON.stringify(j.errors || j).slice(0, 200));
+  return j.result;
+}
+async function registro(){
+  const lista = await cf('GET', `/zones/${CF_ZONE}/dns_records?name=${HOST}`);
+  return lista.find(r => r.name === HOST) || null;
+}
+async function apuntar(tipo, contenido, idRegistro){
+  const cuerpo = {type: tipo, name: HOST, content: contenido, ttl: 60, proxied: false};
+  if(idRegistro) return cf('PUT', `/zones/${CF_ZONE}/dns_records/${idRegistro}`, cuerpo);
+  return cf('POST', `/zones/${CF_ZONE}/dns_records`, cuerpo);
+}
+
+async function main(){
+  console.log(`[vigilante] ${new Date().toISOString()} · modo: ${ACTIVO ? 'ACTIVO' : 'SIMULACIÓN'}`);
+  if(!CF_TOKEN || !CF_ZONE){ console.log('[vigilante] Falta CF_API_TOKEN o CF_ZONE_ID: no hago nada.'); return; }
+
+  // 1) Estado actual del registro en Cloudflare.
+  let reg;
+  try{ reg = await registro(); }catch(e){ console.log('[vigilante] No puedo leer el DNS: ' + e.message); return; }
+  const apuntaACloudflare = reg && reg.type === 'CNAME';
+  console.log(`[vigilante] registro actual: ${reg ? reg.type + ' ' + reg.content : 'ninguno'}`);
+
+  // 2) ¿Responde el servidor? Tres comprobaciones, separadas un minuto, antes de decidir nada.
+  //    Si el DNS apunta a Cloudflare, el servidor se mira por IP; si no, por el dominio.
+  const comprobar = apuntaACloudflare ? vivoPorIP : (() => sano(URL_SALUD));
+  let fallos = 0;
+  for(let i = 0; i < FALLOS_SEGUIDOS; i++){
+    if(await comprobar()) { fallos = 0; break; }
+    fallos++;
+    console.log(`[vigilante] comprobación ${i + 1}: NO responde`);
+    if(i < FALLOS_SEGUIDOS - 1) await sleep(ESPERA_MS);
+  }
+  const servidorCaido = fallos >= FALLOS_SEGUIDOS;
+
+  if(servidorCaido && !apuntaACloudflare){
+    console.log(`[vigilante] DECISIÓN: el servidor no responde → apuntar a Cloudflare (${DESTINO_CLOUDFLARE})`);
+    if(ACTIVO){
+      if(reg) await cf('DELETE', `/zones/${CF_ZONE}/dns_records/${reg.id}`);
+      await apuntar('CNAME', DESTINO_CLOUDFLARE, null);
+      console.log('[vigilante] hecho: reservas apunta a Cloudflare');
+    }
+    return;
+  }
+
+  if(!servidorCaido && apuntaACloudflare){
+    // Antes de devolverlo, comprobamos el servidor DIRECTAMENTE por su IP (así no nos engaña Cloudflare).
+    console.log('[vigilante] DECISIÓN: el servidor vuelve a responder → devolver el registro a 5.222.10.11');
+    if(ACTIVO){
+      await cf('DELETE', `/zones/${CF_ZONE}/dns_records/${reg.id}`);
+      await apuntar('A', IP_HETZNER, null);
+      console.log('[vigilante] hecho: reservas apunta otra vez al servidor');
+    }
+    return;
+  }
+
+  console.log(servidorCaido ? '[vigilante] servidor caído y ya apuntando a Cloudflare: no hay nada que cambiar' : '[vigilante] servidor sano: no hago nada');
+}
+
+main().catch(e => { console.log('[vigilante] error: ' + e.message); process.exit(0); });
