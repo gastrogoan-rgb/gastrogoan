@@ -517,7 +517,15 @@ async function confirmOwnerAccess(){
   const authKey = ggOwnerAuthKey(user, pin);
   const ok = await verifyOwnerAccountOnPlatform(authKey);
   if(btn){ btn.disabled = false; btn.textContent = t('common.unlock'); }
-  if(ok === null){ showErr('access.licenseOffline'); return; }
+  if(ok === null){
+    showErr('access.licenseOffline');
+    // Línea de diagnóstico (30/11): sin ella, «falta de conexión» no dice si falló el SDK de Firebase, el service worker o la red.
+    try{
+      const diag = ' [sdk:' + (typeof firebase === 'undefined' ? 'NO' : 'sí') + ' · sw:' + ((navigator.serviceWorker && navigator.serviceWorker.controller) ? 'sí' : 'no') + ' · red:' + (navigator.onLine ? 'sí' : 'NO') + ' · v:' + (typeof GG_BUILD !== 'undefined' ? GG_BUILD : '?') + ']';
+      if(errEl) errEl.textContent += diag;
+    }catch(e){}
+    return;
+  }
   if(!ok){ showErr('access.badCredentials'); return; }
   setOwnerLogin(user, authKey, pin);
   await marcarPinYaCambiadoSiLaCuentaLoDice(authKey);   // antes de decidir si se ofrece cambiar el PIN

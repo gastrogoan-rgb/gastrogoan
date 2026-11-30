@@ -95,3 +95,12 @@ Son dos trabajos distintos. La parte A (servidor y dominios) no depende de la pa
 ## Pendiente nuevo (30/11): web de reservas caída
 - Ver si la caída es del servidor de Hetzner o de la red.
 - Plan de vuelta a Cloudflare Pages si el servidor no responde (registro DNS de `reservas`).
+
+## Pendiente nuevo (30/11, noche): 40.409 cuentas anónimas en la plataforma en un día
+- Visto por el dueño en Firebase › Authentication › Users (proyecto `plataforma-gastrogoan`): 40.409 usuarios, todos anónimos, creados el 30/11.
+- Normal sería de decenas a cientos. Hipótesis a descartar: robots sobre la web de reservas (cada visita inicia sesión anónima), un bucle que crea una cuenta en cada carga, o abuso de la clave pública de la API.
+- A mirar: de dónde vienen (IP, hora), si el navegador conserva la sesión (si no puede guardarla, crea una nueva cada vez), y si conviene limitarlo (App Check, o no iniciar sesión hasta que haga falta).
+- No es un acceso a las cuentas de los dueños: las rutas de cuenta no se pueden listar y cada cuenta se calcula con usuario y PIN.
+
+## Pendiente nuevo (30/11, noche): acceso de administrador
+- El dueño no puede entrar al panel de admin (`auth/invalid-credential`). Restablecer la contraseña desde Firebase › Authentication › Users (buscar por correo) y comprobar si el navegador rellena una antigua.
