@@ -822,7 +822,7 @@ function openAgregarUsuario(){
       <p class="muted">Crea solo la cuenta (usuario + PIN). Las licencias de negocio se añaden después, desde dentro de la carpeta del cliente.</p>
       <label>Nombre de usuario que ha pedido el cliente</label>
       <input id="nu-name" placeholder="Ej: Casa Paco" onkeydown="if(event.key==='Enter')checkNuevoUsuario()">
-      <label style="margin-top:6px">Email (opcional, para el botón Cobrar)</label>
+      <label style="margin-top:6px">Email del propietario <small class="muted">(recomendado: le llega un enlace y entra sin que la app le pida el email; también sirve para el botón Cobrar)</small></label>
       <input id="nu-email" type="email" placeholder="cliente@email.com">
       <label style="margin-top:6px">Teléfono / WhatsApp (opcional)</label>
       <input id="nu-phone" placeholder="+34...">
@@ -831,6 +831,7 @@ function openAgregarUsuario(){
       <button class="btn btn-primary" id="nu-btn" onclick="crearNuevoUsuario()">Crear cuenta</button>
       <div id="nu-out" class="hidden">
         <div class="key-out" id="nu-key"></div>
+        <p id="nu-enlace" class="muted"></p>
         <div style="display:flex;gap:8px;margin-top:10px">
           <a class="btn btn-wa" style="flex:1" id="nu-wa" target="_blank" rel="noopener">📱 WhatsApp</a>
           <a class="btn btn-light" style="flex:1" id="nu-mail">✉️ Email</a>
@@ -867,7 +868,20 @@ async function crearNuevoUsuario(){
   document.getElementById('nu-wa').href = 'https://wa.me/' + (phone ? phone.replace(/[^0-9]/g,'') : '') + '?text=' + encodeURIComponent(msg);
   document.getElementById('nu-mail').href = 'mailto:' + (email||'') + '?subject=' + encodeURIComponent('Tu cuenta de GastroGoan') + '&body=' + encodeURIComponent(msg);
   pinsRecientes[res.user] = res.pin;
-  await pushSaleEntry({ id: genUuid(), date: todayStr(), name: raw || '(sin nombre)', kind: 'cuenta', value: res.user, authKey: ggOwnerAuthKey(res.user, res.pin), pinPista: pinPista(res.pin), owner: res.user, email, phone });
+  const authKey = ggOwnerAuthKey(res.user, res.pin);
+  await pushSaleEntry({ id: genUuid(), date: todayStr(), name: raw || '(sin nombre)', kind: 'cuenta', value: res.user, authKey, pinPista: pinPista(res.pin), owner: res.user, email, phone });
+  // El enlace se manda DESPUÉS de guardar la cuenta y nunca bloquea el alta: si falla, se reenvía desde la ficha del cliente.
+  if(email){
+    const nuEnlace = document.getElementById('nu-enlace');
+    if(!emailValido(email)){
+      nuEnlace.textContent = 'El email no parece válido: el enlace de acceso no se ha enviado. Corrígelo y reenvíalo desde la ficha del cliente.';
+    }else{
+      const r = await enviarEnlaceAccesoPropietario(email, authKey);
+      nuEnlace.textContent = r.ok
+        ? 'Enlace de acceso enviado a ' + email + '. Cuando lo abra en su aparato, entra sin que le pidamos el email.'
+        : 'No se pudo enviar el enlace de acceso (' + r.reason + '). El alta sigue: reenvíalo desde la ficha del cliente cuando haya conexión.';
+    }
+  }
   renderFolders();
   const ba = document.getElementById('nu-alta'); ba.classList.remove('hidden'); ba.onclick = () => openAlta(res.user);
   btn.disabled = false;
