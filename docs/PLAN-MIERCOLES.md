@@ -86,3 +86,12 @@ Son dos trabajos distintos. La parte A (servidor y dominios) no depende de la pa
 ## Pendientes que hay que decidir
 1. Un PIN viejo que sigue valiendo en un aparato sin conexión: ¿se deja así o se fuerza conexión tras X días?
 2. Confirmar que el enlace de email funciona de extremo a extremo (hoy falla con un error que aún no hemos leído).
+
+## Pendiente nuevo (30/11): cuentas y negocios duplicados
+- Síntoma: al entrar con la misma cuenta en dispositivos distintos se crean cuentas o negocios nuevos en vez de reutilizar los existentes.
+- Revisar: qué se escribe al entrar desde un aparato sin datos (alta de negocio, `ownerAuth/.../businesses`, `codeClaims`), y por qué no se reconoce el negocio ya existente.
+- Criterio: entrar con la misma cuenta en dos aparatos nunca crea cuentas ni negocios nuevos; el negocio se reconoce por su código.
+
+## Pendiente nuevo (30/11): web de reservas caída
+- Ver si la caída es del servidor de Hetzner o de la red.
+- Plan de vuelta a Cloudflare Pages si el servidor no responde (registro DNS de `reservas`).
