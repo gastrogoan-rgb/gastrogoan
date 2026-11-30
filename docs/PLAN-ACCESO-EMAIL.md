@@ -29,3 +29,15 @@ Estado: PLAN. No publicado. Se trabaja en la rama de trabajo y se prueba con el 
 3. Pruebas de emulador: cuenta antigua, cuenta nueva, olvido de PIN, enlace caducado.
 4. Revisión del dueño.
 5. Publicación.
+
+## Diseño técnico (30/11)
+- **Proveedor:** Firebase Auth «enlace por email» (sin contraseña) en el proyecto `plataforma-gastrogoan`. Requiere que el dueño lo active en la consola.
+- **Vínculo:** `gastrogoan/ownerByUid/{uid}` = `authKey` de la cuenta. Solo lo lee ese uid. Y `ownerAuth/{authKey}/uid` = uid.
+- **Sin índice público de emails:** nadie puede buscar cuentas por email.
+- **Recuperar:** email → enlace → sesión con ese uid → lectura de `ownerByUid/{uid}` → PIN nuevo → la cuenta se muda a la ruta nueva (como hoy, `changeOwnerAccessPin`).
+- **Migración:** cuenta antigua → usuario + PIN → pone email → enlace → se escribe el vínculo.
+- **Reglas:** hay que cambiarlas en las cuatro copias (`FIREBASE_RULES_JSON`, `reglas/*.json`, `database.rules.propuesta.json`) y `test/reglas.mjs` debe seguir en verde.
+
+## Decisiones que necesito del dueño
+1. En Firebase Console del proyecto `plataforma-gastrogoan` → Authentication → Sign-in method → activar **Email/Password** y **Email link (passwordless)**.
+2. Confirmar que `app.gastrogoan.com` está en Dominios autorizados de ese proyecto.
