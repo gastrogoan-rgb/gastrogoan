@@ -472,16 +472,20 @@ async function confirmOwnerAccess(){
   if(!user || !pin){ showErr('access.badCredentials'); return; }
 
   if(pin.toUpperCase() === MASTER_RESET_CODE){
+    // GGGG solo puede mudar una cuenta que este aparato ya conoce (necesita su clave guardada). Antes, sin ella, salía el mensaje genérico de
+    // «nombre o PIN incorrectos» y parecía que la app ignoraba el código (30/11, el dueño: «pongo GGGG y no se cambia nada»).
     const login = getOwnerLogin();
-    if(!login || login.user !== ggOwnerUser(user)){ showErr('access.badCredentials'); return; }
+    if(!login){ showErr('access.masterNeedsDevice'); return; }
+    if(login.user !== ggOwnerUser(user)){ showErr('access.badCredentials'); return; }
     const newPin = await promptText(t('access.newPasswordPrompt'), '', {title: t('access.newPasswordPrompt'), icon: 'ti-lock'});
     if(!newPin || !newPin.trim()) return;
-    if(!/^[0-9A-Za-z]{6,12}$/.test(newPin.trim())){ showToast(t('msg.ownerPinFormat')); return; }
+    // Un PIN que no cumple la norma se dice en la propia caja de acceso y se queda ahí: con un aviso flotante el dueño creía que no había hecho nada.
+    if(!/^[0-9A-Za-z]{6,12}$/.test(newPin.trim())){ showErr('msg.ownerPinFormat'); return; }
     // Muda la cuenta igual que un cambio normal: quien olvidó su PIN lo
     // recupera desde cualquier aparato donde ya hubiera entrado, y el nuevo
     // le vale también en el resto.
     const res = await changeOwnerAccessPin(newPin.trim());
-    if(!res.ok){ showErr(res.reason === 'offline' ? 'access.pinChangeOffline' : 'access.badCredentials'); return; }
+    if(!res.ok){ showErr(res.reason === 'offline' ? 'access.pinChangeOffline' : res.reason === 'taken' ? 'access.pinTaken' : 'access.badCredentials'); return; }
     showToast(t('access.passwordReset'));
     enterAsOwner();
     return;
@@ -596,6 +600,10 @@ async function changeOwnerAccessPin(newPin){
     const payload = (snap && snap.val()) || {createdAt: Date.now()};
     payload.user = login.user; // por si el nodo viniera sin él
     payload.pinCambiado = true;   // la cuenta ya no tiene el PIN de la compra: en un aparato nuevo no se vuelve a ofrecer cambiarlo
+    // Las reglas solo dejan CREAR en una ruta libre: si ese PIN ya lo usa esta cuenta u otra, el set falla. Se comprueba antes para decirlo tal cual
+    // («en uso»), no como «sin conexión», que era lo que salía y parecía que la app ignoraba el PIN (30/11).
+    const ocupada = await withTimeout(app.database().ref('gastrogoan/ownerAuth/' + newAuthKey).once('value'), 12000);
+    if(ocupada && typeof ocupada.exists === 'function' && ocupada.exists()) return {ok: false, reason: 'taken'};
     await app.database().ref('gastrogoan/ownerAuth/' + newAuthKey).set(payload);
     setOwnerLogin(login.user, newAuthKey, newPin);
     try{ await oldRef.remove(); }
