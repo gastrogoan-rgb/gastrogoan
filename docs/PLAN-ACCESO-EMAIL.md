@@ -41,3 +41,9 @@ Estado: PLAN. No publicado. Se trabaja en la rama de trabajo y se prueba con el 
 ## Decisiones que necesito del dueño
 1. En Firebase Console del proyecto `plataforma-gastrogoan` → Authentication → Sign-in method → activar **Email/Password** y **Email link (passwordless)**.
 2. Confirmar que `app.gastrogoan.com` está en Dominios autorizados de ese proyecto.
+
+## Estado 30/11 (tarde)
+- Hecho en la rama de trabajo: reglas `ownerByUid` y `ownerLinked` (dos ficheros de reglas de la plataforma), «¿Olvidaste tu PIN?», envío y vuelta del enlace, vinculación de cuentas antiguas, textos en es/ca/en.
+- Prueba de emulador `test/emulador/acceso-email.mjs`: 7 de 7 en verde. Regresión en verde: smoke, reglas, cambio de contraseña, PIN H3, traducciones, GGGG.
+- **Pendiente de publicar:** pegar en la consola de Firebase las reglas de la plataforma (`reglas/reglas-de-la-plataforma.json`) y luego publicar la app.
+- Pendiente de decidir: la copia de la regla en `database.rules.propuesta.json` (es de referencia).

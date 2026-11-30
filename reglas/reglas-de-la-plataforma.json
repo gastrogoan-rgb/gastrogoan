@@ -10,13 +10,13 @@
         }
       },
       "publicLookup": {
-      "$publicId": {
-        ".read": true,
-        ".write": "auth != null && $publicId.length >= 4 && $publicId.length <= 30 && (!data.exists() || (data.child('apiKey').val() === newData.child('apiKey').val() && data.child('databaseURL').val() === newData.child('databaseURL').val()) || auth.token.email === 'gastrogoan@gmail.com')",
-        ".validate": "newData.hasChildren(['apiKey','databaseURL'])"
-      }
-    },
-    "public": {
+        "$publicId": {
+          ".read": true,
+          ".write": "auth != null && $publicId.length >= 4 && $publicId.length <= 30 && (!data.exists() || (data.child('apiKey').val() === newData.child('apiKey').val() && data.child('databaseURL').val() === newData.child('databaseURL').val()) || auth.token.email === 'gastrogoan@gmail.com')",
+          ".validate": "newData.hasChildren(['apiKey','databaseURL'])"
+        }
+      },
+      "public": {
         "$publicId": {
           "info": {
             ".read": "auth != null",
@@ -127,7 +127,6 @@
           ".validate": "newData.isString() && newData.val().length >= 4 && newData.val().length <= 30"
         }
       },
-
       "tenantLookup": {
         "$tenantId": {
           ".read": "auth != null && $tenantId.length >= 4 && $tenantId.length <= 60",
@@ -135,7 +134,6 @@
           ".validate": "newData.hasChildren(['apiKey', 'databaseURL']) && newData.child('apiKey').isString() && newData.child('databaseURL').isString() && newData.child('databaseURL').val().length <= 300"
         }
       },
-
       "coaching360": {
         ".read": "auth != null && auth.token.email === 'gastrogoan@gmail.com'",
         "$tenantId": {
@@ -143,7 +141,6 @@
           ".validate": "newData.hasChildren(['name']) && newData.child('name').isString() && newData.child('name').val().length <= 200"
         }
       },
-
       "issuedCodes": {
         "$code": {
           ".read": "auth != null",
@@ -156,20 +153,16 @@
           ".write": "auth != null && auth.token.email === 'gastrogoan@gmail.com' && $code.length == 8"
         }
       },
-
       "ownerNames": {
         "$user": {
           ".read": "auth != null && auth.token.email === 'gastrogoan@gmail.com'",
           ".write": "auth != null && auth.token.email === 'gastrogoan@gmail.com' && $user.length <= 40"
         }
       },
-
       "ownerAuth": {
         "$authKey": {
           ".read": "auth != null && $authKey.length >= 16",
-
           ".write": "auth != null && $authKey.length >= 16 && (auth.token.email === 'gastrogoan@gmail.com' || !newData.exists() || (!data.exists() && newData.hasChild('user') && root.child('gastrogoan/ownerNames').child(newData.child('user').val()).exists()))",
-
           "businesses": {
             "$tenantId": {
               ".write": "auth != null && $authKey.length >= 16 && $tenantId.length >= 4 && $tenantId.length <= 60",
@@ -178,7 +171,18 @@
           }
         }
       },
-
+      "ownerByUid": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid && newData.isString() && newData.val().length >= 16 && newData.val().length <= 40"
+        }
+      },
+      "ownerLinked": {
+        "$authKey": {
+          ".read": "auth != null",
+          ".write": "auth != null && !data.exists() && newData.isString() && newData.val().length >= 16 && newData.val().length <= 40"
+        }
+      },
       "codeClaims": {
         "$code": {
           ".read": "auth != null && $code.length == 8",
@@ -186,32 +190,20 @@
           ".validate": "newData.isString() && newData.val().length >= 16 && newData.val().length <= 40"
         }
       },
-
       "adminSalesLog": {
         ".read": "auth != null && auth.token.email === 'gastrogoan@gmail.com'",
         ".write": "auth != null && auth.token.email === 'gastrogoan@gmail.com'"
       },
-
       "coachConfig": {
-
         ".read": "auth != null && auth.token.email === 'gastrogoan@gmail.com'",
-
         ".write": "auth != null && auth.token.email === 'gastrogoan@gmail.com'"
-
       },
-
       "pagos": {
-
         "$publicId": {
-
           "$ref": {
-
             ".read": "$ref.length >= 8"
-
           }
-
         }
-
       }
     }
   }
