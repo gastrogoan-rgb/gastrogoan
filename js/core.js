@@ -6122,7 +6122,26 @@ function skipExternalConnectionsPromptStep(){
   if(!DB.business.tourSeen) promptAppTour();
 }
 
+// Antes de pedir la configuración de la nube A MANO, se recupera la de la plataforma (tenantLookup), que es la que guardó el alta.
+// Un aparato que ya conoce el código pero no tiene su configuración se quedaba en el formulario de configuración para siempre (30/11).
 function showFirebaseSetupGate(){
+  const lic = getLicense();
+  if(lic && lic.tenantId && !window.__cfgRecuperando && typeof lookupTenantFirebaseConfig === 'function'){
+    window.__cfgRecuperando = true;
+    const seguir = () => { window.__cfgRecuperando = false; showFirebaseSetupGateManual(); };
+    lookupTenantFirebaseConfig(lic.tenantId).then(cfg => {
+      window.__cfgRecuperando = false;
+      if(!cfg || !cfg.apiKey || !cfg.databaseURL){ showFirebaseSetupGateManual(); return; }
+      DB.business.ownFirebase = {apiKey: cfg.apiKey, databaseURL: cfg.databaseURL};
+      saveDB();
+      // Con la configuración ya en su sitio, se continúa el arranque normal (y la nube empieza a sincronizar).
+      if(typeof continuePendingOwnerSetupSync === 'function') continuePendingOwnerSetupSync();
+    }).catch(seguir);
+    return;
+  }
+  showFirebaseSetupGateManual();
+}
+function showFirebaseSetupGateManual(){
   if(document.getElementById('firebase-gate')) return;
   const g = document.createElement('div');
   g.id = 'firebase-gate';
