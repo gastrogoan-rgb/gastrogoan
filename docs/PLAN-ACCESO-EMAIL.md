@@ -1,0 +1,49 @@
+# Acceso de propietario con email (plan, 30/11/2026)
+
+Estado: PLAN. No publicado. Se trabaja en la rama de trabajo y se prueba con el emulador antes de tocar producción.
+
+## Qué queremos
+- Entrar como hasta ahora: usuario + PIN.
+- Poder recuperar el acceso sin depender de un aparato: email + enlace.
+- Las cuentas actuales se migran una sola vez, sin ayuda nuestra.
+
+## Cómo
+1. **Email en la cuenta.** La primera vez que entra un propietario, la app le pide su email (una vez). Se guarda en la cuenta de la plataforma.
+2. **Olvidé el PIN.** En la pantalla de acceso: «¿Olvidaste tu PIN?» → pone su email → le llega un enlace.
+3. **Enlace.** Abre la app, que comprueba que el enlace es suyo y le deja poner un PIN nuevo (6 a 12 letras o números). Ese PIN vale en todos sus aparatos.
+4. **Cuentas actuales.** Entran con usuario y PIN, y la app les pide el email (paso 1).
+
+## Qué NO cambia
+- Usuario + PIN para entrar.
+- Canje de códigos de negocio.
+- Los datos de cada negocio (están en su nube).
+
+## Riesgos y cómo se controlan
+- Un cambio en el acceso afecta a todos los dueños: se prueba antes con el emulador, con un cliente existente y uno nuevo.
+- Si algo falla, se vuelve al acceso anterior (el PIN sigue funcionando).
+- Nada se publica hasta que el dueño lo revisa.
+
+## Pasos
+1. Diseño exacto del enlace y de la pantalla de PIN nuevo.
+2. Cambio en la app y en la plataforma, en la rama de trabajo.
+3. Pruebas de emulador: cuenta antigua, cuenta nueva, olvido de PIN, enlace caducado.
+4. Revisión del dueño.
+5. Publicación.
+
+## Diseño técnico (30/11)
+- **Proveedor:** Firebase Auth «enlace por email» (sin contraseña) en el proyecto `plataforma-gastrogoan`. Requiere que el dueño lo active en la consola.
+- **Vínculo:** `gastrogoan/ownerByUid/{uid}` = `authKey` de la cuenta. Solo lo lee ese uid. Y `ownerAuth/{authKey}/uid` = uid.
+- **Sin índice público de emails:** nadie puede buscar cuentas por email.
+- **Recuperar:** email → enlace → sesión con ese uid → lectura de `ownerByUid/{uid}` → PIN nuevo → la cuenta se muda a la ruta nueva (como hoy, `changeOwnerAccessPin`).
+- **Migración:** cuenta antigua → usuario + PIN → pone email → enlace → se escribe el vínculo.
+- **Reglas:** hay que cambiarlas en las cuatro copias (`FIREBASE_RULES_JSON`, `reglas/*.json`, `database.rules.propuesta.json`) y `test/reglas.mjs` debe seguir en verde.
+
+## Decisiones que necesito del dueño
+1. En Firebase Console del proyecto `plataforma-gastrogoan` → Authentication → Sign-in method → activar **Email/Password** y **Email link (passwordless)**.
+2. Confirmar que `app.gastrogoan.com` está en Dominios autorizados de ese proyecto.
+
+## Estado 30/11 (tarde)
+- Hecho en la rama de trabajo: reglas `ownerByUid` y `ownerLinked` (dos ficheros de reglas de la plataforma), «¿Olvidaste tu PIN?», envío y vuelta del enlace, vinculación de cuentas antiguas, textos en es/ca/en.
+- Prueba de emulador `test/emulador/acceso-email.mjs`: 7 de 7 en verde. Regresión en verde: smoke, reglas, cambio de contraseña, PIN H3, traducciones, GGGG.
+- **Pendiente de publicar:** pegar en la consola de Firebase las reglas de la plataforma (`reglas/reglas-de-la-plataforma.json`) y luego publicar la app.
+- Pendiente de decidir: la copia de la regla en `database.rules.propuesta.json` (es de referencia).

@@ -412,6 +412,7 @@ function renderOwnerAccessFormHtml(){
       </div>
       <div id="acc-owner-error" style="display:none;font-size:13px;color:var(--red);margin-top:2px"></div>
       <button class="btn btn-primary" id="acc-owner-btn" style="width:100%;margin-top:6px" onclick="confirmOwnerAccess()">${t('common.unlock')}</button>
+      <button type="button" class="btn btn-light" style="width:100%;margin-top:8px" onclick="ownerOlvidePin()">${t('access.forgotPinBtn')}</button>
     </div>
   `;
 }
@@ -522,7 +523,105 @@ async function confirmOwnerAccess(){
   initPublicRequestsListener();
   checkLicenseRevocation();
   enterAsOwner();
+  try{ ggOfrecerVincularEmail(authKey); }catch(e){}
 }
+
+/* ===== Acceso de propietario por EMAIL (30/11, plan en docs/PLAN-ACCESO-EMAIL.md) =====
+   El PIN sigue para entrar. El email sirve para recuperarlo sin depender de un aparato: se manda un enlace, y al abrirlo la app
+   deja poner un PIN nuevo. Las reglas dejan que cada usuario de Firebase lea SOLO su propia cuenta (`ownerByUid/{uid}`). */
+const GG_EMAIL_PENDIENTE_LS = 'gastrogoan_email_pendiente';
+function ggEmailPendiente(){ try{ return JSON.parse(localStorage.getItem(GG_EMAIL_PENDIENTE_LS) || 'null'); }catch(e){ return null; } }
+function ggEmailPendienteSet(v){ try{ if(v) localStorage.setItem(GG_EMAIL_PENDIENTE_LS, JSON.stringify(v)); else localStorage.removeItem(GG_EMAIL_PENDIENTE_LS); }catch(e){} }
+async function ggPlataforma(){
+  const app = await withTimeout(getPlatformFirebaseApp(), 15000);
+  return app || null;
+}
+// Manda el enlace. `pendiente` dice qué hay que completar al volver: {accion:'recuperar'|'vincular', authKey?, user?}.
+async function ggEnviarEnlaceEmail(email, pendiente){
+  const app = await ggPlataforma();
+  if(!app) return {ok: false, reason: 'offline'};
+  const url = location.origin + location.pathname + '?acceso=email';
+  try{
+    await app.auth().sendSignInLinkToEmail(email, {url: url, handleCodeInApp: true});
+    ggEmailPendienteSet(Object.assign({email: email}, pendiente));
+    return {ok: true};
+  }catch(e){
+    console.error('No se pudo enviar el enlace', e);
+    return {ok: false, reason: (e && e.code) || 'error'};
+  }
+}
+// Botón «¿Olvidaste tu PIN?»: pide el email de la cuenta y manda el enlace.
+async function ownerOlvidePin(){
+  const user = ggOwnerUser((document.getElementById('acc-owner-user') || {}).value || '');
+  if(!user){ showToast(t('access.forgotPinNeedUser')); return; }
+  const email = await promptText(t('access.forgotPinAsk'), '', {title: t('access.forgotPinTitle'), icon: 'ti-mail'});
+  if(!email || !email.trim()) return;
+  const r = await ggEnviarEnlaceEmail(email.trim(), {accion: 'recuperar', user: user});
+  showToast(r.ok ? t('access.linkSent') : (r.reason === 'offline' ? t('access.linkOffline') : t('access.linkBad')));
+}
+// Al volver del enlace: completa lo que quedó pendiente (recuperar el PIN o vincular el email a una cuenta antigua).
+async function ggEmailAlVolver(){
+  if(typeof location === 'undefined' || location.search.indexOf('acceso=email') < 0) return;
+  const app = await ggPlataforma();
+  if(!app) { showToast(t('access.linkOffline')); return; }
+  const auth = app.auth();
+  if(!auth.isSignInWithEmailLink(location.href)) return;
+  const pend = ggEmailPendiente() || {};
+  let email = pend.email;
+  if(!email){
+    email = await promptText(t('access.linkConfirmEmail'), '', {title: t('access.linkConfirmEmail'), icon: 'ti-mail'});
+    if(!email || !email.trim()) return;
+    email = email.trim();
+  }
+  try{ await auth.signInWithEmailLink(email, location.href); }
+  catch(e){ console.error('Enlace no válido', e); showToast(t('access.linkBad')); return; }
+  ggEmailPendienteSet(null);
+  try{ history.replaceState(null, '', location.pathname); }catch(e){}
+  const uid = auth.currentUser.uid;
+  if(pend.accion === 'vincular' && pend.authKey){
+    // Cuenta antigua: se liga este email a ella (una sola vez; si ya estaba ligada a otro email, no se pisa).
+    try{
+      const link = await app.database().ref('gastrogoan/ownerLinked/' + pend.authKey).once('value');
+      if(link.exists()){ showToast(t('access.linkAlreadyLinked')); return; }
+      await app.database().ref('gastrogoan/ownerLinked/' + pend.authKey).set(uid);
+      await app.database().ref('gastrogoan/ownerByUid/' + uid).set(pend.authKey);
+      showToast(t('access.linkDone'));
+    }catch(e){ console.error(e); showToast(t('access.linkBad')); }
+    return;
+  }
+  // Recuperar: el email tiene que estar ligado a una cuenta.
+  let oldKey = null;
+  try{ const v = await app.database().ref('gastrogoan/ownerByUid/' + uid).once('value'); oldKey = v.val(); }catch(e){}
+  if(!oldKey){ showToast(t('access.linkNotLinked')); return; }
+  const pin = await promptText(t('access.newPinPrompt'), '', {title: t('access.newPinPrompt'), icon: 'ti-lock'});
+  if(!pin || !pin.trim()) return;
+  if(!/^[0-9A-Za-z]{6,12}$/.test(pin.trim())){ showToast(t('msg.ownerPinFormat')); return; }
+  // Mismo cambio que «Cambiar contraseña»: muda la cuenta a la ruta del PIN nuevo (con sus negocios) y borra la antigua.
+  const oldNode = await app.database().ref('gastrogoan/ownerAuth/' + oldKey).once('value');
+  const user = oldNode.exists() && oldNode.val().user ? oldNode.val().user : (pend.user || '');
+  if(!user){ showToast(t('access.linkBad')); return; }
+  setOwnerLogin(user, oldKey, '');
+  const res = await changeOwnerAccessPin(pin.trim());
+  if(!res.ok){ showToast(res.reason === 'taken' ? t('access.pinTaken') : t('access.pinChangeOffline')); return; }
+  try{
+    const nuevaKey = getOwnerLogin().authKey;
+    await app.database().ref('gastrogoan/ownerByUid/' + uid).set(nuevaKey);
+    await app.database().ref('gastrogoan/ownerLinked/' + nuevaKey).set(uid);
+  }catch(e){ console.error(e); }
+  showToast(t('access.passwordReset'));
+  enterAsOwner();
+}
+// Cuenta antigua sin email: se pide una vez, sin bloquear la entrada.
+async function ggOfrecerVincularEmail(authKey){
+  const app = await ggPlataforma();
+  if(!app) return;
+  try{ const l = await app.database().ref('gastrogoan/ownerLinked/' + authKey).once('value'); if(l.exists()) return; }catch(e){ return; }
+  const email = await promptText(t('access.linkOfferEmail'), '', {title: t('access.linkOfferTitle'), icon: 'ti-mail'});
+  if(!email || !email.trim()) return;
+  const r = await ggEnviarEnlaceEmail(email.trim(), {accion: 'vincular', authKey: authKey});
+  showToast(r.ok ? t('access.linkSent') : t('access.linkBad'));
+}
+if(typeof location !== 'undefined' && location.search.indexOf('acceso=email') >= 0){ setTimeout(() => { try{ ggEmailAlVolver(); }catch(e){ console.error(e); } }, 2500); }
 
 const OWNER_OLD_AUTHKEYS_LS = 'gastrogoan_owner_old_authkeys';   // rutas de cuenta antiguas que aún hay que borrar de la nube
 async function limpiarCuentasAntiguasPendientes(){
