@@ -1,11 +1,11 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-02T17:39:18",
-  "faseActual": "F02 Arquitectura real",
+  "actualizado": "2026-12-02T21:37:18",
+  "faseActual": "F03 Auditoría del código",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. 3 P0 y 20+ P1 abiertos, entre ellos suplantación del propietario (GG-015), pérdida silenciosa de reservas/pedidos (GG-030) y ninguna copia con restauración real todavía (GG-007).",
-  "siguiente": "F02 → F03 → F04 → F05 → F06 en orden estricto. Lo hecho fuera de orden (copias F09, pruebas de reglas F04/F06) se repasa al llegar a su fase."
+  "siguiente": "F03: auditoría del código (promesas sin gestionar, oyentes, importes, fechas, código muerto) y en paralelo preparar F05 (escenarios de dos aparatos)."
  },
  "fases": [
   {
@@ -16,12 +16,12 @@
   {
    "id": "F02",
    "nombre": "Arquitectura real",
-   "estado": "EN ANÁLISIS"
+   "estado": "EN VALIDACIÓN"
   },
   {
    "id": "F03",
    "nombre": "Auditoría del código",
-   "estado": "NO INICIADO"
+   "estado": "EN ANÁLISIS"
   },
   {
    "id": "F04",
@@ -164,7 +164,7 @@
    "id": "T-005",
    "fase": "F02",
    "titulo": "Reconstruir la arquitectura real (aparato, nube del negocio, plataforma, Workers, service worker)",
-   "estado": "EN ANÁLISIS",
+   "estado": "EN VALIDACIÓN",
    "quien": "Claude",
    "depende": [
     "T-004"
@@ -172,20 +172,22 @@
    "autorizacion": false,
    "evidencia": "",
    "fecha": "2026-12-02",
-   "actualizado": "2026-12-02T17:35:17"
+   "actualizado": "2026-12-02T21:37:18",
+   "resultado": "ARQUITECTURA_TECNICA.md redactada con dos lectores y comprobación puntual de Claude; 14 incidencias nuevas (GG-043…GG-056)"
   },
   {
    "id": "T-006",
    "fase": "F03",
    "titulo": "Auditoría del código: declaraciones repetidas, promesas sin gestionar, oyentes no liberados, importes y fechas",
-   "estado": "NO INICIADO",
+   "estado": "EN ANÁLISIS",
    "quien": "Claude",
    "depende": [
     "T-005"
    ],
    "autorizacion": false,
    "evidencia": "",
-   "fecha": "2026-12-02"
+   "fecha": "2026-12-02",
+   "actualizado": "2026-12-02T21:37:18"
   },
   {
    "id": "T-007",
@@ -1065,6 +1067,116 @@
    "estado": "CON INCIDENCIAS",
    "id": "GG-048",
    "fecha": "2026-12-02T17:39:18"
+  },
+  {
+   "titulo": "Al abrir la app, una edición local de un registro existente que no llegó a subirse se pierde (la fusión de arranque no tiene foto base)",
+   "gravedad": "P1",
+   "modulo": "Sincronización",
+   "archivos": [
+    "js/core.js"
+   ],
+   "evidencia": "Comprobado por Claude en el código (2/12): lastSyncedSnapshot nace null en cada carga (core.js:2387); con base null preferLocalWhenRemoteStale devuelve el registro remoto (core.js:6896-6900, llamada en 11272). Contradice el comentario que dice proteger «recargar dentro de 0,8 s».",
+   "causa": "La foto de lo último enviado solo vive en memoria.",
+   "riesgo": "Norma nº 1: trabajo hecho sin conexión o justo antes de cerrar se pisa sin aviso (sin sync_conflict).",
+   "solucionPrevista": "Persistir la foto base en IndexedDB junto a los datos, o marcar localmente qué registros están sin subir.",
+   "pruebas": "Falta demostrarlo con el emulador (T-008).",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-049",
+   "fecha": "2026-12-02T21:36:35"
+  },
+  {
+   "titulo": "El aviso de saturación de la web de reservas no puede funcionar: el nodo saturationEvents no tiene regla",
+   "gravedad": "P2",
+   "modulo": "Web pública / reglas",
+   "archivos": [
+    "reglas/reglas-de-cada-negocio.json",
+    "reservagastrogoan.html",
+    "js/core.js"
+   ],
+   "evidencia": "Comprobado por Claude en el código (2/12): saturationEvents aparece en reservagastrogoan.html:2333 y core.js:8174 y en NINGUNA de las dos copias de reglas; la raíz está en .write:false.",
+   "riesgo": "Función muerta que parece existir.",
+   "solucionPrevista": "Añadir la regla (con tope) o quitar la función.",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-050",
+   "fecha": "2026-12-02T21:36:35"
+  },
+  {
+   "titulo": "Sin SDK de Firebase, la app arranca en modo local y NO reintenta conectar sola hasta recargar",
+   "gravedad": "P1",
+   "modulo": "Sincronización / norma nº 1",
+   "archivos": [
+    "js/core.js"
+   ],
+   "evidencia": "Comprobado por Claude en el código (2/12): initCloud devuelve tras recordSyncError si firebase no está definido (core.js:10572) y los manejadores de «online» solo vacían colas, no relanzan initCloud.",
+   "riesgo": "Es el síntoma de GG-001: trabajar días sin sincronizar. El aviso rojo visible (T-009) aún no existe.",
+   "solucionPrevista": "Reintento con espera creciente y aviso rojo en cabecera y campana.",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-051",
+   "fecha": "2026-12-02T21:36:35"
+  },
+  {
+   "titulo": "Mapas planos (stock, turnos, distribución…) con política contraria a las listas: al arrancar gana lo local y puede pisar rebajas hechas por otro aparato",
+   "gravedad": "P1",
+   "modulo": "Sincronización",
+   "archivos": [
+    "js/core.js"
+   ],
+   "evidencia": "Lectura del lector de arquitectura; HIPÓTESIS, se demuestra en F05 con el emulador de dos aparatos (mergeStockField con base vacía considera cambiado todo lo local, core.js:6752).",
+   "riesgo": "Un aparato apagado que vuelve a abrir sube su stock viejo y borra las ventas de otro.",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-052",
+   "fecha": "2026-12-02T21:36:35"
+  },
+  {
+   "titulo": "Bloques sin fusión (giftVouchers, loyaltyRewards, activeCartaIds, stockLog, personalLog…) los pisa la nube entera",
+   "gravedad": "P1",
+   "modulo": "Sincronización",
+   "archivos": [
+    "js/core.js"
+   ],
+   "evidencia": "Lectura del lector de arquitectura; HIPÓTESIS, se demuestra en F05 con el emulador de dos aparatos (ausentes de MERGEABLE_ARRAYS, core.js:7340).",
+   "riesgo": "Dos canjes de vale a la vez: se pierde uno.",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-053",
+   "fecha": "2026-12-02T21:36:35"
+  },
+  {
+   "titulo": "Todas las claves de DB viajan a la nube; un empleado descarga el negocio entero (hashes de PIN, ventas, configuración) antes de validar su PIN",
+   "gravedad": "P1",
+   "modulo": "Datos / privacidad",
+   "archivos": [
+    "js/core.js"
+   ],
+   "evidencia": "Comprobado por Claude en el código (2/12): flushCloudSync recorre Object.keys(DB) sin excluir ninguna; confirmEmployeeAccess descarga fetchRemoteTenantDB antes de comprobar (core.js:972-976). (La clave de VeriFactu NO viaja: vive en el aparato.)",
+   "riesgo": "Quien tenga el tenantId lee todo (GG-004).",
+   "solucionPrevista": "Parte de la solución de identidad por negocio (F14, grupo 1).",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-054",
+   "fecha": "2026-12-02T21:36:35"
+  },
+  {
+   "titulo": "saveDB parece no comprobar el fallo de lectura de IndexedDB: un guardado posterior podría sobrescribir los datos locales ilegibles",
+   "gravedad": "P1",
+   "modulo": "Datos locales",
+   "archivos": [
+    "js/core.js"
+   ],
+   "evidencia": "Lectura del lector de arquitectura; HIPÓTESIS, se demuestra en F05 con el emulador de dos aparatos (dbLoadFailedFlag solo se usa en core.js:13144-13297 y 7678).",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-055",
+   "fecha": "2026-12-02T21:36:36"
+  },
+  {
+   "titulo": "El reintento automático de la nube no vuelve a autenticar: si el primer inicio anónimo falla, choca con permission denied",
+   "gravedad": "P2",
+   "modulo": "Sincronización",
+   "archivos": [
+    "js/core.js"
+   ],
+   "evidencia": "Lectura del lector de arquitectura; HIPÓTESIS, se demuestra en F05 con el emulador de dos aparatos (reintentarConexionNube core.js:11426 llama solo a startCloudSync).",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-056",
+   "fecha": "2026-12-02T21:36:36"
   }
  ],
  "reparaciones": [
