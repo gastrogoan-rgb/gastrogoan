@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-02T23:42:04",
+  "actualizado": "2026-12-02T23:45:56",
   "faseActual": "F06 Seguridad",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -209,16 +209,16 @@
    "id": "T-008",
    "fase": "F05",
    "titulo": "Escenarios de sincronización obligatorios (A offline, B online, reconexión, mismo registro, borrados) con el emulador de dos aparatos",
-   "estado": "EN VALIDACIÓN",
+   "estado": "AUDITADO",
    "quien": "Claude",
    "depende": [
     "T-005"
    ],
    "autorizacion": false,
-   "evidencia": "",
+   "evidencia": "F05 reproducida por dos vías (ayudante y Claude): mismos resultados. Escenarios 1-7; pendiente no probado: shifts y workDistribution.",
    "fecha": "2026-12-02",
    "resultado": "F05: 7 escenarios con dos aparatos reales y reglas reales. CONFIRMADOS GG-049 (P0), GG-052 y GG-053; descartado que un borrado resucite; controles OK: ninguna venta, pedido ni reserva se pierde ni se duplica. Pendiente: mi repetición independiente y los demás mapas planos (shifts, workDistribution).",
-   "actualizado": "2026-12-02T23:42:04"
+   "actualizado": "2026-12-02T23:45:56"
   },
   {
    "id": "T-009",
