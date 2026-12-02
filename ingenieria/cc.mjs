@@ -125,6 +125,12 @@ switch (orden) {
     const txt = JSON.stringify(salida);
     if (/-----BEGIN [A-Z ]*PRIVATE KEY|[sr]k_live_[0-9A-Za-z]{16}|whsec_[0-9A-Za-z]{16}|gh[pousr]_[0-9A-Za-z]{30}/.test(txt)) fallar('El snapshot contiene algo con forma de secreto. No se genera.');
     fs.writeFileSync(destino, txt);
+    // Y dentro de la propia página: el visor de claude.ai no siempre deja pedir ficheros sueltos.
+    const pagina = path.join(BASE, 'app', 'index.html');
+    const html = fs.readFileSync(pagina, 'utf8');
+    const re = /(<script type="application\/json" id="gg-datos">)[\s\S]*?(<\/script>)/;
+    if (!re.test(html)) fallar('index.html no tiene el hueco <script id="gg-datos">');
+    fs.writeFileSync(pagina, html.replace(re, (_, a, b) => a + txt.replace(/</g, '\\u003c') + b));
     console.log(`✓ ${path.relative(process.cwd(), destino)} (${Math.round(txt.length / 1024)} KB)`);
     break;
   }

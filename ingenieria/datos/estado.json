@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-02T16:36:01",
+  "actualizado": "2026-12-02T16:39:23",
   "faseActual": "F01 Inventario completo",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. Estado: auditoría iniciada; hay riesgos P0/P1 abiertos (sincronización con un cliente real, aislamiento por código de licencia, copias de seguridad sin restauración probada).",
@@ -535,6 +535,25 @@
    "solucionAplicada": "ventaIdBase (26/11)",
    "pruebas": "test/cobro-misma-mesa.mjs",
    "estado": "EN VALIDACIÓN"
+  },
+  {
+   "titulo": "Control Center: el panel no cargaba los datos en el visor de claude.ai (sin pestañas)",
+   "descripcion": "El dueño no veía ninguna pestaña: la página pedía datos.json aparte y esa petición no llegaba en el visor.",
+   "gravedad": "P2",
+   "modulo": "Control Center",
+   "archivos": [
+    "ingenieria/app/index.html",
+    "ingenieria/cc.mjs"
+   ],
+   "evidencia": "Aviso del dueño (2/12): «no veo ninguna pestaña comunicación»",
+   "causa": "Los datos dependían de una petición a un fichero suelto",
+   "riesgo": "El canal de comunicación no funciona",
+   "solucionPrevista": "Datos dentro de la página",
+   "solucionAplicada": "cc.mjs snapshot incrusta los datos en index.html; datos.json queda como respaldo",
+   "pruebas": "Comprobado en Chromium con datos.json bloqueado: 13 pestañas. Falta que el dueño lo confirme en su aparato.",
+   "estado": "EN VALIDACIÓN",
+   "id": "GG-014",
+   "fecha": "2026-12-02T16:39:23"
   }
  ],
  "reparaciones": [
