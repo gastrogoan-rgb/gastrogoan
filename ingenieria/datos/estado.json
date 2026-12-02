@@ -1,11 +1,11 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-02T21:42:53",
-  "faseActual": "F04 Firebase y datos",
+  "actualizado": "2026-12-02T22:21:42",
+  "faseActual": "F05 Sincronización y offline",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. 4 P0 abiertos (suplantación de dueño GG-015, XSS almacenado GG-062, datos del cliente GG-002, y GG-001 en validación) y más de 30 P1.",
-  "siguiente": "F04: aislamiento entre negocios con el emulador (tenants/$tenantId), validación de campos en reglas, ficha pública, lo que puede leer/escribir una sesión anónima en cada nodo. Pendiente de autorización: adelantar arreglos mínimos de GG-062 (XSS) y GG-015 (suplantación) por ser explotables hoy (M-008)."
+  "siguiente": "F05: escenarios de dos aparatos con el emulador (A offline, B online, reconexión; mismo registro; cierre a mitad; borrados). Primero demostrar GG-049 (edición local que se pierde al abrir)."
  },
  "fases": [
   {
@@ -26,7 +26,7 @@
   {
    "id": "F04",
    "nombre": "Firebase y datos",
-   "estado": "EN ANÁLISIS"
+   "estado": "EN VALIDACIÓN"
   },
   {
    "id": "F05",
@@ -202,8 +202,8 @@
    "autorizacion": false,
    "evidencia": "",
    "fecha": "2026-12-02",
-   "resultado": "Demostrados GG-015 y GG-029 contra las reglas reales. Falta el aislamiento entre negocios (tenants/$tenantId) y el resto de la plataforma.",
-   "actualizado": "2026-12-02T17:18:18"
+   "resultado": "F04: 15 comprobaciones contra las reglas reales en el emulador (aislamiento entre negocios, buzón público, ficha, plataforma): todas demostradas. Quedan: costes y límites de Firebase, sondas de reglas de ventas/aparatos/cashClosureLock.",
+   "actualizado": "2026-12-02T22:21:42"
   },
   {
    "id": "T-008",
@@ -392,13 +392,14 @@
     "reglas/reglas-de-la-plataforma.json",
     "js/core.js"
    ],
-   "evidencia": "Regla «.read/.write: auth != null && $tenantId.length >= 4» en las dos copias (leído el 2/12).",
+   "evidencia": "DEMOSTRADO con el emulador y las reglas reales (test/emulador/aislamiento-reglas.mjs, 2/12; repetir: bash test/emulador/run-aislamiento.sh): una sesión anónima cualquiera LEE y ESCRIBE tenants/{tenantId} de cualquier negocio de un proyecto Firebase sabiendo solo su tenantId. Controles: no se puede listar tenants ni usar un tenantId de menos de 4 caracteres.",
    "causa": "Diseño sin identidad por negocio en Firebase Auth.",
    "riesgo": "Quien conozca el código (ex-empleado, foto de un papel) lee y modifica todo el negocio, sin revocación posible.",
    "solucionPrevista": "A diseñar en F06: identidad del dueño y aparatos en la Auth de la nube del negocio (correo o enlace) y reglas que exijan proveedor no anónimo; sin Cloud Functions ni plan de pago.",
    "solucionAplicada": "",
-   "pruebas": "Pendiente: demostrarlo con el emulador (T-007).",
-   "estado": "CON INCIDENCIAS"
+   "pruebas": "bash test/emulador/run-aislamiento.sh",
+   "estado": "CON INCIDENCIAS",
+   "actualizado": "2026-12-02T22:21:42"
   },
   {
    "id": "GG-005",
@@ -1094,12 +1095,13 @@
     "reservagastrogoan.html",
     "js/core.js"
    ],
-   "evidencia": "Comprobado por Claude en el código (2/12): saturationEvents aparece en reservagastrogoan.html:2333 y core.js:8174 y en NINGUNA de las dos copias de reglas; la raíz está en .write:false.",
+   "evidencia": "DEMOSTRADO con el emulador y las reglas reales (test/emulador/aislamiento-reglas.mjs, 2/12; repetir: bash test/emulador/run-aislamiento.sh): escribir en public/{id}/saturationEvents se rechaza (401) con las reglas reales: el aviso de saturación no puede funcionar.",
    "riesgo": "Función muerta que parece existir.",
    "solucionPrevista": "Añadir la regla (con tope) o quitar la función.",
    "estado": "CON INCIDENCIAS",
    "id": "GG-050",
-   "fecha": "2026-12-02T21:36:35"
+   "fecha": "2026-12-02T21:36:35",
+   "actualizado": "2026-12-02T22:21:42"
   },
   {
    "titulo": "Sin SDK de Firebase, la app arranca en modo local y NO reintenta conectar sola hasta recargar",
@@ -1260,7 +1262,7 @@
     "js/app.js",
     "reglas/reglas-de-cada-negocio.json"
    ],
-   "evidencia": "DEMOSTRADO en navegador (test/xss-reservas.mjs, repetible con servidor local en 8950): people con HTML ejecutó el script inyectado 4 veces al abrir Reservas. Entrada comprobada por lectura (reglas sin .validate por campo; core.js:9211 guarda people sin validar). Sumideros: reservas.js:91,191,204,299,300; clientes.js:279,332,334; tpv.js:1302; app.js:3575,3585. Falta la entrada de punta a punta con el emulador.",
+   "evidencia": "DEMOSTRADO de punta a punta en sus dos mitades: (1) ENTRADA, con el emulador y las reglas reales: una sesión anónima escribe una reserva con people = HTML y una fecha de 10 KB y las reglas la aceptan (aislamiento-reglas.mjs); (2) SUMIDERO, en el navegador: people con HTML ejecuta el script al abrir Reservas (test/xss-reservas.mjs, 4 ejecuciones). Entre las dos, la app guarda people sin validar (core.js:9211, leído).",
    "causa": "Sin validación de tipo y longitud en la entrada y sin escapar al pintar.",
    "riesgo": "Quien conozca el publicId (va en el QR) ejecuta JavaScript en la sesión del dueño: acceso a la clave privada de las solicitudes, la licencia y toda la base de datos del negocio.",
    "solucionPrevista": "1) Validar y recortar al entrar (people entero 1-99, date y time con formato, textos con tope). 2) Escapar al pintar y escapeJsAttr en onclick. 3) .validate por campo en las reglas.",
@@ -1268,7 +1270,7 @@
    "estado": "CON INCIDENCIAS",
    "id": "GG-062",
    "fecha": "2026-12-02T21:42:24",
-   "actualizado": "2026-12-02T21:42:52"
+   "actualizado": "2026-12-02T22:21:42"
   },
   {
    "titulo": "Cada reconexión de la nube añade otros 3 oyentes de bloques sin soltar los anteriores",
@@ -1351,6 +1353,74 @@
    "estado": "EN ANÁLISIS",
    "id": "GG-068",
    "fecha": "2026-12-02T21:42:24"
+  },
+  {
+   "titulo": "publicLookup y publicSlugs: la primera sesión que escribe fija a dónde apunta el publicId de un negocio, y el dueño ya no puede corregirlo",
+   "gravedad": "P2",
+   "modulo": "Firebase / plataforma",
+   "archivos": [
+    "reglas/reglas-de-la-plataforma.json",
+    "reservagastrogoan.html"
+   ],
+   "evidencia": "DEMOSTRADO con el emulador y las reglas reales (test/emulador/aislamiento-reglas.mjs, 2/12; repetir: bash test/emulador/run-aislamiento.sh): una sesión anónima registró un publicId ajeno apuntando a su nube y el dueño legítimo (otra sesión) fue rechazado al corregirlo. La web pública se fía de esa guía (lectura sin sesión).",
+   "riesgo": "Si alguien registra el publicId de un negocio ANTES de que el dueño publique (negocio nuevo o aún en espejo compartido), la web de reservas llevaría a una nube ajena: carta falsa y reservas con datos personales para un tercero. Necesita conocer el publicId (que sale en el QR) antes de la primera publicación, de ahí P2.",
+   "solucionPrevista": "Vincular el registro a una prueba que solo el dueño pueda dar (parte del grupo 1 de causas: identidad por negocio).",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-069",
+   "fecha": "2026-12-02T22:21:42"
+  },
+  {
+   "titulo": "tenantLookup: la primera sesión fija la nube de un tenantId (aunque luego nadie pueda cambiar su databaseURL)",
+   "gravedad": "P2",
+   "modulo": "Firebase / plataforma",
+   "archivos": [
+    "reglas/reglas-de-la-plataforma.json"
+   ],
+   "evidencia": "DEMOSTRADO con el emulador y las reglas reales (test/emulador/aislamiento-reglas.mjs, 2/12; repetir: bash test/emulador/run-aislamiento.sh): CONTROL correcto —una segunda sesión NO puede cambiar el databaseURL ya fijado—; pero quien llega primero lo fija.",
+   "riesgo": "Con el código de un negocio aún sin nube, un tercero puede apuntarlo a otro Firebase.",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-070",
+   "fecha": "2026-12-02T22:21:42"
+  },
+  {
+   "titulo": "ownerLinked: el primero que escribe gana; un atacante puede vincular su propio uid a una cuenta sin email antes que el dueño",
+   "gravedad": "P2",
+   "modulo": "Acceso / email",
+   "archivos": [
+    "reglas/reglas-de-la-plataforma.json"
+   ],
+   "evidencia": "DEMOSTRADO con el emulador y las reglas reales (test/emulador/aislamiento-reglas.mjs, 2/12; repetir: bash test/emulador/run-aislamiento.sh): el atacante escribió ownerLinked/{authKey} y el dueño real fue rechazado.",
+   "riesgo": "Necesita conocer el authKey (es una credencial al portador, GG-015/P1-5); con él, la recuperación por email quedaría en manos del atacante.",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-071",
+   "fecha": "2026-12-02T22:21:42"
+  },
+  {
+   "titulo": "coaching360/{tenantId} lo puede escribir cualquier sesión anónima (con un campo name)",
+   "gravedad": "P3",
+   "modulo": "Firebase / panel del coach",
+   "archivos": [
+    "reglas/reglas-de-la-plataforma.json",
+    "admin-panel/plan360.html"
+   ],
+   "evidencia": "DEMOSTRADO con el emulador y las reglas reales (test/emulador/aislamiento-reglas.mjs, 2/12; repetir: bash test/emulador/run-aislamiento.sh).",
+   "riesgo": "Ruido en la lista de clientes del coach; si el panel pinta name sin escapar, vector de XSS en el panel del coach (por comprobar en F06).",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-072",
+   "fecha": "2026-12-02T22:21:42"
+  },
+  {
+   "titulo": "orderStatus se puede listar desde su nodo padre: se ven todos los tokens de seguimiento de pedidos",
+   "gravedad": "P3",
+   "modulo": "Firebase / web pública",
+   "archivos": [
+    "reglas/reglas-de-cada-negocio.json"
+   ],
+   "evidencia": "DEMOSTRADO con el emulador y las reglas reales (test/emulador/aislamiento-reglas.mjs, 2/12; repetir: bash test/emulador/run-aislamiento.sh).",
+   "riesgo": "Cualquiera con el publicId ve el estado de todos los pedidos (sin datos personales, pero revela actividad).",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-073",
+   "fecha": "2026-12-02T22:21:42"
   }
  ],
  "reparaciones": [
