@@ -2989,7 +2989,8 @@ function getTurnosForDate(dateStr){
   const d = esp || horario[(jsDay + 6) % 7]; // 0=lunes..6=domingo
   if(!d || d.abierto === false) return [];
   const turnos = [];
-  const add = (ini, fin) => { if(ini && fin && fin > ini) turnos.push({abre:ini, cierra:fin}); };
+  const HHMM = /^\d{2}:\d{2}$/; // ⚠️ la ficha pública la puede reescribir cualquier visitante (GG-029): una hora que no sea HH:MM se ignora
+  const add = (ini, fin) => { if(typeof ini === 'string' && typeof fin === 'string' && HHMM.test(ini) && HHMM.test(fin) && fin > ini) turnos.push({abre:ini, cierra:fin}); };
   // Formato nuevo: {modo:'seguido'|'turnos', seguido:{ini,fin}, turnos:[{ini,fin}]}
   if(d.modo === 'seguido' && d.seguido){
     add(d.seguido.ini, d.seguido.fin);
@@ -3256,7 +3257,7 @@ function releasePedidoSlot(dateStr, slot){
 }
 
 function formatTurnos(turnos){
-  return turnos.map(t => `${t.abre}–${t.cierra}`).join(' y ');
+  return turnos.map(t => `${escapeHtml(t.abre)}–${escapeHtml(t.cierra)}`).join(' y ');
 }
 
 function nombreDia(dateStr){
@@ -3671,9 +3672,9 @@ function selectorMesasHtml(people){
       ${mesas.map(tb => {
         const nombre = tb.name ? (/^\d+$/.test(String(tb.name)) ? t('mesa.nombre').replace('%s', tb.name) : tb.name) : t('mesa.nombre').replace('%s', tb.id);
         const on = tb.id === calSelectedTable;
-        return `<button type="button" class="mesa-opt${on?' on':''}" aria-pressed="${on}" onclick="calPickTable(${JSON.stringify(tb.id).replace(/"/g,'&quot;')})">
+        return `<button type="button" class="mesa-opt${on?' on':''}" aria-pressed="${on}" onclick="calPickTable(${escapeHtml(JSON.stringify(String(tb.id)))})">
           <span class="mesa-opt-n">${escapeHtml(String(nombre))}</span>
-          <span class="mesa-opt-p">${t('mesa.plazas').replace('%d', tb.plazas)}</span>
+          <span class="mesa-opt-p">${t('mesa.plazas').replace('%d', escapeHtml(String(tb.plazas)))}</span>
         </button>`;
       }).join('')}
     </div>
@@ -6226,7 +6227,7 @@ function renderMesaOrderForm(){
                <label>${t('order.mesa.select')}</label>
                <select id="m-table">
                  <option value="">${t('order.mesa.select.placeholder')}</option>
-                 ${tables.map(tb => `<option value="${tb.id}">${escapeHtml(tb.name)}</option>`).join('')}
+                 ${tables.map(tb => `<option value="${escapeHtml(String(tb.id))}">${escapeHtml(tb.name)}</option>`).join('')}
                </select>
              </div>`}
       ${menuHtml}
