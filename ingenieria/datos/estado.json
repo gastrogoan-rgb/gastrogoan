@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-02T17:35:17",
+  "actualizado": "2026-12-02T17:39:18",
   "faseActual": "F02 Arquitectura real",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. 3 P0 y 20+ P1 abiertos, entre ellos suplantación del propietario (GG-015), pérdida silenciosa de reservas/pedidos (GG-030) y ninguna copia con restauración real todavía (GG-007).",
@@ -978,6 +978,93 @@
    "estado": "EN ANÁLISIS",
    "id": "GG-042",
    "fecha": "2026-12-02T17:12:54"
+  },
+  {
+   "titulo": "La web comercial no tiene cabeceras de seguridad en el repositorio (ni CSP ni HSTS) ni configuración de despliegue",
+   "gravedad": "P2",
+   "modulo": "Infraestructura / web comercial",
+   "archivos": [
+    "deploy/web/public"
+   ],
+   "evidencia": "Comprobado por Claude (2/12): deploy/web/public no tiene _headers ni wrangler.jsonc, a diferencia de app, admin y reservas.",
+   "riesgo": "Lo que llegue al navegador depende de un proveedor que el repositorio no documenta (hipótesis).",
+   "solucionPrevista": "Documentar dónde se aloja y añadir _headers.",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-043",
+   "fecha": "2026-12-02T17:39:18"
+  },
+  {
+   "titulo": "Los Workers y las reglas de Firebase se despliegan pegando a mano, sin huella ni comprobación de que lo desplegado coincide con el repositorio",
+   "gravedad": "P2",
+   "modulo": "Infraestructura",
+   "archivos": [
+    "worker/README.md",
+    "reglas/README.md"
+   ],
+   "evidencia": "Informe del lector de infraestructura; HIPÓTESIS sobre consolas externas (worker/README.md:4-5,52-56; reglas/README.md:1-12).",
+   "riesgo": "Un Worker o unas reglas distintas de las probadas en el repositorio sin que nadie lo note (ya pasó el 26/11 con el Worker conectado a Git).",
+   "solucionPrevista": "Prueba que compare el Worker desplegado (hash) y las reglas publicadas con el repositorio.",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-044",
+   "fecha": "2026-12-02T17:39:18"
+  },
+  {
+   "titulo": "Casi todas las pruebas con emulador de Firebase no corren en la integración continua",
+   "gravedad": "P2",
+   "modulo": "Pruebas / CI",
+   "archivos": [
+    ".github/workflows/pruebas.yml",
+    "test/todo.sh",
+    "test/emulador/run.sh"
+   ],
+   "evidencia": "Informe del lector de infraestructura; HIPÓTESIS sobre consolas externas: pruebas.yml no instala Java ni firebase-tools; todo.sh solo lanza topes-reglas.sh de ~28 ficheros de test/emulador.",
+   "riesgo": "Sincronización y reglas sin red de seguridad automática: justo lo que la norma nº 1 exige.",
+   "solucionPrevista": "Instalar Java y firebase-tools en CI y meter las pruebas de emulador (F16).",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-045",
+   "fecha": "2026-12-02T17:39:18"
+  },
+  {
+   "titulo": "La vigilancia diaria solo mira app y reservas: no vigila admin, web comercial, Worker de pagos ni el servidor directamente",
+   "gravedad": "P2",
+   "modulo": "Infraestructura / vigilancia",
+   "archivos": [
+    ".github/workflows/vigilancia.yml"
+   ],
+   "evidencia": "Informe del lector de infraestructura; HIPÓTESIS sobre consolas externas (vigilancia.yml:103).",
+   "riesgo": "Una caída del Worker de pagos o del panel de admin pasa desapercibida.",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-046",
+   "fecha": "2026-12-02T17:39:18"
+  },
+  {
+   "titulo": "Puntos únicos de fallo: una sola cuenta de Cloudflare, GitHub y Firebase, y un solo servidor de reservas",
+   "gravedad": "P1",
+   "modulo": "Infraestructura / continuidad",
+   "archivos": [],
+   "evidencia": "Informe del lector de infraestructura; HIPÓTESIS sobre consolas externas: Cloudflare concentra DNS, registrador, Pages, Workers y secretos; el servidor de Hetzner es único y sin SSH; el repositorio lo controla una sola cuenta.",
+   "riesgo": "Perder una cuenta o un servidor = parar el servicio (o dejar a un tercero publicar en la web de reservas).",
+   "solucionPrevista": "Segunda persona con acceso de emergencia, segundo servidor, 2FA y protección de la rama main (ya en PENDIENTES-ORDENADOS).",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-047",
+   "fecha": "2026-12-02T17:39:18"
+  },
+  {
+   "titulo": "La documentación del repositorio describe una infraestructura que ya no existe (Netlify, Render, Canva como registrador, dos sitios)",
+   "gravedad": "P3",
+   "modulo": "Documentación",
+   "archivos": [
+    "CLAUDE.md",
+    "deploy/README.md",
+    "build.sh",
+    "sw.js"
+   ],
+   "evidencia": "Informe del lector de infraestructura; HIPÓTESIS sobre consolas externas (discrepancias 1-9 del informe de infraestructura).",
+   "riesgo": "Quien retome el proyecto actúa sobre información falsa.",
+   "solucionPrevista": "Reescribir ARQUITECTURA_TECNICA.md como fuente y marcar lo viejo.",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-048",
+   "fecha": "2026-12-02T17:39:18"
   }
  ],
  "reparaciones": [
