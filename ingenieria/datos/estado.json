@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-02T17:06:35",
+  "actualizado": "2026-12-02T17:12:54",
   "faseActual": "F01 Inventario completo",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. 3 P0 y 20+ P1 abiertos, entre ellos suplantación del propietario (GG-015), pérdida silenciosa de reservas/pedidos (GG-030) y ninguna copia con restauración real todavía (GG-007).",
@@ -442,10 +442,10 @@
    "causa": "Por investigar en F09.",
    "riesgo": "Perder la plataforma = ningún cliente puede entrar ni canjear.",
    "solucionPrevista": "Copia automática gratuita (GitHub Actions con cuenta de servicio de solo lectura, cifrada) + restauración probada en el emulador.",
-   "solucionAplicada": "tools/copias/copia-plataforma.mjs + .github/workflows/copia-plataforma.yml: copia diaria cifrada, restaurada y comparada en el emulador",
-   "pruebas": "Probado aquí con datos inventados: cifrar/descifrar idéntico, clave errónea rechazada, restauración en emulador idéntica, se niega a restaurar fuera del emulador. Falta la primera copia real (necesita la llave).",
+   "solucionAplicada": "Copia diaria cifrada en main (workflow Copia de la plataforma). Primera ejecución real (2/12): descarga con la llave de solo lectura OK, no vacía, restaurada en el emulador IDÉNTICA. Falla solo el cifrado: COPIA_CLAVE falta o mide menos de 16 caracteres.",
+   "pruebas": "Ejecución real 46923196091: descarga y restauración correctas; cifrado pendiente de la clave.",
    "estado": "EN REPARACIÓN",
-   "actualizado": "2026-12-02T16:47:17"
+   "actualizado": "2026-12-02T17:12:54"
   },
   {
    "id": "GG-008",
@@ -954,6 +954,23 @@
    "estado": "CON INCIDENCIAS",
    "id": "GG-041",
    "fecha": "2026-12-02T17:06:35"
+  },
+  {
+   "titulo": "La base de la plataforma pesa 75 MB, con 37.750 nodos en public/",
+   "descripcion": "La copia real trajo 75 MB: issuedCodes 10, codeClaims 3, ownerNames 2, ownerAuth 3, tenantLookup 17, publicLookup 30, adminSalesLog 6, tenants 6 y public 37.750.",
+   "gravedad": "P2",
+   "modulo": "Firebase / plataforma",
+   "archivos": [
+    "reglas/reglas-de-la-plataforma.json",
+    "js/core.js"
+   ],
+   "evidencia": "Ejecución real de la copia (GitHub Actions 46923196091, 2/12): resumen de nodos, sin leer su contenido.",
+   "causa": "Por investigar. Hipótesis: basura acumulada por la web pública usando la nube compartida como respaldo, o abuso (relacionado con GG-008, 40.409 cuentas anónimas).",
+   "riesgo": "El plan gratuito de Firebase da 1 GB de almacenamiento y 100 conexiones; la plataforma tiene 10 licencias y ya pesa 75 MB, así que no escala a 5.000.",
+   "solucionPrevista": "Mirar qué hay en public/ (solo estructura: cuántos publicId, qué tipo de nodos, antigüedad) y limpiar; decidir si la nube compartida debe seguir aceptando espejos.",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-042",
+   "fecha": "2026-12-02T17:12:54"
   }
  ],
  "reparaciones": [
@@ -1095,7 +1112,8 @@
    "texto": "Ya está hecha la copia automática: cada noche, cifrada, y restaurada en un emulador para comprobar que vuelve idéntica. Para que funcione necesito una llave que solo pueda LEER la base:\n\n1. console.cloud.google.com → proyecto plataforma-gastrogoan → IAM y administración → Cuentas de servicio → Crear cuenta de servicio. Nombre: copias-gastrogoan.\n2. Rol: «Firebase Realtime Database Viewer» (solo ese). Continuar → Listo.\n3. Entra en la cuenta creada → Claves → Agregar clave → JSON. Se descarga un fichero.\n4. GitHub → repositorio gastrogoan → Settings → Secrets and variables → Actions → New repository secret. Nombre: PLATAFORMA_COPIA_SA. Valor: el contenido entero del fichero.\n5. Otro secreto: COPIA_CLAVE = una contraseña larga que invente (mínimo 16 caracteres) y GUARDE en su gestor de contraseñas: sin ella las copias no se pueden abrir.\n6. Borre el fichero descargado de su ordenador.\n\nNo me pase nada por el chat. Cuando lo tenga, dígamelo y lanzo la primera copia.",
    "id": "M-005",
    "fecha": "2026-12-02T16:47:17",
-   "estado": "abierto"
+   "estado": "cerrado",
+   "actualizado": "2026-12-02T17:12:54"
   },
   {
    "fase": "F01",
@@ -1104,6 +1122,15 @@
    "texto": "Tres lectores repasaron todo el código. Lo más serio, ya comprobado por mí:\n• P0: cualquiera puede crear una cuenta con el usuario de otro dueño (GG-015).\n• Cualquier visitante de la web puede reescribir la ficha pública del negocio (GG-029).\n• Una reserva o un pedido puede perderse en silencio si falla al procesarse (GG-030).\n• Cierre de caja pasada la medianoche deja ventas fuera (GG-022).\n• Archivar deja borrar el ejercicio en curso (GG-020); el APPCC se borra solo a los 9-12 meses (GG-021).\nNada se ha tocado todavía: el plan manda diagnosticar entero antes de reparar. Todo está en Incidencias e Inventario.",
    "id": "M-006",
    "fecha": "2026-12-02T16:47:17",
+   "estado": "abierto"
+  },
+  {
+   "fase": "F09",
+   "tipo": "bloqueo",
+   "titulo": "Copia: la llave funciona; falla la contraseña de cifrado (COPIA_CLAVE)",
+   "texto": "La primera copia real salió bien hasta el último paso: descargó la plataforma con su llave y la restauré en un emulador, idéntica. Falló al cifrar: «COPIA_CLAVE falta o tiene menos de 16 caracteres».\n\nRevise en GitHub → Settings → Secrets and variables → Actions:\n• que exista un secreto llamado exactamente COPIA_CLAVE (mayúsculas, sin espacios), y\n• que su valor tenga 16 caracteres o más.\nSi lo crea o lo cambia, avíseme y repito. Apúntela en su gestor de contraseñas: sin ella no se puede abrir ninguna copia.",
+   "id": "M-007",
+   "fecha": "2026-12-02T17:12:54",
    "estado": "abierto"
   }
  ],
@@ -1972,11 +1999,11 @@
   "recursos": [
    {
     "nombre": "Plataforma (plataforma-gastrogoan): licencias, cuentas, reclamaciones, registro de ventas del admin",
-    "copia": "Ninguna automática conocida",
-    "frecuencia": "—",
-    "ultima": "",
-    "restaurado": "No",
-    "estado": "NO INICIADO"
+    "copia": "Automática diaria, cifrada (GitHub Actions) — cifrado pendiente de COPIA_CLAVE",
+    "frecuencia": "Diaria 03:17",
+    "ultima": "2/12/2026: descargada OK (75 MB)",
+    "restaurado": "Sí, en emulador, idéntica (2/12/2026)",
+    "estado": "EN REPARACIÓN"
    },
    {
     "nombre": "Datos de cada negocio (su Firebase)",
