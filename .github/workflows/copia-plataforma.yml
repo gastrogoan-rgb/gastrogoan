@@ -1,0 +1,87 @@
+# Copia diaria de la plataforma (plataforma-gastrogoan) con RESTAURACIÓN PROBADA.
+# Incidencia GG-007: no había ninguna copia automática de licencias, cuentas y reclamaciones.
+#
+# Coste: cero (GitHub Actions). Necesita dos secretos del repositorio (los crea el dueño):
+#   PLATAFORMA_COPIA_SA  JSON de una cuenta de servicio con rol «Firebase Realtime Database Viewer» (SOLO LECTURA)
+#   COPIA_CLAVE          contraseña larga para cifrar la copia (guardada en el gestor de contraseñas del dueño)
+# El repositorio es PÚBLICO: la copia se sube SOLO cifrada. El JSON en claro vive en el disco
+# temporal del ejecutor y se borra al terminar.
+#
+# Recuperar una copia: descargar el artefacto «copia-plataforma-…» de esta ejecución y
+#   COPIA_CLAVE=… node tools/copias/copia-plataforma.mjs descifrar plataforma.enc plataforma.json
+name: Copia de la plataforma
+on:
+  schedule:
+    - cron: '17 2 * * *'   # cada noche, 03:17/04:17 en España
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: copia-plataforma
+  cancel-in-progress: false
+jobs:
+  copia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: ¿Está configurada?
+        id: conf
+        env:
+          SA: ${{ secrets.PLATAFORMA_COPIA_SA }}
+          CLAVE: ${{ secrets.COPIA_CLAVE }}
+        run: |
+          if [ -z "$SA" ] || [ -z "$CLAVE" ]; then
+            echo "::warning::Copia de la plataforma SIN CONFIGURAR: faltan los secretos PLATAFORMA_COPIA_SA y/o COPIA_CLAVE. No se ha hecho ninguna copia."
+            echo "lista=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "lista=si" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.conf.outputs.lista == 'si'
+      - uses: actions/setup-node@v4
+        if: steps.conf.outputs.lista == 'si'
+        with: {node-version: '22'}
+      - uses: actions/setup-java@v4
+        if: steps.conf.outputs.lista == 'si'
+        with: {distribution: temurin, java-version: '21'}
+      - name: Descargar (solo lectura)
+        if: steps.conf.outputs.lista == 'si'
+        env:
+          PLATAFORMA_COPIA_SA: ${{ secrets.PLATAFORMA_COPIA_SA }}
+        run: node tools/copias/copia-plataforma.mjs descargar "$RUNNER_TEMP/copia"
+      - name: Comprobar que no viene vacía
+        if: steps.conf.outputs.lista == 'si'
+        run: |
+          node -e '
+            const r = require(process.env.RUNNER_TEMP + "/copia/resumen.json");
+            console.log(JSON.stringify(r.nodos));
+            if (!r.nodos.issuedCodes || !r.nodos.ownerAuth) { console.error("La copia no trae licencias o cuentas: se da por MALA."); process.exit(1); }'
+      - name: Restaurarla en el emulador y comparar
+        if: steps.conf.outputs.lista == 'si'
+        run: |
+          mkdir -p "$RUNNER_TEMP/emu" && cd "$RUNNER_TEMP/emu"
+          echo '{"rules":{".read":false,".write":false}}' > cerradas.json
+          echo '{"database":{"rules":"cerradas.json"},"emulators":{"database":{"port":9555,"host":"127.0.0.1"},"ui":{"enabled":false}}}' > firebase.json
+          npx --yes firebase-tools@13 emulators:exec --project plataforma-gastrogoan --only database \
+            "node $GITHUB_WORKSPACE/tools/copias/copia-plataforma.mjs restaurar-prueba $RUNNER_TEMP/copia/plataforma.json" | tee restauracion.txt
+          grep -q "restauración comprobada: idéntica" restauracion.txt
+      - name: Cifrar y borrar la copia en claro
+        if: steps.conf.outputs.lista == 'si'
+        env:
+          COPIA_CLAVE: ${{ secrets.COPIA_CLAVE }}
+        run: |
+          node tools/copias/copia-plataforma.mjs cifrar "$RUNNER_TEMP/copia/plataforma.json" "$RUNNER_TEMP/copia/plataforma.enc"
+          node tools/copias/copia-plataforma.mjs descifrar "$RUNNER_TEMP/copia/plataforma.enc" "$RUNNER_TEMP/copia/comprobacion.json"
+          cmp "$RUNNER_TEMP/copia/plataforma.json" "$RUNNER_TEMP/copia/comprobacion.json"
+          rm -f "$RUNNER_TEMP/copia/plataforma.json" "$RUNNER_TEMP/copia/comprobacion.json"
+          ls -la "$RUNNER_TEMP/copia"
+      - name: Guardar la copia cifrada (90 días)
+        if: steps.conf.outputs.lista == 'si'
+        uses: actions/upload-artifact@v4
+        with:
+          name: copia-plataforma-${{ github.run_number }}
+          path: |
+            ${{ runner.temp }}/copia/plataforma.enc
+            ${{ runner.temp }}/copia/resumen.json
+          retention-days: 90
+          if-no-files-found: error
