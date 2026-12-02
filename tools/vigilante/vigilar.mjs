@@ -31,13 +31,21 @@ async function sano(url){
     return t.length > 2000 && /reservas|reserva|gastrogoan/i.test(t);
   }catch(e){ return false; }
 }
-// Con el DNS apuntando a Cloudflare, el dominio siempre responde (lo sirve Cloudflare): el servidor se mira por su IP.
-// Caddy redirige http → https con 308, así que cualquier 200, 301 o 308 significa que el servidor está vivo.
+// Con el DNS apuntando a Cloudflare, el dominio siempre responde (lo sirve Cloudflare): el servidor se mira por su IP, por HTTPS y mirando
+// el CONTENIDO. Antes bastaba con un 308 de redirección, pero el servidor devuelve ese 308 aunque no esté sirviendo la web (30/11: estaba así),
+// y el vigilante habría devuelto el dominio a un servidor roto. Se pide por IP con el nombre del dominio como SNI, igual que haría un navegador.
 async function vivoPorIP(){
-  try{
-    const r = await fetch(`http://${IP_HETZNER}/`, {headers: {Host: HOST}, redirect: 'manual', signal: AbortSignal.timeout(20000)});
-    return [200, 301, 308].includes(r.status);
-  }catch(e){ return false; }
+  const https = await import('node:https');
+  return new Promise(resolve => {
+    const req = https.request({host: IP_HETZNER, servername: HOST, path: '/', method: 'GET', headers: {Host: HOST}, timeout: 20000}, res => {
+      let n = 0, t = '';
+      res.on('data', d => { n += d.length; if(t.length < 6000) t += d.toString('utf8'); });
+      res.on('end', () => resolve(res.statusCode === 200 && n > 2000 && /reservas|reserva|gastrogoan/i.test(t)));
+    });
+    req.on('timeout', () => { req.destroy(); resolve(false); });
+    req.on('error', () => resolve(false));
+    req.end();
+  });
 }
 async function cf(metodo, ruta, cuerpo){
   const r = await fetch(CF_BASE + ruta, {
