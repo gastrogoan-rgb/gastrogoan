@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-03T00:05:18",
+  "actualizado": "2026-12-03T00:15:10",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -1687,6 +1687,20 @@
    "estado": "CON INCIDENCIAS",
    "id": "GG-083",
    "fecha": "2026-12-02T23:53:24"
+  },
+  {
+   "titulo": "La prueba «puesta a punto del negocio» falla a veces bajo carga (siembra asíncrona del catálogo): 0 ingredientes a la hora de contar",
+   "gravedad": "P3",
+   "modulo": "Pruebas",
+   "archivos": [
+    "test/puesta.mjs"
+   ],
+   "evidencia": "Batería completa del 2/12 (con GG-049): falló 2 casos; repetida sola, con el mismo código, pasa 12/12.",
+   "riesgo": "Una batería que falla a ratos enseña a ignorarla (GG-040).",
+   "solucionPrevista": "Esperar a que termine la siembra en vez de un tiempo fijo.",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-084",
+   "fecha": "2026-12-03T00:15:10"
   }
  ],
  "reparaciones": [
