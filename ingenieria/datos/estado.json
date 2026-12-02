@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-02T17:12:54",
+  "actualizado": "2026-12-02T17:18:18",
   "faseActual": "F01 Inventario completo",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. 3 P0 y 20+ P1 abiertos, entre ellos suplantación del propietario (GG-015), pérdida silenciosa de reservas/pedidos (GG-030) y ninguna copia con restauración real todavía (GG-007).",
@@ -190,14 +190,16 @@
    "id": "T-007",
    "fase": "F04",
    "titulo": "Demostrar con el emulador qué puede leer/escribir una sesión anónima en la nube de un negocio y en la plataforma",
-   "estado": "NO INICIADO",
+   "estado": "EN VALIDACIÓN",
    "quien": "Claude",
    "depende": [
     "T-005"
    ],
    "autorizacion": false,
    "evidencia": "",
-   "fecha": "2026-12-02"
+   "fecha": "2026-12-02",
+   "resultado": "Demostrados GG-015 y GG-029 contra las reglas reales. Falta el aislamiento entre negocios (tenants/$tenantId) y el resto de la plataforma.",
+   "actualizado": "2026-12-02T17:18:18"
   },
   {
    "id": "T-008",
@@ -585,14 +587,15 @@
     "js/core.js",
     "worker/pagos-worker.js"
    ],
-   "evidencia": "Comprobado por Claude leyendo el código/reglas (2/12): regla ownerAuth/$authKey .write admite crear un nodo nuevo con cualquier user existente en ownerNames; verifyOwnerAccountOnPlatform (core.js:10334) solo mira que la ruta exista; ggOwnerId depende solo del usuario.",
+   "evidencia": "DEMOSTRADO con el emulador y las reglas reales (test/emulador/suplantacion-reglas.mjs, repetido por Claude el 2/12: todo en ✅, con controles que fallan como debe): una sesión anónima crea ownerAuth con un usuario existente y un authKey inventado, cuelga businesses/{tenant} y pasa la prueba de dueño del Worker de pagos sin saber el PIN. Controles: usuario inexistente rechazado; no se sobrescribe un ownerAuth existente; sin el código real de 8 caracteres no se fabrica la prueba.",
    "causa": "La regla comprueba que el usuario existe, no que quien crea el nodo sea su dueño.",
    "riesgo": "Con el usuario (adivinable) y el código del negocio: entrar como dueño y pasar la comprobación del Worker de pagos (desconectar Stripe o pedir enlace de alta).",
    "solucionPrevista": "Regla: un nodo nuevo solo puede nacer «mudándose» desde otro existente del mismo usuario (campo movedFrom comprobado en la regla) o creado por el admin; la app compara el user del nodo con el escrito.",
-   "pruebas": "Pendiente: demostrar en el emulador (T-007) antes y después del arreglo.",
+   "pruebas": "bash test/emulador/run-suplantacion.sh",
    "estado": "CON INCIDENCIAS",
    "id": "GG-015",
-   "fecha": "2026-12-02T16:45:41"
+   "fecha": "2026-12-02T16:45:41",
+   "actualizado": "2026-12-02T17:18:18"
   },
   {
    "titulo": "GGGG y «Cambiar contraseña» del propietario no piden el PIN actual",
@@ -782,12 +785,14 @@
     "js/core.js",
     "reservagastrogoan.html"
    ],
-   "evidencia": "Comprobado por Claude leyendo el código/reglas (2/12): public/$publicId/info .write = auth != null; la web abre sesión anónima en la nube del negocio.",
+   "evidencia": "DEMOSTRADO con el emulador y las reglas reales (test/emulador/suplantacion-reglas.mjs, repetido por Claude el 2/12: todo en ✅, con controles que fallan como debe): una sesión anónima ajena reescribe y hasta borra public/{publicId}/info, y el cambio se lee de vuelta; sí puede crear solicitudes nuevas; NO puede sobrescribir ni borrar una existente.",
    "riesgo": "Carta falsa en la web; con una clave reqPub propia, las reservas nuevas se cifran para el atacante y la app no las puede abrir (se quedan en el buzón sin aviso).",
    "solucionPrevista": "Que solo la app del negocio (sesión no anónima o marca del propietario) pueda escribir info; avisar si una solicitud no se puede descifrar.",
    "estado": "CON INCIDENCIAS",
    "id": "GG-029",
-   "fecha": "2026-12-02T16:46:13"
+   "fecha": "2026-12-02T16:46:13",
+   "pruebas": "bash test/emulador/run-suplantacion.sh",
+   "actualizado": "2026-12-02T17:18:18"
   },
   {
    "titulo": "Una solicitud pública (reserva o pedido) puede quedar reclamada y no procesarse nunca",
