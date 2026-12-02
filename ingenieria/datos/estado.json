@@ -1,11 +1,11 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-02T23:53:24",
-  "faseActual": "F06 Seguridad",
+  "actualizado": "2026-12-03T00:03:38",
+  "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
-  "siguiente": "F06: lo que queda (GG-015 suplantación con el arreglo de reglas, reqPub/publicLookup firmados, rate limiting de pagos). Reparación pendiente de mayor impacto en la norma nº 1: GG-049 (base persistente). F07-F12 siguen."
+  "siguiente": "Publicar A1 cuando la batería y el emulador confirmen; después A2 → A6 en orden, B (reglas) y diseños C1/C2 con autorización."
  },
  "fases": [
   {
@@ -71,17 +71,17 @@
   {
    "id": "F13",
    "nombre": "Registro y clasificación de incidencias",
-   "estado": "EN ANÁLISIS"
+   "estado": "AUDITADO"
   },
   {
    "id": "F14",
    "nombre": "Plan integral de reparación",
-   "estado": "NO INICIADO"
+   "estado": "EN VALIDACIÓN"
   },
   {
    "id": "F15",
    "nombre": "Reparaciones",
-   "estado": "NO INICIADO"
+   "estado": "EN REPARACIÓN"
   },
   {
    "id": "F16",
@@ -325,6 +325,111 @@
    "autorizacion": false,
    "id": "T-016",
    "fecha": "2026-12-02T16:41:57",
+   "estado": "EN ANÁLISIS",
+   "actualizado": "2026-12-03T00:03:38"
+  },
+  {
+   "fase": "F15",
+   "titulo": "Tanda A1 · Publicar la foto base persistente (GG-049, GG-052)",
+   "quien": "Claude",
+   "depende": [
+    "T-008"
+   ],
+   "autorizacion": false,
+   "id": "T-017",
+   "fecha": "2026-12-03T00:03:37",
+   "estado": "NO INICIADO"
+  },
+  {
+   "fase": "F15",
+   "titulo": "Tanda A2 · Fiabilidad de guardado y de entrada de datos (GG-057, GG-030, GG-064, GG-058, GG-061)",
+   "quien": "Claude",
+   "depende": [],
+   "autorizacion": false,
+   "id": "T-018",
+   "fecha": "2026-12-03T00:03:37",
+   "estado": "NO INICIADO"
+  },
+  {
+   "fase": "F15",
+   "titulo": "Tanda A3 · Aviso rojo de no sincronización, reintento sin SDK y botón Diagnóstico + prueba de las dos cargas (GG-051, GG-056, T-009)",
+   "quien": "Claude",
+   "depende": [],
+   "autorizacion": false,
+   "id": "T-019",
+   "fecha": "2026-12-03T00:03:37",
+   "estado": "NO INICIADO"
+  },
+  {
+   "fase": "F15",
+   "titulo": "Tanda A4 · Dinero y fechas (GG-065, GG-022, GG-024, GG-025, GG-066 a GG-068, GG-026, GG-060)",
+   "quien": "Claude",
+   "depende": [],
+   "autorizacion": false,
+   "id": "T-020",
+   "fecha": "2026-12-03T00:03:37",
+   "estado": "NO INICIADO"
+  },
+  {
+   "fase": "F15",
+   "titulo": "Tanda A5 · Datos que no se pierden por diseño (GG-020, GG-021, GG-017, GG-018, GG-023)",
+   "quien": "Claude",
+   "depende": [],
+   "autorizacion": false,
+   "id": "T-021",
+   "fecha": "2026-12-03T00:03:38",
+   "estado": "NO INICIADO"
+  },
+  {
+   "fase": "F15",
+   "titulo": "Tanda A6 · Higiene: código sin usar, push muerto, aviso de saturación (GG-074, GG-027, GG-050)",
+   "quien": "Claude",
+   "depende": [],
+   "autorizacion": false,
+   "id": "T-022",
+   "fecha": "2026-12-03T00:03:38",
+   "estado": "NO INICIADO"
+  },
+  {
+   "fase": "F15",
+   "titulo": "Tanda B · Tanda de reglas de Firebase: ownerAuth, validate por campo, nodos compartidos, orderStatus (GG-015, GG-062c, GG-050, GG-069 a GG-073)",
+   "quien": "Claude",
+   "depende": [
+    "T-007"
+   ],
+   "autorizacion": true,
+   "id": "T-023",
+   "fecha": "2026-12-03T00:03:38",
+   "estado": "NO INICIADO"
+  },
+  {
+   "fase": "F15",
+   "titulo": "Tanda C1 · Identidad por negocio (GG-004, GG-015, GG-019, GG-029, GG-076) — diseño y autorización previa",
+   "quien": "Claude",
+   "depende": [],
+   "autorizacion": true,
+   "id": "T-024",
+   "fecha": "2026-12-03T00:03:38",
+   "estado": "NO INICIADO"
+  },
+  {
+   "fase": "F15",
+   "titulo": "Tanda C2 · Sincronización por registro (GG-083, GG-053, GG-082) — diseño",
+   "quien": "Claude",
+   "depende": [],
+   "autorizacion": true,
+   "id": "T-025",
+   "fecha": "2026-12-03T00:03:38",
+   "estado": "NO INICIADO"
+  },
+  {
+   "fase": "F15",
+   "titulo": "Tanda D · Operación y continuidad: copias por negocio, CI con emulador, vigilancia, Worker de pagos, CSP, segundo servidor",
+   "quien": "Claude",
+   "depende": [],
+   "autorizacion": false,
+   "id": "T-026",
+   "fecha": "2026-12-03T00:03:38",
    "estado": "NO INICIADO"
   }
  ],
