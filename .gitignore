@@ -28,3 +28,4 @@ test/.ux-tmp/
 __pycache__/
 *.pyc
 __sdk_vn/
+__sdk_se/
