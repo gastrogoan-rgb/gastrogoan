@@ -1,14 +1,14 @@
 {
- "ficherosVersionados": 722,
+ "ficherosVersionados": 748,
  "porTipo": {
-  "json": 17,
-  "md": 83,
+  "json": 22,
+  "md": 99,
   "ts": 36,
   "(sin ext)": 8,
-  "mjs": 328,
+  "mjs": 331,
   "yml": 5,
   "pdf": 9,
-  "html": 47,
+  "html": 48,
   "jpg": 22,
   "txt": 5,
   "woff2": 32,
@@ -23,6 +23,7 @@
   "ico": 3,
   "webp": 1,
   "xml": 1,
+  "jsonl": 1,
   "md\"": 4,
   "service": 1,
   "yaml": 1,
@@ -171,9 +172,9 @@
   },
   {
    "fichero": "js/polish.js",
-   "lineas": 460,
+   "lineas": 459,
    "kb": 24,
-   "funciones": 19,
+   "funciones": 18,
    "enBuild": true
   },
   {
@@ -281,6 +282,6 @@
   }
  ],
  "fueraDeBuild": [],
- "lineasJs": 81735,
- "funcionesJs": 3001
+ "lineasJs": 81734,
+ "funcionesJs": 3000
 }
