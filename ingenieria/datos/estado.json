@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-02T23:35:22",
+  "actualizado": "2026-12-02T23:40:52",
   "faseActual": "F05 Sincronización y offline",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. 4 P0 abiertos (suplantación de dueño GG-015, XSS almacenado GG-062, datos del cliente GG-002, y GG-001 en validación) y más de 30 P1.",
@@ -464,12 +464,13 @@
    "modulo": "Firebase / Auth",
    "archivos": [],
    "evidencia": "Captura del dueño (30/11)",
-   "causa": "Por investigar: robots, bucle de inicio de sesión o sesión que no se conserva.",
+   "causa": "Probable: la web pública crea una sesión anónima en cada visita (GG-077). Falta contrastarlo con las horas y orígenes de esas cuentas.",
    "riesgo": "Cuota de Auth, ruido, posible abuso.",
    "solucionPrevista": "",
    "solucionAplicada": "",
    "pruebas": "",
-   "estado": "EN ANÁLISIS"
+   "estado": "EN ANÁLISIS",
+   "actualizado": "2026-12-02T23:40:52"
   },
   {
    "id": "GG-009",
@@ -1439,6 +1440,83 @@
    "estado": "EN ANÁLISIS",
    "id": "GG-074",
    "fecha": "2026-12-02T23:35:22"
+  },
+  {
+   "titulo": "XSS en la web pública: la ficha del negocio (escribible por cualquier visitante) se pintaba sin escapar — horario, plazas e id de mesa",
+   "gravedad": "P0",
+   "modulo": "Web pública / seguridad",
+   "archivos": [
+    "reservagastrogoan.html",
+    "test/web-publica-saneada.mjs"
+   ],
+   "evidencia": "Comprobado por Claude en el código (2/12): formatTurnos pegaba abre/cierra sin escapar en innerHTML (reservagastrogoan.html:3259→3283); selectorMesasHtml pintaba tb.plazas y tb.id sin escapar y con onclick vulnerable (3674-3676); option value sin escapar (6229). Escritura de info por cualquier sesión DEMOSTRADA (GG-029). Sin el arreglo, test/web-publica-saneada.mjs falla 3 veces.",
+   "causa": "Se confiaba en lo que viene de info.",
+   "riesgo": "Un visitante reescribe la ficha y ejecuta código en el navegador de todos los clientes del restaurante que abran la web de reservas (datos que teclean, redirecciones).",
+   "solucionAplicada": "Hotfix: solo valen horas HH:MM, escapeHtml en turnos, plazas y id (también dentro del onclick). Publicado (sello 02/12/2026 23:40).",
+   "pruebas": "test/web-publica-saneada.mjs (4 ✅; sin el arreglo falla); 12 pruebas de la web pública en verde.",
+   "estado": "REPARADO",
+   "id": "GG-075",
+   "fecha": "2026-12-02T23:40:52"
+  },
+  {
+   "titulo": "La web pública lee la clave de cifrado (reqPub) y la configuración de nube de lugares que cualquiera puede reescribir: el cifrado de los datos de los clientes se puede anular",
+   "gravedad": "P0",
+   "modulo": "Web pública / privacidad",
+   "archivos": [
+    "reservagastrogoan.html",
+    "reglas/reglas-de-cada-negocio.json",
+    "reglas/reglas-de-la-plataforma.json"
+   ],
+   "evidencia": "Comprobado en el código: cifrarSolicitud lee DB.business.reqPub (de info) y, si falta, envía en claro (reservagastrogoan.html:6862-6866); la web inicializa Firebase con lo que diga publicLookup (2189-2196). Demostrado en el emulador: info y publicLookup los escribe cualquier sesión (GG-029, GG-069) y las solicitudes se pueden leer con la regla actual. Cadena completa NO ejecutada de punta a punta.",
+   "causa": "La clave pública de cifrado y la guía de la nube viajan por nodos sin autoría.",
+   "riesgo": "Quien conozca el publicId (va en el QR) puede borrar o sustituir reqPub: las reservas y pedidos NUEVOS (nombre, teléfono, email, dirección) llegan en claro o cifrados para el atacante, que puede leer el buzón.",
+   "solucionPrevista": "Parte del grupo 1 (identidad por negocio): reqPub y la guía firmadas por el dueño y verificadas con una clave embebida en el enlace/QR; reglas que impidan escribir info a quien no sea el dueño.",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-076",
+   "fecha": "2026-12-02T23:40:52"
+  },
+  {
+   "titulo": "La web pública abre una sesión anónima en cada visita aunque solo mire la carta (origen probable de las 40.409 cuentas)",
+   "gravedad": "P2",
+   "modulo": "Web pública / Firebase Auth",
+   "archivos": [
+    "reservagastrogoan.html"
+   ],
+   "evidencia": "Lector F06: signInAnonymously() en cada arranque (reservagastrogoan.html:2196) y una segunda sesión en la nube compartida si falla el REST (2160).",
+   "riesgo": "Cuentas anónimas sin límite: ruido y cuota de Auth.",
+   "solucionPrevista": "Leer por REST sin sesión y autenticar solo al enviar.",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-077",
+   "fecha": "2026-12-02T23:40:52"
+  },
+  {
+   "titulo": "Worker de pagos: /stripe/pagar es público y sin límite; el webhook ignora pagos duplicados, de otra cuenta y no trata reembolsos ni disputas",
+   "gravedad": "P2",
+   "modulo": "Pagos / Stripe",
+   "archivos": [
+    "worker/pagos-worker.js"
+   ],
+   "evidencia": "Comprobado por Claude en el código (2/12): el webhook solo trata checkout.session.completed y async_payment_succeeded (pagos-worker.js:496-497); registrarPago descarta en silencio un segundo pago con el mismo orderRef (449-451); si la cuenta guardada no coincide devuelve 200 sin avisar (504). Lector F06: /stripe/pagar sin credencial ni rate limit (396-445); sin tratamiento de charge.refunded ni charge.dispute.created.",
+   "riesgo": "Un reembolso o una disputa dejan el pedido como pagado; un pago repetido o con la cuenta cambiada se cobra y la app no se entera; flood de /stripe/pagar consume cuota y peticiones a Stripe.",
+   "solucionPrevista": "Tratar reembolsos/disputas, registrar pagos repetidos como «sin pedido», devolver error cuando no se pueda aplicar, y rate limiting por IP en Cloudflare.",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-078",
+   "fecha": "2026-12-02T23:40:52"
+  },
+  {
+   "titulo": "El PIN de 4 dígitos de una cuenta de propietario se puede adivinar en unas 10.000 lecturas, sin límite de intentos",
+   "gravedad": "P1",
+   "modulo": "Acceso / plataforma",
+   "archivos": [
+    "js/core.js",
+    "reglas/reglas-de-la-plataforma.json"
+   ],
+   "evidencia": "Lector F06 + código conocido: la ruta ownerAuth/{authKey} se deriva de usuario+PIN con los secretos del propio JS y se lee con cualquier sesión (regla ownerAuth .read: auth != null); Firebase no limita intentos (CLAUDE.md). HIPÓTESIS en la práctica: falta medirlo con el emulador.",
+   "riesgo": "Cuentas antiguas con PIN de 4 dígitos (siguen valiendo) caen con 10.000 peticiones conociendo el usuario. Los PIN de 6-12 caracteres no.",
+   "solucionPrevista": "Forzar el cambio de los PIN cortos (aviso ya existe) y, en el grupo 1, una credencial no derivable del PIN.",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-079",
+   "fecha": "2026-12-02T23:40:52"
   }
  ],
  "reparaciones": [
