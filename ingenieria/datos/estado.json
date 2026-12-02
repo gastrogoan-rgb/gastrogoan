@@ -1,11 +1,11 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-02T23:40:52",
-  "faseActual": "F05 Sincronización y offline",
+  "actualizado": "2026-12-02T23:42:04",
+  "faseActual": "F06 Seguridad",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
-  "veredicto": "NO preparado para comercialización general. 4 P0 abiertos (suplantación de dueño GG-015, XSS almacenado GG-062, datos del cliente GG-002, y GG-001 en validación) y más de 30 P1.",
-  "siguiente": "F05: escenarios de dos aparatos con el emulador (A offline, B online, reconexión; mismo registro; cierre a mitad; borrados). Primero demostrar GG-049 (edición local que se pierde al abrir)."
+  "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
+  "siguiente": "F06: lo que queda (GG-015 suplantación con el arreglo de reglas, reqPub/publicLookup firmados, rate limiting de pagos). Reparación pendiente de mayor impacto en la norma nº 1: GG-049 (base persistente). F07-F12 siguen."
  },
  "fases": [
   {
@@ -31,7 +31,7 @@
   {
    "id": "F05",
    "nombre": "Sincronización y offline",
-   "estado": "EN ANÁLISIS"
+   "estado": "EN VALIDACIÓN"
   },
   {
    "id": "F06",
@@ -209,14 +209,16 @@
    "id": "T-008",
    "fase": "F05",
    "titulo": "Escenarios de sincronización obligatorios (A offline, B online, reconexión, mismo registro, borrados) con el emulador de dos aparatos",
-   "estado": "NO INICIADO",
+   "estado": "EN VALIDACIÓN",
    "quien": "Claude",
    "depende": [
     "T-005"
    ],
    "autorizacion": false,
    "evidencia": "",
-   "fecha": "2026-12-02"
+   "fecha": "2026-12-02",
+   "resultado": "F05: 7 escenarios con dos aparatos reales y reglas reales. CONFIRMADOS GG-049 (P0), GG-052 y GG-053; descartado que un borrado resucite; controles OK: ninguna venta, pedido ni reserva se pierde ni se duplica. Pendiente: mi repetición independiente y los demás mapas planos (shifts, workDistribution).",
+   "actualizado": "2026-12-02T23:42:04"
   },
   {
    "id": "T-009",
@@ -1073,19 +1075,20 @@
   },
   {
    "titulo": "Al abrir la app, una edición local de un registro existente que no llegó a subirse se pierde (la fusión de arranque no tiene foto base)",
-   "gravedad": "P1",
+   "gravedad": "P0",
    "modulo": "Sincronización",
    "archivos": [
     "js/core.js"
    ],
-   "evidencia": "Comprobado por Claude en el código (2/12): lastSyncedSnapshot nace null en cada carga (core.js:2387); con base null preferLocalWhenRemoteStale devuelve el registro remoto (core.js:6896-6900, llamada en 11272). Contradice el comentario que dice proteger «recargar dentro de 0,8 s».",
+   "evidencia": "DEMOSTRADO con DOS aparatos reales contra el emulador y las reglas reales (test/emulador/sync-escenarios.mjs, 2 pasadas idénticas del ayudante, 2/12; repetir: bash test/emulador/run-sync-escenarios.sh). S1: se edita un registro existente (un ingrediente, las raciones de un plato, el teléfono del negocio) sin conexión o dentro de los 0,8 s previos a una caída, se recarga y, al volver la red, la nube PISA la edición en los dos aparatos y en la nube, sin aviso de ningún tipo. Pasa también con las raciones de un plato (10→7 vuelve a 10: sobreventa) y con un ajuste de Mi Negocio. S2 y S7 lo confirman. Control: con buena red, recargar antes de 0,8 s no pierde nada (beforeunload sube la edición).",
    "causa": "La foto de lo último enviado solo vive en memoria.",
    "riesgo": "Norma nº 1: trabajo hecho sin conexión o justo antes de cerrar se pisa sin aviso (sin sync_conflict).",
-   "solucionPrevista": "Persistir la foto base en IndexedDB junto a los datos, o marcar localmente qué registros están sin subir.",
-   "pruebas": "Falta demostrarlo con el emulador (T-008).",
+   "solucionPrevista": "Persistir la foto base (lastSyncedSnapshot) en IndexedDB, o marcar localmente qué registros están sin subir, y fusionar business a tres bandas también al arrancar.",
+   "pruebas": "bash test/emulador/run-sync-escenarios.sh",
    "estado": "CON INCIDENCIAS",
    "id": "GG-049",
-   "fecha": "2026-12-02T21:36:35"
+   "fecha": "2026-12-02T21:36:35",
+   "actualizado": "2026-12-02T23:42:04"
   },
   {
    "titulo": "El aviso de saturación de la web de reservas no puede funcionar: el nodo saturationEvents no tiene regla",
@@ -1125,11 +1128,13 @@
    "archivos": [
     "js/core.js"
    ],
-   "evidencia": "Lectura del lector de arquitectura; HIPÓTESIS, se demuestra en F05 con el emulador de dos aparatos (mergeStockField con base vacía considera cambiado todo lo local, core.js:6752).",
+   "evidencia": "DEMOSTRADO con DOS aparatos reales contra el emulador y las reglas reales (test/emulador/sync-escenarios.mjs, 2 pasadas idénticas del ayudante, 2/12; repetir: bash test/emulador/run-sync-escenarios.sh). S5: un aparato apagado con stock viejo (i1=10, i2=8) lo sube al abrir y PISA el stock que había bajado otro aparato (i1=6, i2=5), en los tres sitios; el stock de un ingrediente borrado resucita como entrada huérfana. Control: el stock de RACIONES de un plato (por diferencias) sí se respeta.",
    "riesgo": "Un aparato apagado que vuelve a abrir sube su stock viejo y borra las ventas de otro.",
    "estado": "EN ANÁLISIS",
    "id": "GG-052",
-   "fecha": "2026-12-02T21:36:35"
+   "fecha": "2026-12-02T21:36:35",
+   "pruebas": "bash test/emulador/run-sync-escenarios.sh",
+   "actualizado": "2026-12-02T23:42:04"
   },
   {
    "titulo": "Bloques sin fusión (giftVouchers, loyaltyRewards, activeCartaIds, stockLog, personalLog…) los pisa la nube entera",
@@ -1138,11 +1143,13 @@
    "archivos": [
     "js/core.js"
    ],
-   "evidencia": "Lectura del lector de arquitectura; HIPÓTESIS, se demuestra en F05 con el emulador de dos aparatos (ausentes de MERGEABLE_ARRAYS, core.js:7340).",
+   "evidencia": "DEMOSTRADO con DOS aparatos reales contra el emulador y las reglas reales (test/emulador/sync-escenarios.mjs, 2 pasadas idénticas del ayudante, 2/12; repetir: bash test/emulador/run-sync-escenarios.sh). S6: vales regalo y premios de fidelidad creados a la vez en dos aparatos: se pierde uno de cada (gana quien reconecta último); los dos aparatos y la nube terminan iguales.",
    "riesgo": "Dos canjes de vale a la vez: se pierde uno.",
    "estado": "EN ANÁLISIS",
    "id": "GG-053",
-   "fecha": "2026-12-02T21:36:35"
+   "fecha": "2026-12-02T21:36:35",
+   "pruebas": "bash test/emulador/run-sync-escenarios.sh",
+   "actualizado": "2026-12-02T23:42:04"
   },
   {
    "titulo": "Todas las claves de DB viajan a la nube; un empleado descarga el negocio entero (hashes de PIN, ventas, configuración) antes de validar su PIN",
@@ -1517,6 +1524,47 @@
    "estado": "EN ANÁLISIS",
    "id": "GG-079",
    "fecha": "2026-12-02T23:40:52"
+  },
+  {
+   "titulo": "Dos aparatos que editan el MISMO registro (aunque sea en campos distintos): se pierde uno entero, el que reconecta último gana, y nadie recibe aviso",
+   "gravedad": "P2",
+   "modulo": "Sincronización",
+   "archivos": [
+    "js/core.js"
+   ],
+   "evidencia": "DEMOSTRADO con DOS aparatos reales contra el emulador y las reglas reales (test/emulador/sync-escenarios.mjs, 2 pasadas idénticas del ayudante, 2/12; repetir: bash test/emulador/run-sync-escenarios.sh). S3: A cambia el precio de un ingrediente y B su unidad: queda solo uno de los dos cambios, sin aviso ni entrada de conflicto nueva. Con el mismo campo, gana el último. Los dos aparatos y la nube terminan iguales.",
+   "riesgo": "Es el comportamiento diseñado de mergeArraysById (gana la nube entera) pero su efecto es una pérdida silenciosa de trabajo.",
+   "solucionPrevista": "Fusión por campos para registros editables, o aviso visible cuando se descarta una edición local.",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-080",
+   "fecha": "2026-12-02T23:42:04"
+  },
+  {
+   "titulo": "Si un aparato borra un registro mientras otro lo edita, el borrado gana y la edición se descarta en silencio",
+   "gravedad": "P3",
+   "modulo": "Sincronización",
+   "archivos": [
+    "js/core.js"
+   ],
+   "evidencia": "DEMOSTRADO con DOS aparatos reales contra el emulador y las reglas reales (test/emulador/sync-escenarios.mjs, 2 pasadas idénticas del ayudante, 2/12; repetir: bash test/emulador/run-sync-escenarios.sh). S4e: A borra un ingrediente que B edita a la vez: el registro desaparece en A, B y la nube (la hipótesis de que resucitaría NO se cumple). Controles correctos: un borrado que nadie toca no resucita; dos creaciones simultáneas existen al final.",
+   "riesgo": "Pérdida silenciosa de la edición de B; decisión de diseño razonable pero sin aviso.",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-081",
+   "fecha": "2026-12-02T23:42:04"
+  },
+  {
+   "titulo": "Al arrancar, DB.business no se fusiona a tres bandas: un ajuste de Mi Negocio hecho sin conexión vuelve a su valor anterior",
+   "gravedad": "P1",
+   "modulo": "Sincronización",
+   "archivos": [
+    "js/core.js"
+   ],
+   "evidencia": "DEMOSTRADO con DOS aparatos reales contra el emulador y las reglas reales (test/emulador/sync-escenarios.mjs, 2 pasadas idénticas del ayudante, 2/12; repetir: bash test/emulador/run-sync-escenarios.sh). S1e y S2-4: un aparato edita el teléfono del negocio sin red, se reinicia y al reconectar el teléfono vuelve a «» (en el flujo sin reinicio sí se conserva: la fusión a tres bandas solo actúa con la foto base en memoria).",
+   "riesgo": "Se pierden en silencio ajustes de configuración (horarios, tipos de servicio, claves de pago…).",
+   "solucionPrevista": "Parte de GG-049: base persistente y fusión a tres bandas desde el arranque.",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-082",
+   "fecha": "2026-12-02T23:42:04"
   }
  ],
  "reparaciones": [
