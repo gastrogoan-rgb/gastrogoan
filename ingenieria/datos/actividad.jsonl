@@ -73,3 +73,6 @@
 {"fecha":"2026-12-02T17:23:43","fase":"F09","modulo":"","accion":"mensajes/M-007: estado","resultado":"abierto → cerrado","evidencia":"","estado":"cerrado"}
 {"fecha":"2026-12-02T17:23:43","fase":"F09","modulo":"","accion":"tareas/T-013: estado, resultado, bloqueo","resultado":"EN REPARACIÓN → EN VALIDACIÓN","evidencia":"","estado":"EN VALIDACIÓN"}
 {"fecha":"2026-12-02T17:23:44","fase":"F09","modulo":"Copias de seguridad","accion":"Copia de la plataforma funcionando: 5 MB cifrada y comprimida, restauración idéntica en emulador","resultado":"","evidencia":"GitHub Actions copia-plataforma-3 (success)","estado":"hecho"}
+{"fecha":"2026-12-02T17:35:17","fase":"F02","modulo":"","accion":"tareas/T-005: estado","resultado":"NO INICIADO → EN ANÁLISIS","evidencia":"","estado":"EN ANÁLISIS"}
+{"fecha":"2026-12-02T17:35:17","fase":"F02 Arquitectura real","modulo":"","accion":"Alta en decisiones: DT-004","resultado":"Las fases de la auditoría se hacen en el orden del prompt maestro (F02, F03, F04…). Solo se adelanta lo que depende de una acción lenta del dueño, y se repasa al llegar a su fase.","evidencia":"","estado":""}
+{"fecha":"2026-12-02T17:35:17","fase":"F02","modulo":"Plan","accion":"Retomado el orden estricto del prompt: empieza F02 Arquitectura real","resultado":"","evidencia":"","estado":"hecho"}

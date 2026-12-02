@@ -1,11 +1,11 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-02T17:23:43",
-  "faseActual": "F01 Inventario completo",
+  "actualizado": "2026-12-02T17:35:17",
+  "faseActual": "F02 Arquitectura real",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. 3 P0 y 20+ P1 abiertos, entre ellos suplantación del propietario (GG-015), pérdida silenciosa de reservas/pedidos (GG-030) y ninguna copia con restauración real todavía (GG-007).",
-  "siguiente": "F02 arquitectura real; en paralelo, demostrar en el emulador GG-015 (suplantación) y GG-029 (ficha pública escribible) — T-007 — y los escenarios de sincronización (T-008)."
+  "siguiente": "F02 → F03 → F04 → F05 → F06 en orden estricto. Lo hecho fuera de orden (copias F09, pruebas de reglas F04/F06) se repasa al llegar a su fase."
  },
  "fases": [
   {
@@ -16,7 +16,7 @@
   {
    "id": "F02",
    "nombre": "Arquitectura real",
-   "estado": "NO INICIADO"
+   "estado": "EN ANÁLISIS"
   },
   {
    "id": "F03",
@@ -164,14 +164,15 @@
    "id": "T-005",
    "fase": "F02",
    "titulo": "Reconstruir la arquitectura real (aparato, nube del negocio, plataforma, Workers, service worker)",
-   "estado": "NO INICIADO",
+   "estado": "EN ANÁLISIS",
    "quien": "Claude",
    "depende": [
     "T-004"
    ],
    "autorizacion": false,
    "evidencia": "",
-   "fecha": "2026-12-02"
+   "fecha": "2026-12-02",
+   "actualizado": "2026-12-02T17:35:17"
   },
   {
    "id": "T-006",
@@ -1051,6 +1052,17 @@
    "validacion": "Pendiente: prueba con reloj simulado (8 días sin conexión) cuando se repare en F15.",
    "id": "DT-003",
    "fecha": "2026-12-02T16:41:57"
+  },
+  {
+   "decision": "Las fases de la auditoría se hacen en el orden del prompt maestro (F02, F03, F04…). Solo se adelanta lo que depende de una acción lenta del dueño, y se repasa al llegar a su fase.",
+   "motivo": "El dueño señaló (2/12) que me había saltado el orden: copias (F09) y demostración de reglas (F04/F06) antes de arquitectura y código.",
+   "problema": "Auditoría desordenada: hallazgos sueltos sin entender el sistema entero.",
+   "alternativas": "Seguir en paralelo por oportunidad (descartada).",
+   "consecuencias": "F09 y T-007 quedan «EN VALIDACIÓN», no «VALIDADO», hasta repasarlos en su fase.",
+   "afecta": "Plan de trabajo",
+   "validacion": "El orden se ve en la pestaña Plan.",
+   "id": "DT-004",
+   "fecha": "2026-12-02T17:35:17"
   }
  ],
  "mensajes": [
