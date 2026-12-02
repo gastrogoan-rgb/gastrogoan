@@ -138,6 +138,7 @@ lanzar; node test/fichas.mjs > "$SALIDA/fichas.txt" 2>&1 & P131=$!
 lanzar; node test/pedidos.mjs > "$SALIDA/pedidos.txt" 2>&1 & P132=$!
 lanzar; node test/cambios-precio.mjs > "$SALIDA/cambios-precio.txt" 2>&1 & P133=$!
 lanzar; node test/stock.mjs > "$SALIDA/stock.txt" 2>&1 & P134=$!
+lanzar; node test/solicitud-saneada.mjs > "$SALIDA/solicitud-saneada.txt" 2>&1 & PSANEA=$!
 lanzar; node test/personal.mjs > "$SALIDA/personal.txt" 2>&1 & P135=$!
 lanzar; node test/mi-puesto.mjs > "$SALIDA/mipuesto.txt" 2>&1 & P136=$!
 lanzar; node test/calendario.mjs > "$SALIDA/calendario.txt" 2>&1 & P137=$!
@@ -589,4 +590,5 @@ espera $PTOPES "Reglas permisivas (sonda de topes, emulador): con las reglas act
 espera $PPINH3 "PIN con H3 (PBKDF2): migración perezosa y compatible (H2 se queda), versión vieja sigue entrando, sin WebCrypto, GGGG y aviso de PIN corto" "$SALIDA/pinh3.txt" "los [0-9]+ casos pasaron"
 espera $PGRUPOA "Pedido en grupo (app): reparto al céntimo, hueco verificado, precios de la carta, «mi parte» con propina, sobrante y hueco falso a «Pagos sin pedido», la mesa no se cierra sola, degradación" "$SALIDA/grupo-cuentas.txt" "los [0-9]+ casos del grupo"
 espera $PGRUPOW "Pedido en grupo (web): unirse, borradores sin precios, compartir plato, pagar mi parte, expulsado, desconexión a los 3 min y REST, 5 anchos × 3 idiomas" "$SALIDA/grupo-web.txt" "los [0-9]+ casos de la web de grupo"
+espera $PSANEA "Solicitudes públicas saneadas (GG-062): people/fecha/hora/textos validados a la entrada y escapados al pintar; el script inyectado NO se ejecuta" "$SALIDA/solicitud-saneada.txt" "los casos de saneado de solicitudes públicas pasaron"
 exit $FALLOS

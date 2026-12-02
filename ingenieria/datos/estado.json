@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-02T22:21:42",
+  "actualizado": "2026-12-02T23:00:58",
   "faseActual": "F05 Sincronización y offline",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. 4 P0 abiertos (suplantación de dueño GG-015, XSS almacenado GG-062, datos del cliente GG-002, y GG-001 en validación) y más de 30 P1.",
@@ -1266,11 +1266,12 @@
    "causa": "Sin validación de tipo y longitud en la entrada y sin escapar al pintar.",
    "riesgo": "Quien conozca el publicId (va en el QR) ejecuta JavaScript en la sesión del dueño: acceso a la clave privada de las solicitudes, la licencia y toda la base de datos del negocio.",
    "solucionPrevista": "1) Validar y recortar al entrar (people entero 1-99, date y time con formato, textos con tope). 2) Escapar al pintar y escapeJsAttr en onclick. 3) .validate por campo en las reglas.",
-   "pruebas": "bash: node test/xss-reservas.mjs (servidor local 8950)",
+   "pruebas": "test/solicitud-saneada.mjs (9 ✅); ataque original: 0 ejecuciones. Pendiente publicar y validar con batería completa.",
    "estado": "CON INCIDENCIAS",
    "id": "GG-062",
    "fecha": "2026-12-02T21:42:24",
-   "actualizado": "2026-12-02T22:21:42"
+   "actualizado": "2026-12-02T23:00:58",
+   "solucionAplicada": "Hotfix en la rama: sanearSolicitudPublica (core.js) valida/recorta a la entrada, escapeHtml/escapeJsAttr en reservas.js, clientes.js, tpv.js y app.js, y Number() en las sumas de reservas.js y panel.js. Hallazgo durante la prueba: las sumas CONCATENABAN el texto (s + people) e inyectaban el HTML en la franja de cifras."
   },
   {
    "titulo": "Cada reconexión de la nube añade otros 3 oyentes de bloques sin soltar los anteriores",
@@ -1460,6 +1461,29 @@
    "riesgoRegresion": "Ninguno: no toca la app ni escribe en producción.",
    "id": "R-002",
    "fecha": "2026-12-02T16:47:17"
+  },
+  {
+   "titulo": "Hotfix del XSS almacenado: validar lo que entra por el buzón público y escapar al pintar",
+   "incidencias": [
+    "GG-062"
+   ],
+   "estado": "EN VALIDACIÓN",
+   "archivos": [
+    "js/core.js",
+    "js/reservas.js",
+    "js/clientes.js",
+    "js/tpv.js",
+    "js/app.js",
+    "js/panel.js",
+    "test/solicitud-saneada.mjs",
+    "test/todo.sh"
+   ],
+   "motivo": "P0 demostrado y explotable hoy en los negocios publicados; autorizado por el dueño (2/12) como adelanto excepcional.",
+   "pruebas": "test/solicitud-saneada.mjs (9 casos ✅). El ataque original, que antes ejecutaba el script 4 veces, ahora da 0. 12 pruebas de reservas, clientes, pedidos y solicitudes en verde.",
+   "resultado": "Pendiente: batería completa y publicación.",
+   "riesgoRegresion": "Bajo: una reserva con personas fuera de 1-99 o fecha/hora mal formadas se descarta (antes se aceptaba). Los pedidos no se rechazan: se recortan. Lo ya guardado con HTML queda inofensivo por el escapado y por coercionar las sumas a número, pero no se limpia al cargar (para F15).",
+   "id": "R-003",
+   "fecha": "2026-12-02T23:00:57"
   }
  ],
  "decisiones": [
@@ -1506,6 +1530,17 @@
    "validacion": "El orden se ve en la pestaña Plan.",
    "id": "DT-004",
    "fecha": "2026-12-02T17:35:17"
+  },
+  {
+   "decision": "Adelantar el hotfix del XSS (GG-062) antes de terminar el diagnóstico, con la prueba de regresión como criterio de cierre.",
+   "motivo": "El dueño lo autorizó el 2/12 («si crees que es necesario»): P0 demostrado, explotable hoy con solo el enlace público del negocio.",
+   "problema": "Ejecución de código en la sesión del dueño desde una reserva falsa.",
+   "alternativas": "Esperar a F15 (descartada: explotable hoy).",
+   "consecuencias": "GG-015 (suplantación) queda para después de F04: exige cambio de reglas que pega el dueño.",
+   "afecta": "js/core.js y pintado de reservas",
+   "validacion": "test/solicitud-saneada.mjs + batería completa",
+   "id": "DT-005",
+   "fecha": "2026-12-02T23:00:58"
   }
  ],
  "mensajes": [
