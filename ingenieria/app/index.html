@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GastroGoan Engineering Control Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --tinta:#1C1A17; --oliva:#4A5D4E; --oliva-2:#3B4B3F; --crema:#FAF8F4; --papel:#FFFFFF; --linea:#E7E2D9;
+  --texto:#3D3A34; --muted:#716C65; --suave:#F1EFE9;
+  --rojo:#A33B2B; --rojo-f:#F7E6E2; --ambar:#8A5A00; --ambar-f:#FBF0DC; --verde:#2F6B45; --verde-f:#E3F0E6; --azul:#33557A; --azul-f:#E4ECF4;
+  --sans:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --tinta:#F2EEE6; --oliva:#9DB4A2; --oliva-2:#B5C9B9; --crema:#171614; --papel:#201F1C; --linea:#35322D;
+  --texto:#DAD5CB; --muted:#A39D93; --suave:#2A2824;
+  --rojo:#F09A8A; --rojo-f:#3A221D; --ambar:#E5B661; --ambar-f:#352A16; --verde:#8FCB9F; --verde-f:#1D3024; --azul:#9DBCE0; --azul-f:#1D2836;
+}}
+:root[data-theme="dark"]{
+  --tinta:#F2EEE6; --oliva:#9DB4A2; --oliva-2:#B5C9B9; --crema:#171614; --papel:#201F1C; --linea:#35322D;
+  --texto:#DAD5CB; --muted:#A39D93; --suave:#2A2824;
+  --rojo:#F09A8A; --rojo-f:#3A221D; --ambar:#E5B661; --ambar-f:#352A16; --verde:#8FCB9F; --verde-f:#1D3024; --azul:#9DBCE0; --azul-f:#1D2836;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--crema);color:var(--texto);font:15px/1.5 var(--sans);padding:0 16px 48px}
+.wrap{max-width:1120px;margin:0 auto}
+h1,h2,h3{color:var(--tinta);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(20px,3.4vw,28px);font-weight:700}
+h2{font-size:19px;font-weight:600;margin:4px 0 12px}
+h3{font-size:15px;font-weight:600}
+.mono,.eti{font-family:var(--mono)}
+.eti{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+a{color:var(--oliva)}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--oliva);outline-offset:2px}
+
+header.cab{padding:20px 0 14px;border-bottom:1px solid var(--linea);display:flex;flex-wrap:wrap;gap:10px 20px;align-items:flex-end;justify-content:space-between}
+.marca{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.marca .gg{font-weight:400}.marca .gg b{font-weight:600}.marca .gg i{color:var(--oliva);font-style:normal}
+.foto{font-family:var(--mono);font-size:11.5px;color:var(--muted);text-align:right}
+.veredicto{margin:16px 0 6px;padding:12px 14px;border-left:3px solid var(--rojo);background:var(--rojo-f);color:var(--tinta);border-radius:3px}
+.veredicto.ok{border-color:var(--verde);background:var(--verde-f)}
+
+nav.pest{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 18px}
+nav.pest button{border:1px solid var(--linea);background:var(--papel);border-radius:3px;padding:8px 11px;min-height:40px;cursor:pointer;font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.04em;display:inline-flex;gap:6px;align-items:center}
+nav.pest button:hover{border-color:var(--oliva);background:var(--suave)}
+nav.pest button[aria-selected="true"]{background:var(--oliva);border-color:var(--oliva);color:#fff}
+:root[data-theme="dark"] nav.pest button[aria-selected="true"]{color:#111}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) nav.pest button[aria-selected="true"]{color:#111}}
+.badge{font-size:11px;min-width:18px;padding:0 5px;border-radius:9px;background:var(--rojo);color:#fff;text-align:center;line-height:18px}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--papel);border:1px solid var(--linea);border-radius:3px;padding:12px}
+.kpi .v{font-family:var(--mono);font-size:26px;font-weight:600;color:var(--tinta);line-height:1.1;margin-top:4px}
+.kpi .s{font-size:12.5px;color:var(--muted);margin-top:2px}
+.kpi.mal .v{color:var(--rojo)}.kpi.ok .v{color:var(--verde)}
+.barra{height:8px;background:var(--suave);border-radius:4px;overflow:hidden;margin-top:8px}
+.barra>i{display:block;height:100%;background:var(--oliva)}
+
+.sec{background:var(--papel);border:1px solid var(--linea);border-radius:3px;padding:14px;margin-bottom:14px}
+.sec>h2:first-child{margin-top:0}
+.nota{font-size:13px;color:var(--muted)}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:760px){.dos{grid-template-columns:1fr}}
+
+.filtros{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.filtros select,.filtros input{border:1px solid var(--linea);background:var(--papel);border-radius:3px;padding:8px;min-height:40px;font-size:16px;max-width:100%}
+
+.lista{display:flex;flex-direction:column;gap:8px}
+.item{border:1px solid var(--linea);border-radius:3px;background:var(--papel)}
+.item>summary{list-style:none;cursor:pointer;padding:10px 12px;display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:start}
+.item>summary::-webkit-details-marker{display:none}
+.item>summary .tit{color:var(--tinta);font-weight:500;overflow-wrap:break-word;min-width:0}
+.item>summary .meta{grid-column:2/4;font-size:12.5px;color:var(--muted)}
+.item[open]>summary{border-bottom:1px solid var(--linea)}
+.det{padding:10px 12px;display:grid;grid-template-columns:150px 1fr;gap:6px 14px;font-size:14px}
+.det dt{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding-top:2px}
+.det dd{margin:0;overflow-wrap:break-word;white-space:pre-wrap}
+@media (max-width:560px){.det{grid-template-columns:1fr}.det dd{margin-bottom:6px}}
+
+.chip{display:inline-block;font-family:var(--mono);font-size:11px;padding:2px 7px;border-radius:3px;border:1px solid currentColor;white-space:nowrap;line-height:1.5}
+.g-P0{color:var(--rojo);background:var(--rojo-f)}.g-P1{color:var(--ambar);background:var(--ambar-f)}.g-P2{color:var(--azul);background:var(--azul-f)}.g-P3{color:var(--muted);background:var(--suave)}
+.e-rojo{color:var(--rojo);background:var(--rojo-f)}.e-ambar{color:var(--ambar);background:var(--ambar-f)}.e-verde{color:var(--verde);background:var(--verde-f)}.e-gris{color:var(--muted);background:var(--suave)}.e-azul{color:var(--azul);background:var(--azul-f)}
+
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--linea);vertical-align:top}
+th{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:500}
+.tabla{overflow-x:auto}
+td.n{font-family:var(--mono);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:grid;grid-template-columns:118px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--linea)}
+.tl .t{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.tl .a{color:var(--tinta)}.tl .r{font-size:13px;color:var(--texto)}.tl .x{font-size:12px;color:var(--muted);font-family:var(--mono);overflow-wrap:anywhere}
+@media (max-width:520px){.tl li{grid-template-columns:1fr;gap:2px}}
+
+.fase{border:1px solid var(--linea);border-radius:3px;margin-bottom:8px;background:var(--papel)}
+.fase>summary{cursor:pointer;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;list-style:none}
+.fase>summary::-webkit-details-marker{display:none}
+.fase .tareas{padding:0 12px 10px}
+.tarea{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;padding:8px 0;border-top:1px solid var(--linea)}
+.tarea .meta{grid-column:2;font-size:12.5px;color:var(--muted)}
+
+.msg{border:1px solid var(--linea);border-left:3px solid var(--oliva);border-radius:3px;background:var(--papel);padding:12px;margin-bottom:10px}
+.msg.t-autorizacion,.msg.t-decision{border-left-color:var(--ambar)}.msg.t-bloqueo{border-left-color:var(--rojo)}.msg.t-resultado{border-left-color:var(--verde)}
+.msg .cab{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:6px}
+.msg p{margin:6px 0;white-space:pre-wrap}
+.resp{margin-top:8px;padding:8px 10px;background:var(--suave);border-radius:3px;font-size:14px}
+.resp .eti{display:block;margin-bottom:2px}
+.escribir{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.escribir textarea{flex:1 1 240px;min-height:44px;border:1px solid var(--linea);border-radius:3px;padding:8px;background:var(--papel);font-size:16px;resize:vertical}
+.btn{border:1px solid var(--tinta);background:var(--tinta);color:var(--crema);border-radius:3px;padding:0 14px;min-height:44px;cursor:pointer;font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.btn:hover{background:var(--oliva);border-color:var(--oliva)}
+.btn.sec2{background:transparent;color:var(--tinta)}
+.btn:disabled{opacity:.5;cursor:default}
+.estado-db{font-size:12.5px;color:var(--muted);margin:4px 0 10px}
+
+.doc{white-space:pre-wrap;font-family:var(--mono);font-size:12.5px;line-height:1.55;max-height:70vh;overflow:auto;background:var(--suave);padding:12px;border-radius:3px;overflow-wrap:anywhere}
+.vacio{padding:18px;text-align:center;color:var(--muted);border:1px dashed var(--linea);border-radius:3px}
+footer{margin-top:24px;font-size:12px;color:var(--muted);font-family:var(--mono)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="cab">
+    <div>
+      <div class="marca"><span class="gg" style="font-size:18px">gastro<b>goan</b><i>.</i></span><span class="eti">Engineering Control Center</span></div>
+      <h1 id="h-fase">Cargando…</h1>
+    </div>
+    <div class="foto" id="h-foto"></div>
+  </header>
+  <div class="veredicto" id="veredicto"></div>
+  <nav class="pest" id="pest" role="tablist"></nav>
+  <main id="vista"></main>
+  <footer id="pie"></footer>
+</div>
+
+<script>
+'use strict';
+const SECCIONES = [
+  ['resumen','Resumen'],['comunicacion','Comunicación'],['actividad','Actividad'],['incidencias','Incidencias'],
+  ['plan','Plan'],['pruebas','Pruebas'],['seguridad','Seguridad'],['sync','Firebase y sync'],['backups','Backups'],
+  ['reparaciones','Reparaciones'],['inventario','Inventario'],['decisiones','Decisiones'],['documentos','Documentos']
+];
+let D = null, actual = 'resumen', db = null, respuestasDb = [], filtros = {};
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fecha = s => s ? String(s).replace('T',' ').slice(0,16) : '—';
+const ABIERTA = x => x.estado !== 'VALIDADO';
+const colorEstado = e => ({'VALIDADO':'e-verde','REPARADO':'e-verde','EN VALIDACIÓN':'e-azul','EN REPARACIÓN':'e-azul','AUDITADO':'e-azul',
+  'EN ANÁLISIS':'e-ambar','CON INCIDENCIAS':'e-rojo','NO INICIADO':'e-gris','BLOQUEADO POR DEPENDENCIA EXTERNA':'e-rojo',
+  correcta:'e-verde',fallida:'e-rojo',aviso:'e-ambar',aceptada:'e-ambar',no_ejecutable:'e-gris',bloqueada:'e-rojo',
+  abierto:'e-ambar',respondido:'e-verde',cerrado:'e-gris'}[e] || 'e-gris');
+const chip = (txt, cls) => `<span class="chip ${cls}">${esc(txt)}</span>`;
+const chipE = e => chip(e === 'BLOQUEADO POR DEPENDENCIA EXTERNA' ? 'BLOQUEADO' : e, colorEstado(e));
+const NOMBRE_TIPO = {informacion:'Información',decision:'Decisión pendiente',autorizacion:'Solicitud de autorización',bloqueo:'Bloqueo',resultado:'Resultado',resumen:'Resumen'};
+function guardarPref(k,v){ try{ localStorage.setItem('gg-cc-'+k, v); }catch(e){} }
+function leerPref(k){ try{ return localStorage.getItem('gg-cc-'+k); }catch(e){ return null; } }
+
+function det(pares){
+  return '<dl class="det">' + pares.filter(([,v]) => v !== undefined && v !== null && String(v).trim() !== '' && !(Array.isArray(v) && !v.length))
+    .map(([k,v]) => `<dt>${esc(k)}</dt><dd>${esc(Array.isArray(v) ? v.join('\n') : v)}</dd>`).join('') + '</dl>';
+}
+function sel(id, etiqueta, opciones){
+  const v = filtros[id] || '';
+  return `<select id="f-${id}" aria-label="${esc(etiqueta)}" data-f="${id}"><option value="">${esc(etiqueta)}: todos</option>` +
+    opciones.map(o => `<option value="${esc(o)}"${o===v?' selected':''}>${esc(o)}</option>`).join('') + '</select>';
+}
+function pendientesDueno(){
+  const respondidos = new Set(respuestasDb.map(r => r.mensaje));
+  return D.estado.mensajes.filter(m => ['decision','autorizacion','bloqueo'].includes(m.tipo) && m.estado === 'abierto' && !respondidos.has(m.id));
+}
+
+// ---------------------------------------------------------------- vistas
+const V = {};
+V.resumen = () => {
+  const e = D.estado, t = e.tareas, inc = e.incidencias;
+  const val = t.filter(x => x.estado === 'VALIDADO').length;
+  const pend = t.filter(x => !['VALIDADO'].includes(x.estado) && !x.estado.startsWith('BLOQUEADO')).length;
+  const bloq = t.filter(x => x.estado.startsWith('BLOQUEADO')).length;
+  const ab = inc.filter(ABIERTA);
+  const p0 = ab.filter(x => x.gravedad === 'P0').length, p1 = ab.filter(x => x.gravedad === 'P1').length;
+  const res = inc.length - ab.length;
+  const ult = D.actividad.at(-1);
+  const dg = D.diagnostico;
+  const ultPrueba = (dg?.pruebas || []).at(-1);
+  const fasesHechas = e.fases.filter(f => f.estado === 'VALIDADO').length;
+  const pct = t.length ? Math.round(val / t.length * 100) : 0;
+  const esperan = pendientesDueno();
+  return `
+  <div class="kpis">
+    <div class="kpi"><div class="eti">Tareas validadas</div><div class="v num">${val} / ${t.length}</div><div class="barra" role="img" aria-label="${pct} %"><i style="width:${pct}%"></i></div><div class="s">${pct} % · solo cuentan las VALIDADAS con evidencia</div></div>
+    <div class="kpi"><div class="eti">Pendientes</div><div class="v num">${pend}</div><div class="s">${bloq} bloqueada${bloq===1?'':'s'}</div></div>
+    <div class="kpi ${p0?'mal':''}"><div class="eti">Incidencias críticas</div><div class="v num">${p0}</div><div class="s">P0 abiertas</div></div>
+    <div class="kpi ${p1?'mal':''}"><div class="eti">Incidencias altas</div><div class="v num">${p1}</div><div class="s">P1 abiertas · ${ab.length} abiertas en total</div></div>
+    <div class="kpi ok"><div class="eti">Resueltas</div><div class="v num">${res}</div><div class="s">validadas con pruebas</div></div>
+    <div class="kpi"><div class="eti">Fases</div><div class="v num">${fasesHechas} / ${e.fases.length}</div><div class="s">validadas</div></div>
+  </div>
+  ${esperan.length ? `<div class="sec" style="border-color:var(--ambar)"><h2>Le necesito para ${esperan.length} cosa${esperan.length>1?'s':''}</h2><ul style="margin:0;padding-left:18px">${esperan.map(m => `<li><a href="#comunicacion" data-ir="comunicacion">${esc(m.titulo)}</a> <span class="nota">· ${esc(NOMBRE_TIPO[m.tipo])}</span></li>`).join('')}</ul></div>` : ''}
+  <div class="dos">
+    <div class="sec"><h2>Ahora</h2>${det([['Fase actual', e.meta.faseActual],['Siguiente paso', e.meta.siguiente],['Objetivo', e.meta.objetivo]])}</div>
+    <div class="sec"><h2>Lo último</h2>${det([
+      ['Última actividad', ult ? `${fecha(ult.fecha)} · ${ult.accion}` : '—'],
+      ['Último diagnóstico', dg ? `${fecha(dg.inicio)} · ${dg.modo} · ${dg.resumen.correctas} correctas, ${dg.resumen.fallidas} fallidas, ${dg.resumen.avisos} avisos, ${dg.resumen.noEjecutables} no ejecutables` : 'Ninguno'],
+      ['Última prueba', ultPrueba ? `${ultPrueba.nombre} → ${ultPrueba.resultado}` : 'Ninguna'],
+      ['Código', dg ? `${dg.git.rama} · ${dg.git.head}` : '—']])}</div>
+  </div>
+  <div class="sec"><h2>Fases</h2><div class="tabla"><table><thead><tr><th>Fase</th><th>Estado</th><th class="n">Tareas</th></tr></thead><tbody>
+  ${e.fases.map(f => { const tf = t.filter(x => x.fase === f.id); return `<tr><td><span class="mono">${esc(f.id)}</span> ${esc(f.nombre)}</td><td>${chipE(f.estado)}</td><td class="n">${tf.filter(x=>x.estado==='VALIDADO').length}/${tf.length}</td></tr>`; }).join('')}
+  </tbody></table></div></div>`;
+};
+
+V.comunicacion = () => {
+  const ms = [...D.estado.mensajes].reverse();
+  const tipos = ['decision','autorizacion','bloqueo','resultado','resumen','informacion'];
+  const f = filtros.tipo || '';
+  const lista = ms.filter(m => !f || m.tipo === f);
+  const libres = respuestasDb.filter(r => !r.mensaje);
+  return `
+  <div class="sec"><h2>Comunicación con dirección</h2>
+    <p class="nota" style="margin-top:0">Escriba aquí sus respuestas. Se guardan en este panel y yo las leo al empezar cada sesión de trabajo (no le llegan a la terminal al instante). Cuando las lea, las apunto en el registro y el mensaje pasa a «respondido».</p>
+    <div class="estado-db" id="estado-db">${db ? 'Respuestas activas: se guardan al pulsar «Enviar».' : 'Conectando con el almacén de respuestas…'}</div>
+    <div class="filtros"><select data-f="tipo" aria-label="Tipo"><option value="">Todos los tipos</option>${tipos.map(t => `<option value="${t}"${t===f?' selected':''}>${esc(NOMBRE_TIPO[t])}</option>`).join('')}</select></div>
+  </div>
+  ${lista.map(m => {
+    const resps = [...(m.respuestas||[]).map(r => ({...r, origen:'registrada'})), ...respuestasDb.filter(r => r.mensaje === m.id).map(r => ({fecha:r.ts, texto:r.texto, origen:'en el panel'}))];
+    return `<article class="msg t-${esc(m.tipo)}">
+      <div class="cab">${chip(NOMBRE_TIPO[m.tipo]||m.tipo, m.tipo==='bloqueo'?'e-rojo':(m.tipo==='decision'||m.tipo==='autorizacion')?'e-ambar':m.tipo==='resultado'?'e-verde':'e-gris')} ${chipE(m.estado)} <span class="eti">${esc(m.id)} · ${fecha(m.fecha)} · ${esc(m.fase||'')}</span></div>
+      <h3>${esc(m.titulo)}</h3><p>${esc(m.texto)}</p>
+      ${resps.map(r => `<div class="resp"><span class="eti">Su respuesta · ${fecha(r.fecha)} · ${esc(r.origen)}</span>${esc(r.texto)}</div>`).join('')}
+      ${m.estado !== 'cerrado' ? `<div class="escribir"><textarea id="r-${esc(m.id)}" aria-label="Responder a ${esc(m.id)}" placeholder="Su respuesta…"></textarea><button class="btn" data-responder="${esc(m.id)}" ${db?'':'disabled'}>Enviar</button></div>` : ''}
+    </article>`; }).join('') || '<div class="vacio">No hay mensajes de este tipo.</div>'}
+  <div class="sec"><h2>Mensaje nuevo para Claude</h2>
+    ${libres.map(r => `<div class="resp"><span class="eti">${fecha(r.ts)}</span>${esc(r.texto)}</div>`).join('')}
+    <div class="escribir"><textarea id="r-libre" aria-label="Mensaje nuevo" placeholder="Cualquier cosa que quiera que sepa…"></textarea><button class="btn" data-responder="" ${db?'':'disabled'}>Enviar</button></div>
+  </div>`;
+};
+
+V.actividad = () => {
+  const ev = [...D.actividad].reverse();
+  const fases = [...new Set(ev.map(e => e.fase).filter(Boolean))];
+  const lista = ev.filter(e => (!filtros.afase || e.fase === filtros.afase));
+  return `<div class="sec"><h2>Actividad</h2>
+    <p class="nota" style="margin-top:0">Cada línea es algo que se hizo y se apuntó en el registro (ingenieria/datos/actividad.jsonl). Esta página enseña la foto publicada a las ${fecha(D.generado)}: no es la terminal en directo.</p>
+    <div class="filtros">${sel('afase','Fase',fases)}</div>
+    <ul class="tl">${lista.map(e => `<li><span class="t">${fecha(e.fecha)}</span><div><div class="a">${esc(e.accion)}</div>${e.resultado?`<div class="r">${esc(e.resultado)}</div>`:''}<div class="x">${esc([e.fase,e.modulo,e.estado].filter(Boolean).join(' · '))}${e.evidencia?' · '+esc(e.evidencia):''}</div></div></li>`).join('') || '<li class="vacio">Sin actividad.</li>'}</ul></div>`;
+};
+
+function listaIncidencias(inc){
+  return `<div class="lista">${inc.map(x => `<details class="item"><summary>${chip(x.gravedad,'g-'+x.gravedad)}<span class="tit">${esc(x.titulo)}</span>${chipE(x.estado)}<span class="meta">${esc(x.id)} · ${esc(x.modulo)} · ${fecha(x.fecha)}</span></summary>
+    ${det([['Descripción',x.descripcion],['Evidencia',x.evidencia],['Causa raíz',x.causa],['Riesgo',x.riesgo],['Solución prevista',x.solucionPrevista],['Solución aplicada',x.solucionAplicada],['Pruebas',x.pruebas],['Archivos',x.archivos]])}</details>`).join('') || '<div class="vacio">Nada con estos filtros.</div>'}</div>`;
+}
+V.incidencias = () => {
+  const inc = D.estado.incidencias;
+  const orden = {P0:0,P1:1,P2:2,P3:3};
+  const lista = inc.filter(x => (!filtros.grav || x.gravedad === filtros.grav) && (!filtros.est || x.estado === filtros.est) && (!filtros.mod || x.modulo === filtros.mod))
+    .sort((a,b) => (ABIERTA(b)-ABIERTA(a)) || orden[a.gravedad]-orden[b.gravedad] || String(b.fecha).localeCompare(a.fecha));
+  return `<div class="sec"><h2>Incidencias</h2>
+    <p class="nota" style="margin-top:0">P0 crítico (pérdida de datos, acceso indebido, pagos) · P1 alto · P2 medio · P3 bajo. Una incidencia solo se cierra (VALIDADO) con una prueba que lo demuestre.</p>
+    <div class="filtros">${sel('grav','Gravedad',['P0','P1','P2','P3'])}${sel('est','Estado',[...new Set(inc.map(x=>x.estado))])}${sel('mod','Módulo',[...new Set(inc.map(x=>x.modulo))].sort())}</div>
+  </div>${listaIncidencias(lista)}`;
+};
+
+V.plan = () => {
+  const e = D.estado;
+  return `<div class="sec"><h2>Plan de trabajo</h2><p class="nota" style="margin-top:0">Las fases se hacen en orden: primero entender, después diagnosticar y por último reparar. «Requiere autorización» = no se hace sin su visto bueno.</p></div>` +
+  e.fases.map(f => { const tf = e.tareas.filter(x => x.fase === f.id);
+    return `<details class="fase"${tf.some(x=>!['VALIDADO','NO INICIADO'].includes(x.estado))?' open':''}><summary><span class="mono">${esc(f.id)}</span><h3>${esc(f.nombre)}</h3>${chipE(f.estado)}<span class="nota">${tf.length} tarea${tf.length===1?'':'s'}</span></summary>
+      <div class="tareas">${tf.map(x => `<div class="tarea">${chipE(x.estado)}<div><span class="mono">${esc(x.id)}</span> ${esc(x.titulo)}</div><div class="meta">${esc(x.quien||'')}${x.depende?.length?' · depende de '+esc(x.depende.join(', ')):''}${x.autorizacion?' · requiere autorización':''}${x.bloqueo?' · '+esc(x.bloqueo):''}${x.evidencia?' · evidencia: '+esc(x.evidencia):''}</div></div>`).join('') || '<div class="nota" style="padding:8px 0">Sin tareas definidas todavía.</div>'}</div></details>`; }).join('') +
+  (() => { const sinFase = e.tareas.filter(x => !e.fases.some(f => f.id === x.fase)); return sinFase.length ? `<details class="fase" open><summary><span class="mono">F00</span><h3>Preparación</h3></summary><div class="tareas">${sinFase.map(x => `<div class="tarea">${chipE(x.estado)}<div><span class="mono">${esc(x.id)}</span> ${esc(x.titulo)}</div><div class="meta">${x.evidencia?'evidencia: '+esc(x.evidencia):''}</div></div>`).join('')}</div></details>` : ''; })();
+};
+
+V.pruebas = () => {
+  const dg = D.diagnostico;
+  if (!dg) return '<div class="vacio">Todavía no se ha ejecutado ningún diagnóstico.</div>';
+  const ps = dg.pruebas || [];
+  const lista = ps.filter(p => !filtros.pres || p.resultado === filtros.pres);
+  return `<div class="sec"><h2>Comprobaciones del último diagnóstico</h2>
+    <p class="nota" style="margin-top:0">${esc(dg.id)} · ${esc(dg.modo)} · ${fecha(dg.inicio)} · ${esc(dg.entorno)}. Análisis automático: no sustituye a la revisión manual ni a probar con servicios reales.</p>
+    <div class="tabla"><table><thead><tr><th>Comprobación</th><th>Resultado</th><th>Detalle</th><th class="n">Tiempo</th></tr></thead><tbody>
+    ${dg.comprobaciones.map(c => `<tr><td>${esc(c.nombre)}<div class="nota">${esc(c.categoria)}</div></td><td>${chipE(c.estado)}</td><td>${esc(c.resumen||c.detalle||'')}</td><td class="n">${(c.duracionMs/1000).toFixed(1)} s</td></tr>`).join('')}
+    </tbody></table></div></div>
+  <div class="sec"><h2>Pruebas ejecutadas (${ps.length})</h2>
+    <div class="filtros">${sel('pres','Resultado',[...new Set(ps.map(p=>p.resultado))])}</div>
+    <div class="tabla"><table><thead><tr><th>Prueba</th><th>Resultado</th><th>Evidencia / errores</th></tr></thead><tbody>
+    ${lista.map(p => `<tr><td>${esc(p.nombre)}<div class="nota">${esc(p.categoria)} · ${esc(p.entorno)}</div></td><td>${chipE(p.resultado)}</td><td><span class="mono" style="font-size:12px">${esc(p.evidencia)}</span>${p.errores?`<div class="nota" style="white-space:pre-wrap">${esc(p.errores)}</div>`:''}</td></tr>`).join('') || '<tr><td colspan="3" class="nota">Ninguna.</td></tr>'}
+    </tbody></table></div></div>
+  ${dg.errores?.length ? `<div class="sec"><h2>Errores capturados (${dg.errores.length})</h2><div class="tabla"><table><thead><tr><th>Grav.</th><th>Tipo</th><th>Dónde</th><th>Mensaje</th></tr></thead><tbody>
+    ${dg.errores.map(x => `<tr><td>${chip(x.gravedad,'g-'+x.gravedad)}</td><td>${esc(x.tipo)}</td><td class="mono" style="font-size:12px;overflow-wrap:anywhere">${esc(x.archivo||'')}${x.linea?':'+x.linea:''}</td><td>${esc(x.mensaje)}</td></tr>`).join('')}
+    </tbody></table></div></div>` : ''}
+  <div class="sec"><h2>Historial de diagnósticos</h2><div class="tabla"><table><thead><tr><th>Cuándo</th><th>Modo</th><th>Código</th><th class="n">✓</th><th class="n">✗</th><th class="n">aviso</th></tr></thead><tbody>
+    ${D.historialDiagnosticos.map(h => `<tr><td class="mono">${fecha(h.inicio)}</td><td>${esc(h.modo)}</td><td class="mono">${esc(h.git?.head||'')}</td><td class="n">${h.resumen.correctas}</td><td class="n">${h.resumen.fallidas}</td><td class="n">${h.resumen.avisos}</td></tr>`).join('')}
+  </tbody></table></div></div>`;
+};
+
+const ES_SEG = /Firebase|Acceso|Repositorio|segur|Auth|licencia/i;
+V.seguridad = () => {
+  const inc = D.estado.incidencias.filter(x => ES_SEG.test(x.modulo + ' ' + x.titulo));
+  const dg = D.diagnostico || {};
+  const cuenta = g => inc.filter(x => x.gravedad === g && ABIERTA(x)).length;
+  const sec = dg.comprobaciones?.find(c => c.id === 'secretos');
+  const npm = dg.comprobaciones?.find(c => c.id === 'dependencias');
+  return `<div class="kpis">${['P0','P1','P2','P3'].map(g => `<div class="kpi ${cuenta(g)&&g<'P2'?'mal':''}"><div class="eti">${g} abiertas</div><div class="v num">${cuenta(g)}</div></div>`).join('')}<div class="kpi ok"><div class="eti">Resueltas</div><div class="v num">${inc.filter(x=>!ABIERTA(x)).length}</div></div></div>
+  <div class="sec"><h2>Comprobaciones automáticas</h2>${det([['Secretos en el código', sec ? sec.resumen : 'sin ejecutar'],['Dependencias', npm ? npm.resumen : 'sin ejecutar'],
+    ['Lo que esto NO demuestra','Un escaneo estático no es una prueba de penetración. Las reglas de Firebase se demuestran con el emulador (tarea T-007), no leyéndolas.']])}</div>
+  ${listaIncidencias(inc)}`;
+};
+
+V.sync = () => {
+  const inc = D.estado.incidencias.filter(x => /Sincron|Firebase|TPV|Datos/i.test(x.modulo));
+  const inv = D.inventario || {};
+  return `<div class="sec"><h2>Firebase y sincronización</h2>${det([
+    ['Proyectos','plataforma-gastrogoan (licencias, cuentas, guía de la web pública) · una nube Firebase por negocio, en la cuenta de cada negocio'],
+    ['Modelo de datos','IndexedDB en cada aparato (objeto DB) ⇄ tenants/{tenantId}/db/<bloque> en la nube del negocio · ventas una a una en tenants/{id}/ventas (opcional)'],
+    ['Fusión','Por bloques; listas por id (mergeArraysById) con lápidas para lo borrado; business a tres bandas'],
+    ['Pruebas del emulador en el repositorio', (inv.pruebasEmulador ?? '?') + ' ficheros (test/emulador)'],
+    ['Escenarios obligatorios (§12.1)','NO EJECUTADOS todavía en esta auditoría (tarea T-008)']])}</div>${listaIncidencias(inc)}`;
+};
+
+V.backups = () => {
+  const b = D.estado.backups;
+  if (!b) return '<div class="vacio">Sin estrategia registrada.</div>';
+  return `<div class="sec"><h2>Copias de seguridad y recuperación</h2>${det([['Estrategia',b.estrategia],['RPO (pérdida máxima)',b.rpo],['RTO (tiempo de recuperación)',b.rto],['Riesgos pendientes',b.riesgos]])}</div>
+  <div class="sec"><h2>Recursos</h2><div class="tabla"><table><thead><tr><th>Recurso</th><th>Copia</th><th>Frecuencia</th><th>Última comprobada</th><th>Restauración probada</th><th>Estado</th></tr></thead><tbody>
+  ${b.recursos.map(r => `<tr><td>${esc(r.nombre)}</td><td>${esc(r.copia)}</td><td>${esc(r.frecuencia)}</td><td>${esc(r.ultima||'—')}</td><td>${esc(r.restaurado||'No')}</td><td>${chipE(r.estado)}</td></tr>`).join('')}
+  </tbody></table></div><p class="nota">Una copia solo cuenta como válida cuando se ha restaurado en un entorno aislado y se ha comprobado su contenido.</p></div>`;
+};
+
+V.reparaciones = () => `<div class="sec"><h2>Reparaciones</h2><p class="nota" style="margin-top:0">Qué se ha cambiado, por qué y con qué se ha probado.</p></div>
+  <div class="lista">${D.estado.reparaciones.map(r => `<details class="item"><summary>${chip(r.id,'e-gris')}<span class="tit">${esc(r.titulo)}</span>${chipE(r.estado)}<span class="meta">${esc((r.incidencias||[]).join(', '))} · ${fecha(r.fecha)}</span></summary>
+  ${det([['Motivo',r.motivo],['Archivos',r.archivos],['Pruebas',r.pruebas],['Resultado',r.resultado],['Riesgo de regresión',r.riesgoRegresion],['Commit',r.commit]])}</details>`).join('') || '<div class="vacio">Ninguna todavía.</div>'}</div>`;
+
+V.inventario = () => {
+  const inv = D.inventario;
+  if (!inv) return '<div class="vacio">Sin inventario: ejecute el diagnóstico.</div>';
+  const mods = D.estado.modulos || [];
+  return `<div class="kpis">
+    <div class="kpi"><div class="eti">Ficheros versionados</div><div class="v num">${inv.ficherosVersionados}</div></div>
+    <div class="kpi"><div class="eti">Líneas de JS</div><div class="v num">${inv.lineasJs.toLocaleString('es-ES')}</div><div class="s">${inv.js.length} ficheros</div></div>
+    <div class="kpi"><div class="eti">Funciones</div><div class="v num">${inv.funcionesJs.toLocaleString('es-ES')}</div></div>
+    <div class="kpi"><div class="eti">Pruebas</div><div class="v num">${inv.pruebas}</div><div class="s">+ ${inv.pruebasEmulador} con emulador</div></div></div>
+  <div class="sec"><h2>Módulos funcionales</h2>${mods.length ? `<div class="tabla"><table><thead><tr><th>Módulo</th><th>Estado</th><th>Ficheros</th></tr></thead><tbody>${mods.map(m => `<tr><td>${esc(m.nombre)}<div class="nota">${esc(m.notas||'')}</div></td><td>${chipE(m.estado)}</td><td class="mono" style="font-size:12px">${esc((m.archivos||[]).join(', '))}</td></tr>`).join('')}</tbody></table></div>` : '<div class="vacio">El inventario funcional (T-004) aún no está hecho: abajo está solo el inventario de ficheros.</div>'}</div>
+  <div class="sec"><h2>Código de la app (orden en que se concatena)</h2><div class="tabla"><table><thead><tr><th>Fichero</th><th class="n">Líneas</th><th class="n">Funciones</th><th class="n">KB</th></tr></thead><tbody>
+  ${[...inv.js].sort((a,b) => (inv.ordenBuild.indexOf(a.fichero)) - (inv.ordenBuild.indexOf(b.fichero))).map(j => `<tr><td class="mono">${esc(j.fichero)}${j.enBuild?'':' <span class="chip e-ambar">fuera del build</span>'}</td><td class="n">${j.lineas.toLocaleString('es-ES')}</td><td class="n">${j.funciones}</td><td class="n">${j.kb}</td></tr>`).join('')}
+  </tbody></table></div></div>
+  <div class="sec"><h2>Entregables y piezas sueltas</h2><div class="tabla"><table><tbody>${inv.entregables.map(x => `<tr><td class="mono">${esc(x.fichero)}</td><td class="n">${x.kb} KB</td></tr>`).join('')}</tbody></table></div></div>`;
+};
+
+V.decisiones = () => `<div class="sec"><h2>Registro de decisiones técnicas</h2></div><div class="lista">${D.estado.decisiones.map(d => `<details class="item"><summary>${chip(d.id,'e-gris')}<span class="tit">${esc(d.decision)}</span><span></span><span class="meta">${fecha(d.fecha)}</span></summary>
+  ${det([['Motivo',d.motivo],['Problema que resuelve',d.problema],['Alternativas',d.alternativas],['Consecuencias',d.consecuencias],['Afecta a',d.afecta],['Validación',d.validacion]])}</details>`).join('')}</div>`;
+
+V.documentos = () => {
+  const docs = D.documentos || [];
+  const a = filtros.doc || docs[0]?.fichero;
+  const d = docs.find(x => x.fichero === a);
+  return `<div class="sec"><h2>Documentos de la auditoría</h2><div class="filtros"><select data-f="doc" aria-label="Documento">${docs.map(x => `<option value="${esc(x.fichero)}"${x.fichero===a?' selected':''}>${esc(x.fichero.split('/').pop())}${x.estado?' — '+esc(x.estado):''}</option>`).join('')}</select>
+  <button class="btn sec2" id="exportar">Exportar informe</button></div>
+  ${d ? `<div class="doc">${esc(d.contenido)}</div>` : '<div class="vacio">Sin documentos.</div>'}</div>`;
+};
+
+// ---------------------------------------------------------------- pintar
+function pintar(){
+  const e = D.estado;
+  $('#h-fase').textContent = e.meta.faseActual;
+  $('#h-foto').innerHTML = `Foto del ${esc(fecha(D.generado))}<br>código ${esc(D.diagnostico?.git?.head || '—')}`;
+  const v = $('#veredicto'); v.textContent = e.meta.veredicto; v.classList.toggle('ok', /^LISTO/i.test(e.meta.veredicto));
+  const nEsp = pendientesDueno().length;
+  const nInc = e.incidencias.filter(x => ABIERTA(x) && (x.gravedad === 'P0' || x.gravedad === 'P1')).length;
+  $('#pest').innerHTML = SECCIONES.map(([id, n]) => `<button role="tab" data-ir="${id}" aria-selected="${id===actual}">${esc(n)}${id==='comunicacion'&&nEsp?`<span class="badge">${nEsp}</span>`:''}${id==='incidencias'&&nInc?`<span class="badge">${nInc}</span>`:''}</button>`).join('');
+  $('#vista').innerHTML = V[actual]();
+  $('#pie').textContent = `Datos: ingenieria/datos (repositorio) · ${D.actividad.length} eventos · ${e.incidencias.length} incidencias · ${e.tareas.length} tareas`;
+}
+document.addEventListener('click', ev => {
+  const ir = ev.target.closest('[data-ir]');
+  if (ir) { ev.preventDefault(); actual = ir.dataset.ir; guardarPref('vista', actual); pintar(); window.scrollTo(0, 0); return; }
+  const r = ev.target.closest('[data-responder]');
+  if (r) { enviar(r.dataset.responder, r); return; }
+  if (ev.target.id === 'exportar') exportar();
+});
+document.addEventListener('change', ev => {
+  const f = ev.target.closest('[data-f]');
+  if (f) { filtros[f.dataset.f] = f.value; pintar(); }
+});
+
+async function enviar(id, boton){
+  const ta = document.getElementById(id ? 'r-' + id : 'r-libre');
+  const texto = (ta?.value || '').trim();
+  if (!texto || !db) return;
+  boton.disabled = true; boton.textContent = 'Enviando…';
+  try {
+    await db.collection('respuestas').add({mensaje: id || null, texto: texto.slice(0, 4000), ts: new Date().toISOString()});
+    ta.value = '';
+    const s = $('#estado-db'); if (s) s.textContent = 'Guardado. Lo leeré al empezar la próxima sesión.';
+  } catch (e) {
+    const s = $('#estado-db'); if (s) s.textContent = 'No se ha podido guardar (' + (e?.code || 'error') + '). Inténtelo de nuevo en un momento.';
+  } finally { boton.disabled = false; boton.textContent = 'Enviar'; }
+}
+
+function informeMarkdown(){
+  const e = D.estado, L = [];
+  L.push('# Informe de estado de GastroGoan', '', `Foto: ${fecha(D.generado)} · Fase: ${e.meta.faseActual}`, '', '> ' + e.meta.veredicto, '');
+  L.push('## Incidencias', ...e.incidencias.map(x => `- ${x.id} [${x.gravedad} · ${x.estado}] ${x.titulo}`), '');
+  L.push('## Tareas', ...e.tareas.map(x => `- ${x.id} [${x.estado}] ${x.titulo}`), '');
+  L.push('## Decisiones', ...e.decisiones.map(d => `- ${d.id} ${d.decision}`), '');
+  L.push('## Mensajes', ...e.mensajes.map(m => `- ${m.id} [${m.tipo} · ${m.estado}] ${m.titulo}`), '');
+  return L.join('\n');
+}
+async function exportar(){
+  const dl = window.claude ? await window.claude.use('downloads') : null;
+  const texto = informeMarkdown();
+  if (dl) { try { await dl.save({filename: 'gastrogoan-estado-' + String(D.generado).slice(0,10) + '.md', data: texto}); return; } catch (e) { if (e?.code === 'declined') return; } }
+  try { await navigator.clipboard.writeText(texto); alert('Informe copiado al portapapeles.'); } catch (e) { alert('No se ha podido exportar en esta vista.'); }
+}
+
+async function conectarDb(){
+  if (!window.claude?.use) { const s = $('#estado-db'); if (s) s.textContent = 'Fuera de claude.ai no se pueden guardar respuestas.'; return; }
+  db = await window.claude.use('db');
+  if (!db) { const s = $('#estado-db'); if (s) s.textContent = 'El almacén de respuestas no está disponible en esta vista.'; pintar(); return; }
+  const timer = setTimeout(() => { const s = $('#estado-db'); if (s) s.textContent = 'El almacén tarda en responder; puede escribir igualmente.'; }, 10000);
+  db.collection('respuestas').orderBy('ts').onSnapshot(snap => {
+    clearTimeout(timer);
+    respuestasDb = snap.docs.map(d => ({id: d.id, ...d.data()})).filter(r => typeof r.texto === 'string');
+    pintar();
+  }, () => { clearTimeout(timer); });
+  pintar();
+}
+
+(async function iniciar(){
+  actual = leerPref('vista') || (location.hash.slice(1) || 'resumen');
+  if (!SECCIONES.some(s => s[0] === actual)) actual = 'resumen';
+  try {
+    const r = await fetch('datos.json', {cache: 'no-store'});
+    D = await r.json();
+  } catch (e) { $('#h-fase').textContent = 'No se han podido cargar los datos'; $('#vista').innerHTML = '<div class="vacio">datos.json no está disponible.</div>'; return; }
+  pintar();
+  conectarDb();
+})();
+</script>
+</body>
+</html>

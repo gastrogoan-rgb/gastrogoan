@@ -1,0 +1,672 @@
+{
+ "meta": {
+  "proyecto": "GastroGoan",
+  "actualizado": "2026-12-02T16:33:13",
+  "faseActual": "F01 Inventario completo",
+  "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
+  "veredicto": "NO preparado para comercialización general. Estado: auditoría iniciada; hay riesgos P0/P1 abiertos (sincronización con un cliente real, aislamiento por código de licencia, copias de seguridad sin restauración probada).",
+  "siguiente": "Terminar el inventario funcional (F01) y la arquitectura real (F02) a partir del diagnóstico automático y la lectura del código."
+ },
+ "fases": [
+  {
+   "id": "F01",
+   "nombre": "Inventario completo",
+   "estado": "EN ANÁLISIS"
+  },
+  {
+   "id": "F02",
+   "nombre": "Arquitectura real",
+   "estado": "NO INICIADO"
+  },
+  {
+   "id": "F03",
+   "nombre": "Auditoría del código",
+   "estado": "NO INICIADO"
+  },
+  {
+   "id": "F04",
+   "nombre": "Firebase y datos",
+   "estado": "EN ANÁLISIS"
+  },
+  {
+   "id": "F05",
+   "nombre": "Sincronización y offline",
+   "estado": "EN ANÁLISIS"
+  },
+  {
+   "id": "F06",
+   "nombre": "Seguridad",
+   "estado": "EN ANÁLISIS"
+  },
+  {
+   "id": "F07",
+   "nombre": "Cloudflare e infraestructura",
+   "estado": "NO INICIADO"
+  },
+  {
+   "id": "F08",
+   "nombre": "Stripe y pagos",
+   "estado": "NO INICIADO"
+  },
+  {
+   "id": "F09",
+   "nombre": "Copias de seguridad y recuperación",
+   "estado": "NO INICIADO"
+  },
+  {
+   "id": "F10",
+   "nombre": "Auditoría funcional",
+   "estado": "NO INICIADO"
+  },
+  {
+   "id": "F11",
+   "nombre": "Rendimiento y escalabilidad",
+   "estado": "NO INICIADO"
+  },
+  {
+   "id": "F12",
+   "nombre": "UX y calidad visual",
+   "estado": "NO INICIADO"
+  },
+  {
+   "id": "F13",
+   "nombre": "Registro y clasificación de incidencias",
+   "estado": "EN ANÁLISIS"
+  },
+  {
+   "id": "F14",
+   "nombre": "Plan integral de reparación",
+   "estado": "NO INICIADO"
+  },
+  {
+   "id": "F15",
+   "nombre": "Reparaciones",
+   "estado": "NO INICIADO"
+  },
+  {
+   "id": "F16",
+   "nombre": "Pruebas y regresión",
+   "estado": "NO INICIADO"
+  },
+  {
+   "id": "F17",
+   "nombre": "Validación final",
+   "estado": "NO INICIADO"
+  },
+  {
+   "id": "F18",
+   "nombre": "Revisión independiente y preparación comercial",
+   "estado": "NO INICIADO"
+  },
+  {
+   "id": "F19",
+   "nombre": "Documentación y entrega",
+   "estado": "NO INICIADO"
+  }
+ ],
+ "tareas": [
+  {
+   "id": "T-001",
+   "fase": "F00",
+   "titulo": "Protección del proyecto: rama, estado de git, commit inicial y entornos de prueba",
+   "estado": "VALIDADO",
+   "quien": "Claude",
+   "depende": [],
+   "autorizacion": false,
+   "evidencia": "git status limpio · rama claude/beautiful-dijkstra-58bru6 · commit inicial 63e9f272 · pruebas con emulador de Firebase y Chromium local, sin tocar producción",
+   "fecha": "2026-12-02"
+  },
+  {
+   "id": "T-002",
+   "fase": "F00",
+   "titulo": "Construir el Control Center (datos en git, motor de diagnóstico, panel privado y canal de mensajes)",
+   "estado": "EN VALIDACIÓN",
+   "quien": "Claude",
+   "depende": [
+    "T-001"
+   ],
+   "autorizacion": false,
+   "evidencia": "",
+   "fecha": "2026-12-02",
+   "resultado": "Publicado como artefacto privado; 13 pestañas sin desbordes a 390 px; lectura de la colección respuestas comprobada. Falta: una respuesta real del dueño escrita desde el panel y leída aquí.",
+   "actualizado": "2026-12-02T16:33:13"
+  },
+  {
+   "id": "T-003",
+   "fase": "F01",
+   "titulo": "Inventario automático de ficheros, módulos y funciones (motor de diagnóstico)",
+   "estado": "EN ANÁLISIS",
+   "quien": "Claude",
+   "depende": [
+    "T-002"
+   ],
+   "autorizacion": false,
+   "evidencia": "",
+   "fecha": "2026-12-02"
+  },
+  {
+   "id": "T-004",
+   "fase": "F01",
+   "titulo": "Inventario funcional: cada funcionalidad con pantallas, datos que lee/escribe, online/offline y permisos",
+   "estado": "NO INICIADO",
+   "quien": "Claude",
+   "depende": [
+    "T-003"
+   ],
+   "autorizacion": false,
+   "evidencia": "",
+   "fecha": "2026-12-02"
+  },
+  {
+   "id": "T-005",
+   "fase": "F02",
+   "titulo": "Reconstruir la arquitectura real (aparato, nube del negocio, plataforma, Workers, service worker)",
+   "estado": "NO INICIADO",
+   "quien": "Claude",
+   "depende": [
+    "T-004"
+   ],
+   "autorizacion": false,
+   "evidencia": "",
+   "fecha": "2026-12-02"
+  },
+  {
+   "id": "T-006",
+   "fase": "F03",
+   "titulo": "Auditoría del código: declaraciones repetidas, promesas sin gestionar, oyentes no liberados, importes y fechas",
+   "estado": "NO INICIADO",
+   "quien": "Claude",
+   "depende": [
+    "T-005"
+   ],
+   "autorizacion": false,
+   "evidencia": "",
+   "fecha": "2026-12-02"
+  },
+  {
+   "id": "T-007",
+   "fase": "F04",
+   "titulo": "Demostrar con el emulador qué puede leer/escribir una sesión anónima en la nube de un negocio y en la plataforma",
+   "estado": "NO INICIADO",
+   "quien": "Claude",
+   "depende": [
+    "T-005"
+   ],
+   "autorizacion": false,
+   "evidencia": "",
+   "fecha": "2026-12-02"
+  },
+  {
+   "id": "T-008",
+   "fase": "F05",
+   "titulo": "Escenarios de sincronización obligatorios (A offline, B online, reconexión, mismo registro, borrados) con el emulador de dos aparatos",
+   "estado": "NO INICIADO",
+   "quien": "Claude",
+   "depende": [
+    "T-005"
+   ],
+   "autorizacion": false,
+   "evidencia": "",
+   "fecha": "2026-12-02"
+  },
+  {
+   "id": "T-009",
+   "fase": "F05",
+   "titulo": "Aviso rojo visible cuando la nube no sincroniza (norma nº 1)",
+   "estado": "NO INICIADO",
+   "quien": "Claude",
+   "depende": [
+    "T-008"
+   ],
+   "autorizacion": false,
+   "evidencia": "",
+   "fecha": "2026-12-02"
+  },
+  {
+   "id": "T-010",
+   "fase": "F06",
+   "titulo": "Escaneo de secretos en ficheros y en el historial de git",
+   "estado": "NO INICIADO",
+   "quien": "Claude",
+   "depende": [
+    "T-002"
+   ],
+   "autorizacion": false,
+   "evidencia": "",
+   "fecha": "2026-12-02"
+  },
+  {
+   "id": "T-011",
+   "fase": "F07",
+   "titulo": "Revisar Cloudflare Pages, DNS, cabeceras y servidor de Hetzner (solo lectura)",
+   "estado": "NO INICIADO",
+   "quien": "Claude",
+   "depende": [
+    "T-005"
+   ],
+   "autorizacion": false,
+   "evidencia": "",
+   "fecha": "2026-12-02"
+  },
+  {
+   "id": "T-012",
+   "fase": "F08",
+   "titulo": "Auditar el Worker de pagos y el flujo de Stripe en modo de pruebas",
+   "estado": "NO INICIADO",
+   "quien": "Claude",
+   "depende": [
+    "T-005"
+   ],
+   "autorizacion": true,
+   "evidencia": "",
+   "fecha": "2026-12-02"
+  },
+  {
+   "id": "T-013",
+   "fase": "F09",
+   "titulo": "Exportar la base de la plataforma y restaurarla en el emulador (restauración de prueba real)",
+   "estado": "BLOQUEADO POR DEPENDENCIA EXTERNA",
+   "quien": "Dueño + Claude",
+   "depende": [],
+   "autorizacion": true,
+   "evidencia": "",
+   "fecha": "2026-12-02",
+   "bloqueo": "Necesita que el dueño exporte el JSON desde la consola de Firebase (yo no tengo acceso a la consola)."
+  },
+  {
+   "id": "T-014",
+   "fase": "F10",
+   "titulo": "Barrido funcional pantalla a pantalla (app, admin, web de reservas) con el dueño",
+   "estado": "NO INICIADO",
+   "quien": "Juntos",
+   "depende": [
+    "T-004"
+   ],
+   "autorizacion": false,
+   "evidencia": "",
+   "fecha": "2026-12-02"
+  },
+  {
+   "id": "T-015",
+   "fase": "F16",
+   "titulo": "Batería completa (test/todo.sh) registrada en el Control Center",
+   "estado": "NO INICIADO",
+   "quien": "Claude",
+   "depende": [
+    "T-002"
+   ],
+   "autorizacion": false,
+   "evidencia": "",
+   "fecha": "2026-12-02"
+  }
+ ],
+ "incidencias": [
+  {
+   "id": "GG-001",
+   "titulo": "Un cliente real trabajó días sin que sus datos llegaran a la nube (service worker + CSP)",
+   "descripcion": "Desde la 2.ª carga, con el service worker controlando la página, el SDK de Firebase no se cargaba: la app funcionaba en local y no sincronizaba. 15 empleados creados, 4 en la nube.",
+   "gravedad": "P0",
+   "fecha": "2026-11-30",
+   "modulo": "Sincronización / service worker",
+   "archivos": [
+    "sw.js",
+    "deploy/app/public/_headers"
+   ],
+   "evidencia": "Reproducido en navegador; test/sw-externo.mjs",
+   "causa": "sw.js interceptaba peticiones de otros dominios y el fetch del service worker quedaba bajo la CSP de la cabecera de sw.js, sin gstatic.",
+   "riesgo": "Pérdida de datos silenciosa en todo cliente ya instalado.",
+   "solucionPrevista": "Service worker que no toca nada ajeno + CSP con gstatic + prueba de dos cargas.",
+   "solucionAplicada": "Publicado el 30/11-1/12 (CACHE_NAME v2, salida temprana para orígenes ajenos).",
+   "pruebas": "test/sw-externo.mjs (5 casos). Falta la prueba de dos cargas con la cabecera real.",
+   "estado": "EN VALIDACIÓN"
+  },
+  {
+   "id": "GG-002",
+   "titulo": "Datos del cliente mikarmagastronomia sin recuperar (15 empleados, 4 en la nube)",
+   "descripcion": "Lo creado en su PC durante el fallo GG-001 solo existe en ese aparato.",
+   "gravedad": "P0",
+   "fecha": "2026-12-02",
+   "modulo": "Datos de cliente",
+   "archivos": [],
+   "evidencia": "Lectura de conteos en su nube el 2/12",
+   "causa": "GG-001",
+   "riesgo": "Pérdida definitiva si se borran los datos de su navegador.",
+   "solucionPrevista": "Recargar SIN borrar, dejar que suba, copia de seguridad; verificar conteo en la nube.",
+   "solucionAplicada": "",
+   "pruebas": "",
+   "estado": "BLOQUEADO POR DEPENDENCIA EXTERNA"
+  },
+  {
+   "id": "GG-003",
+   "titulo": "Negocios duplicados en el selector («Negocio» + «Mi negocio») en un aparato nuevo",
+   "descripcion": "El selector se pinta antes de traer la lista de negocios de la cuenta; el hueco vacío por defecto se ve y se puede pulsar.",
+   "gravedad": "P1",
+   "fecha": "2026-12-02",
+   "modulo": "Acceso / selector de negocios",
+   "archivos": [
+    "js/core.js"
+   ],
+   "evidencia": "Reproducido en navegador limpio con la cuenta del cliente (2/12)",
+   "causa": "enterAsOwner pinta el selector antes de syncOwnerBusinessList(); la lista de la cuenta guarda name:\"\".",
+   "riesgo": "El dueño crea o configura un negocio falso; confusión y datos en el sitio equivocado.",
+   "solucionPrevista": "Esperar a la lista; no enseñar el hueco vacío; nombre real al hidratar; prueba con aparato nuevo.",
+   "solucionAplicada": "",
+   "pruebas": "",
+   "estado": "CON INCIDENCIAS"
+  },
+  {
+   "id": "GG-004",
+   "titulo": "El código de licencia es una credencial permanente de los datos del negocio",
+   "descripcion": "Las reglas de cada negocio y de la plataforma dan lectura y escritura de tenants/$tenantId a CUALQUIER sesión (también anónima). El tenantId se deriva del código con ggBizTenantId, que está en el JS público.",
+   "gravedad": "P1",
+   "fecha": "2026-12-02",
+   "modulo": "Firebase / reglas",
+   "archivos": [
+    "reglas/reglas-de-cada-negocio.json",
+    "reglas/reglas-de-la-plataforma.json",
+    "js/core.js"
+   ],
+   "evidencia": "Regla «.read/.write: auth != null && $tenantId.length >= 4» en las dos copias (leído el 2/12).",
+   "causa": "Diseño sin identidad por negocio en Firebase Auth.",
+   "riesgo": "Quien conozca el código (ex-empleado, foto de un papel) lee y modifica todo el negocio, sin revocación posible.",
+   "solucionPrevista": "A diseñar en F06: identidad del dueño y aparatos en la Auth de la nube del negocio (correo o enlace) y reglas que exijan proveedor no anónimo; sin Cloud Functions ni plan de pago.",
+   "solucionAplicada": "",
+   "pruebas": "Pendiente: demostrarlo con el emulador (T-007).",
+   "estado": "CON INCIDENCIAS"
+  },
+  {
+   "id": "GG-005",
+   "titulo": "Reservas y pedidos públicos legibles con solo conocer el publicId",
+   "descripcion": "public/$publicId/requests admite lectura de cualquier sesión. Mitigado desde el 18/11: los datos personales van cifrados con la clave pública del negocio.",
+   "gravedad": "P2",
+   "fecha": "2026-12-02",
+   "modulo": "Firebase / web pública",
+   "archivos": [
+    "reglas/reglas-de-cada-negocio.json",
+    "reservagastrogoan.html"
+   ],
+   "evidencia": "Regla leída el 2/12; test/solicitudes-cifradas.mjs",
+   "causa": "La web pública es anónima por diseño.",
+   "riesgo": "Metadatos visibles (horas, comensales); solicitudes en claro si el negocio no tiene clave publicada.",
+   "solucionPrevista": "Revisar en F06 si queda algo en claro.",
+   "solucionAplicada": "Cifrado de campos personales (18/11).",
+   "pruebas": "test/solicitudes-cifradas.mjs",
+   "estado": "EN ANÁLISIS"
+  },
+  {
+   "id": "GG-006",
+   "titulo": "Generador de licencias en el repositorio público",
+   "descripcion": "generador-licencias.html está versionado en un repositorio público.",
+   "gravedad": "P2",
+   "fecha": "2026-12-02",
+   "modulo": "Repositorio / licencias",
+   "archivos": [
+    "generador-licencias.html"
+   ],
+   "evidencia": "git ls-files (2/12)",
+   "causa": "El panel de admin se publica desde este repositorio.",
+   "riesgo": "No permite emitir licencias (las reglas exigen la cuenta del admin), pero regala el plano del sistema de licencias.",
+   "solucionPrevista": "Decisión del dueño: repositorio privado (3 consecuencias documentadas en PENDIENTE-MAESTRO §5).",
+   "solucionAplicada": "",
+   "pruebas": "",
+   "estado": "CON INCIDENCIAS"
+  },
+  {
+   "id": "GG-007",
+   "titulo": "Sin copia de seguridad programada ni restauración probada de la plataforma",
+   "descripcion": "No hay evidencia de copias automáticas de plataforma-gastrogoan (licencias, cuentas, reclamaciones, ventas del admin). Las copias de los negocios dependen de cada aparato.",
+   "gravedad": "P1",
+   "fecha": "2026-12-02",
+   "modulo": "Copias de seguridad",
+   "archivos": [],
+   "evidencia": "No se encontró en el repositorio ningún proceso de copia de la plataforma (pendiente de confirmar en la consola).",
+   "causa": "Por investigar en F09.",
+   "riesgo": "Perder la plataforma = ningún cliente puede entrar ni canjear.",
+   "solucionPrevista": "Copia automática gratuita (GitHub Actions con cuenta de servicio de solo lectura, cifrada) + restauración probada en el emulador.",
+   "solucionAplicada": "",
+   "pruebas": "",
+   "estado": "EN ANÁLISIS"
+  },
+  {
+   "id": "GG-008",
+   "titulo": "40.409 cuentas anónimas creadas en un día en la plataforma",
+   "descripcion": "Visto por el dueño en Firebase Authentication el 30/11.",
+   "gravedad": "P2",
+   "fecha": "2026-11-30",
+   "modulo": "Firebase / Auth",
+   "archivos": [],
+   "evidencia": "Captura del dueño (30/11)",
+   "causa": "Por investigar: robots, bucle de inicio de sesión o sesión que no se conserva.",
+   "riesgo": "Cuota de Auth, ruido, posible abuso.",
+   "solucionPrevista": "",
+   "solucionAplicada": "",
+   "pruebas": "",
+   "estado": "EN ANÁLISIS"
+  },
+  {
+   "id": "GG-009",
+   "titulo": "Enlace de email (vincular y recuperar PIN) sin probar de punta a punta",
+   "descripcion": "Falló varias veces el 27-30/11; probable causa común con GG-001.",
+   "gravedad": "P1",
+   "fecha": "2026-11-30",
+   "modulo": "Acceso / email",
+   "archivos": [
+    "js/core.js"
+   ],
+   "evidencia": "Pruebas del dueño 27-30/11; test/emulador/acceso-email.mjs en verde",
+   "causa": "Por confirmar.",
+   "riesgo": "Un cliente que pierde el PIN no puede recuperarlo.",
+   "solucionPrevista": "",
+   "solucionAplicada": "",
+   "pruebas": "test/emulador/acceso-email.mjs",
+   "estado": "EN VALIDACIÓN"
+  },
+  {
+   "id": "GG-010",
+   "titulo": "Un PIN antiguo sigue valiendo en aparatos sin conexión",
+   "descripcion": "La copia local del hash permite entrar sin internet con el PIN anterior hasta que el aparato vuelve a tener red.",
+   "gravedad": "P2",
+   "fecha": "2026-11-30",
+   "modulo": "Acceso",
+   "archivos": [
+    "js/core.js"
+   ],
+   "evidencia": "Comportamiento documentado (CLAUDE.md, 25/11)",
+   "causa": "Diseño offline-first.",
+   "riesgo": "Un PIN robado sigue sirviendo en un aparato desconectado.",
+   "solucionPrevista": "Decisión del dueño (M-003).",
+   "solucionAplicada": "",
+   "pruebas": "",
+   "estado": "CON INCIDENCIAS"
+  },
+  {
+   "id": "GG-011",
+   "titulo": "Servidor de Hetzner de la web de reservas sirvió un 404",
+   "descripcion": "Visto el 30/11.",
+   "gravedad": "P2",
+   "fecha": "2026-11-30",
+   "modulo": "Infraestructura",
+   "archivos": [
+    "servidor/fase1/cloud-init.yaml",
+    "servidor/fase1/Caddyfile"
+   ],
+   "evidencia": "Prueba del dueño (30/11)",
+   "causa": "Por investigar.",
+   "riesgo": "Clientes del restaurante sin web de reservas.",
+   "solucionPrevista": "",
+   "solucionAplicada": "",
+   "pruebas": "Vigilante de GitHub Actions activo.",
+   "estado": "EN ANÁLISIS"
+  },
+  {
+   "id": "GG-012",
+   "titulo": "Dos pruebas en rojo en GitHub Actions que pasan en local",
+   "descripcion": "plan360-panel-auditoria.mjs y topes-reglas.sh.",
+   "gravedad": "P2",
+   "fecha": "2026-12-02",
+   "modulo": "CI",
+   "archivos": [
+    ".github/workflows/pruebas.yml"
+   ],
+   "evidencia": "Ejecuciones de Actions del 2/12",
+   "causa": "Por investigar (entorno).",
+   "riesgo": "Una batería siempre roja enseña a no mirarla.",
+   "solucionPrevista": "",
+   "solucionAplicada": "",
+   "pruebas": "",
+   "estado": "EN ANÁLISIS"
+  },
+  {
+   "id": "GG-013",
+   "titulo": "Cobro doble de la misma mesa: falta repetir la prueba de emulador",
+   "descripcion": "Arreglado en código el 26/11; test/emulador/cobro.mjs casos 1 y 1b no repetidos y el caso 3 en rojo por otra causa.",
+   "gravedad": "P1",
+   "fecha": "2026-11-26",
+   "modulo": "TPV / sincronización",
+   "archivos": [
+    "js/core.js",
+    "js/ventas-nube.js"
+   ],
+   "evidencia": "test/cobro-misma-mesa.mjs en verde; emulador pendiente",
+   "causa": "mergeArraysById fundía dos ventas con el mismo id.",
+   "riesgo": "Venta perdida en silencio.",
+   "solucionPrevista": "Repetir test/emulador/cobro.mjs y resolver el caso 3.",
+   "solucionAplicada": "ventaIdBase (26/11)",
+   "pruebas": "test/cobro-misma-mesa.mjs",
+   "estado": "EN VALIDACIÓN"
+  }
+ ],
+ "reparaciones": [
+  {
+   "id": "R-001",
+   "titulo": "Service worker que no intercepta lo ajeno + CSP con gstatic",
+   "incidencias": [
+    "GG-001"
+   ],
+   "estado": "EN VALIDACIÓN",
+   "archivos": [
+    "sw.js",
+    "deploy/app/public/_headers",
+    "deploy/admin/public/_headers",
+    "deploy/reservas/public/_headers",
+    "servidor/fase1/Caddyfile"
+   ],
+   "motivo": "Causa raíz del fallo de sincronización de un cliente real.",
+   "pruebas": "test/sw-externo.mjs",
+   "resultado": "Publicado; el dueño y el cliente entran tras borrar datos. Falta la prueba de dos cargas con la cabecera real.",
+   "riesgoRegresion": "Bajo: el service worker solo deja de tocar orígenes ajenos.",
+   "fecha": "2026-12-01"
+  }
+ ],
+ "decisiones": [
+  {
+   "id": "DT-001",
+   "fecha": "2026-12-02",
+   "decision": "El Control Center guarda su estado en ficheros JSON versionados (ingenieria/datos) y se muestra en un artefacto PRIVADO de claude.ai; las respuestas del dueño van a la base de datos de ese artefacto.",
+   "motivo": "El dueño trabaja desde la app de Claude y no puede abrir un servidor local; un artefacto privado no está en ningún dominio de GastroGoan ni lo ven los clientes.",
+   "problema": "Canal de seguimiento y comunicación persistente entre sesiones.",
+   "alternativas": "Página en admin.gastrogoan.com (expuesta a internet y mezclada con producción) · servidor local (el dueño no lo puede abrir) · una nube Firebase propia (otro servicio y otra cuenta que mantener).",
+   "consecuencias": "El panel enseña la foto del último «snapshot» publicado, no la terminal en vivo: cada avance se publica. Las respuestas las leo al empezar cada sesión.",
+   "afecta": "ingenieria/",
+   "validacion": "Publicación y lectura de la base de datos comprobadas al crear el panel."
+  },
+  {
+   "id": "DT-002",
+   "fecha": "2026-12-02",
+   "decision": "El motor de diagnóstico no añade dependencias: usa node --check, npm audit, git y las pruebas que ya existen.",
+   "motivo": "Un linter por fichero da ~75 % de falsos positivos con el script concatenado (probado con anti-slop el 16/09) y oxlint no se puede instalar junto a puppeteer 25.",
+   "problema": "Diagnóstico fiable sin introducir ruido ni conflictos.",
+   "alternativas": "oxlint/ESLint (descartado por la arquitectura concatenada) · TypeScript (no hay tipado: sería una reescritura).",
+   "consecuencias": "No hay type-checking: el proyecto es JavaScript sin tipos. Se suple con la comprobación de declaraciones repetidas y las pruebas.",
+   "afecta": "ingenieria/diagnostico.mjs",
+   "validacion": "Primera ejecución registrada."
+  }
+ ],
+ "mensajes": [
+  {
+   "id": "M-001",
+   "fecha": "2026-12-02",
+   "fase": "F00",
+   "tipo": "informacion",
+   "titulo": "Control Center en marcha",
+   "texto": "Este panel es la fuente de verdad del trabajo. Lo que ve aquí sale de ficheros del repositorio y de diagnósticos ejecutados de verdad. Puede responder a cualquier mensaje desde el propio panel: leo sus respuestas al empezar cada sesión.",
+   "estado": "abierto"
+  },
+  {
+   "id": "M-002",
+   "fecha": "2026-12-02",
+   "fase": "F09",
+   "tipo": "autorizacion",
+   "titulo": "Exportar la base de la plataforma para probar una restauración",
+   "texto": "Para demostrar que la plataforma se puede recuperar necesito un JSON exportado desde la consola de Firebase (plataforma-gastrogoan → Realtime Database → ⋮ → Exportar JSON). Lo restauraré solo en el emulador local, nunca en producción. ¿Lo autoriza? Contiene datos de cuentas: le diré dónde dejarlo sin pasarlo por el chat.",
+   "estado": "abierto"
+  },
+  {
+   "id": "M-003",
+   "fecha": "2026-12-02",
+   "fase": "F06",
+   "tipo": "decision",
+   "titulo": "PIN antiguo en aparatos sin conexión",
+   "texto": "Hoy, tras cambiar el PIN, un aparato SIN internet sigue aceptando el antiguo hasta que vuelve a tener red. Opciones: (a) dejarlo así (un restaurante sin wifi no se queda fuera); (b) exigir conexión si el aparato lleva más de N días sin comprobarlo. Recomiendo (b) con N = 7.",
+   "estado": "abierto"
+  },
+  {
+   "id": "M-004",
+   "fecha": "2026-12-02",
+   "fase": "F05",
+   "tipo": "bloqueo",
+   "titulo": "Cliente mikarmagastronomia: falta que recargue su PC sin borrar nada",
+   "texto": "Sus 11 empleados que faltan solo existen en su ordenador. Necesito que recargue la app en ESE ordenador sin borrar datos y haga la copia de seguridad. Después compruebo su nube.",
+   "estado": "abierto"
+  }
+ ],
+ "modulos": [],
+ "backups": {
+  "estrategia": "SIN DEFINIR. Hoy solo existe la copia manual que cada negocio descarga desde su aparato (recordatorio diario) y lo que Firebase guarde por su cuenta. Se diseñará en F09.",
+  "rpo": "Sin definir (propuesta a validar: 24 h para la plataforma y para cada negocio).",
+  "rto": "Sin definir (propuesta a validar: 4 h para la plataforma).",
+  "riesgos": "Si se borra o pierde el proyecto de la plataforma, ningún cliente puede entrar ni canjear códigos. Si un negocio borra su proyecto Firebase, sus datos solo quedan en sus aparatos y en las copias manuales que haya descargado.",
+  "recursos": [
+   {
+    "nombre": "Plataforma (plataforma-gastrogoan): licencias, cuentas, reclamaciones, registro de ventas del admin",
+    "copia": "Ninguna automática conocida",
+    "frecuencia": "—",
+    "ultima": "",
+    "restaurado": "No",
+    "estado": "NO INICIADO"
+   },
+   {
+    "nombre": "Datos de cada negocio (su Firebase)",
+    "copia": "Manual, desde la app (descarga en el aparato)",
+    "frecuencia": "Cuando el dueño la descarga",
+    "ultima": "",
+    "restaurado": "No comprobado en esta auditoría",
+    "estado": "NO INICIADO"
+   },
+   {
+    "nombre": "Reglas de Firebase",
+    "copia": "Repositorio (reglas/)",
+    "frecuencia": "Cada cambio (git)",
+    "ultima": "",
+    "restaurado": "Las prueba el emulador en cada batería",
+    "estado": "EN ANÁLISIS"
+   },
+   {
+    "nombre": "Código de la app y despliegue",
+    "copia": "GitHub + Cloudflare Pages (versiones anteriores)",
+    "frecuencia": "Cada commit",
+    "ultima": "",
+    "restaurado": "Marcha atrás de Cloudflare sin practicar",
+    "estado": "EN ANÁLISIS"
+   },
+   {
+    "nombre": "Configuración de Workers y secretos",
+    "copia": "Código en el repositorio; secretos solo en Cloudflare y en el gestor de contraseñas del dueño",
+    "frecuencia": "—",
+    "ultima": "",
+    "restaurado": "No",
+    "estado": "NO INICIADO"
+   }
+  ]
+ }
+}

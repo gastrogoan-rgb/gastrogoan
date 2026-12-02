@@ -1,0 +1,286 @@
+{
+ "ficherosVersionados": 722,
+ "porTipo": {
+  "json": 17,
+  "md": 83,
+  "ts": 36,
+  "(sin ext)": 8,
+  "mjs": 328,
+  "yml": 5,
+  "pdf": 9,
+  "html": 47,
+  "jpg": 22,
+  "txt": 5,
+  "woff2": 32,
+  "py": 26,
+  "ttf": 6,
+  "log": 18,
+  "png": 6,
+  "sh": 12,
+  "css": 6,
+  "js": 41,
+  "jsonc": 3,
+  "ico": 3,
+  "webp": 1,
+  "xml": 1,
+  "md\"": 4,
+  "service": 1,
+  "yaml": 1,
+  "ejemplo": 1
+ },
+ "js": [
+  {
+   "fichero": "js/core.js",
+   "lineas": 14447,
+   "kb": 1016,
+   "funciones": 507,
+   "enBuild": true
+  },
+  {
+   "fichero": "js/app.js",
+   "lineas": 10650,
+   "kb": 780,
+   "funciones": 565,
+   "enBuild": true
+  },
+  {
+   "fichero": "js/i18n.js",
+   "lineas": 9353,
+   "kb": 921,
+   "funciones": 34,
+   "enBuild": true
+  },
+  {
+   "fichero": "js/hr.js",
+   "lineas": 7562,
+   "kb": 537,
+   "funciones": 120,
+   "enBuild": true
+  },
+  {
+   "fichero": "js/manual.js",
+   "lineas": 6329,
+   "kb": 926,
+   "funciones": 21,
+   "enBuild": true
+  },
+  {
+   "fichero": "js/tpv.js",
+   "lineas": 6290,
+   "kb": 358,
+   "funciones": 292,
+   "enBuild": true
+  },
+  {
+   "fichero": "js/operations.js",
+   "lineas": 4036,
+   "kb": 250,
+   "funciones": 216,
+   "enBuild": true
+  },
+  {
+   "fichero": "js/idr.js",
+   "lineas": 3882,
+   "kb": 237,
+   "funciones": 140,
+   "enBuild": true
+  },
+  {
+   "fichero": "js/finance.js",
+   "lineas": 3418,
+   "kb": 218,
+   "funciones": 197,
+   "enBuild": true
+  },
+  {
+   "fichero": "js/ui.js",
+   "lineas": 3225,
+   "kb": 226,
+   "funciones": 164,
+   "enBuild": true
+  },
+  {
+   "fichero": "js/recipes.js",
+   "lineas": 2483,
+   "kb": 140,
+   "funciones": 123,
+   "enBuild": true
+  },
+  {
+   "fichero": "js/menu.js",
+   "lineas": 1960,
+   "kb": 108,
+   "funciones": 144,
+   "enBuild": true
+  },
+  {
+   "fichero": "js/novedades.js",
+   "lineas": 1231,
+   "kb": 103,
+   "funciones": 108,
+   "enBuild": true
+  },
+  {
+   "fichero": "js/tpv-sala.js",
+   "lineas": 953,
+   "kb": 79,
+   "funciones": 49,
+   "enBuild": true
+  },
+  {
+   "fichero": "js/entregas.js",
+   "lineas": 854,
+   "kb": 79,
+   "funciones": 89,
+   "enBuild": true
+  },
+  {
+   "fichero": "js/panel.js",
+   "lineas": 768,
+   "kb": 71,
+   "funciones": 48,
+   "enBuild": true
+  },
+  {
+   "fichero": "js/clientes.js",
+   "lineas": 754,
+   "kb": 64,
+   "funciones": 64,
+   "enBuild": true
+  },
+  {
+   "fichero": "js/motor-fiscal.js",
+   "lineas": 611,
+   "kb": 80,
+   "funciones": 34,
+   "enBuild": true
+  },
+  {
+   "fichero": "js/ventas-nube.js",
+   "lineas": 522,
+   "kb": 31,
+   "funciones": 24,
+   "enBuild": true
+  },
+  {
+   "fichero": "js/iconos-comida.js",
+   "lineas": 471,
+   "kb": 269,
+   "funciones": 0,
+   "enBuild": true
+  },
+  {
+   "fichero": "js/polish.js",
+   "lineas": 460,
+   "kb": 24,
+   "funciones": 19,
+   "enBuild": true
+  },
+  {
+   "fichero": "js/frases.js",
+   "lineas": 381,
+   "kb": 107,
+   "funciones": 1,
+   "enBuild": true
+  },
+  {
+   "fichero": "js/reservas.js",
+   "lineas": 367,
+   "kb": 29,
+   "funciones": 19,
+   "enBuild": true
+  },
+  {
+   "fichero": "js/grupo-mesa.js",
+   "lineas": 327,
+   "kb": 27,
+   "funciones": 16,
+   "enBuild": true
+  },
+  {
+   "fichero": "js/qr.js",
+   "lineas": 286,
+   "kb": 13,
+   "funciones": 0,
+   "enBuild": true
+  },
+  {
+   "fichero": "js/iconos-comida-uso.js",
+   "lineas": 115,
+   "kb": 9,
+   "funciones": 7,
+   "enBuild": true
+  }
+ ],
+ "ordenBuild": [
+  "js/core.js",
+  "js/ventas-nube.js",
+  "js/qr.js",
+  "js/i18n.js",
+  "js/frases.js",
+  "js/iconos-comida.js",
+  "js/iconos-comida-uso.js",
+  "js/ui.js",
+  "js/finance.js",
+  "js/panel.js",
+  "js/motor-fiscal.js",
+  "js/recipes.js",
+  "js/menu.js",
+  "js/tpv.js",
+  "js/tpv-sala.js",
+  "js/grupo-mesa.js",
+  "js/entregas.js",
+  "js/operations.js",
+  "js/hr.js",
+  "js/idr.js",
+  "js/novedades.js",
+  "js/clientes.js",
+  "js/reservas.js",
+  "js/manual.js",
+  "js/polish.js",
+  "js/app.js"
+ ],
+ "pruebas": 275,
+ "pruebasEmulador": 21,
+ "entregables": [
+  {
+   "fichero": "index.html",
+   "kb": 203
+  },
+  {
+   "fichero": "reservagastrogoan.html",
+   "kb": 754
+  },
+  {
+   "fichero": "generador-licencias.html",
+   "kb": 89
+  },
+  {
+   "fichero": "sw.js",
+   "kb": 6
+  },
+  {
+   "fichero": "sw-reservas.js",
+   "kb": 2
+  },
+  {
+   "fichero": "worker/pagos-worker.js",
+   "kb": 30
+  },
+  {
+   "fichero": "worker/pedidos-externos-worker.js",
+   "kb": 11
+  },
+  {
+   "fichero": "admin-panel/index.html",
+   "kb": 14
+  },
+  {
+   "fichero": "admin-panel/plan360.html",
+   "kb": 801
+  }
+ ],
+ "fueraDeBuild": [],
+ "lineasJs": 81735,
+ "funcionesJs": 3001
+}

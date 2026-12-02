@@ -1,0 +1,410 @@
+{
+ "id": "D-20261202133424",
+ "modo": "rapido",
+ "inicio": "2026-12-02T13:34:24",
+ "fin": "2026-12-02T13:34:28",
+ "entorno": "linux · node v22.23.5",
+ "git": {
+  "rama": "claude/beautiful-dijkstra-58bru6",
+  "head": "63e9f272",
+  "cambiosSinGuardar": 1
+ },
+ "comprobaciones": [
+  {
+   "estado": "correcta",
+   "resumen": "rama claude/beautiful-dijkstra-58bru6 · 63e9f272 · 1 ficheros sin guardar",
+   "id": "git",
+   "nombre": "Estado de git",
+   "categoria": "repositorio",
+   "duracionMs": 18
+  },
+  {
+   "estado": "correcta",
+   "resumen": "722 ficheros · 26 JS (81734 líneas, 3000 funciones) · 275 pruebas + 21 de emulador",
+   "id": "inventario",
+   "nombre": "Inventario del repositorio",
+   "categoria": "inventario",
+   "duracionMs": 53
+  },
+  {
+   "estado": "correcta",
+   "resumen": "35 ficheros y scripts en línea · 0 con error",
+   "id": "sintaxis",
+   "nombre": "Sintaxis de todo el JavaScript",
+   "categoria": "compilacion",
+   "duracionMs": 1231
+  },
+  {
+   "estado": "correcta",
+   "resumen": "3664 declaraciones de nivel superior · 0 repetidas (0 const/let/class)",
+   "id": "duplicados",
+   "nombre": "Declaraciones repetidas en el script concatenado",
+   "categoria": "codigo",
+   "duracionMs": 39
+  },
+  {
+   "estado": "correcta",
+   "resumen": "17 JSON · 0 inválidos",
+   "id": "json",
+   "nombre": "Ficheros JSON y reglas de Firebase",
+   "categoria": "configuracion",
+   "duracionMs": 117
+  },
+  {
+   "estado": "correcta",
+   "resumen": "0 posibles secretos · claves públicas de Firebase en 16 ficheros (son públicas por diseño; su protección son las reglas)",
+   "id": "secretos",
+   "nombre": "Secretos en los ficheros versionados",
+   "categoria": "seguridad",
+   "duracionMs": 1338
+  },
+  {
+   "estado": "aviso",
+   "resumen": "críticas 0 · altas 5 · medias 0 · bajas 0 (son herramientas de prueba: no viajan en la app que se entrega)",
+   "id": "dependencias",
+   "nombre": "Dependencias vulnerables (npm audit)",
+   "categoria": "dependencias",
+   "duracionMs": 1314
+  },
+  {
+   "estado": "correcta",
+   "resumen": "2 ejecutadas · 0 fallidas",
+   "id": "pruebas-clave",
+   "nombre": "Pruebas clave sin navegador",
+   "categoria": "pruebas",
+   "duracionMs": 122
+  }
+ ],
+ "errores": [],
+ "pruebas": [
+  {
+   "nombre": "Cálculos de dinero, IVA, stock y recetas",
+   "categoria": "unitaria/integración",
+   "modulo": "test/smoke.test.mjs",
+   "fecha": "2026-12-02T13:34:28",
+   "entorno": "local (node)",
+   "resultado": "correcta",
+   "duracionMs": 67,
+   "evidencia": "node test/smoke.test.mjs → código 0",
+   "errores": ""
+  },
+  {
+   "nombre": "Las tres copias de las reglas son idénticas y válidas",
+   "categoria": "unitaria/integración",
+   "modulo": "test/reglas.mjs",
+   "fecha": "2026-12-02T13:34:28",
+   "entorno": "local (node)",
+   "resultado": "correcta",
+   "duracionMs": 55,
+   "evidencia": "node test/reglas.mjs → código 0",
+   "errores": ""
+  }
+ ],
+ "inventario": {
+  "ficherosVersionados": 722,
+  "porTipo": {
+   "json": 17,
+   "md": 83,
+   "ts": 36,
+   "(sin ext)": 8,
+   "mjs": 328,
+   "yml": 5,
+   "pdf": 9,
+   "html": 47,
+   "jpg": 22,
+   "txt": 5,
+   "woff2": 32,
+   "py": 26,
+   "ttf": 6,
+   "log": 18,
+   "png": 6,
+   "sh": 12,
+   "css": 6,
+   "js": 41,
+   "jsonc": 3,
+   "ico": 3,
+   "webp": 1,
+   "xml": 1,
+   "md\"": 4,
+   "service": 1,
+   "yaml": 1,
+   "ejemplo": 1
+  },
+  "js": [
+   {
+    "fichero": "js/core.js",
+    "lineas": 14447,
+    "kb": 1016,
+    "funciones": 507,
+    "enBuild": true
+   },
+   {
+    "fichero": "js/app.js",
+    "lineas": 10650,
+    "kb": 780,
+    "funciones": 565,
+    "enBuild": true
+   },
+   {
+    "fichero": "js/i18n.js",
+    "lineas": 9353,
+    "kb": 921,
+    "funciones": 34,
+    "enBuild": true
+   },
+   {
+    "fichero": "js/hr.js",
+    "lineas": 7562,
+    "kb": 537,
+    "funciones": 120,
+    "enBuild": true
+   },
+   {
+    "fichero": "js/manual.js",
+    "lineas": 6329,
+    "kb": 926,
+    "funciones": 21,
+    "enBuild": true
+   },
+   {
+    "fichero": "js/tpv.js",
+    "lineas": 6290,
+    "kb": 358,
+    "funciones": 292,
+    "enBuild": true
+   },
+   {
+    "fichero": "js/operations.js",
+    "lineas": 4036,
+    "kb": 250,
+    "funciones": 216,
+    "enBuild": true
+   },
+   {
+    "fichero": "js/idr.js",
+    "lineas": 3882,
+    "kb": 237,
+    "funciones": 140,
+    "enBuild": true
+   },
+   {
+    "fichero": "js/finance.js",
+    "lineas": 3418,
+    "kb": 218,
+    "funciones": 197,
+    "enBuild": true
+   },
+   {
+    "fichero": "js/ui.js",
+    "lineas": 3225,
+    "kb": 226,
+    "funciones": 164,
+    "enBuild": true
+   },
+   {
+    "fichero": "js/recipes.js",
+    "lineas": 2483,
+    "kb": 140,
+    "funciones": 123,
+    "enBuild": true
+   },
+   {
+    "fichero": "js/menu.js",
+    "lineas": 1960,
+    "kb": 108,
+    "funciones": 144,
+    "enBuild": true
+   },
+   {
+    "fichero": "js/novedades.js",
+    "lineas": 1231,
+    "kb": 103,
+    "funciones": 108,
+    "enBuild": true
+   },
+   {
+    "fichero": "js/tpv-sala.js",
+    "lineas": 953,
+    "kb": 79,
+    "funciones": 49,
+    "enBuild": true
+   },
+   {
+    "fichero": "js/entregas.js",
+    "lineas": 854,
+    "kb": 79,
+    "funciones": 89,
+    "enBuild": true
+   },
+   {
+    "fichero": "js/panel.js",
+    "lineas": 768,
+    "kb": 71,
+    "funciones": 48,
+    "enBuild": true
+   },
+   {
+    "fichero": "js/clientes.js",
+    "lineas": 754,
+    "kb": 64,
+    "funciones": 64,
+    "enBuild": true
+   },
+   {
+    "fichero": "js/motor-fiscal.js",
+    "lineas": 611,
+    "kb": 80,
+    "funciones": 34,
+    "enBuild": true
+   },
+   {
+    "fichero": "js/ventas-nube.js",
+    "lineas": 522,
+    "kb": 31,
+    "funciones": 24,
+    "enBuild": true
+   },
+   {
+    "fichero": "js/iconos-comida.js",
+    "lineas": 471,
+    "kb": 269,
+    "funciones": 0,
+    "enBuild": true
+   },
+   {
+    "fichero": "js/polish.js",
+    "lineas": 459,
+    "kb": 24,
+    "funciones": 18,
+    "enBuild": true
+   },
+   {
+    "fichero": "js/frases.js",
+    "lineas": 381,
+    "kb": 107,
+    "funciones": 1,
+    "enBuild": true
+   },
+   {
+    "fichero": "js/reservas.js",
+    "lineas": 367,
+    "kb": 29,
+    "funciones": 19,
+    "enBuild": true
+   },
+   {
+    "fichero": "js/grupo-mesa.js",
+    "lineas": 327,
+    "kb": 27,
+    "funciones": 16,
+    "enBuild": true
+   },
+   {
+    "fichero": "js/qr.js",
+    "lineas": 286,
+    "kb": 13,
+    "funciones": 0,
+    "enBuild": true
+   },
+   {
+    "fichero": "js/iconos-comida-uso.js",
+    "lineas": 115,
+    "kb": 9,
+    "funciones": 7,
+    "enBuild": true
+   }
+  ],
+  "ordenBuild": [
+   "js/core.js",
+   "js/ventas-nube.js",
+   "js/qr.js",
+   "js/i18n.js",
+   "js/frases.js",
+   "js/iconos-comida.js",
+   "js/iconos-comida-uso.js",
+   "js/ui.js",
+   "js/finance.js",
+   "js/panel.js",
+   "js/motor-fiscal.js",
+   "js/recipes.js",
+   "js/menu.js",
+   "js/tpv.js",
+   "js/tpv-sala.js",
+   "js/grupo-mesa.js",
+   "js/entregas.js",
+   "js/operations.js",
+   "js/hr.js",
+   "js/idr.js",
+   "js/novedades.js",
+   "js/clientes.js",
+   "js/reservas.js",
+   "js/manual.js",
+   "js/polish.js",
+   "js/app.js"
+  ],
+  "pruebas": 275,
+  "pruebasEmulador": 21,
+  "entregables": [
+   {
+    "fichero": "index.html",
+    "kb": 203
+   },
+   {
+    "fichero": "reservagastrogoan.html",
+    "kb": 754
+   },
+   {
+    "fichero": "generador-licencias.html",
+    "kb": 89
+   },
+   {
+    "fichero": "sw.js",
+    "kb": 6
+   },
+   {
+    "fichero": "sw-reservas.js",
+    "kb": 2
+   },
+   {
+    "fichero": "worker/pagos-worker.js",
+    "kb": 30
+   },
+   {
+    "fichero": "worker/pedidos-externos-worker.js",
+    "kb": 11
+   },
+   {
+    "fichero": "admin-panel/index.html",
+    "kb": 14
+   },
+   {
+    "fichero": "admin-panel/plan360.html",
+    "kb": 801
+   }
+  ],
+  "fueraDeBuild": [],
+  "lineasJs": 81734,
+  "funcionesJs": 3000
+ },
+ "duplicados": [],
+ "secretos": {
+  "reales": [],
+  "publicasFicheros": 16
+ },
+ "npmAudit": {
+  "info": 0,
+  "low": 0,
+  "moderate": 0,
+  "high": 5,
+  "critical": 0,
+  "total": 5
+ },
+ "duracionMs": 4269,
+ "resumen": {
+  "correctas": 7,
+  "fallidas": 0,
+  "avisos": 1,
+  "noEjecutables": 0,
+  "errores": 0
+ }
+}
