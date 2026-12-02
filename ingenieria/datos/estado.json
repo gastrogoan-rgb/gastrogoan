@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-02T16:33:13",
+  "actualizado": "2026-12-02T16:36:01",
   "faseActual": "F01 Inventario completo",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. Estado: auditoría iniciada; hay riesgos P0/P1 abiertos (sincronización con un cliente real, aislamiento por código de licencia, copias de seguridad sin restauración probada).",
@@ -290,14 +290,15 @@
    "id": "T-015",
    "fase": "F16",
    "titulo": "Batería completa (test/todo.sh) registrada en el Control Center",
-   "estado": "NO INICIADO",
+   "estado": "EN ANÁLISIS",
    "quien": "Claude",
    "depende": [
     "T-002"
    ],
    "autorizacion": false,
    "evidencia": "",
-   "fecha": "2026-12-02"
+   "fecha": "2026-12-02",
+   "actualizado": "2026-12-02T16:36:01"
   }
  ],
  "incidencias": [
