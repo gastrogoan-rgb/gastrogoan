@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-02T23:00:58",
+  "actualizado": "2026-12-02T23:30:42",
   "faseActual": "F05 Sincronización y offline",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. 4 P0 abiertos (suplantación de dueño GG-015, XSS almacenado GG-062, datos del cliente GG-002, y GG-001 en validación) y más de 30 P1.",
@@ -1262,16 +1262,16 @@
     "js/app.js",
     "reglas/reglas-de-cada-negocio.json"
    ],
-   "evidencia": "DEMOSTRADO de punta a punta en sus dos mitades: (1) ENTRADA, con el emulador y las reglas reales: una sesión anónima escribe una reserva con people = HTML y una fecha de 10 KB y las reglas la aceptan (aislamiento-reglas.mjs); (2) SUMIDERO, en el navegador: people con HTML ejecuta el script al abrir Reservas (test/xss-reservas.mjs, 4 ejecuciones). Entre las dos, la app guarda people sin validar (core.js:9211, leído).",
+   "evidencia": "test/solicitud-saneada.mjs (9 ✅, en la batería: pasa); ataque original 0 ejecuciones; batería completa sin fallos nuevos (los mismos 5 de GG-040/041); app.gastrogoan.com sirve el fichero con la función (comprobado con curl).",
    "causa": "Sin validación de tipo y longitud en la entrada y sin escapar al pintar.",
    "riesgo": "Quien conozca el publicId (va en el QR) ejecuta JavaScript en la sesión del dueño: acceso a la clave privada de las solicitudes, la licencia y toda la base de datos del negocio.",
    "solucionPrevista": "1) Validar y recortar al entrar (people entero 1-99, date y time con formato, textos con tope). 2) Escapar al pintar y escapeJsAttr en onclick. 3) .validate por campo en las reglas.",
    "pruebas": "test/solicitud-saneada.mjs (9 ✅); ataque original: 0 ejecuciones. Pendiente publicar y validar con batería completa.",
-   "estado": "CON INCIDENCIAS",
+   "estado": "REPARADO",
    "id": "GG-062",
    "fecha": "2026-12-02T21:42:24",
-   "actualizado": "2026-12-02T23:00:58",
-   "solucionAplicada": "Hotfix en la rama: sanearSolicitudPublica (core.js) valida/recorta a la entrada, escapeHtml/escapeJsAttr en reservas.js, clientes.js, tpv.js y app.js, y Number() en las sumas de reservas.js y panel.js. Hallazgo durante la prueba: las sumas CONCATENABAN el texto (s + people) e inyectaban el HTML en la franja de cifras."
+   "actualizado": "2026-12-02T23:30:42",
+   "solucionAplicada": "Publicado en producción (sello 02/12/2026 23:28, commit c014b3f5 en main). sanearSolicitudPublica valida/recorta a la entrada; escapeHtml/escapeJsAttr al pintar; sumas con Number(). Residual: lo ya guardado con HTML no se limpia al cargar (F15); faltan las reglas con .validate por campo."
   },
   {
    "titulo": "Cada reconexión de la nube añade otros 3 oyentes de bloques sin soltar los anteriores",
@@ -1467,7 +1467,7 @@
    "incidencias": [
     "GG-062"
    ],
-   "estado": "EN VALIDACIÓN",
+   "estado": "REPARADO",
    "archivos": [
     "js/core.js",
     "js/reservas.js",
@@ -1480,10 +1480,11 @@
    ],
    "motivo": "P0 demostrado y explotable hoy en los negocios publicados; autorizado por el dueño (2/12) como adelanto excepcional.",
    "pruebas": "test/solicitud-saneada.mjs (9 casos ✅). El ataque original, que antes ejecutaba el script 4 veces, ahora da 0. 12 pruebas de reservas, clientes, pedidos y solicitudes en verde.",
-   "resultado": "Pendiente: batería completa y publicación.",
+   "resultado": "Publicado en producción (sello 02/12/2026 23:28). Falta validar tras F16 con la batería en CI y revisar las reglas (.validate por campo).",
    "riesgoRegresion": "Bajo: una reserva con personas fuera de 1-99 o fecha/hora mal formadas se descarta (antes se aceptaba). Los pedidos no se rechazan: se recortan. Lo ya guardado con HTML queda inofensivo por el escapado y por coercionar las sumas a número, pero no se limpia al cargar (para F15).",
    "id": "R-003",
-   "fecha": "2026-12-02T23:00:57"
+   "fecha": "2026-12-02T23:00:57",
+   "actualizado": "2026-12-02T23:30:42"
   }
  ],
  "decisiones": [
@@ -1637,7 +1638,8 @@
    "texto": "Mi plan es no reparar nada hasta terminar de diagnosticar. Pero hay dos fallos críticos que cualquiera puede aprovechar AHORA en los negocios ya publicados:\n\n1) GG-062, XSS: una reserva falsa con código dentro ejecuta JavaScript en la app del dueño (demostrado). Arreglo mínimo y de bajo riesgo: validar y recortar lo que entra (personas = número 1-99, fecha y hora con formato, textos con tope) y escapar al pintar. Solo toca la app, no las reglas.\n\n2) GG-015, suplantación de dueño: cualquiera crea una cuenta con el usuario de otro. Arreglo: cambiar una regla de Firebase de la plataforma (la pega usted) y una comprobación en la app. Es más delicado: puede dejar fuera a dueños legítimos si se hace mal, así que lo haría con prueba de emulador antes y después.\n\nRecomiendo hacer el 1 ya (una tanda corta y probada, con su sello de versión) y el 2 en cuanto termine F04. ¿Autoriza adelantar el 1?",
    "id": "M-008",
    "fecha": "2026-12-02T21:42:52",
-   "estado": "abierto"
+   "estado": "cerrado",
+   "actualizado": "2026-12-02T23:30:42"
   }
  ],
  "modulos": [
