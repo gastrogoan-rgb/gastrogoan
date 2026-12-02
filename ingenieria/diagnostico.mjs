@@ -200,7 +200,8 @@ comprobacion('secretos', 'Secretos en los ficheros versionados', 'seguridad', ()
 
 if (COMPLETO) comprobacion('secretos-historial', 'Secretos en el historial de git', 'seguridad', () => {
   const re = '-----BEGIN [A-Z ]*PRIVATE KEY-----|[sr]k_live_[0-9A-Za-z]{16}|whsec_[0-9A-Za-z]{16}|gh[pousr]_[0-9A-Za-z]{30}|GOCSPX-|"private_key_id"';
-  const r = sh('git', ['log', '--all', '-G', re, '--format=%h %ad %s', '--date=short', '--name-only'], {timeout: 1800000});
+    // El propio escáner contiene estos patrones: se excluye para no contarse a sí mismo (falso positivo del 2/12).
+  const r = sh('git', ['log', '--all', '-G', re, '--format=%h %ad %s', '--date=short', '--name-only', '--', '.', ':(exclude)ingenieria/diagnostico.mjs'], {timeout: 1800000});
   if (r.code !== 0) return {estado: 'no_ejecutable', detalle: r.err.slice(0, 300)};
   const commits = r.out.split('\n\n').map(b => b.trim()).filter(Boolean);
   resultado.secretosHistorial = commits.map(b => { const [c, ...f] = b.split('\n'); return {commit: c, ficheros: f}; });

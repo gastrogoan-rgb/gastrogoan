@@ -1,17 +1,17 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-02T16:39:23",
+  "actualizado": "2026-12-02T16:48:52",
   "faseActual": "F01 Inventario completo",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
-  "veredicto": "NO preparado para comercialización general. Estado: auditoría iniciada; hay riesgos P0/P1 abiertos (sincronización con un cliente real, aislamiento por código de licencia, copias de seguridad sin restauración probada).",
-  "siguiente": "Terminar el inventario funcional (F01) y la arquitectura real (F02) a partir del diagnóstico automático y la lectura del código."
+  "veredicto": "NO preparado para comercialización general. 3 P0 y 20+ P1 abiertos, entre ellos suplantación del propietario (GG-015), pérdida silenciosa de reservas/pedidos (GG-030) y ninguna copia con restauración real todavía (GG-007).",
+  "siguiente": "F02 arquitectura real; en paralelo, demostrar en el emulador GG-015 (suplantación) y GG-029 (ficha pública escribible) — T-007 — y los escenarios de sincronización (T-008)."
  },
  "fases": [
   {
    "id": "F01",
    "nombre": "Inventario completo",
-   "estado": "EN ANÁLISIS"
+   "estado": "EN VALIDACIÓN"
   },
   {
    "id": "F02",
@@ -120,42 +120,45 @@
    "id": "T-002",
    "fase": "F00",
    "titulo": "Construir el Control Center (datos en git, motor de diagnóstico, panel privado y canal de mensajes)",
-   "estado": "EN VALIDACIÓN",
+   "estado": "VALIDADO",
    "quien": "Claude",
    "depende": [
     "T-001"
    ],
    "autorizacion": false,
-   "evidencia": "",
+   "evidencia": "Publicado como artefacto privado; 3 respuestas del dueño escritas desde la pestaña Comunicación (2/12 16:39-16:40) y leídas con ArtifactData",
    "fecha": "2026-12-02",
    "resultado": "Publicado como artefacto privado; 13 pestañas sin desbordes a 390 px; lectura de la colección respuestas comprobada. Falta: una respuesta real del dueño escrita desde el panel y leída aquí.",
-   "actualizado": "2026-12-02T16:33:13"
+   "actualizado": "2026-12-02T16:41:57"
   },
   {
    "id": "T-003",
    "fase": "F01",
    "titulo": "Inventario automático de ficheros, módulos y funciones (motor de diagnóstico)",
-   "estado": "EN ANÁLISIS",
+   "estado": "VALIDADO",
    "quien": "Claude",
    "depende": [
     "T-002"
    ],
    "autorizacion": false,
-   "evidencia": "",
-   "fecha": "2026-12-02"
+   "evidencia": "ingenieria/datos/inventario.json (diagnóstico D-20261202133424): 722 ficheros, 26 JS, 3000 funciones, 275 pruebas + 21 de emulador",
+   "fecha": "2026-12-02",
+   "actualizado": "2026-12-02T16:47:17"
   },
   {
    "id": "T-004",
    "fase": "F01",
    "titulo": "Inventario funcional: cada funcionalidad con pantallas, datos que lee/escribe, online/offline y permisos",
-   "estado": "NO INICIADO",
+   "estado": "EN VALIDACIÓN",
    "quien": "Claude",
    "depende": [
     "T-003"
    ],
    "autorizacion": false,
    "evidencia": "",
-   "fecha": "2026-12-02"
+   "fecha": "2026-12-02",
+   "resultado": "69 funcionalidades inventariadas por 3 lectores; 25 incidencias nuevas (GG-015…GG-039); INVENTARIO_FUNCIONAL.md",
+   "actualizado": "2026-12-02T16:47:17"
   },
   {
    "id": "T-005",
@@ -226,14 +229,15 @@
    "id": "T-010",
    "fase": "F06",
    "titulo": "Escaneo de secretos en ficheros y en el historial de git",
-   "estado": "NO INICIADO",
+   "estado": "VALIDADO",
    "quien": "Claude",
    "depende": [
     "T-002"
    ],
    "autorizacion": false,
-   "evidencia": "",
-   "fecha": "2026-12-02"
+   "evidencia": "git log --all -G (PEM, sk_live, whsec, gh*_, GOCSPX, private_key_id) sobre 2.667 commits: 0 coincidencias fuera del propio escáner; escaneo de ficheros versionados: 0 secretos (2/12)",
+   "fecha": "2026-12-02",
+   "actualizado": "2026-12-02T16:48:52"
   },
   {
    "id": "T-011",
@@ -265,13 +269,14 @@
    "id": "T-013",
    "fase": "F09",
    "titulo": "Exportar la base de la plataforma y restaurarla en el emulador (restauración de prueba real)",
-   "estado": "BLOQUEADO POR DEPENDENCIA EXTERNA",
+   "estado": "EN REPARACIÓN",
    "quien": "Dueño + Claude",
    "depende": [],
    "autorizacion": true,
    "evidencia": "",
    "fecha": "2026-12-02",
-   "bloqueo": "Necesita que el dueño exporte el JSON desde la consola de Firebase (yo no tengo acceso a la consola)."
+   "bloqueo": "Falta la llave de solo lectura (M-005)",
+   "actualizado": "2026-12-02T16:47:17"
   },
   {
    "id": "T-014",
@@ -299,6 +304,18 @@
    "evidencia": "",
    "fecha": "2026-12-02",
    "actualizado": "2026-12-02T16:36:01"
+  },
+  {
+   "fase": "F15",
+   "titulo": "Exigir conexión al propietario si el aparato lleva más de 7 días sin comprobar la cuenta (DT-003, GG-010)",
+   "quien": "Claude",
+   "depende": [
+    "T-005"
+   ],
+   "autorizacion": false,
+   "id": "T-016",
+   "fecha": "2026-12-02T16:41:57",
+   "estado": "NO INICIADO"
   }
  ],
  "incidencias": [
@@ -424,9 +441,10 @@
    "causa": "Por investigar en F09.",
    "riesgo": "Perder la plataforma = ningún cliente puede entrar ni canjear.",
    "solucionPrevista": "Copia automática gratuita (GitHub Actions con cuenta de servicio de solo lectura, cifrada) + restauración probada en el emulador.",
-   "solucionAplicada": "",
-   "pruebas": "",
-   "estado": "EN ANÁLISIS"
+   "solucionAplicada": "tools/copias/copia-plataforma.mjs + .github/workflows/copia-plataforma.yml: copia diaria cifrada, restaurada y comparada en el emulador",
+   "pruebas": "Probado aquí con datos inventados: cifrar/descifrar idéntico, clave errónea rechazada, restauración en emulador idéntica, se niega a restaurar fuera del emulador. Falta la primera copia real (necesita la llave).",
+   "estado": "EN REPARACIÓN",
+   "actualizado": "2026-12-02T16:47:17"
   },
   {
    "id": "GG-008",
@@ -475,10 +493,11 @@
    "evidencia": "Comportamiento documentado (CLAUDE.md, 25/11)",
    "causa": "Diseño offline-first.",
    "riesgo": "Un PIN robado sigue sirviendo en un aparato desconectado.",
-   "solucionPrevista": "Decisión del dueño (M-003).",
+   "solucionPrevista": "DT-003: exigir conexión tras 7 días sin comprobar la cuenta",
    "solucionAplicada": "",
    "pruebas": "",
-   "estado": "CON INCIDENCIAS"
+   "estado": "CON INCIDENCIAS",
+   "actualizado": "2026-12-02T16:41:57"
   },
   {
    "id": "GG-011",
@@ -545,15 +564,360 @@
     "ingenieria/app/index.html",
     "ingenieria/cc.mjs"
    ],
-   "evidencia": "Aviso del dueño (2/12): «no veo ninguna pestaña comunicación»",
+   "evidencia": "El dueño escribió 3 respuestas desde la pestaña Comunicación y llegaron",
    "causa": "Los datos dependían de una petición a un fichero suelto",
    "riesgo": "El canal de comunicación no funciona",
    "solucionPrevista": "Datos dentro de la página",
    "solucionAplicada": "cc.mjs snapshot incrusta los datos en index.html; datos.json queda como respaldo",
    "pruebas": "Comprobado en Chromium con datos.json bloqueado: 13 pestañas. Falta que el dueño lo confirme en su aparato.",
-   "estado": "EN VALIDACIÓN",
+   "estado": "VALIDADO",
    "id": "GG-014",
-   "fecha": "2026-12-02T16:39:23"
+   "fecha": "2026-12-02T16:39:23",
+   "actualizado": "2026-12-02T16:41:57"
+  },
+  {
+   "titulo": "Suplantación del propietario: cualquier sesión puede crear una cuenta con el usuario de otro dueño",
+   "gravedad": "P0",
+   "modulo": "Acceso / plataforma",
+   "archivos": [
+    "reglas/reglas-de-la-plataforma.json",
+    "js/core.js",
+    "worker/pagos-worker.js"
+   ],
+   "evidencia": "Comprobado por Claude leyendo el código/reglas (2/12): regla ownerAuth/$authKey .write admite crear un nodo nuevo con cualquier user existente en ownerNames; verifyOwnerAccountOnPlatform (core.js:10334) solo mira que la ruta exista; ggOwnerId depende solo del usuario.",
+   "causa": "La regla comprueba que el usuario existe, no que quien crea el nodo sea su dueño.",
+   "riesgo": "Con el usuario (adivinable) y el código del negocio: entrar como dueño y pasar la comprobación del Worker de pagos (desconectar Stripe o pedir enlace de alta).",
+   "solucionPrevista": "Regla: un nodo nuevo solo puede nacer «mudándose» desde otro existente del mismo usuario (campo movedFrom comprobado en la regla) o creado por el admin; la app compara el user del nodo con el escrito.",
+   "pruebas": "Pendiente: demostrar en el emulador (T-007) antes y después del arreglo.",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-015",
+   "fecha": "2026-12-02T16:45:41"
+  },
+  {
+   "titulo": "GGGG y «Cambiar contraseña» del propietario no piden el PIN actual",
+   "gravedad": "P1",
+   "modulo": "Acceso",
+   "archivos": [
+    "js/core.js"
+   ],
+   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar (core.js:477-495, 1839-1849). Diseño documentado en CLAUDE.md.",
+   "causa": "GGGG es un reseteo sin soporte; se pensó para el aparato del dueño.",
+   "riesgo": "En una tablet compartida del local cualquiera fija un PIN y deja fuera al dueño en todos sus aparatos.",
+   "solucionPrevista": "Decisión del dueño (pedir PIN actual o email).",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-016",
+   "fecha": "2026-12-02T16:45:41"
+  },
+  {
+   "titulo": "Un empleado puede cambiar o quitar la nube del negocio desde el indicador de nube",
+   "gravedad": "P1",
+   "modulo": "Firebase / configuración",
+   "archivos": [
+    "index.html",
+    "js/core.js"
+   ],
+   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar (#sync-badge visible a todos; openCloudWizard y saveOwnFirebaseConfig sin control de sesión).",
+   "riesgo": "Datos del negocio dirigidos a otra nube o desconectados en todos los aparatos.",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-017",
+   "fecha": "2026-12-02T16:45:41"
+  },
+  {
+   "titulo": "Una sucursal hereda la identidad pública del padre (publicId, claves de solicitudes, Stripe)",
+   "gravedad": "P1",
+   "modulo": "Acceso / sucursales",
+   "archivos": [
+    "js/core.js"
+   ],
+   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar (addSucursal clona business entero, core.js:1465; getPublicId reutiliza business.publicId). Sin prueba que lo cubra.",
+   "riesgo": "Padre y sucursal compartirían web de reservas y buzón.",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-018",
+   "fecha": "2026-12-02T16:45:41"
+  },
+  {
+   "titulo": "Clave única del puente de pedidos externos para todos los negocios",
+   "gravedad": "P1",
+   "modulo": "Worker de pedidos externos",
+   "archivos": [
+    "worker/pedidos-externos-worker.js"
+   ],
+   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar (:145-146). El Worker NO está desplegado.",
+   "riesgo": "Si se despliega así, un restaurante podría inyectar pedidos en otro.",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-019",
+   "fecha": "2026-12-02T16:45:41"
+  },
+  {
+   "titulo": "Archivar datos antiguos deja borrar el ejercicio en curso (sin fecha máxima)",
+   "gravedad": "P1",
+   "modulo": "Mi Negocio / datos",
+   "archivos": [
+    "js/app.js"
+   ],
+   "evidencia": "Comprobado por Claude leyendo el código/reglas (2/12): el campo #mn-archive-before no tiene max y archiveOldData filtra date < before sin más (app.js:9396-9407).",
+   "riesgo": "Desaparecen ventas, cierres y pedidos de meses abiertos: cambian Cuenta de Resultados, IVA y el paquete del gestor.",
+   "solucionPrevista": "Limitar a ejercicios cerrados (o meses cerrados) y avisar del efecto fiscal.",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-020",
+   "fecha": "2026-12-02T16:45:41"
+  },
+  {
+   "titulo": "Los registros APPCC (temperaturas y plagas) se borran solos a los 9-12 meses",
+   "gravedad": "P1",
+   "modulo": "Limpieza / APPCC",
+   "archivos": [
+    "js/app.js"
+   ],
+   "evidencia": "Comprobado por Claude leyendo el código/reglas (2/12): pruneLimpiezaLogs conserva el trimestre en curso y los 3 anteriores (app.js:302-327); el comentario dice «1 año».",
+   "riesgo": "Una inspección puede pedir registros más antiguos (plazo legal sin verificar).",
+   "solucionPrevista": "Consultar el plazo exigible; no borrar sin exportar antes.",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-021",
+   "fecha": "2026-12-02T16:45:41"
+  },
+  {
+   "titulo": "Cierre de caja pasada la medianoche: las ventas de la noche anterior no entran en ningún arqueo",
+   "gravedad": "P1",
+   "modulo": "TPV / cierre de caja",
+   "archivos": [
+    "js/operations.js"
+   ],
+   "evidencia": "Comprobado por Claude leyendo el código/reglas (2/12): getSalesForClosure exige s.date === todayStr() (operations.js:39-54).",
+   "riesgo": "Descuadre de caja en negocios de noche; ventas sin cierre para siempre.",
+   "solucionPrevista": "Día comercial (hora de corte) en vez de día natural.",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-022",
+   "fecha": "2026-12-02T16:45:42"
+  },
+  {
+   "titulo": "El registro de jornada anota siempre «owner» como autor de una corrección",
+   "gravedad": "P1",
+   "modulo": "Personal / fichajes",
+   "archivos": [
+    "js/hr.js"
+   ],
+   "evidencia": "Comprobado por Claude leyendo el código/reglas (2/12): editadoPor usa la global loggedEmployeeId, que no existe (solo hay constantes locales en tpv.js) (hr.js:7378).",
+   "riesgo": "El rastro exigido por el art. 34.9 ET es falso.",
+   "solucionPrevista": "Usar loggedInEmployeeId().",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-023",
+   "fecha": "2026-12-02T16:45:42"
+  },
+  {
+   "titulo": "El cierre de mes no bloquea ventas nuevas fechadas en un mes cerrado ni la edición de gastos fijos",
+   "gravedad": "P1",
+   "modulo": "Gestión Económica",
+   "archivos": [
+    "js/tpv.js",
+    "js/hr.js",
+    "js/operations.js"
+   ],
+   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar",
+   "riesgo": "Cambia un trimestre ya presentado.",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-024",
+   "fecha": "2026-12-02T16:45:42"
+  },
+  {
+   "titulo": "Redondeos de base e IVA sin redondear por ticket (303 y libros pueden separarse céntimos)",
+   "gravedad": "P2",
+   "modulo": "Gestión Económica",
+   "archivos": [
+    "js/hr.js",
+    "js/panel.js"
+   ],
+   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-025",
+   "fecha": "2026-12-02T16:45:42"
+  },
+  {
+   "titulo": "Fechas calculadas en UTC (toISOString) en conciliación, motor fiscal e I+D",
+   "gravedad": "P2",
+   "modulo": "Fechas",
+   "archivos": [
+    "js/operations.js",
+    "js/motor-fiscal.js",
+    "js/idr.js"
+   ],
+   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar (operations.js:745/748, motor-fiscal.js:93/493/508, idr.js:193/200).",
+   "riesgo": "Entre 00:00 y 02:00 en España el día sale el anterior.",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-026",
+   "fecha": "2026-12-02T16:45:42"
+  },
+  {
+   "titulo": "Notificaciones con la app cerrada apuntan a una función de Netlify que ya no existe",
+   "gravedad": "P2",
+   "modulo": "Avisos",
+   "archivos": [
+    "js/core.js"
+   ],
+   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar (sendPushToAll → /.netlify/functions/send-push, core.js:13870).",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-027",
+   "fecha": "2026-12-02T16:45:42"
+  },
+  {
+   "titulo": "«Pregúntale a tus números» podría enviar la retribución del titular al proveedor de IA",
+   "gravedad": "P2",
+   "modulo": "I+D / IA",
+   "archivos": [
+    "js/idr.js",
+    "js/hr.js"
+   ],
+   "evidencia": "Comprobado: idr.js filtra g.titular y la ficha guarda esTitular (hr.js:1395); pero hr.js también usa g.titular en otros sitios: falta ver si existen los dos campos.",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-028",
+   "fecha": "2026-12-02T16:45:42"
+  },
+  {
+   "titulo": "Cualquier visitante de la web pública puede reescribir la ficha pública del negocio (carta y clave de cifrado)",
+   "gravedad": "P1",
+   "modulo": "Firebase / web pública",
+   "archivos": [
+    "reglas/reglas-de-cada-negocio.json",
+    "js/core.js",
+    "reservagastrogoan.html"
+   ],
+   "evidencia": "Comprobado por Claude leyendo el código/reglas (2/12): public/$publicId/info .write = auth != null; la web abre sesión anónima en la nube del negocio.",
+   "riesgo": "Carta falsa en la web; con una clave reqPub propia, las reservas nuevas se cifran para el atacante y la app no las puede abrir (se quedan en el buzón sin aviso).",
+   "solucionPrevista": "Que solo la app del negocio (sesión no anónima o marca del propietario) pueda escribir info; avisar si una solicitud no se puede descifrar.",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-029",
+   "fecha": "2026-12-02T16:46:13"
+  },
+  {
+   "titulo": "Una solicitud pública (reserva o pedido) puede quedar reclamada y no procesarse nunca",
+   "gravedad": "P1",
+   "modulo": "Web pública / buzón",
+   "archivos": [
+    "js/core.js",
+    "reglas/reglas-de-cada-negocio.json"
+   ],
+   "evidencia": "Comprobado por Claude leyendo el código/reglas (2/12): si algo falla entre la transacción _claimedAt (core.js:9130) y reqRef.remove() (9506), el .catch solo escribe en consola; la regla no deja volver a reclamarla.",
+   "riesgo": "Reserva o pedido (incluso pagado) perdido sin que nadie lo sepa.",
+   "solucionPrevista": "Reclamación con caducidad (re-reclamable pasados N minutos) y aviso visible si falla el procesado.",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-030",
+   "fecha": "2026-12-02T16:46:13"
+  },
+  {
+   "titulo": "Un cambio de precio en el Escandallo no llega al precio que cobra el TPV",
+   "gravedad": "P1",
+   "modulo": "Cocina / Oferta / TPV",
+   "archivos": [
+    "js/recipes.js",
+    "js/menu.js",
+    "js/tpv.js"
+   ],
+   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar (saveRecipe no toca DB.cartas; la copia de precio solo se actualiza al abrir y guardar la carta).",
+   "riesgo": "Se cobra el precio viejo.",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-031",
+   "fecha": "2026-12-02T16:46:13"
+  },
+  {
+   "titulo": "El QR antiguo ?mesa= sigue activo y mete líneas en la comanda sin token ni aceptación",
+   "gravedad": "P1",
+   "modulo": "QR de mesa / web pública",
+   "archivos": [
+    "reservagastrogoan.html",
+    "js/core.js"
+   ],
+   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar (html:1958-1964, 6766-6820; core.js:9324-9396).",
+   "riesgo": "Pedidos falsos en una mesa, con precios del navegador si no casan con la carta.",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-032",
+   "fecha": "2026-12-02T16:46:14"
+  },
+  {
+   "titulo": "Anular una línea pagada online borra ese dinero de la cuenta sin dejar rastro de devolución",
+   "gravedad": "P1",
+   "modulo": "TPV / anulaciones",
+   "archivos": [
+    "js/tpv.js"
+   ],
+   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar (tpv.js:3828-3829 → 3931-3934).",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-033",
+   "fecha": "2026-12-02T16:46:14"
+  },
+  {
+   "titulo": "Un vale regalo se puede gastar dos veces (cuentas divididas, canje sin tope de saldo, bloque no fusionado)",
+   "gravedad": "P1",
+   "modulo": "TPV / vales",
+   "archivos": [
+    "js/tpv.js",
+    "js/clientes.js",
+    "js/core.js"
+   ],
+   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar (tpv.js:5067-5081, 5187-5191; clientes.js:686-691; giftVouchers no aparece en js/core.js — comprobado — así que no tiene fusión por id).",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-034",
+   "fecha": "2026-12-02T16:46:14"
+  },
+  {
+   "titulo": "Cuenta dividida: las partes cobradas no son venta hasta la última y se pueden tocar líneas después",
+   "gravedad": "P1",
+   "modulo": "TPV / cobro",
+   "archivos": [
+    "js/tpv.js"
+   ],
+   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar (tpv.js:5112-5114, 5147-5148, 5197).",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-035",
+   "fecha": "2026-12-02T16:46:14"
+  },
+  {
+   "titulo": "Rehacer una venta online ya numerada elimina la encolada a VeriFactu y numera otra",
+   "gravedad": "P1",
+   "modulo": "TPV / facturación",
+   "archivos": [
+    "js/tpv.js"
+   ],
+   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar (tpv.js:4601-4603, 4655, 4737).",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-036",
+   "fecha": "2026-12-02T16:46:14"
+  },
+  {
+   "titulo": "Con dos tablets un mismo pago con tarjeta puede aplicarse dos veces",
+   "gravedad": "P1",
+   "modulo": "Pagos",
+   "archivos": [
+    "js/core.js"
+   ],
+   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar (deduplicación solo local, core.js:8443-8493).",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-037",
+   "fecha": "2026-12-02T16:46:14"
+  },
+  {
+   "titulo": "La señal de una reserva cancelada por el cliente (o borrada) no se marca para devolver",
+   "gravedad": "P1",
+   "modulo": "Reservas / pagos",
+   "archivos": [
+    "js/core.js",
+    "js/app.js"
+   ],
+   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar (core.js:9241-9248; app.js:3833-3844).",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-038",
+   "fecha": "2026-12-02T16:46:14"
+  },
+  {
+   "titulo": "Deshacer una recepción de pedido borra gastos aunque el mes esté cerrado",
+   "gravedad": "P2",
+   "modulo": "Pedidos a proveedor",
+   "archivos": [
+    "js/operations.js"
+   ],
+   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar (operations.js:3254).",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-039",
+   "fecha": "2026-12-02T16:46:14"
   }
  ],
  "reparaciones": [
@@ -576,6 +940,23 @@
    "resultado": "Publicado; el dueño y el cliente entran tras borrar datos. Falta la prueba de dos cargas con la cabecera real.",
    "riesgoRegresion": "Bajo: el service worker solo deja de tocar orígenes ajenos.",
    "fecha": "2026-12-01"
+  },
+  {
+   "titulo": "Copia diaria de la plataforma, cifrada y con restauración probada",
+   "incidencias": [
+    "GG-007"
+   ],
+   "estado": "EN VALIDACIÓN",
+   "archivos": [
+    "tools/copias/copia-plataforma.mjs",
+    ".github/workflows/copia-plataforma.yml"
+   ],
+   "motivo": "No existía ninguna copia automática de licencias y cuentas.",
+   "pruebas": "Cifrado ida y vuelta; clave errónea; restauración en el emulador idéntica; salvaguarda contra restaurar fuera del emulador.",
+   "resultado": "Listo a falta de la llave de solo lectura.",
+   "riesgoRegresion": "Ninguno: no toca la app ni escribe en producción.",
+   "id": "R-002",
+   "fecha": "2026-12-02T16:47:17"
   }
  ],
  "decisiones": [
@@ -600,6 +981,17 @@
    "consecuencias": "No hay type-checking: el proyecto es JavaScript sin tipos. Se suple con la comprobación de declaraciones repetidas y las pruebas.",
    "afecta": "ingenieria/diagnostico.mjs",
    "validacion": "Primera ejecución registrada."
+  },
+  {
+   "decision": "Un aparato que lleve más de 7 días sin comprobar la cuenta en la nube exige conexión para entrar como propietario (el PIN antiguo deja de valer en aparatos desconectados más allá de ese plazo).",
+   "motivo": "Decisión del dueño (respuesta «b» a M-003).",
+   "problema": "GG-010: un PIN cambiado o robado seguía sirviendo en un aparato sin internet.",
+   "alternativas": "(a) dejarlo como está; (b) exigir conexión tras N días (elegida, N = 7).",
+   "consecuencias": "Un restaurante sin internet más de 7 días no podrá entrar como propietario hasta conectarse; los empleados no se ven afectados.",
+   "afecta": "js/core.js (acceso del propietario)",
+   "validacion": "Pendiente: prueba con reloj simulado (8 días sin conexión) cuando se repare en F15.",
+   "id": "DT-003",
+   "fecha": "2026-12-02T16:41:57"
   }
  ],
  "mensajes": [
@@ -610,7 +1002,14 @@
    "tipo": "informacion",
    "titulo": "Control Center en marcha",
    "texto": "Este panel es la fuente de verdad del trabajo. Lo que ve aquí sale de ficheros del repositorio y de diagnósticos ejecutados de verdad. Puede responder a cualquier mensaje desde el propio panel: leo sus respuestas al empezar cada sesión.",
-   "estado": "abierto"
+   "estado": "cerrado",
+   "respuestas": [
+    {
+     "fecha": "2026-12-02T16:41:57",
+     "texto": "ok"
+    }
+   ],
+   "actualizado": "2026-12-02T16:47:17"
   },
   {
    "id": "M-002",
@@ -619,7 +1018,14 @@
    "tipo": "autorizacion",
    "titulo": "Exportar la base de la plataforma para probar una restauración",
    "texto": "Para demostrar que la plataforma se puede recuperar necesito un JSON exportado desde la consola de Firebase (plataforma-gastrogoan → Realtime Database → ⋮ → Exportar JSON). Lo restauraré solo en el emulador local, nunca en producción. ¿Lo autoriza? Contiene datos de cuentas: le diré dónde dejarlo sin pasarlo por el chat.",
-   "estado": "abierto"
+   "estado": "cerrado",
+   "respuestas": [
+    {
+     "fecha": "2026-12-02T16:41:57",
+     "texto": "Ok dale caña tu mismo"
+    }
+   ],
+   "actualizado": "2026-12-02T16:47:17"
   },
   {
    "id": "M-003",
@@ -628,7 +1034,14 @@
    "tipo": "decision",
    "titulo": "PIN antiguo en aparatos sin conexión",
    "texto": "Hoy, tras cambiar el PIN, un aparato SIN internet sigue aceptando el antiguo hasta que vuelve a tener red. Opciones: (a) dejarlo así (un restaurante sin wifi no se queda fuera); (b) exigir conexión si el aparato lleva más de N días sin comprobarlo. Recomiendo (b) con N = 7.",
-   "estado": "abierto"
+   "estado": "cerrado",
+   "respuestas": [
+    {
+     "fecha": "2026-12-02T16:41:57",
+     "texto": "b"
+    }
+   ],
+   "actualizado": "2026-12-02T16:41:57"
   },
   {
    "id": "M-004",
@@ -638,9 +1051,883 @@
    "titulo": "Cliente mikarmagastronomia: falta que recargue su PC sin borrar nada",
    "texto": "Sus 11 empleados que faltan solo existen en su ordenador. Necesito que recargue la app en ESE ordenador sin borrar datos y haga la copia de seguridad. Después compruebo su nube.",
    "estado": "abierto"
+  },
+  {
+   "fase": "F09",
+   "tipo": "autorizacion",
+   "titulo": "Copia automática de la plataforma: falta crear una llave de SOLO LECTURA (10 min)",
+   "texto": "Ya está hecha la copia automática: cada noche, cifrada, y restaurada en un emulador para comprobar que vuelve idéntica. Para que funcione necesito una llave que solo pueda LEER la base:\n\n1. console.cloud.google.com → proyecto plataforma-gastrogoan → IAM y administración → Cuentas de servicio → Crear cuenta de servicio. Nombre: copias-gastrogoan.\n2. Rol: «Firebase Realtime Database Viewer» (solo ese). Continuar → Listo.\n3. Entra en la cuenta creada → Claves → Agregar clave → JSON. Se descarga un fichero.\n4. GitHub → repositorio gastrogoan → Settings → Secrets and variables → Actions → New repository secret. Nombre: PLATAFORMA_COPIA_SA. Valor: el contenido entero del fichero.\n5. Otro secreto: COPIA_CLAVE = una contraseña larga que invente (mínimo 16 caracteres) y GUARDE en su gestor de contraseñas: sin ella las copias no se pueden abrir.\n6. Borre el fichero descargado de su ordenador.\n\nNo me pase nada por el chat. Cuando lo tenga, dígamelo y lanzo la primera copia.",
+   "id": "M-005",
+   "fecha": "2026-12-02T16:47:17",
+   "estado": "abierto"
+  },
+  {
+   "fase": "F01",
+   "tipo": "resultado",
+   "titulo": "Inventario hecho: 69 funcionalidades y 25 incidencias nuevas",
+   "texto": "Tres lectores repasaron todo el código. Lo más serio, ya comprobado por mí:\n• P0: cualquiera puede crear una cuenta con el usuario de otro dueño (GG-015).\n• Cualquier visitante de la web puede reescribir la ficha pública del negocio (GG-029).\n• Una reserva o un pedido puede perderse en silencio si falla al procesarse (GG-030).\n• Cierre de caja pasada la medianoche deja ventas fuera (GG-022).\n• Archivar deja borrar el ejercicio en curso (GG-020); el APPCC se borra solo a los 9-12 meses (GG-021).\nNada se ha tocado todavía: el plan manda diagnosticar entero antes de reparar. Todo está en Incidencias e Inventario.",
+   "id": "M-006",
+   "fecha": "2026-12-02T16:47:17",
+   "estado": "abierto"
   }
  ],
- "modulos": [],
+ "modulos": [
+  {
+   "id": "MOD-001",
+   "area": "Acceso",
+   "nombre": "Entrada del propietario (usuario + PIN)",
+   "archivos": [
+    "js/core.js"
+   ],
+   "incidencias": [
+    "GG-015"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-002",
+   "area": "Acceso",
+   "nombre": "Acceso de empleado",
+   "archivos": [
+    "js/core.js"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-003",
+   "area": "Acceso",
+   "nombre": "Cambio de PIN del propietario",
+   "archivos": [
+    "js/core.js"
+   ],
+   "incidencias": [
+    "GG-016"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-004",
+   "area": "Acceso",
+   "nombre": "Código maestro GGGG",
+   "archivos": [
+    "js/core.js"
+   ],
+   "incidencias": [
+    "GG-016"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-005",
+   "area": "Acceso",
+   "nombre": "Recuperación y vínculo por email",
+   "archivos": [
+    "js/core.js",
+    "generador-licencias.html"
+   ],
+   "incidencias": [
+    "GG-009"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-006",
+   "area": "Acceso",
+   "nombre": "Canje de código de negocio (licencias)",
+   "archivos": [
+    "js/core.js"
+   ],
+   "incidencias": [
+    "GG-004"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-007",
+   "area": "Acceso",
+   "nombre": "Revocación de licencias",
+   "archivos": [
+    "js/core.js",
+    "generador-licencias.html"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-008",
+   "area": "Acceso",
+   "nombre": "Selector de negocios y lista de la cuenta",
+   "archivos": [
+    "js/core.js"
+   ],
+   "incidencias": [
+    "GG-003"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-009",
+   "area": "Acceso",
+   "nombre": "Alta de negocio y sucursal",
+   "archivos": [
+    "js/core.js"
+   ],
+   "incidencias": [
+    "GG-018"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-010",
+   "area": "Nube",
+   "nombre": "Configuración de la nube del negocio",
+   "archivos": [
+    "js/core.js"
+   ],
+   "incidencias": [
+    "GG-017"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-011",
+   "area": "Nube",
+   "nombre": "Sincronización por bloques",
+   "archivos": [
+    "js/core.js"
+   ],
+   "incidencias": [
+    "GG-001"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-012",
+   "area": "Nube",
+   "nombre": "Lápidas (borrados)",
+   "archivos": [
+    "js/core.js"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-013",
+   "area": "Nube",
+   "nombre": "Ventas una a una",
+   "archivos": [
+    "js/ventas-nube.js"
+   ],
+   "incidencias": [
+    "GG-013"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-014",
+   "area": "Nube",
+   "nombre": "Espejo público",
+   "archivos": [
+    "js/core.js"
+   ],
+   "incidencias": [
+    "GG-029"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-015",
+   "area": "Nube",
+   "nombre": "Service worker y actualizaciones",
+   "archivos": [
+    "sw.js",
+    "js/polish.js"
+   ],
+   "incidencias": [
+    "GG-001"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-016",
+   "area": "Nube",
+   "nombre": "Service worker de la web de reservas",
+   "archivos": [
+    "sw-reservas.js"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-017",
+   "area": "Nube",
+   "nombre": "Copias de seguridad, restauración y archivado",
+   "archivos": [
+    "js/app.js"
+   ],
+   "incidencias": [
+    "GG-020",
+    "GG-007"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-018",
+   "area": "Plataforma",
+   "nombre": "Panel de admin (generador de licencias)",
+   "archivos": [
+    "generador-licencias.html"
+   ],
+   "incidencias": [
+    "GG-006"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-019",
+   "area": "Plataforma",
+   "nombre": "Panel del coach Plan 360",
+   "archivos": [
+    "admin-panel/"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-020",
+   "area": "Plataforma",
+   "nombre": "Worker de pagos (Stripe)",
+   "archivos": [
+    "worker/pagos-worker.js"
+   ],
+   "incidencias": [
+    "GG-015"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-021",
+   "area": "Plataforma",
+   "nombre": "Worker de pedidos externos (no desplegado)",
+   "archivos": [
+    "worker/pedidos-externos-worker.js"
+   ],
+   "incidencias": [
+    "GG-019"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-022",
+   "area": "Cocina",
+   "nombre": "Oferta (cartas y menús)",
+   "archivos": [
+    "js/menu.js"
+   ],
+   "incidencias": [
+    "GG-031"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-023",
+   "area": "Cocina",
+   "nombre": "Escandallo",
+   "archivos": [
+    "js/recipes.js"
+   ],
+   "incidencias": [
+    "GG-031"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-024",
+   "area": "Cocina",
+   "nombre": "Fichas técnicas",
+   "archivos": [
+    "js/recipes.js"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-025",
+   "area": "Cocina",
+   "nombre": "Mega Lista (ingredientes)",
+   "archivos": [
+    "js/finance.js"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-026",
+   "area": "Cocina",
+   "nombre": "Proveedores",
+   "archivos": [
+    "js/operations.js"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-027",
+   "area": "Cocina",
+   "nombre": "Pedidos a proveedor y recepción",
+   "archivos": [
+    "js/operations.js"
+   ],
+   "incidencias": [
+    "GG-039"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-028",
+   "area": "Cocina",
+   "nombre": "Stock y mermas",
+   "archivos": [
+    "js/finance.js",
+    "js/tpv.js"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-029",
+   "area": "Cocina",
+   "nombre": "Comandas de cocina",
+   "archivos": [
+    "js/tpv.js"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-030",
+   "area": "Sala",
+   "nombre": "TPV: mesas, tomar nota y marchar",
+   "archivos": [
+    "js/tpv.js",
+    "js/tpv-sala.js"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-031",
+   "area": "Sala",
+   "nombre": "TPV: cobrar, dividir y vale",
+   "archivos": [
+    "js/tpv.js",
+    "js/clientes.js"
+   ],
+   "incidencias": [
+    "GG-034",
+    "GG-035",
+    "GG-036"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-032",
+   "area": "Sala",
+   "nombre": "TPV: anulaciones y descuentos",
+   "archivos": [
+    "js/tpv.js"
+   ],
+   "incidencias": [
+    "GG-033"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-033",
+   "area": "Sala",
+   "nombre": "Cierre de caja",
+   "archivos": [
+    "js/operations.js"
+   ],
+   "incidencias": [
+    "GG-022"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-034",
+   "area": "Sala",
+   "nombre": "Para llevar y delivery",
+   "archivos": [
+    "js/tpv.js",
+    "js/entregas.js"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-035",
+   "area": "Sala",
+   "nombre": "Reservas (gestión interna)",
+   "archivos": [
+    "js/reservas.js",
+    "js/app.js"
+   ],
+   "incidencias": [
+    "GG-038"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-036",
+   "area": "Sala",
+   "nombre": "Clientes y vales regalo",
+   "archivos": [
+    "js/clientes.js"
+   ],
+   "incidencias": [
+    "GG-034"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-037",
+   "area": "Sala",
+   "nombre": "QR de mesa y pedido en grupo",
+   "archivos": [
+    "js/core.js",
+    "js/grupo-mesa.js",
+    "js/qr.js"
+   ],
+   "incidencias": [
+    "GG-032"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-038",
+   "area": "Web pública",
+   "nombre": "Reservar",
+   "archivos": [
+    "reservagastrogoan.html"
+   ],
+   "incidencias": [
+    "GG-030",
+    "GG-005"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-039",
+   "area": "Web pública",
+   "nombre": "Pedir, pagar y seguimiento",
+   "archivos": [
+    "reservagastrogoan.html",
+    "js/core.js"
+   ],
+   "incidencias": [
+    "GG-030",
+    "GG-037"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-040",
+   "area": "Web pública",
+   "nombre": "Encuesta NPS",
+   "archivos": [
+    "reservagastrogoan.html"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-041",
+   "area": "Gestión",
+   "nombre": "Panel de Control",
+   "archivos": [
+    "js/finance.js",
+    "js/panel.js"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-042",
+   "area": "Gestión",
+   "nombre": "Campana de avisos",
+   "archivos": [
+    "js/panel.js"
+   ],
+   "incidencias": [
+    "GG-027"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-043",
+   "area": "Gestión",
+   "nombre": "Ventas",
+   "archivos": [
+    "js/hr.js"
+   ],
+   "incidencias": [
+    "GG-025"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-044",
+   "area": "Gestión",
+   "nombre": "Gastos fijos y nóminas",
+   "archivos": [
+    "js/hr.js"
+   ],
+   "incidencias": [
+    "GG-024"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-045",
+   "area": "Gestión",
+   "nombre": "Gastos variables",
+   "archivos": [
+    "js/hr.js"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-046",
+   "area": "Gestión",
+   "nombre": "Tesorería",
+   "archivos": [
+    "js/hr.js"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-047",
+   "area": "Gestión",
+   "nombre": "Cuenta de resultados",
+   "archivos": [
+    "js/hr.js"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-048",
+   "area": "Gestión",
+   "nombre": "Punto de equilibrio",
+   "archivos": [
+    "js/hr.js"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-049",
+   "area": "Gestión",
+   "nombre": "Inversiones",
+   "archivos": [
+    "js/hr.js"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-050",
+   "area": "Gestión",
+   "nombre": "Beneficio y caja",
+   "archivos": [
+    "js/hr.js"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-051",
+   "area": "Gestión",
+   "nombre": "Módulos",
+   "archivos": [
+    "js/hr.js"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-052",
+   "area": "Gestión",
+   "nombre": "Exportación al gestor",
+   "archivos": [
+    "js/hr.js"
+   ],
+   "incidencias": [
+    "GG-025"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-053",
+   "area": "Gestión",
+   "nombre": "Conciliación bancaria",
+   "archivos": [
+    "js/operations.js"
+   ],
+   "incidencias": [
+    "GG-026"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-054",
+   "area": "Gestión",
+   "nombre": "Cierre de mes",
+   "archivos": [
+    "js/hr.js"
+   ],
+   "incidencias": [
+    "GG-024"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-055",
+   "area": "Gestión",
+   "nombre": "Motor fiscal",
+   "archivos": [
+    "js/motor-fiscal.js",
+    "js/finance.js"
+   ],
+   "incidencias": [
+    "GG-026"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-056",
+   "area": "Personal",
+   "nombre": "Personal, horarios, fichajes y vacaciones",
+   "archivos": [
+    "js/hr.js"
+   ],
+   "incidencias": [
+    "GG-023"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-057",
+   "area": "Personal",
+   "nombre": "Mi puesto / Distribución",
+   "archivos": [
+    "js/app.js"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-058",
+   "area": "APPCC",
+   "nombre": "Plan de Limpieza y APPCC",
+   "archivos": [
+    "js/app.js"
+   ],
+   "incidencias": [
+    "GG-021"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-059",
+   "area": "Marketing",
+   "nombre": "Promoción",
+   "archivos": [
+    "js/app.js"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-060",
+   "area": "Marketing",
+   "nombre": "Novedades (campañas)",
+   "archivos": [
+    "js/novedades.js"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-061",
+   "area": "IA",
+   "nombre": "I+D (asistente)",
+   "archivos": [
+    "js/idr.js"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-062",
+   "area": "IA",
+   "nombre": "Pregúntale a tus números",
+   "archivos": [
+    "js/idr.js"
+   ],
+   "incidencias": [
+    "GG-028"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-063",
+   "area": "Coach",
+   "nombre": "Plan 360º",
+   "archivos": [
+    "js/app.js",
+    "js/finance.js"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-064",
+   "area": "Coach",
+   "nombre": "Mantenimiento",
+   "archivos": [
+    "js/app.js"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-065",
+   "area": "Ajustes",
+   "nombre": "Mi Negocio",
+   "archivos": [
+    "js/app.js"
+   ],
+   "incidencias": [
+    "GG-020"
+   ],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-066",
+   "area": "Transversal",
+   "nombre": "Chat interno",
+   "archivos": [
+    "js/ui.js"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-067",
+   "area": "Transversal",
+   "nombre": "Manual, tour y ayuda",
+   "archivos": [
+    "js/manual.js",
+    "js/ui.js"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-068",
+   "area": "Transversal",
+   "nombre": "Idiomas",
+   "archivos": [
+    "js/i18n.js"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  },
+  {
+   "id": "MOD-069",
+   "area": "Transversal",
+   "nombre": "Impresión y documentos",
+   "archivos": [
+    "js/ui.js"
+   ],
+   "incidencias": [],
+   "estado": "EN ANÁLISIS",
+   "notas": "Inventariado (2/12): funciones, datos, permisos y pruebas en INVENTARIO_FUNCIONAL.md. Pendiente de auditar."
+  }
+ ],
  "backups": {
   "estrategia": "SIN DEFINIR. Hoy solo existe la copia manual que cada negocio descarga desde su aparato (recordatorio diario) y lo que Firebase guarde por su cuenta. Se diseñará en F09.",
   "rpo": "Sin definir (propuesta a validar: 24 h para la plataforma y para cada negocio).",
