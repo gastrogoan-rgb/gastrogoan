@@ -117,3 +117,10 @@ Son dos trabajos distintos. La parte A (servidor y dominios) no depende de la pa
 
 ## PENDIENTE: entender la app de punta a punta
 El dueño necesita entender por qué pasa lo que pasa. Preparar un documento corto «cómo funciona GastroGoan por dentro» con: dónde vive cada dato (aparato, nube del negocio, plataforma), qué pasa al entrar en un aparato nuevo, qué hace el service worker, y cómo se ve un fallo de sincronización en pantalla.
+
+## PENDIENTE (2/12): negocios duplicados que se crean solos — lo que ya sabemos
+- **Reproducido en un navegador limpio** con la cuenta del cliente: al entrar, la app tiene un único hueco vacío («Mi negocio», sin código) y el negocio real (`NQSBH9TM`) **no está hasta que `syncOwnerBusinessList()` termina**. El selector se pinta antes (`enterAsOwner`, js/core.js) y el dueño pulsa el hueco vacío: le sale el asistente de configuración o la licencia.
+- El negocio real, al traerse de la lista de la cuenta, se llama **«Negocio»** (la lista guarda `name:""` porque el nombre vive en la nube del negocio, no en la cuenta). De ahí «Negocio» + «Mi negocio».
+- **Arreglo previsto:** (1) en un aparato con cuenta que tiene negocios, esperar a la sincronización de la lista antes de enseñar el selector; (2) no dejar ni enseñar el hueco vacío por defecto cuando la cuenta ya tiene negocios (borrarlo si está sin licencia y sin datos); (3) poner el nombre real al hidratar el negocio y reescribirlo en la lista de la cuenta; (4) prueba con un aparato nuevo que compruebe que el selector solo enseña los negocios reales.
+- Ya corregido: si el código ya está en el aparato y es del mismo dueño, la pantalla de licencia abre ese negocio en vez de rechazarlo (30/11).
+- Además, el dueño tiene en curso **«una masacre de la app»**: revisión pantalla a pantalla para arreglarlo todo (ver el plan del miércoles, partes A y B).
