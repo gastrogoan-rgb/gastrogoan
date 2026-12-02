@@ -276,7 +276,7 @@ function openClientModal(id){
         ${puntos >= 10 ? `<button type="button" class="btn btn-sm btn-fino is-on" onclick="openRewardModal(${id})"><i class="ti ti-gift"></i> ${escapeHtml(t('btn.giveReward'))}</button>` : ''}
         ${premios.length ? `<ul class="cl-mini">${premios.slice(0, 3).map(r => `<li><i class="ti ti-gift"></i> ${escapeHtml(fechaLegibleCorta(r.fecha))} — ${escapeHtml(r.premio)}</li>`).join('')}</ul>` : ''}
         <div class="es-tit es-tit-2">${escapeHtml(gl({es:'Reservas próximas', ca:'Reserves properes', en:'Upcoming bookings'}))}</div>
-        ${proximas.length ? `<ul class="cl-mini">${proximas.map(r => `<li><button type="button" class="cl-enlace" onclick="closeModal();navigate('reservas');goToReservasDia('${r.date}')">${escapeHtml(fechaLegibleCorta(r.date))} ${escapeHtml(r.time || '')} · ${r.people} ${escapeHtml(t('common.people'))}</button> ${reservationStatusBadge(r.status, r.llegada)}</li>`).join('')}</ul>` : `<p class="pr-ayuda">${escapeHtml(gl({es:'Ninguna por ahora.', ca:'Cap de moment.', en:'None for now.'}))}</p>`}
+        ${proximas.length ? `<ul class="cl-mini">${proximas.map(r => `<li><button type="button" class="cl-enlace" onclick="closeModal();navigate('reservas');goToReservasDia('${escapeJsAttr(r.date)}')">${escapeHtml(fechaLegibleCorta(r.date))} ${escapeHtml(r.time || '')} · ${r.people} ${escapeHtml(t('common.people'))}</button> ${reservationStatusBadge(r.status, r.llegada)}</li>`).join('')}</ul>` : `<p class="pr-ayuda">${escapeHtml(gl({es:'Ninguna por ahora.', ca:'Cap de moment.', en:'None for now.'}))}</p>`}
         <div class="es-tit es-tit-2">${escapeHtml(t('title.giftVouchers'))}</div>
         ${vales.length ? `<p class="pr-ayuda">${escapeHtml(gl({es:`${valesVivos.length} sin usar de ${vales.length} ${vales.length === 1 ? 'emitido' : 'emitidos'}.`, ca:`${valesVivos.length} sense usar de ${vales.length} ${vales.length === 1 ? 'emès' : 'emesos'}.`, en:`${valesVivos.length} unused of ${vales.length} issued.`}))} <button type="button" class="cl-enlace" onclick="clIr('vales', '${escapeJsAttr(c.name)}')">${escapeHtml(gl({es:'Ver', ca:'Veure', en:'View'}))}</button></p>` : `<p class="pr-ayuda">${escapeHtml(gl({es:'Ninguno.', ca:'Cap.', en:'None.'}))}</p>`}
         ` : `<p class="pr-ayuda"><i class="ti ti-info-circle"></i> ${escapeHtml(gl({es:'Cuando guardes la ficha verás aquí sus visitas, su gasto y sus puntos.', ca:'Quan desis la fitxa veuràs aquí les seves visites, la seva despesa i els seus punts.', en:'Once you save the card you will see their visits, spend and points here.'}))}</p>`}
@@ -329,9 +329,9 @@ function renderClienteHistorial(){
       der = `<b>${fmtMoney(e.s.total)}</b>`;
     } else if(e.tipo === 'reserva'){
       tit = escapeHtml(gl({es:'Reserva', ca:'Reserva', en:'Booking'})) + ' ' + escapeHtml(e.r.time || '');
-      det = `${e.r.people} ${escapeHtml(t('common.people'))}${e.r.notes ? ' · ' + escapeHtml(e.r.notes) : ''}`;
+      det = `${escapeHtml(String(e.r.people))} ${escapeHtml(t('common.people'))}${e.r.notes ? ' · ' + escapeHtml(e.r.notes) : ''}`;
       der = reservationStatusBadge(e.r.status, e.r.llegada);
-      click = `onclick="navigate('reservas');goToReservasDia('${e.r.date}')" role="button" tabindex="0"`;
+      click = `onclick="navigate('reservas');goToReservasDia('${escapeJsAttr(e.r.date)}')" role="button" tabindex="0"`;
     } else if(e.tipo === 'vale'){
       tit = escapeHtml(e.que === 'emitido' ? gl({es:'Vale emitido', ca:'Val emès', en:'Voucher issued'}) : gl({es:'Vale canjeado', ca:'Val bescanviat', en:'Voucher redeemed'})) + ' <span class="cl-mono">' + escapeHtml(e.v.code) + '</span>';
       det = escapeHtml(e.v.tipo === 'experiencia' ? e.v.descripcion : '');

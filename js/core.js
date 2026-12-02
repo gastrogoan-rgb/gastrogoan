@@ -9076,6 +9076,40 @@ let publicRequestsListenerAttached = false;
    Se espera al veredicto UNA vez; si la sonda no puede ni ejecutarse, se sigue
    igualmente para no quedarse sin oyente. */
 let esperandoVeredictoDelEspejo = false;
+
+/* ⚠️ Lo que llega por el buzón público lo puede escribir CUALQUIER visitante: las reglas de Firebase solo
+   exigen `type` y `createdAt`, así que cada campo hay que validarlo AQUÍ, a la entrada. Hubo un XSS
+   demostrado (auditoría del 2/12, GG-062): una reserva con `people` = HTML se guardaba tal cual y se
+   ejecutaba al abrir Reservas. Devuelve false si la solicitud no es válida (se descarta); si es válida,
+   deja en `req` solo valores del tipo y la longitud esperados. test/solicitud-saneada.mjs lo vigila. */
+function sanearSolicitudPublica(req){
+  const txt = (v, n) => (typeof v === 'string') ? v.slice(0, n) : '';
+  const entero = (v, min, max) => {
+    const n = typeof v === 'number' ? v : (typeof v === 'string' && /^\d{1,3}$/.test(v) ? parseInt(v, 10) : NaN);
+    return Number.isInteger(n) && n >= min && n <= max ? n : null;
+  };
+  const fechaOk = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  const horaOk = v => typeof v === 'string' && /^\d{2}:\d{2}$/.test(v);
+  const tipo = req.type;
+  if(tipo === 'reserva' || tipo === 'reserva_modificar'){
+    // La reserva nueva lo exige todo; una modificación solo valida lo que cambia.
+    if(tipo === 'reserva' || req.people !== undefined){ const p = entero(req.people, 1, 99); if(p === null) return false; req.people = p; }
+    if(tipo === 'reserva' || req.date !== undefined){ if(!fechaOk(req.date)) return false; }
+    if(tipo === 'reserva' || req.time !== undefined){ if(!horaOk(req.time)) return false; }
+    ['clientName', 'clientPhone', 'clientEmail', 'notes'].forEach(k => { if(req[k] !== undefined) req[k] = txt(req[k], k === 'notes' ? 500 : 120); });
+    return true;
+  }
+  if(tipo === 'pedido' || tipo === 'pedido_mesa' || tipo === 'pedido_aviso' || tipo === 'pago_mesa'){
+    // Pedidos: no se rechazan por un texto raro (se perdería un pedido real); se recorta y se fuerza a texto.
+    [['clienteNombre', 120], ['clienteTelefono', 40], ['clienteEmail', 120], ['clienteDireccion', 250], ['codigoPostal', 10],
+     ['notas', 500], ['instrucciones', 500], ['origen', 40], ['clientRef', 80], ['metodoPagoLocal', 30]]
+      .forEach(([k, n]) => { if(req[k] !== undefined && req[k] !== null) req[k] = txt(req[k], n); });
+    if(req.date !== undefined && req.date !== '' && !fechaOk(req.date)) req.date = '';
+    if(req.time !== undefined && req.time !== '' && !horaOk(req.time)) req.time = '';
+  }
+  return true;
+}
+
 function initPublicRequestsListener(){
   if(publicRequestsListenerAttached) return;
   if(typeof firebase === 'undefined') return;
@@ -9129,6 +9163,9 @@ function initPublicRequestsListener(){
       // la request al terminar.
       reqRef.child('_claimedAt').transaction(current => current === null ? Date.now() : undefined).then(async claimResult => {
       if(!claimResult.committed) return; // otro dispositivo ya se está encargando de esta solicitud
+      // Validar ANTES de usar ningún campo (ver sanearSolicitudPublica). Una solicitud inválida se descarta:
+      // si no, quedaría reclamada y sin procesar para siempre.
+      if(!sanearSolicitudPublica(req)){ reqRef.remove().catch(() => {}); return; }
       let notifyNewRequest = false;
       if(req.type === 'reserva'){
         // Igual que ya se hacía con los pedidos para llevar/delivery

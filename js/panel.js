@@ -29,7 +29,7 @@ const dpEstadosReserva = ['confirmada', 'pendiente', 'completada'];
 // ── Datos por día ───────────────────────────────────────────────────────────────────────────────────
 function dpReservasDia(ds){
   const rs = (DB.reservations || []).filter(r => r.date === ds && dpEstadosReserva.includes(r.status));
-  return {n: rs.length, covers: rs.reduce((s, r) => s + (r.people || 0), 0)};
+  return {n: rs.length, covers: rs.reduce((s, r) => s + (Number(r.people) || 0), 0)};
 }
 function dpVentasDia(ds){ return salesTotalForDate(ds); }
 // Ventas SIN IVA de un día: el IVA de cada línea (el suyo, o el de por defecto) y el descuento de la venta ya aplicados.
@@ -128,7 +128,7 @@ function dpHoyHtml(k){
   const kpi = (et, val, extra) => `<div class="dp-k"><div class="dp-k-et">${et}</div><div class="dp-k-v">${val}</div>${extra ? `<div class="dp-k-s">${extra}</div>` : ''}</div>`;
   if(k === 'reservas'){
     const rs = (DB.reservations || []).filter(r => r.date === hoy && dpEstadosReserva.includes(r.status));
-    const covers = rs.reduce((s, r) => s + (r.people || 0), 0);
+    const covers = rs.reduce((s, r) => s + (Number(r.people) || 0), 0);
     const llegados = rs.filter(r => r.llegada || r.status === 'completada').length;
     const porConfirmar = (DB.reservations || []).filter(r => r.date === hoy && r.status === 'pendiente').length;
     const man = dpReservasDia(dateStr(new Date(Date.now() + 86400000)));

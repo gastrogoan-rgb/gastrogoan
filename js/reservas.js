@@ -88,7 +88,7 @@ function renderReservasSearch(){
     <ul class="cl-lista-ev rv-resultados">${matches.slice(0, 120).map(r => `
       <li class="cl-ev" role="button" tabindex="0" onclick="openReservationModal(${r.id})" onkeydown="if(event.key==='Enter'){openReservationModal(${r.id})}">
         <span class="cl-ev-ico"><i class="ti ti-calendar-event"></i></span>
-        <div class="cl-ev-txt"><b>${escapeHtml(rvNombre(r))}</b><small>${r.people} ${escapeHtml(t('common.people'))}${r.notes ? ' · ' + escapeHtml(r.notes) : ''}</small></div>
+        <div class="cl-ev-txt"><b>${escapeHtml(rvNombre(r))}</b><small>${escapeHtml(String(r.people))} ${escapeHtml(t('common.people'))}${r.notes ? ' · ' + escapeHtml(r.notes) : ''}</small></div>
         <span class="cl-ev-fecha">${escapeHtml(fechaLegibleCorta(r.date))} ${escapeHtml(r.time || '')}</span>
         <span class="cl-ev-der">${reservationStatusBadge(r.status, r.llegada)}</span>
       </li>`).join('')}</ul>
@@ -111,12 +111,12 @@ function renderReservasPendingOnline(){
         const turnoIdx = getTurnoIndexForTime(r.date, r.time);
         const info = turnoIdx === null ? null : getAforoInfoForDate(r.date);
         const turno = info && info[turnoIdx];
-        const lleno = turno && turno.aforo && (turno.reservados + (r.people || 0)) > turno.aforo;
+        const lleno = turno && turno.aforo && (turno.reservados + (Number(r.people) || 0)) > turno.aforo;
         return `
         <li class="rv-solic">
           <div class="rv-solic-info">
             <div class="rv-nombre"><b>${escapeHtml(r.clientName || '—')}</b> <span class="pm-et is-dto">${escapeHtml(t('badge.newF'))}</span></div>
-            <div class="pm-ets"><span class="pm-et"><i class="ti ti-calendar"></i> ${escapeHtml(fechaLegibleCorta(r.date))}</span><span class="pm-et"><i class="ti ti-clock"></i> ${escapeHtml(r.time)}</span><span class="pm-et"><i class="ti ti-users"></i> ${r.people}</span>
+            <div class="pm-ets"><span class="pm-et"><i class="ti ti-calendar"></i> ${escapeHtml(fechaLegibleCorta(r.date))}</span><span class="pm-et"><i class="ti ti-clock"></i> ${escapeHtml(r.time)}</span><span class="pm-et"><i class="ti ti-users"></i> ${escapeHtml(String(r.people))}</span>
               ${r.clientPhone ? `<span class="pm-et${r.phoneOdd ? ' cl-et-riesgo' : ''}"><i class="ti ti-phone"></i> ${escapeHtml(r.clientPhone)}</span>` : ''}
               ${waitMin >= 30 ? `<span class="pm-et cl-et-riesgo"><i class="ti ti-clock-exclamation"></i> ${escapeHtml(t('label.waitingSince').replace('${min}', fmtDurMin(waitMin)))}</span>` : ''}
               ${r.depositRequired ? (r.depositConfirmed ? `<span class="pm-et is-ok"><i class="ti ti-cash"></i> ${escapeHtml(t('deposit.received'))} (${r.depositAmount}€)</span>` : `<span class="pm-et cl-et-alergia" title="${escapeHtml(t('deposit.confirmHint'))}"><i class="ti ti-cash-banknote"></i> ${escapeHtml(t('deposit.pending'))} (${r.depositAmount}€)</span>`) : ''}
@@ -147,7 +147,7 @@ function renderReservasRemindersDue(){
       <h3 class="es-tit"><i class="ti ti-bell"></i> ${escapeHtml(t('title.remindersDueTomorrow'))} <span class="dp-cuenta">${due.length}</span></h3>
       <ul class="rv-solic-lista">${due.map(r => `
         <li class="rv-solic">
-          <div class="rv-solic-info"><div class="rv-nombre"><b>${escapeHtml(rvNombre(r))}</b> <span class="pm-et"><i class="ti ti-clock"></i> ${escapeHtml(r.time || '')}</span> <span class="pm-et"><i class="ti ti-users"></i> ${r.people}</span></div></div>
+          <div class="rv-solic-info"><div class="rv-nombre"><b>${escapeHtml(rvNombre(r))}</b> <span class="pm-et"><i class="ti ti-clock"></i> ${escapeHtml(r.time || '')}</span> <span class="pm-et"><i class="ti ti-users"></i> ${escapeHtml(String(r.people))}</span></div></div>
           <div class="rv-acc"><button type="button" class="btn btn-sm btn-fino is-on" onclick="openReservationReminderModal(${r.id})"><i class="ti ti-brand-whatsapp"></i> ${escapeHtml(t('btn.sendReminder'))}</button></div>
         </li>`).join('')}</ul>
     </section>`;
@@ -188,7 +188,7 @@ function rvFilaHtml(r){
   const menu = `<span class="rv-acc-menu">${ggMenuAcciones(acciones)}</span>`;
   const sueltas = `<span class="rv-acc-sueltas">${acciones.map(a => `<button type="button" class="btn btn-fino mn-btn${a.peligro ? ' is-off' : ''}${a.owner ? ' owner-only' : ''}" data-tip="${escapeHtml(a.texto)}" aria-label="${escapeHtml(a.texto)}" onclick="${a.fn}"><i class="ti ${a.icono}"></i></button>`).join('')}</span>`;
   const chips = [
-    `<span class="pm-et"><i class="ti ti-users"></i> ${r.people}</span>`,
+    `<span class="pm-et"><i class="ti ti-users"></i> ${escapeHtml(String(r.people))}</span>`,
     table ? `<span class="pm-et"><i class="ti ti-armchair"></i> ${escapeHtml(table.name)}</span>` : (!inactiva ? `<span class="pm-et cl-et-alergia"><i class="ti ti-armchair-off"></i> ${escapeHtml(t('label.notAssigned'))}</span>` : ''),
     r.publicToken ? `<span class="pm-et" title="${escapeHtml(t('label.publicCode'))}"><i class="ti ti-hash"></i> ${escapeHtml(codigoCortoPublico(r.publicToken))}</span>` : '',
     r.depositRequired ? (r.depositConfirmed ? `<span class="pm-et is-ok"><i class="ti ti-cash"></i> ${r.depositAmount}€</span>` : `<span class="pm-et cl-et-alergia"><i class="ti ti-cash-banknote"></i> ${escapeHtml(t('deposit.pending'))}</span>`) : '',
@@ -201,7 +201,7 @@ function rvFilaHtml(r){
     <summary class="rv-resumen">
       <span class="rv-hora">${escapeHtml(r.time || '—')}</span>
       <span class="rv-nombre"><b>${escapeHtml(rvNombre(r))}</b></span>
-      <span class="rv-pers" title="${escapeHtml(t('common.people'))}"><i class="ti ti-users"></i> ${r.people}</span>
+      <span class="rv-pers" title="${escapeHtml(t('common.people'))}"><i class="ti ti-users"></i> ${escapeHtml(String(r.people))}</span>
       <span class="rv-estado${r.status === 'confirmada' || r.status === 'completada' ? ' rv-estado-ok' : ''}">${reservationStatusBadge(r.status, r.llegada)}</span>
       <i class="ti ti-chevron-down rv-chev" aria-hidden="true"></i>
     </summary>
@@ -221,7 +221,7 @@ function renderReservasDia(){
   const filtro = defs.find(d => d[0] === reservasFiltro) || defs[0];
   const items = todas.filter(filtro[2]);
   const ocupan = todas.filter(rvOcupa);
-  const comensales = ocupan.reduce((s, r) => s + (r.people || 0), 0);
+  const comensales = ocupan.reduce((s, r) => s + (Number(r.people) || 0), 0);
   const llegadas = todas.filter(r => r.llegada || r.status === 'completada').length;
   const porConfirmar = todas.filter(r => r.status === 'pendiente' || r.status === 'lista_espera').length;
   const sinMesa = ocupan.filter(r => !r.tableId).length;
@@ -267,11 +267,11 @@ function renderReservasDia(){
 function rvImprimirDia(date){
   const items = DB.reservations.filter(r => r.date === date && rvOcupa(r)).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
   const titulo = gl({es:'Reservas del ', ca:'Reserves del ', en:'Bookings for '}) + pmFechaLarga(date, false);
-  const total = items.reduce((s, r) => s + (r.people || 0), 0);
+  const total = items.reduce((s, r) => s + (Number(r.people) || 0), 0);
   const body = `
     ${printReportHeaderHtml(titulo, `${items.length} ${gl({es:'reservas', ca:'reserves', en:'bookings'})} · ${total} ${t('common.people')}`)}
     <table><thead><tr><th>${t('th.time')}</th><th>${t('th.client')}</th><th>${t('label.numberOfPeople')}</th><th>${t('th.table')}</th><th>${t('common.phone')}</th><th>${t('th.notes')}</th><th>${t('th.arrival')}</th></tr></thead>
-    <tbody>${items.map(r => { const mesa = DB.tables.find(x => x.id === r.tableId); return `<tr><td>${escapeHtml(r.time || '')}</td><td>${escapeHtml(rvNombre(r))}</td><td>${r.people}</td><td>${mesa ? escapeHtml(mesa.name) : '—'}</td><td>${escapeHtml(rvTelefono(r))}</td><td>${escapeHtml(r.notes || '')}</td><td>☐</td></tr>`; }).join('') || `<tr><td colspan="7" class="pr-empty">${escapeHtml(t('empty.noReservationsDay'))}</td></tr>`}</tbody></table>`;
+    <tbody>${items.map(r => { const mesa = DB.tables.find(x => x.id === r.tableId); return `<tr><td>${escapeHtml(r.time || '')}</td><td>${escapeHtml(rvNombre(r))}</td><td>${escapeHtml(String(r.people))}</td><td>${mesa ? escapeHtml(mesa.name) : '—'}</td><td>${escapeHtml(rvTelefono(r))}</td><td>${escapeHtml(r.notes || '')}</td><td>☐</td></tr>`; }).join('') || `<tr><td colspan="7" class="pr-empty">${escapeHtml(t('empty.noReservationsDay'))}</td></tr>`}</tbody></table>`;
   printReportWindow(titulo, body, {winSize: 'width=900,height=1000'});
 }
 
@@ -285,7 +285,7 @@ function renderReservasSemana(){
     const ds = dateStr(d);
     const todas = DB.reservations.filter(r => r.date === ds).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
     const ocupan = todas.filter(rvOcupa);
-    const pax = ocupan.reduce((s, r) => s + (r.people || 0), 0);
+    const pax = ocupan.reduce((s, r) => s + (Number(r.people) || 0), 0);
     totR += ocupan.length; totP += pax;
     if(!mejor || pax > mejor.pax) mejor = {pax, ds};
     return `
@@ -296,8 +296,8 @@ function renderReservasSemana(){
         </header>
         <div class="pm-sem-lista">
           ${todas.slice(0, 6).map(r => { const baja = !rvOcupa(r); return `
-            <button type="button" class="pm-chip rv-chip${baja ? ' is-hecha' : ''}${r.llegada ? ' es-dto' : ''}" title="${escapeHtml(rvNombre(r))} · ${r.people}" onclick="openReservationModal(${r.id})">
-              <b class="rv-chip-hora">${escapeHtml(r.time || '')}</b><span class="rv-chip-nom">${escapeHtml(rvNombre(r))}</span><em>${r.people}</em>
+            <button type="button" class="pm-chip rv-chip${baja ? ' is-hecha' : ''}${r.llegada ? ' es-dto' : ''}" title="${escapeHtml(rvNombre(r))} · ${escapeHtml(String(r.people))}" onclick="openReservationModal(${r.id})">
+              <b class="rv-chip-hora">${escapeHtml(r.time || '')}</b><span class="rv-chip-nom">${escapeHtml(rvNombre(r))}</span><em>${escapeHtml(String(r.people))}</em>
             </button>`; }).join('')}
           ${todas.length > 6 ? `<button type="button" class="pm-chip rv-chip rv-chip-mas" onclick="goToReservasDia('${ds}')"><span>${escapeHtml(gl({es:`Ver las ${todas.length - 6} restantes`, ca:`Veure les ${todas.length - 6} restants`, en:`See the other ${todas.length - 6}`}))}</span></button>` : ''}
           <button type="button" class="pm-mas" aria-label="${escapeHtml(t('btn.newReservation'))} · ${escapeHtml(pmFechaLarga(ds))}" onclick="reservasDate='${ds}';openReservationModal()"><i class="ti ti-plus"></i><span class="pm-mas-t">${escapeHtml(t('btn.newReservation'))}</span></button>
@@ -332,7 +332,7 @@ function renderReservasMes(){
   const porDia = {}, porMes = {};
   DB.reservations.forEach(r => {
     if(!rvOcupa(r) || !r.date) return;
-    (porDia[r.date] = porDia[r.date] || {n: 0, pax: 0}).n++; porDia[r.date].pax += r.people || 0;
+    (porDia[r.date] = porDia[r.date] || {n: 0, pax: 0}).n++; porDia[r.date].pax += Number(r.people) || 0;
     const m = r.date.slice(0, 7); porMes[m] = (porMes[m] || 0) + 1;
   });
   const datos = {}; Object.keys(porMes).forEach(m => { datos[m] = porMes[m]; });

@@ -1299,7 +1299,7 @@ function openNewOrderPaxModal(tableId){
         ${pendingReservas.map(r=>{
           const client = DB.clients.find(c=>c.id===r.clientId);
           const name = client ? client.name : (r.clientName||'—');
-          return `<option value="${r.id}">${escapeHtml(r.time)} · ${escapeHtml(name)} · ${r.people} ${t('common.persAbbr')}</option>`;
+          return `<option value="${r.id}">${escapeHtml(r.time)} · ${escapeHtml(name)} · ${escapeHtml(String(r.people))} ${t('common.persAbbr')}</option>`;
         }).join('')}
       </select>
     </div>

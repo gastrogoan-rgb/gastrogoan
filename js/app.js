@@ -3572,7 +3572,7 @@ function openReservationModal(id){
     <div class="field-row">
       <div class="field">
         <label>${t('common.date')}</label>
-        <input type="date" id="reservation-date" value="${r.date}" min="${todayStr()}" onchange="updateReservationTimeOptions()">
+        <input type="date" id="reservation-date" value="${escapeHtml(String(r.date))}" min="${todayStr()}" onchange="updateReservationTimeOptions()">
       </div>
       <div class="field">
         <label>${t('th.time')}</label>
@@ -3582,7 +3582,7 @@ function openReservationModal(id){
     <div class="field-row">
       <div class="field">
         <label>${t('label.numberOfPeople')}</label>
-        <input type="number" id="reservation-people" value="${r.people}" min="1" max="50" onchange="updateReservationTableOptions()">
+        <input type="number" id="reservation-people" value="${escapeHtml(String(r.people))}" min="1" max="50" onchange="updateReservationTableOptions()">
       </div>
       <div class="field">
         <label>${t('label.tablePos')}${DB.tables.length ? ' *' : ''}</label>
