@@ -250,6 +250,8 @@ if (COMPLETO) comprobacion('bateria', 'Batería completa (test/todo.sh)', 'prueb
   for (const l of lineas) {
     const m = l.match(/^(✅|❌|🟡)\s+(.*?)(?:\s+—\s+(.*))?$/);
     if (!m) continue;
+    // La cola de un fallo (tail del log) repite líneas «❌ N caso(s) fallaron»: no son pruebas.
+    if (m[1] === '❌' && !/ — ver /.test(l)) continue;
     n++;
     const estado = m[1] === '✅' ? 'correcta' : m[1] === '❌' ? 'fallida' : 'aceptada';
     resultado.pruebas.push({nombre: m[2], categoria: 'batería', modulo: '', fecha: ahora(), entorno: 'local (Chromium headless + servidor local)',

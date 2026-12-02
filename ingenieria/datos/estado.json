@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-02T16:48:52",
+  "actualizado": "2026-12-02T17:06:35",
   "faseActual": "F01 Inventario completo",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. 3 P0 y 20+ P1 abiertos, entre ellos suplantación del propietario (GG-015), pérdida silenciosa de reservas/pedidos (GG-030) y ninguna copia con restauración real todavía (GG-007).",
@@ -295,7 +295,7 @@
    "id": "T-015",
    "fase": "F16",
    "titulo": "Batería completa (test/todo.sh) registrada en el Control Center",
-   "estado": "EN ANÁLISIS",
+   "estado": "EN VALIDACIÓN",
    "quien": "Claude",
    "depende": [
     "T-002"
@@ -303,7 +303,8 @@
    "autorizacion": false,
    "evidencia": "",
    "fecha": "2026-12-02",
-   "actualizado": "2026-12-02T16:36:01"
+   "actualizado": "2026-12-02T17:06:35",
+   "resultado": "Batería completa ejecutada y registrada (D-20261202163601): 284 pruebas, 5 fallidas (4 dependientes de la fecha, 1 de contraste) y 1 aceptada a conciencia; 3 que parecían fallar pasan solas (carga del equipo)."
   },
   {
    "fase": "F15",
@@ -918,6 +919,41 @@
    "estado": "EN ANÁLISIS",
    "id": "GG-039",
    "fecha": "2026-12-02T16:46:14"
+  },
+  {
+   "titulo": "Batería: 4 pruebas fallan hoy (2/12) por depender de la fecha o de valores fijos",
+   "descripcion": "demo y fiscal-motor fallan hoy y PASAN con el reloj a 15/11 (test/_reloj.mjs). panel-v2 y avisos-campana fallan con las dos fechas: esperan valores fijos (p. ej. «línea base» de avisos = 3; hoy 2, a 15/11 1).",
+   "gravedad": "P2",
+   "modulo": "Pruebas",
+   "archivos": [
+    "test/demo.mjs",
+    "test/fiscal-motor.mjs",
+    "test/panel-v2.mjs",
+    "test/avisos-campana.mjs"
+   ],
+   "evidencia": "Diagnóstico D-20261202163601 + repetición con GG_FECHA=2026-11-15 (demo y fiscal-motor 0 fallos; panel-v2 y avisos-campana 1 fallo cada una).",
+   "causa": "Pruebas con expectativas ligadas al día del mes o a un número de avisos que cambia con la fecha.",
+   "riesgo": "Una batería que cambia de color según el día enseña a ignorarla. Además, el fallo del simulador fiscal («contratar baja la base») podría ser un fallo REAL a principio de mes (hipótesis, sin verificar).",
+   "solucionPrevista": "Fijar el reloj dentro de cada prueba y, para fiscal-motor, comprobar a mano qué pasa el día 2 del mes.",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-040",
+   "fecha": "2026-12-02T17:06:35"
+  },
+  {
+   "titulo": "Contraste de 4,40:1 (mínimo 4,5) en el Panel móvil: «último mes completo frente al anterior»",
+   "gravedad": "P3",
+   "modulo": "UX / accesibilidad",
+   "archivos": [
+    "css/styles.css",
+    "js/panel.js"
+   ],
+   "evidencia": "test/contraste-movil.mjs (diagnóstico D-20261202163601): texto pequeño rgb(113,108,101) a 360 px con datos llenos.",
+   "causa": "--muted sobre un fondo más oscuro que los cuatro previstos.",
+   "riesgo": "Texto difícil de leer para quien ve poco.",
+   "solucionPrevista": "Oscurecer el gris solo en esa franja o cambiar su fondo.",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-041",
+   "fecha": "2026-12-02T17:06:35"
   }
  ],
  "reparaciones": [
