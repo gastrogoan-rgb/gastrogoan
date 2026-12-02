@@ -50,6 +50,21 @@ Lo que se descartó y por qué:
 
 ---
 
+## NORMA Nº 1 (30/11, dicha por el dueño): la sincronización funciona desde cualquier sitio
+
+**Lo que un negocio hace en un aparato se ve igual en cualquier otro, esté donde esté (Madrid, Londres, Dubái), con cualquier navegador y a cualquier hora.** Es la prioridad por encima de cualquier novedad: una función nueva que no sincroniza vale menos que una vieja que sí.
+
+Por qué está aquí: el 25/11 se añadió la CSP, y desde la **segunda carga** de la app (cuando el service worker ya controla la página) el SDK de Firebase dejó de cargarse. Un cliente trabajó días en su ordenador —puso 15 empleados— y solo 4 llegaron a la nube; nadie lo supo. Ninguna prueba abría la app dos veces con el service worker activo, y en incógnito (sin service worker) todo iba bien, así que el fallo solo existía para quien ya era cliente. El aviso que veía el cliente («falta de conexión», nube pidiendo configurarla a mano, negocio vacío) no decía la causa.
+
+Reglas que salen de ahí:
+1. **Todo cambio en `sw.js`, en las cabeceras (`deploy/*/public/_headers`, `servidor/fase1/Caddyfile`), en el SDK de Firebase o en el arranque de la nube se prueba con la app abierta DOS VECES**, con el service worker controlando la página y con la cabecera real. Cargarla una vez no demuestra nada.
+2. **El service worker NO intercepta nada que no sea de su dominio** (`sw.js`, salida temprana). `test/sw-externo.mjs` lo vigila.
+3. **Si la nube no sincroniza, la app lo dice en rojo y bien visible**, no solo en un rincón de Mi Negocio (pendiente de hacer).
+4. **Nunca se aconseja al cliente borrar los datos del navegador sin comprobar antes que están en la nube**: lo que solo existe en un aparato se pierde.
+5. **Se prueba en varias redes y navegadores**, no solo en el entorno de pruebas. Que funcione en Opera y no en Chrome es un fallo, no una rareza.
+6. **El aviso de «falta de conexión» lleva su línea de diagnóstico** (`[sdk · sw · red · v · err]`): sin ella, se pierden días adivinando.
+7. Bloqueos de operador (LaLiga) son un problema distinto: afectan a quien sirve páginas desde Cloudflare, no a la sincronización con Firebase (Google).
+
 ## El espejo público vive en la nube de CADA negocio
 
 Lo que lee `reservagastrogoan.html` (carta, aforo, reservas que entran) estaba
