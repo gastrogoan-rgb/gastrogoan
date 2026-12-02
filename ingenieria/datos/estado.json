@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-02T23:30:42",
+  "actualizado": "2026-12-02T23:35:22",
   "faseActual": "F05 Sincronización y offline",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. 4 P0 abiertos (suplantación de dueño GG-015, XSS almacenado GG-062, datos del cliente GG-002, y GG-001 en validación) y más de 30 P1.",
@@ -21,7 +21,7 @@
   {
    "id": "F03",
    "nombre": "Auditoría del código",
-   "estado": "EN VALIDACIÓN"
+   "estado": "AUDITADO"
   },
   {
    "id": "F04",
@@ -179,15 +179,15 @@
    "id": "T-006",
    "fase": "F03",
    "titulo": "Auditoría del código: declaraciones repetidas, promesas sin gestionar, oyentes no liberados, importes y fechas",
-   "estado": "EN VALIDACIÓN",
+   "estado": "AUDITADO",
    "quien": "Claude",
    "depende": [
     "T-005"
    ],
    "autorizacion": false,
-   "evidencia": "",
+   "evidencia": "F03 en sus 3 focos con 3 lectores y comprobaciones propias (12+1 incidencias, XSS reparado y publicado) + análisis del conjunto (ingenieria/analisis-codigo.mjs): 3.023 funciones, 39 sin uso, 0 manejadores rotos. Sin lint ni type-check porque el proyecto no los admite (DT-002).",
    "fecha": "2026-12-02",
-   "actualizado": "2026-12-02T21:42:52",
+   "actualizado": "2026-12-02T23:35:22",
    "resultado": "F03 (tres focos: errores y asincronía, dinero y fechas, fugas y entrada de datos): 3 lectores, hallazgos verificados por Claude donde se indica; 12 incidencias nuevas (GG-057…GG-068), 1 P0 DEMOSTRADO (GG-062). Faltan: código muerto, imports rotos, código duplicado y lint."
   },
   {
@@ -1422,6 +1422,23 @@
    "estado": "CON INCIDENCIAS",
    "id": "GG-073",
    "fecha": "2026-12-02T22:21:42"
+  },
+  {
+   "titulo": "Código sin usar: 39 funciones (1,3 %) que nadie llama, entre ellas las del «modo ocupado» y la «pausa por canal» de pedidos",
+   "gravedad": "P3",
+   "modulo": "Código / mantenibilidad",
+   "archivos": [
+    "js/entregas.js",
+    "js/tpv.js",
+    "js/core.js",
+    "ingenieria/analisis-codigo.mjs"
+   ],
+   "evidencia": "Análisis del conjunto concatenado (node ingenieria/analisis-codigo.mjs, 2/12): de 3.023 funciones de nivel superior, 39 solo aparecen en su declaración (se buscó también en los onclick de las plantillas y en los HTML). 0 manejadores en línea llaman a algo que no existe. Comprobado por Claude: entPonerOcupado, entQuitarOcupado, entPausarCanal y entReanudarCanal (entregas.js:106-116) no las llama ninguna pantalla; la pausa por saturación sí se pone por otro camino (entregas.js:180-187).",
+   "riesgo": "Posible función prometida en CLAUDE.md («modo ocupado +10/15/20 y pausa por canal») que el dueño no puede usar desde la interfaz, o código sustituido y obsoleto. Además, CLAUDE.md da como «sitios síncronos que siguen usando H2» tres funciones (verifyOwnerLogin, findEmployeeMatch, pinMatchesEmployeeOrBusiness) que nadie llama: la lista está obsoleta.",
+   "solucionPrevista": "En el barrido de pantallas (F10) comprobar con el dueño que puede poner modo ocupado y pausar un canal; si no, restaurar el botón o eliminar el código. Borrar el resto con prueba.",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-074",
+   "fecha": "2026-12-02T23:35:22"
   }
  ],
  "reparaciones": [

@@ -1,0 +1,203 @@
+{
+ "generado": "2026-12-02T22:34:45.264Z",
+ "funcionesDeNivelSuperior": 3023,
+ "codigoMuertoCandidato": [
+  {
+   "nombre": "verifyOwnerLogin",
+   "fichero": "js/core.js",
+   "linea": 189
+  },
+  {
+   "nombre": "findEmployeeMatch",
+   "fichero": "js/core.js",
+   "linea": 853
+  },
+  {
+   "nombre": "getReservationManageLink",
+   "fichero": "js/core.js",
+   "linea": 11681
+  },
+  {
+   "nombre": "ingredientCategoriesPropias",
+   "fichero": "js/core.js",
+   "linea": 13014
+  },
+  {
+   "nombre": "fiscalReglasVigentes",
+   "fichero": "js/motor-fiscal.js",
+   "linea": 92
+  },
+  {
+   "nombre": "irpfAnioVerificado",
+   "fichero": "js/motor-fiscal.js",
+   "linea": 208
+  },
+  {
+   "nombre": "updateRecipeLineQty",
+   "fichero": "js/recipes.js",
+   "linea": 802
+  },
+  {
+   "nombre": "updateRecipeLineMerma",
+   "fichero": "js/recipes.js",
+   "linea": 803
+  },
+  {
+   "nombre": "cartaSectionFallbackIcon",
+   "fichero": "js/menu.js",
+   "linea": 856
+  },
+  {
+   "nombre": "toggleActiveMenu",
+   "fichero": "js/menu.js",
+   "linea": 1420
+  },
+  {
+   "nombre": "toggleActiveCarta",
+   "fichero": "js/tpv.js",
+   "linea": 356
+  },
+  {
+   "nombre": "getCategoryIcon",
+   "fichero": "js/tpv.js",
+   "linea": 452
+  },
+  {
+   "nombre": "renderOrderMarcharButtons",
+   "fichero": "js/tpv.js",
+   "linea": 1716
+  },
+  {
+   "nombre": "comandaWaiterChipHtml",
+   "fichero": "js/tpv.js",
+   "linea": 2340
+  },
+  {
+   "nombre": "urgencyBadge",
+   "fichero": "js/tpv.js",
+   "linea": 2373
+  },
+  {
+   "nombre": "getCourseOptions",
+   "fichero": "js/tpv.js",
+   "linea": 4128
+  },
+  {
+   "nombre": "verifactuIvaPct",
+   "fichero": "js/tpv.js",
+   "linea": 5612
+  },
+  {
+   "nombre": "buildTicketHeaderLines",
+   "fichero": "js/tpv.js",
+   "linea": 5883
+  },
+  {
+   "nombre": "comandaRondas",
+   "fichero": "js/tpv-sala.js",
+   "linea": 550
+  },
+  {
+   "nombre": "entOcupadoActivo",
+   "fichero": "js/entregas.js",
+   "linea": 95
+  },
+  {
+   "nombre": "entSetDur",
+   "fichero": "js/entregas.js",
+   "linea": 105
+  },
+  {
+   "nombre": "entPonerOcupado",
+   "fichero": "js/entregas.js",
+   "linea": 106
+  },
+  {
+   "nombre": "entQuitarOcupado",
+   "fichero": "js/entregas.js",
+   "linea": 111
+  },
+  {
+   "nombre": "entPausarCanal",
+   "fichero": "js/entregas.js",
+   "linea": 112
+  },
+  {
+   "nombre": "entReanudarCanal",
+   "fichero": "js/entregas.js",
+   "linea": 116
+  },
+  {
+   "nombre": "entMonederoKey",
+   "fichero": "js/entregas.js",
+   "linea": 387
+  },
+  {
+   "nombre": "entAvisarWhatsApp",
+   "fichero": "js/entregas.js",
+   "linea": 564
+  },
+  {
+   "nombre": "openOrderModal",
+   "fichero": "js/operations.js",
+   "linea": 2684
+  },
+  {
+   "nombre": "orderItemsRowsHtml",
+   "fichero": "js/operations.js",
+   "linea": 2786
+  },
+  {
+   "nombre": "orderFormBodyHtml",
+   "fichero": "js/operations.js",
+   "linea": 2818
+  },
+  {
+   "nombre": "renderTeamPulseHtml",
+   "fichero": "js/hr.js",
+   "linea": 6028
+  },
+  {
+   "nombre": "pinMatchesEmployeeOrBusiness",
+   "fichero": "js/hr.js",
+   "linea": 6832
+  },
+  {
+   "nombre": "idrConfigModal",
+   "fichero": "js/idr.js",
+   "linea": 2728
+  },
+  {
+   "nombre": "idrTieneEquipo",
+   "fichero": "js/idr.js",
+   "linea": 3370
+  },
+  {
+   "nombre": "nvCopiarDiseno",
+   "fichero": "js/novedades.js",
+   "linea": 997
+  },
+  {
+   "nombre": "openClientHistoryModal",
+   "fichero": "js/clientes.js",
+   "linea": 362
+  },
+  {
+   "nombre": "getLimpiezaDefaultManos",
+   "fichero": "js/app.js",
+   "linea": 232
+  },
+  {
+   "nombre": "updateMantenimientoEquipo",
+   "fichero": "js/app.js",
+   "linea": 1262
+  },
+  {
+   "nombre": "addDistRango",
+   "fichero": "js/app.js",
+   "linea": 2112
+  }
+ ],
+ "handlersSinDeclarar": [],
+ "nota": "Candidato = solo aparece en su declaración (se busca también en onclick de plantillas y HTML). No se llama por nombre dinámico salvo que lo haga un window[x] (ver revisar a mano)."
+}
