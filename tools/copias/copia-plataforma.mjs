@@ -19,6 +19,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 
 const DB_URL = 'https://plataforma-gastrogoan-default-rtdb.europe-west1.firebasedatabase.app';
 const NS = 'plataforma-gastrogoan-default-rtdb';
@@ -63,15 +64,17 @@ function cifrar(texto, clave) {
   const sal = crypto.randomBytes(16), iv = crypto.randomBytes(12);
   const k = crypto.scryptSync(clave, sal, 32, {N: 1 << 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024});
   const c = crypto.createCipheriv('aes-256-gcm', k, iv);
-  const cuerpo = Buffer.concat([c.update(texto, 'utf8'), c.final()]);
-  return Buffer.concat([Buffer.from('GGC1'), sal, iv, c.getAuthTag(), cuerpo]);
+  // GGC2: se comprime ANTES de cifrar (lo cifrado ya no se puede comprimir). El JSON baja de ~75 MB a pocos MB.
+  const cuerpo = Buffer.concat([c.update(zlib.gzipSync(Buffer.from(texto, 'utf8'), {level: 9})), c.final()]);
+  return Buffer.concat([Buffer.from('GGC2'), sal, iv, c.getAuthTag(), cuerpo]);
 }
 function descifrar(buf, clave) {
-  if (buf.subarray(0, 4).toString() !== 'GGC1') fallar('No es una copia GGC1');
+  const version = buf.subarray(0, 4).toString();
+  if (version !== 'GGC1' && version !== 'GGC2') fallar('No es una copia de GastroGoan (cabecera GGC1/GGC2)');
   const sal = buf.subarray(4, 20), iv = buf.subarray(20, 32), tag = buf.subarray(32, 48);
   const k = crypto.scryptSync(clave, sal, 32, {N: 1 << 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024});
   const d = crypto.createDecipheriv('aes-256-gcm', k, iv); d.setAuthTag(tag);
-  try { return Buffer.concat([d.update(buf.subarray(48)), d.final()]).toString('utf8'); }
+  try { const plano = Buffer.concat([d.update(buf.subarray(48)), d.final()]); return (version === 'GGC2' ? zlib.gunzipSync(plano) : plano).toString('utf8'); }
   catch { fallar('No se puede descifrar: la clave no es la de esta copia o el fichero está dañado.'); }
 }
 const clave = () => { const c = process.env.COPIA_CLAVE; if (!c || c.length < 16) fallar('COPIA_CLAVE falta o tiene menos de 16 caracteres.'); return c; };
