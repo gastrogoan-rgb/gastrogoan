@@ -1,11 +1,11 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-02T21:37:18",
-  "faseActual": "F03 Auditoría del código",
+  "actualizado": "2026-12-02T21:42:53",
+  "faseActual": "F04 Firebase y datos",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
-  "veredicto": "NO preparado para comercialización general. 3 P0 y 20+ P1 abiertos, entre ellos suplantación del propietario (GG-015), pérdida silenciosa de reservas/pedidos (GG-030) y ninguna copia con restauración real todavía (GG-007).",
-  "siguiente": "F03: auditoría del código (promesas sin gestionar, oyentes, importes, fechas, código muerto) y en paralelo preparar F05 (escenarios de dos aparatos)."
+  "veredicto": "NO preparado para comercialización general. 4 P0 abiertos (suplantación de dueño GG-015, XSS almacenado GG-062, datos del cliente GG-002, y GG-001 en validación) y más de 30 P1.",
+  "siguiente": "F04: aislamiento entre negocios con el emulador (tenants/$tenantId), validación de campos en reglas, ficha pública, lo que puede leer/escribir una sesión anónima en cada nodo. Pendiente de autorización: adelantar arreglos mínimos de GG-062 (XSS) y GG-015 (suplantación) por ser explotables hoy (M-008)."
  },
  "fases": [
   {
@@ -21,7 +21,7 @@
   {
    "id": "F03",
    "nombre": "Auditoría del código",
-   "estado": "EN ANÁLISIS"
+   "estado": "EN VALIDACIÓN"
   },
   {
    "id": "F04",
@@ -179,7 +179,7 @@
    "id": "T-006",
    "fase": "F03",
    "titulo": "Auditoría del código: declaraciones repetidas, promesas sin gestionar, oyentes no liberados, importes y fechas",
-   "estado": "EN ANÁLISIS",
+   "estado": "EN VALIDACIÓN",
    "quien": "Claude",
    "depende": [
     "T-005"
@@ -187,7 +187,8 @@
    "autorizacion": false,
    "evidencia": "",
    "fecha": "2026-12-02",
-   "actualizado": "2026-12-02T21:37:18"
+   "actualizado": "2026-12-02T21:42:52",
+   "resultado": "F03 (tres focos: errores y asincronía, dinero y fechas, fugas y entrada de datos): 3 lectores, hallazgos verificados por Claude donde se indica; 12 incidencias nuevas (GG-057…GG-068), 1 P0 DEMOSTRADO (GG-062). Faltan: código muerto, imports rotos, código duplicado y lint."
   },
   {
    "id": "T-007",
@@ -1177,6 +1178,179 @@
    "estado": "EN ANÁLISIS",
    "id": "GG-056",
    "fecha": "2026-12-02T21:36:36"
+  },
+  {
+   "titulo": "saveDB se traga el fallo de IndexedDB y siempre «resuelve bien»: el borrado de una solicitud pública de la nube ocurre aunque el guardado local haya fallado",
+   "gravedad": "P1",
+   "modulo": "Datos locales / web pública",
+   "archivos": [
+    "js/core.js"
+   ],
+   "evidencia": "Comprobado por Claude en el código (2/12): saveDB (core.js:13530-13537) captura el rechazo, muestra un aviso, reintenta una vez a los 3 s y devuelve una promesa resuelta; tras `await saveDB()` (core.js:9503) se ejecuta reqRef.remove() (9505). El comentario de 9496-9502 dice que esa espera protege justo este caso.",
+   "causa": "La promesa de saveDB no distingue éxito de fallo.",
+   "riesgo": "Pedido, reserva o pago online sin rastro (ni local ni en la nube) si IndexedDB falla justo entonces. Misma ceguera en los cobros (tpv.js:4745, 5202).",
+   "solucionPrevista": "saveDB devuelve false/relanza tras el reintento; reqRef.remove() y el cobro comprueban el resultado.",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-057",
+   "fecha": "2026-12-02T21:42:23"
+  },
+  {
+   "titulo": "applyRemoteBlock no tiene try/catch: una excepción al fusionar un bloque se pierde dentro del callback de Firebase y el indicador de nube sigue verde",
+   "gravedad": "P1",
+   "modulo": "Sincronización / norma nº 1",
+   "archivos": [
+    "js/core.js"
+   ],
+   "evidencia": "Lector F03 (errores y asincronía); no reproducido en ejecución (core.js:11213-11219 → applyRemoteBlock 10916).",
+   "riesgo": "Ese bloque (stock, ventas, caja) no se aplica y el aparato queda desactualizado sin aviso.",
+   "solucionPrevista": "try/catch con recordSyncError + reintento, y aviso rojo (T-009).",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-058",
+   "fecha": "2026-12-02T21:42:23"
+  },
+  {
+   "titulo": "Cierre de caja: el candado se libera antes de que el cierre llegue a la nube, y no hay try/finally",
+   "gravedad": "P1",
+   "modulo": "TPV / cierre de caja",
+   "archivos": [
+    "js/operations.js"
+   ],
+   "evidencia": "Lector F03 (errores y asincronía); no reproducido en ejecución (operations.js:547-574; el volcado a la nube llega 800 ms después, core.js:13575-13588). Vista la línea que libera el candado (operations.js:574).",
+   "riesgo": "Otro aparato puede coger el candado y cerrar las mismas ventas: arqueo duplicado. Una excepción a mitad deja el candado 20 s.",
+   "solucionPrevista": "try/finally y liberar tras confirmar la subida.",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-059",
+   "fecha": "2026-12-02T21:42:24"
+  },
+  {
+   "titulo": "No hay un aviso global de promesas rechazadas sin gestionar (solo en el módulo de I+D)",
+   "gravedad": "P2",
+   "modulo": "Diagnóstico / errores",
+   "archivos": [
+    "js/idr.js"
+   ],
+   "evidencia": "Comprobado por Claude en el código (2/12): unhandledrejection solo aparece en idr.js:301; el registro global de errores solo escucha «error».",
+   "riesgo": "Los fallos asíncronos (GG-057, GG-058…) no dejan rastro en el registro de errores del botón de ayuda.",
+   "solucionPrevista": "Listener global que alimente el registro de errores recientes.",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-060",
+   "fecha": "2026-12-02T21:42:24"
+  },
+  {
+   "titulo": "Cola de VeriFactu sin try/finally: una excepción deja la cola parada hasta recargar, y puede marcar como enviada una venta que la fusión ya sustituyó",
+   "gravedad": "P2",
+   "modulo": "Facturación / VeriFactu",
+   "archivos": [
+    "js/tpv.js"
+   ],
+   "evidencia": "Lector F03 (errores y asincronía); no reproducido en ejecución (tpv.js:5847-5873). VeriFactu aún no sirve para cumplir (CLAUDE.md).",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-061",
+   "fecha": "2026-12-02T21:42:24"
+  },
+  {
+   "titulo": "XSS almacenado: una reserva pública con HTML en «personas» se guarda sin validar y se pinta sin escapar, ejecutando código en la app del dueño",
+   "gravedad": "P0",
+   "modulo": "Web pública / seguridad",
+   "archivos": [
+    "js/core.js",
+    "js/reservas.js",
+    "js/clientes.js",
+    "js/tpv.js",
+    "js/app.js",
+    "reglas/reglas-de-cada-negocio.json"
+   ],
+   "evidencia": "DEMOSTRADO en navegador (test/xss-reservas.mjs, repetible con servidor local en 8950): people con HTML ejecutó el script inyectado 4 veces al abrir Reservas. Entrada comprobada por lectura (reglas sin .validate por campo; core.js:9211 guarda people sin validar). Sumideros: reservas.js:91,191,204,299,300; clientes.js:279,332,334; tpv.js:1302; app.js:3575,3585. Falta la entrada de punta a punta con el emulador.",
+   "causa": "Sin validación de tipo y longitud en la entrada y sin escapar al pintar.",
+   "riesgo": "Quien conozca el publicId (va en el QR) ejecuta JavaScript en la sesión del dueño: acceso a la clave privada de las solicitudes, la licencia y toda la base de datos del negocio.",
+   "solucionPrevista": "1) Validar y recortar al entrar (people entero 1-99, date y time con formato, textos con tope). 2) Escapar al pintar y escapeJsAttr en onclick. 3) .validate por campo en las reglas.",
+   "pruebas": "bash: node test/xss-reservas.mjs (servidor local 8950)",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-062",
+   "fecha": "2026-12-02T21:42:24",
+   "actualizado": "2026-12-02T21:42:52"
+  },
+  {
+   "titulo": "Cada reconexión de la nube añade otros 3 oyentes de bloques sin soltar los anteriores",
+   "gravedad": "P1",
+   "modulo": "Sincronización",
+   "archivos": [
+    "js/core.js"
+   ],
+   "evidencia": "Lector F03 (memoria): core.js:11195-11222 y 11426-11437 vuelven a enganchar child_added/changed/removed sin .off; no reproducido.",
+   "riesgo": "En una tablet de varios días con wifi inestable, applyRemoteBlock se ejecuta varias veces por cada cambio.",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-063",
+   "fecha": "2026-12-02T21:42:24"
+  },
+  {
+   "titulo": "El oyente de solicitudes públicas no se vuelve a enganchar si Firebase lo cancela, y la tablet queda sorda a reservas y pedidos hasta recargar",
+   "gravedad": "P1",
+   "modulo": "Web pública / sincronización",
+   "archivos": [
+    "js/core.js"
+   ],
+   "evidencia": "Lector F03 (memoria): publicRequestsListenerAttached nunca vuelve a false y el callback de error solo escribe en consola (core.js:9097, 9507).",
+   "riesgo": "Pérdida silenciosa de entrada de reservas y pedidos (norma nº 1).",
+   "solucionPrevista": "Re-enganchar con espera creciente y aviso rojo.",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-064",
+   "fecha": "2026-12-02T21:42:24"
+  },
+  {
+   "titulo": "Los importes tecleados con punto de miles se leen mal: «1.250,50» se guarda como 1,25 €",
+   "gravedad": "P1",
+   "modulo": "Dinero / entradas",
+   "archivos": [
+    "js/operations.js",
+    "js/hr.js",
+    "js/recipes.js"
+   ],
+   "evidencia": "Comprobado por Claude (2/12): leerImporteCierre solo cambia la primera coma (operations.js:121); parseFloat(\"1.250.50\") = 1,25. Mismo patrón en hr.js:1955 y 2008, operations.js:2309 y recipes.js:2151 (lector F03).",
+   "riesgo": "Venta de plataforma, existencias o dividendos mal apuntados sin aviso: cambian el resultado y los impuestos.",
+   "solucionPrevista": "Una única función de lectura de importes con punto de miles y coma decimal, usada en todas las entradas.",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-065",
+   "fecha": "2026-12-02T21:42:24"
+  },
+  {
+   "titulo": "Cuenta por comensal con descuento: la suma de lo cobrado y el total de la venta difieren (2,85 frente a 2,83 con 3 × 1,05 € y 10 % de descuento)",
+   "gravedad": "P1",
+   "modulo": "TPV / cobro",
+   "archivos": [
+    "js/tpv.js"
+   ],
+   "evidencia": "Lector F03 (dinero) ejecutó la aritmética (tpv.js:4970-4976 frente a 5147); no reproducido en la app.",
+   "riesgo": "El cierre de caja y los libros salen con céntimos de diferencia.",
+   "solucionPrevista": "Repartir en céntimos (mayor resto) y calcular el total como suma de las partes.",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-066",
+   "fecha": "2026-12-02T21:42:24"
+  },
+  {
+   "titulo": "VeriFactu: base + cuota no suman el total enviado (2,58 + 0,26 frente a 2,83) y el pago mixto pierde o inventa céntimos",
+   "gravedad": "P2",
+   "modulo": "Facturación / TPV",
+   "archivos": [
+    "js/tpv.js"
+   ],
+   "evidencia": "Lector F03 (dinero): tpv.js:5645, 5692; 4410-4413, 4683. VeriFactu aún no sirve para cumplir.",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-067",
+   "fecha": "2026-12-02T21:42:24"
+  },
+  {
+   "titulo": "Lo que llega de la nube se aplica a DB sin lista de claves ni comprobación de tipo, y varias listas crecen sin tope (npsScores, unmatchedOnlinePayments, reservations, chatMessages)",
+   "gravedad": "P2",
+   "modulo": "Sincronización / robustez",
+   "archivos": [
+    "js/core.js"
+   ],
+   "evidencia": "Lector F03 (memoria): applyRemoteBlock asigna DB[key] = merged (core.js:10915-11139); sin tope en core.js:9300-9312, 8599, 8863.",
+   "riesgo": "Un cliente con la nube manipulada, o un atacante con el buzón, puede inundar o corromper la base.",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-068",
+   "fecha": "2026-12-02T21:42:24"
   }
  ],
  "reparaciones": [
@@ -1350,6 +1524,15 @@
    "fecha": "2026-12-02T17:12:54",
    "estado": "cerrado",
    "actualizado": "2026-12-02T17:23:43"
+  },
+  {
+   "fase": "F03",
+   "tipo": "autorizacion",
+   "titulo": "Adelantar DOS arreglos mínimos porque se pueden explotar hoy en producción",
+   "texto": "Mi plan es no reparar nada hasta terminar de diagnosticar. Pero hay dos fallos críticos que cualquiera puede aprovechar AHORA en los negocios ya publicados:\n\n1) GG-062, XSS: una reserva falsa con código dentro ejecuta JavaScript en la app del dueño (demostrado). Arreglo mínimo y de bajo riesgo: validar y recortar lo que entra (personas = número 1-99, fecha y hora con formato, textos con tope) y escapar al pintar. Solo toca la app, no las reglas.\n\n2) GG-015, suplantación de dueño: cualquiera crea una cuenta con el usuario de otro. Arreglo: cambiar una regla de Firebase de la plataforma (la pega usted) y una comprobación en la app. Es más delicado: puede dejar fuera a dueños legítimos si se hace mal, así que lo haría con prueba de emulador antes y después.\n\nRecomiendo hacer el 1 ya (una tanda corta y probada, con su sello de versión) y el 2 en cuanto termine F04. ¿Autoriza adelantar el 1?",
+   "id": "M-008",
+   "fecha": "2026-12-02T21:42:52",
+   "estado": "abierto"
   }
  ],
  "modulos": [
