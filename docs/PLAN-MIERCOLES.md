@@ -104,3 +104,16 @@ Son dos trabajos distintos. La parte A (servidor y dominios) no depende de la pa
 
 ## Pendiente nuevo (30/11, noche): acceso de administrador
 - El dueño no puede entrar al panel de admin (`auth/invalid-credential`). Restablecer la contraseña desde Firebase › Authentication › Users (buscar por correo) y comprobar si el navegador rellena una antigua.
+
+
+## PENDIENTE PRIORITARIO (2/12): que la sincronización no falle nunca (norma Nº 1 de CLAUDE.md)
+1. **Aviso rojo** cuando la nube lleve unos minutos sin sincronizar: «tus datos NO se están guardando en la nube», visible en la cabecera y en la campana. Hoy un cliente puede trabajar semanas sin enterarse.
+2. **Prueba de las dos cargas**: cargar la app dos veces, con el service worker activo y la cabecera real, y comprobar que Firebase carga y los datos suben. Es el hueco que dejó pasar el fallo.
+3. **Botón «Diagnóstico»** que copie en texto lo técnico del aparato (versión, SDK, service worker, red, negocios, configuración de nube, últimos errores), sin datos personales.
+4. **Cliente `mikarmagastronomia`**: recuperar lo que puso en su ordenador (15 empleados: 6 cocina y 9 sala; en la nube solo hay 4 de cocina). Que recargue SIN borrar nada y que haga una copia de seguridad. Verificar después cuántos hay en su nube.
+5. **Selector que no enseñe un hueco vacío** antes de traer el negocio real (origen de los duplicados «Negocio» / «Mi negocio»).
+6. **Probar la sincronización desde fuera de España** (otra red y otro país) con un navegador con el service worker ya instalado.
+7. **40.409 cuentas anónimas en un día**: investigar de dónde vienen.
+
+## PENDIENTE: entender la app de punta a punta
+El dueño necesita entender por qué pasa lo que pasa. Preparar un documento corto «cómo funciona GastroGoan por dentro» con: dónde vive cada dato (aparato, nube del negocio, plataforma), qué pasa al entrar en un aparato nuevo, qué hace el service worker, y cómo se ve un fallo de sincronización en pantalla.
