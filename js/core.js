@@ -2385,6 +2385,42 @@ const PLATFORM_FIREBASE_CONFIG = {
 // (ingredients, recipes, tpvOrders, sales...). Permite subir/aplicar solo los
 // bloques que han cambiado en vez de todo el negocio entero en cada guardado.
 let lastSyncedSnapshot = null;
+
+/* ⚠️ GG-049 (auditoría 2/12, DEMOSTRADO con dos aparatos reales): la foto de lo último sincronizado vivía SOLO en memoria.
+   Tras recargar valía null y, sin foto, la fusión de arranque no podía distinguir «lo edité yo y aún no subió» de «ya estaba
+   así»: ganaba la nube y se perdían en silencio las ediciones hechas sin conexión (un ingrediente, las raciones de un plato,
+   un ajuste de Mi Negocio). Ahora la foto se guarda también en IndexedDB (clave `syncbase:<bloque>`, del mismo negocio y
+   de la misma nube) y se carga ANTES de fusionar al arrancar.
+   Es seguro por construcción: una foto atrasada solo hace que gane la nube, que es lo que pasaba siempre. Los bloques de
+   más de 1,5 MB no se guardan (siguen como hasta ahora). test/emulador/sync-escenarios.mjs lo vigila. */
+const SYNCBASE_MAX = 1500000;
+const syncBasePend = new Set();
+let syncBaseTimer = null;
+function guardarBaseSync(claves){
+  (claves || []).forEach(k => syncBasePend.add(k));
+  if(syncBaseTimer) return;
+  syncBaseTimer = setTimeout(async () => {
+    syncBaseTimer = null;
+    const ks = [...syncBasePend]; syncBasePend.clear();
+    const tenant = (typeof getTenantId === 'function') ? getTenantId() : null;
+    for(const k of ks){
+      const j = lastSyncedSnapshot && lastSyncedSnapshot[k];
+      try{ await idbSet('syncbase:' + k, (typeof j === 'string' && j.length <= SYNCBASE_MAX) ? {t: tenant, j} : null); }catch(e){}
+    }
+  }, 1500);
+}
+async function cargarBaseSync(tenantId){
+  const base = {};
+  for(const k of Object.keys(DB)){
+    try{ const r = await idbGet('syncbase:' + k); if(r && r.t === tenantId && typeof r.j === 'string') base[k] = r.j; }catch(e){}
+  }
+  return Object.keys(base).length ? base : null;
+}
+/* Tras restaurar una copia: la foto vieja describiría otro estado y tomaría lo que la copia no tiene por «borrado». */
+function olvidarBaseSync(){
+  syncBasePend.clear();
+  try{ Object.keys(DB).forEach(k => { idbSet('syncbase:' + k, null).catch(() => {}); }); }catch(e){}
+}
 let cloudSyncTimer = null;
 let publicMirrorSyncTimer = null;
 const CLOUD_SYNC_DELAY = 800; // ms — agrupa varios cambios rápidos en un solo envío a la nube
@@ -11173,6 +11209,7 @@ function applyRemoteBlock(key, remoteValue){
   // apuntando a lo que la nube tenía, para que flushCloudSync detecte que
   // DB[key] (el merge) todavía no coincide y lo suba de verdad.
   lastSyncedSnapshot[key] = mergedFromLocal ? remoteOnlyJson : json;
+  guardarBaseSync([key]);
   DB[key] = merged;
   if(key === 'business' && typeof vnAlCambiarBandera === 'function') vnAlCambiarBandera(vnBanderaAntes, !!(merged && merged.ventasPorMes));
   guardarLocalDB().catch(e => console.error('Error guardando datos', e));
@@ -11399,6 +11436,7 @@ function mergeRemoteIntoLocal(val){
     }
   });
   lastSyncedSnapshot = newSnapshot;
+  guardarBaseSync(Object.keys(newSnapshot));
   if(changedLocally){
     guardarLocalDB().catch(e => console.error('Error guardando datos', e));
     if(isStoredLicenseValid(DB.license)){
@@ -11580,8 +11618,12 @@ function startCloudSync(tenantId){
           reintentarConexionNube(tenantId);
         });
       }else{
-        mergeRemoteIntoLocal(val);
-        attachCloudChildListeners();
+        // La foto base de la última vez (GG-049) se carga ANTES de fusionar; si no hay (primera vez, otra nube) sigue como siempre.
+        cargarBaseSync(tenantId).catch(() => null).then(base => {
+          if(base && !lastSyncedSnapshot) lastSyncedSnapshot = base;
+          mergeRemoteIntoLocal(val);
+          attachCloudChildListeners();
+        });
       }
     }, err => {
       recordSyncError(err);
@@ -13599,6 +13641,7 @@ function pushAllToCloud(){
      Es lo que el dueño contó como "la nube en rojo todo el rato". */
   cloudRef.set(sinIndefinidos(updates)).then(() => {
     Object.keys(pendingJson).forEach(key => { lastSyncedSnapshot[key] = pendingJson[key]; });
+    guardarBaseSync(Object.keys(pendingJson));
     marcarNubeAlDia({trasSubirBien: true});
   }).catch(e => {
     recordSyncError(e);
@@ -13787,6 +13830,7 @@ function flushCloudSync(){
       soltarEnVuelo();
       cloudSyncRetryAttempt = 0; // subida buena: la próxima vez que falle, se vuelve a empezar en 15s
       keys.forEach(key => { const bloque = key.split('/')[0]; lastSyncedSnapshot[bloque] = pendingJson[bloque]; });
+      guardarBaseSync([...new Set(keys.map(k => k.split('/')[0]))]);
       lastSyncOkAt = Date.now();
       // Solo se vuelve a "conectado" si ya no queda ningún bloque distinto
       // del último sincronizado — si mientras tanto se hizo otro cambio

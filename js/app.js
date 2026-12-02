@@ -9319,6 +9319,7 @@ function confirmRestoreBackup(){
   parsed.borrados = lapidasFusionadas;
   // La bandera de las ventas una a una es del negocio, no de la copia: restaurar una copia vieja no la apaga (sería marcha atrás sin querer).
   if(DB && DB.business && DB.business.ventasPorMes !== undefined){ parsed.business.ventasPorMes = DB.business.ventasPorMes; parsed.business.ventasPorMesDesde = DB.business.ventasPorMesDesde; }
+  olvidarBaseSync();   // la foto de lo sincronizado describe el estado ANTERIOR a la copia (GG-049)
   idbSet(DB_KEY, parsed).then(() => {
     delete window._pendingRestoreBackup;
     delete window._pendingRestoreBackupExpectedName;
