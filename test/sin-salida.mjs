@@ -115,6 +115,8 @@ await caso('La nube es OBLIGATORIA: no se puede pasar sin configurarla', async (
     const alertReal = window.alertModal;
     window.alertModal = async (m) => { aviso = m; };
     showFirebaseSetupGate();
+    // Antes de pedirla a mano, el aparato intenta recuperar la configuración de la plataforma (un instante): se espera al formulario.
+    for(let i = 0; i < 80 && !document.getElementById('own-fb-apikey'); i++) await new Promise(r => setTimeout(r, 100));
     document.getElementById('own-fb-apikey').value = '';
     document.getElementById('own-fb-dburl').value = '';
     await saveOwnFirebaseConfig();
