@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-02T17:18:18",
+  "actualizado": "2026-12-02T17:23:43",
   "faseActual": "F01 Inventario completo",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. 3 P0 y 20+ P1 abiertos, entre ellos suplantación del propietario (GG-015), pérdida silenciosa de reservas/pedidos (GG-030) y ninguna copia con restauración real todavía (GG-007).",
@@ -271,14 +271,15 @@
    "id": "T-013",
    "fase": "F09",
    "titulo": "Exportar la base de la plataforma y restaurarla en el emulador (restauración de prueba real)",
-   "estado": "EN REPARACIÓN",
+   "estado": "EN VALIDACIÓN",
    "quien": "Dueño + Claude",
    "depende": [],
    "autorizacion": true,
    "evidencia": "",
    "fecha": "2026-12-02",
-   "bloqueo": "Falta la llave de solo lectura (M-005)",
-   "actualizado": "2026-12-02T16:47:17"
+   "bloqueo": "",
+   "actualizado": "2026-12-02T17:23:43",
+   "resultado": "Copia real descargada y restaurada en emulador idéntica (2 ejecuciones). Falta probar la recuperación DESDE el artefacto cifrado."
   },
   {
    "id": "T-014",
@@ -444,10 +445,10 @@
    "causa": "Por investigar en F09.",
    "riesgo": "Perder la plataforma = ningún cliente puede entrar ni canjear.",
    "solucionPrevista": "Copia automática gratuita (GitHub Actions con cuenta de servicio de solo lectura, cifrada) + restauración probada en el emulador.",
-   "solucionAplicada": "Copia diaria cifrada en main (workflow Copia de la plataforma). Primera ejecución real (2/12): descarga con la llave de solo lectura OK, no vacía, restaurada en el emulador IDÉNTICA. Falla solo el cifrado: COPIA_CLAVE falta o mide menos de 16 caracteres.",
-   "pruebas": "Ejecución real 46923196091: descarga y restauración correctas; cifrado pendiente de la clave.",
-   "estado": "EN REPARACIÓN",
-   "actualizado": "2026-12-02T17:12:54"
+   "solucionAplicada": "Copia diaria cifrada y comprimida en main. Ejecución real 3 (2/12): descarga con llave de solo lectura, restauración idéntica en emulador, cifrado, artefacto de 5 MB (antes 75 MB).",
+   "pruebas": "GitHub Actions: copia-plataforma-3 (success). Falta: descifrar la copia guardada y comprobarla en una restauración (prueba de recuperación real desde el artefacto).",
+   "estado": "EN VALIDACIÓN",
+   "actualizado": "2026-12-02T17:23:43"
   },
   {
    "id": "GG-008",
@@ -1136,7 +1137,8 @@
    "texto": "La primera copia real salió bien hasta el último paso: descargó la plataforma con su llave y la restauré en un emulador, idéntica. Falló al cifrar: «COPIA_CLAVE falta o tiene menos de 16 caracteres».\n\nRevise en GitHub → Settings → Secrets and variables → Actions:\n• que exista un secreto llamado exactamente COPIA_CLAVE (mayúsculas, sin espacios), y\n• que su valor tenga 16 caracteres o más.\nSi lo crea o lo cambia, avíseme y repito. Apúntela en su gestor de contraseñas: sin ella no se puede abrir ninguna copia.",
    "id": "M-007",
    "fecha": "2026-12-02T17:12:54",
-   "estado": "abierto"
+   "estado": "cerrado",
+   "actualizado": "2026-12-02T17:23:43"
   }
  ],
  "modulos": [
@@ -1997,18 +1999,18 @@
   }
  ],
  "backups": {
-  "estrategia": "SIN DEFINIR. Hoy solo existe la copia manual que cada negocio descarga desde su aparato (recordatorio diario) y lo que Firebase guarde por su cuenta. Se diseñará en F09.",
+  "estrategia": "Plataforma: copia diaria automática cifrada (AES-256-GCM) y comprimida, restaurada y comparada en un emulador en cada ejecución. Negocios: copia manual desde la app (sin estrategia automática todavía). Falta probar la recuperación desde el artefacto y definir la copia de cada negocio.",
   "rpo": "Sin definir (propuesta a validar: 24 h para la plataforma y para cada negocio).",
   "rto": "Sin definir (propuesta a validar: 4 h para la plataforma).",
   "riesgos": "Si se borra o pierde el proyecto de la plataforma, ningún cliente puede entrar ni canjear códigos. Si un negocio borra su proyecto Firebase, sus datos solo quedan en sus aparatos y en las copias manuales que haya descargado.",
   "recursos": [
    {
     "nombre": "Plataforma (plataforma-gastrogoan): licencias, cuentas, reclamaciones, registro de ventas del admin",
-    "copia": "Automática diaria, cifrada (GitHub Actions) — cifrado pendiente de COPIA_CLAVE",
+    "copia": "Automática diaria, cifrada y comprimida (GitHub Actions, 90 días)",
     "frecuencia": "Diaria 03:17",
-    "ultima": "2/12/2026: descargada OK (75 MB)",
+    "ultima": "2/12/2026: 5 MB, ejecución correcta",
     "restaurado": "Sí, en emulador, idéntica (2/12/2026)",
-    "estado": "EN REPARACIÓN"
+    "estado": "EN VALIDACIÓN"
    },
    {
     "nombre": "Datos de cada negocio (su Firebase)",
