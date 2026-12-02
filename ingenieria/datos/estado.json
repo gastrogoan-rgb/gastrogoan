@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-03T00:03:38",
+  "actualizado": "2026-12-03T00:05:18",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -465,9 +465,10 @@
    "causa": "GG-001",
    "riesgo": "Pérdida definitiva si se borran los datos de su navegador.",
    "solucionPrevista": "Recargar SIN borrar, dejar que suba, copia de seguridad; verificar conteo en la nube.",
-   "solucionAplicada": "",
+   "solucionAplicada": "APARCADO por decisión del dueño (2/12): de momento se deja; el arreglo de sincronización (GG-049) evita que se repita, pero no recupera lo ya perdido.",
    "pruebas": "",
-   "estado": "BLOQUEADO POR DEPENDENCIA EXTERNA"
+   "estado": "BLOQUEADO POR DEPENDENCIA EXTERNA",
+   "actualizado": "2026-12-03T00:05:18"
   },
   {
    "id": "GG-003",
@@ -1864,7 +1865,8 @@
    "tipo": "bloqueo",
    "titulo": "Cliente mikarmagastronomia: falta que recargue su PC sin borrar nada",
    "texto": "Sus 11 empleados que faltan solo existen en su ordenador. Necesito que recargue la app en ESE ordenador sin borrar datos y haga la copia de seguridad. Después compruebo su nube.",
-   "estado": "abierto"
+   "estado": "cerrado",
+   "actualizado": "2026-12-03T00:05:18"
   },
   {
    "fase": "F09",
