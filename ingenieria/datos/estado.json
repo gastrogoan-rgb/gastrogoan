@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-03T06:13:40",
+  "actualizado": "2026-12-03T06:19:31",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -834,11 +834,12 @@
     "js/hr.js",
     "js/operations.js"
    ],
-   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar",
+   "evidencia": "Verificado 3/12: gastos variables y varias ediciones SÍ comprueban isDateClosed (hr.js 2131-2277, operations 3616). Las VENTAS no se bloquean ni deben (un local no puede rechazar un cobro). Hueco real: el cierre es una lista de nombres de mes SIN fecha, así que no se puede avisar de 'ventas nuevas en mes cerrado'. Diseño propuesto: guardar {mes: ts} al cerrar y avisar en la campana si entra una venta posterior; es cambio de formato de datos que se sincroniza: necesita autorización y prueba de dos aparatos.",
    "riesgo": "Cambia un trimestre ya presentado.",
    "estado": "EN ANÁLISIS",
    "id": "GG-024",
-   "fecha": "2026-12-02T16:45:42"
+   "fecha": "2026-12-02T16:45:42",
+   "actualizado": "2026-12-03T06:19:31"
   },
   {
    "titulo": "Redondeos de base e IVA sin redondear por ticket (303 y libros pueden separarse céntimos)",
@@ -862,11 +863,12 @@
     "js/motor-fiscal.js",
     "js/idr.js"
    ],
-   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar (operations.js:745/748, motor-fiscal.js:93/493/508, idr.js:193/200).",
+   "evidencia": "A4 (rama, pendiente de publicar con la siguiente tanda): test/cuenta-por-comensal.mjs y test/fechas-locales.mjs, fallan sin el arreglo",
    "riesgo": "Entre 00:00 y 02:00 en España el día sale el anterior.",
-   "estado": "EN ANÁLISIS",
+   "estado": "REPARADO",
    "id": "GG-026",
-   "fecha": "2026-12-02T16:45:42"
+   "fecha": "2026-12-02T16:45:42",
+   "actualizado": "2026-12-03T06:19:31"
   },
   {
    "titulo": "Notificaciones con la app cerrada apuntan a una función de Netlify que ya no existe",
@@ -1451,12 +1453,13 @@
    "archivos": [
     "js/tpv.js"
    ],
-   "evidencia": "Lector F03 (dinero) ejecutó la aritmética (tpv.js:4970-4976 frente a 5147); no reproducido en la app.",
+   "evidencia": "A4 (rama, pendiente de publicar con la siguiente tanda): test/cuenta-por-comensal.mjs y test/fechas-locales.mjs, fallan sin el arreglo",
    "riesgo": "El cierre de caja y los libros salen con céntimos de diferencia.",
    "solucionPrevista": "Repartir en céntimos (mayor resto) y calcular el total como suma de las partes.",
-   "estado": "EN ANÁLISIS",
+   "estado": "REPARADO",
    "id": "GG-066",
-   "fecha": "2026-12-02T21:42:24"
+   "fecha": "2026-12-02T21:42:24",
+   "actualizado": "2026-12-03T06:19:31"
   },
   {
    "titulo": "VeriFactu: base + cuota no suman el total enviado (2,58 + 0,26 frente a 2,83) y el pago mixto pierde o inventa céntimos",
