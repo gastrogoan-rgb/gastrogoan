@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-03T11:40:56",
+  "actualizado": "2026-12-03T11:42:51",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -962,11 +962,12 @@
     "reservagastrogoan.html",
     "js/core.js"
    ],
-   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar (html:1958-1964, 6766-6820; core.js:9324-9396).",
+   "evidencia": "Verificado (3/12): reservagastrogoan.html acepta ?mesa=<id> (QR antiguo) y entra por el autopedido sin token. Cerrarlo es DECISIÓN DE PRODUCTO: rompe los QR ya impresos de los negocios. Alternativa sin romper: mantenerlo pero exigir siempre aceptación del camarero para el QR antiguo. Pendiente de decidir con el dueño.",
    "riesgo": "Pedidos falsos en una mesa, con precios del navegador si no casan con la carta.",
    "estado": "EN ANÁLISIS",
    "id": "GG-032",
-   "fecha": "2026-12-02T16:46:14"
+   "fecha": "2026-12-02T16:46:14",
+   "actualizado": "2026-12-03T11:42:51"
   },
   {
    "titulo": "Anular una línea pagada online borra ese dinero de la cuenta sin dejar rastro de devolución",
@@ -1014,10 +1015,11 @@
    "archivos": [
     "js/tpv.js"
    ],
-   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar (tpv.js:4601-4603, 4655, 4737).",
+   "evidencia": "Verificado por lectura (3/12, js/tpv.js:4655-4669): al rehacer una venta online ya numerada (se añadió algo al recogerla y queda dinero por cobrar) se BORRA la venta anterior con su número de ticket y su envío a VeriFactu y se numera otra. Arreglo correcto = rectificativa de la anterior + nueva venta, o conservar el número; ambos tocan la numeración fiscal y VeriFactu (en desarrollo por una empresa externa en diciembre): se deja SIN tocar y se somete al dueño/asesor para no romper la cadena de numeración.",
    "estado": "EN ANÁLISIS",
    "id": "GG-036",
-   "fecha": "2026-12-02T16:46:14"
+   "fecha": "2026-12-02T16:46:14",
+   "actualizado": "2026-12-03T11:42:51"
   },
   {
    "titulo": "Con dos tablets un mismo pago con tarjeta puede aplicarse dos veces",
