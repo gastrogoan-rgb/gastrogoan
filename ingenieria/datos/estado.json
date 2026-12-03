@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-03T02:48:16",
+  "actualizado": "2026-12-03T03:21:35",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -920,9 +920,11 @@
    "evidencia": "Comprobado por Claude leyendo el código/reglas (2/12): si algo falla entre la transacción _claimedAt (core.js:9130) y reqRef.remove() (9506), el .catch solo escribe en consola; la regla no deja volver a reclamarla.",
    "riesgo": "Reserva o pedido (incluso pagado) perdido sin que nadie lo sepa.",
    "solucionPrevista": "Reclamación con caducidad (re-reclamable pasados N minutos) y aviso visible si falla el procesado.",
-   "estado": "CON INCIDENCIAS",
+   "estado": "EN VALIDACIÓN",
    "id": "GG-030",
-   "fecha": "2026-12-02T16:46:13"
+   "fecha": "2026-12-02T16:46:13",
+   "solucionAplicada": "Parcial: un fallo al procesar ya avisa al dueño (aviso) y la solicitud NO se borra si no se guardó. Falta liberar un reclamo huérfano: exige una regla de Firebase (tanda B) para que un reclamo pueda caducar.",
+   "actualizado": "2026-12-03T03:21:35"
   },
   {
    "titulo": "Un cambio de precio en el Escandallo no llega al precio que cobra el TPV",
@@ -1304,13 +1306,15 @@
    "archivos": [
     "js/core.js"
    ],
-   "evidencia": "Comprobado por Claude en el código (2/12): saveDB (core.js:13530-13537) captura el rechazo, muestra un aviso, reintenta una vez a los 3 s y devuelve una promesa resuelta; tras `await saveDB()` (core.js:9503) se ejecuta reqRef.remove() (9505). El comentario de 9496-9502 dice que esa espera protege justo este caso.",
+   "evidencia": "PUBLICADO (sello 03/12/2026 03:21, commit 3d31cf3a en main). test/guardado-fiable.mjs (6 ✅; falla 5 sin el arreglo); batería completa 277 ✅ sin fallos nuevos (solo los conocidos); suite de emulador 160 ✅ con el único fallo previo de plan360-sync; prueba de solicitudes actualizada y más estricta.",
    "causa": "La promesa de saveDB no distingue éxito de fallo.",
    "riesgo": "Pedido, reserva o pago online sin rastro (ni local ni en la nube) si IndexedDB falla justo entonces. Misma ceguera en los cobros (tpv.js:4745, 5202).",
    "solucionPrevista": "saveDB devuelve false/relanza tras el reintento; reqRef.remove() y el cobro comprueban el resultado.",
-   "estado": "CON INCIDENCIAS",
+   "estado": "REPARADO",
    "id": "GG-057",
-   "fecha": "2026-12-02T21:42:23"
+   "fecha": "2026-12-02T21:42:23",
+   "solucionAplicada": "PUBLICADO (sello 03/12/2026 03:21, commit 3d31cf3a en main). test/guardado-fiable.mjs (6 ✅; falla 5 sin el arreglo); batería completa 277 ✅ sin fallos nuevos (solo los conocidos); suite de emulador 160 ✅ con el único fallo previo de plan360-sync; prueba de solicitudes actualizada y más estricta. saveDB devuelve true/false; la solicitud no se borra de la nube si no se guardó (2 reintentos).",
+   "actualizado": "2026-12-03T03:21:35"
   },
   {
    "titulo": "applyRemoteBlock no tiene try/catch: una excepción al fusionar un bloque se pierde dentro del callback de Firebase y el indicador de nube sigue verde",
@@ -1319,12 +1323,14 @@
    "archivos": [
     "js/core.js"
    ],
-   "evidencia": "Lector F03 (errores y asincronía); no reproducido en ejecución (core.js:11213-11219 → applyRemoteBlock 10916).",
+   "evidencia": "PUBLICADO (sello 03/12/2026 03:21, commit 3d31cf3a en main). test/guardado-fiable.mjs (6 ✅; falla 5 sin el arreglo); batería completa 277 ✅ sin fallos nuevos (solo los conocidos); suite de emulador 160 ✅ con el único fallo previo de plan360-sync; prueba de solicitudes actualizada y más estricta.",
    "riesgo": "Ese bloque (stock, ventas, caja) no se aplica y el aparato queda desactualizado sin aviso.",
    "solucionPrevista": "try/catch con recordSyncError + reintento, y aviso rojo (T-009).",
-   "estado": "EN ANÁLISIS",
+   "estado": "REPARADO",
    "id": "GG-058",
-   "fecha": "2026-12-02T21:42:23"
+   "fecha": "2026-12-02T21:42:23",
+   "solucionAplicada": "PUBLICADO (sello 03/12/2026 03:21, commit 3d31cf3a en main). test/guardado-fiable.mjs (6 ✅; falla 5 sin el arreglo); batería completa 277 ✅ sin fallos nuevos (solo los conocidos); suite de emulador 160 ✅ con el único fallo previo de plan360-sync; prueba de solicitudes actualizada y más estricta. aplicarBloqueRemotoSeguro: un bloque que no se puede fusionar se pinta en ROJO y no marca la nube al día.",
+   "actualizado": "2026-12-03T03:21:35"
   },
   {
    "titulo": "Cierre de caja: el candado se libera antes de que el cierre llegue a la nube, y no hay try/finally",
