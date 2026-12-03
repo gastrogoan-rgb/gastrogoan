@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-03T09:10:32",
+  "actualizado": "2026-12-03T09:24:59",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -1883,6 +1883,61 @@
    "validacion": "test/solicitud-saneada.mjs + batería completa",
    "id": "DT-005",
    "fecha": "2026-12-02T23:00:58"
+  },
+  {
+   "decision": "Identidad por negocio: se empieza por la opción (c): el propietario con identidad real solo para lo sensible (ficha pública, clave de cifrado, ajustes de nube); empleados y web pública siguen anónimos.",
+   "motivo": "Autorizado por el dueño el 3/12 («dale caña a la c»).",
+   "problema": "GG-004, 015, 019, 029, 076: con auth != null cualquiera con el tenantId lee y escribe todo.",
+   "alternativas": "(a) cuenta para todos, (b) no hacer nada: descartadas por riesgo o coste.",
+   "consecuencias": "Cambio de app primero, reglas una semana después y pegadas por el dueño; convivencia de reglas viejas y nuevas; negocios sin identidad quedan como hoy, nunca peor.",
+   "afecta": "js/core.js, reglas, asistente de nube",
+   "validacion": "emulador con reglas reales + pruebas de dos aparatos",
+   "id": "DT-006",
+   "fecha": "2026-12-03T09:24:58"
+  },
+  {
+   "decision": "Registros APPCC: se mantiene el borrado automático pasados 12 meses (sin exportación obligatoria).",
+   "motivo": "Decisión del dueño el 3/12 sobre GG-021.",
+   "problema": "Se borraban a los 9-12 meses según el trimestre.",
+   "alternativas": "No borrar sin exportar (propuesta mía, rechazada por el dueño).",
+   "consecuencias": "Hay que alinear el código con exactamente 12 meses y corregir el comentario; el plazo legal real sigue sin consultarse con asesor.",
+   "afecta": "js/app.js pruneLimpiezaLogs",
+   "validacion": "prueba de plazo",
+   "id": "DT-007",
+   "fecha": "2026-12-03T09:24:59"
+  },
+  {
+   "decision": "Cierre de mes: guardar la fecha de cada cierre para avisar de ventas nuevas en un mes cerrado (GG-024).",
+   "motivo": "Autorizado por el dueño el 3/12.",
+   "problema": "El cierre es solo una lista de nombres de mes, sin fecha.",
+   "alternativas": "No avisar.",
+   "consecuencias": "Cambio de formato que sincroniza entre aparatos: compatible hacia atrás y con prueba de dos aparatos.",
+   "afecta": "js/hr.js cierres, js/core.js mergeGeCierres",
+   "validacion": "emulador de dos aparatos",
+   "id": "DT-008",
+   "fecha": "2026-12-03T09:24:59"
+  },
+  {
+   "decision": "Push con la app cerrada (GG-027) y ampliación de CSP para el respaldo de Firebase (GG-087): libertad al ingeniero; se hacen.",
+   "motivo": "El dueño delega el 3/12.",
+   "problema": "Push apunta a Netlify, que ya no existe; CSP bloquea long-polling.",
+   "alternativas": "Worker de push con clave VAPID privada (exige secreto del dueño en Cloudflare).",
+   "consecuencias": "Push queda apagado hasta tener Worker; CSP ampliada solo a las bases de Firebase del propio negocio, en las tres copias y el Caddyfile.",
+   "afecta": "js/core.js, _headers x3, Caddyfile",
+   "validacion": "test/csp.mjs, test/dos-cargas.mjs",
+   "id": "DT-009",
+   "fecha": "2026-12-03T09:24:59"
+  },
+  {
+   "decision": "El repositorio se mantiene público de momento.",
+   "motivo": "Decisión del dueño el 3/12 para no agotar los minutos de Actions.",
+   "problema": "El generador de licencias es visible.",
+   "alternativas": "Repositorio privado (límite de minutos).",
+   "consecuencias": "Riesgo asumido y documentado; nunca subir ingenieria/ ni pruebas de ataque a main.",
+   "afecta": "GitHub",
+   "validacion": "-",
+   "id": "DT-010",
+   "fecha": "2026-12-03T09:24:59"
   }
  ],
  "mensajes": [
