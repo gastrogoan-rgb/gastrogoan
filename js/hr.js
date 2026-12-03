@@ -1952,10 +1952,10 @@ const GE = (function(){
     const val = await promptText(t('hr.ex.prompt').replace('${mes}', getMeses()[mes]+' '+año), e ? String(e.v) : '');
     if(val == null) return;
     ge().existencias = ge().existencias || {};
-    const txt = String(val).trim().replace(',', '.');
+    const txt = String(val).trim();
     if(txt === ''){ delete ge().existencias[k]; }
     else {
-      const v = parseFloat(txt);
+      const v = parseImporte(txt);
       if(isNaN(v) || v < 0){ showToast(t('msg.enterAmount')); return; }
       ge().existencias[k] = {v, manual:true, ts:new Date().toISOString()};
     }
@@ -2005,7 +2005,7 @@ const GE = (function(){
   async function nuevoDividendo(){
     const val = await promptText(t('hr.div.prompt'), '');
     if(val == null) return;
-    const importe = parseFloat(String(val).replace(',', '.'));
+    const importe = parseImporte(val);
     if(!(importe > 0)){ showToast(t('msg.enterAmount')); return; }
     ge().dividendos = ge().dividendos || [];
     ge().dividendos.push({id: genId(), fecha: todayStr(), importe});

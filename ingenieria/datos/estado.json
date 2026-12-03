@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-03T05:35:32",
+  "actualizado": "2026-12-03T05:36:07",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -224,14 +224,15 @@
    "id": "T-009",
    "fase": "F05",
    "titulo": "Aviso rojo visible cuando la nube no sincroniza (norma nº 1)",
-   "estado": "NO INICIADO",
+   "estado": "VALIDADO",
    "quien": "Claude",
    "depende": [
     "T-008"
    ],
    "autorizacion": false,
-   "evidencia": "",
-   "fecha": "2026-12-02"
+   "evidencia": "test/dos-cargas.mjs (en todo.sh): 2.ª y 3.ª carga con SW y CSP reales, SDK carga, SW no intercepta lo ajeno",
+   "fecha": "2026-12-02",
+   "actualizado": "2026-12-03T05:36:07"
   },
   {
    "id": "T-010",

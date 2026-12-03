@@ -142,6 +142,7 @@ lanzar; node test/solicitud-saneada.mjs > "$SALIDA/solicitud-saneada.txt" 2>&1 &
 lanzar; node test/web-publica-saneada.mjs > "$SALIDA/web-publica-saneada.txt" 2>&1 & PSANEW=$!
 lanzar; node test/guardado-fiable.mjs > "$SALIDA/guardado-fiable.txt" 2>&1 & PGUARF=$!
 lanzar; node test/aviso-nube.mjs > "$SALIDA/aviso-nube.txt" 2>&1 & PAVNUB=$!
+lanzar; node test/importes.mjs > "$SALIDA/importes.txt" 2>&1 & PIMPT=$!
 lanzar; node test/dos-cargas.mjs > "$SALIDA/dos-cargas.txt" 2>&1 & PDOSC=$!
 lanzar; node test/personal.mjs > "$SALIDA/personal.txt" 2>&1 & P135=$!
 lanzar; node test/mi-puesto.mjs > "$SALIDA/mipuesto.txt" 2>&1 & P136=$!
@@ -599,4 +600,5 @@ espera $PSANEW "Web pública saneada (F06): la ficha del negocio la escribe cual
 espera $PGUARF "Guardado fiable (A2): saveDB dice si guardó, y un bloque que no se puede fusionar se ve en rojo y no marca la nube al día" "$SALIDA/guardado-fiable.txt" "los casos de guardado fiable pasaron"
 espera $PAVNUB "Aviso de nube (A3, norma nº 1): franja roja o ámbar según el estado y los minutos, campana, diagnóstico sin datos personales, 320 px" "$SALIDA/aviso-nube.txt" "los casos del aviso de nube pasaron"
 espera $PDOSC "Dos cargas (A3b, norma nº 1): app abierta 2 veces con service worker y CSP reales; el SDK sigue cargando y el SW no intercepta lo ajeno" "$SALIDA/dos-cargas.txt" "la app abre dos veces con el service worker"
+espera $PIMPT "Importes (A4, GG-065): «1.250,50» se lee 1250,50, nunca 1,25; vacío y texto no son 0" "$SALIDA/importes.txt" "los casos de lectura de importes pasaron"
 exit $FALLOS

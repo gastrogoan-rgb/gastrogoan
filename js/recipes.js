@@ -2148,7 +2148,7 @@ function syncFichaModalFields(){
 // Un número fuera de rango en una ficha no debe romper nada, pero tampoco
 // guardarse: 400 °C de servicio o una añada del año 12 son erratas de tecleo.
 function clampBebidaNum(campo, valor){
-  const n = parseFloat(String(valor).replace(',', '.'));
+  const n = parseImporte(valor, {milesSiUnPunto: false});
   if(!isFinite(n)) return '';
   const min = campo.min !== undefined ? campo.min : -Infinity;
   const max = campo.max !== undefined ? campo.max : Infinity;

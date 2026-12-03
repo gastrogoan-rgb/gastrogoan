@@ -118,9 +118,8 @@ function ventaPlataformaDelDia(platId, fecha){
 }
 // Lee un importe tecleado a mano (acepta coma). Devuelve null si está vacío o no es un número.
 function leerImporteCierre(raw){
-  const s = String(raw == null ? '' : raw).trim().replace(/\s/g, '').replace(',', '.');
-  if(s === '') return null;
-  const n = parseFloat(s);
+  if(String(raw == null ? '' : raw).trim() === '') return null;
+  const n = parseImporte(raw);
   return isFinite(n) ? n : null;
 }
 function rellenarVentaPlataforma(sale, plat, totalBruto, pedidosN){
@@ -2306,7 +2305,7 @@ function aplicarPrecioAlbaran(ing, precio, proveedor){
 function updatePedidoLinePrecio(idx, valor){
   const o = getPurchaseOrder(pedidoDetailId);
   if(!o || !o.items || !o.items[idx]) return;
-  const n = parseFloat(String(valor).replace(',', '.'));
+  const n = parseImporte(valor, {milesSiUnPunto: false});
   if(isNaN(n) || n < 0){ showToast(t('msg.invalidPrice')); renderPedidoDetail(); return; }
   o.items[idx].precioAlbaran = Math.round(n * 10000) / 10000;
   saveDB();

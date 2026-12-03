@@ -2639,6 +2639,29 @@ const GG_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sin I, O, 0, 1: ilegi
 // "Casa Paco", "casa paco" y "CASA PACÓ" tienen que ser el mismo usuario:
 // si no, un cliente que escriba su nombre con una mayúscula o un acento
 // distintos a los del día que lo compró se queda fuera sin entender nada.
+// GG-065: lectura ÚNICA de importes tecleados. «1.250,50» se guardaba como 1,25 € porque solo se cambiaba la primera coma y parseFloat paraba en el 2.º punto.
+// Reglas: si hay punto y coma, el ÚLTIMO es el decimal («1.250,50» y «1,250.50» = 1250,5). Varios puntos o varias comas = miles («1.250.000»).
+// Una coma sola es decimal. Un punto solo es decimal, salvo con milesSiUnPunto y forma de miles (1-3 cifras distintas de 0 y luego EXACTAMENTE 3: «1.250» = 1250);
+// los precios con tres decimales («1.250 €/kg») piden milesSiUnPunto:false. Devuelve NaN si no es un número (nunca 0 a escondidas).
+function parseImporte(raw, opts){
+  const miles = !(opts && opts.milesSiUnPunto === false);
+  let s = String(raw == null ? '' : raw).replace(/[€$\s\u00a0]/g, '').replace(/%/g, '');
+  if(s === '' || s === '-' ) return NaN;
+  let neg = false; if(s[0] === '-'){ neg = true; s = s.slice(1); }
+  if(!/^[\d.,]+$/.test(s)) return NaN;
+  const nP = (s.match(/\./g) || []).length, nC = (s.match(/,/g) || []).length;
+  if(nP && nC){
+    const dec = s.lastIndexOf(',') > s.lastIndexOf('.') ? ',' : '.', mil = dec === ',' ? '.' : ',';
+    if(s.split(dec).length > 2) return NaN;
+    s = s.split(mil).join('').replace(dec, '.');
+  } else if(nC > 1){ s = s.split(',').join('');
+  } else if(nC === 1){ s = s.replace(',', '.');
+  } else if(nP > 1){ s = s.split('.').join('');
+  } else if(nP === 1 && miles && /^[1-9]\d{0,2}\.\d{3}$/.test(s)){ s = s.replace('.', ''); }
+  const n = parseFloat(s);
+  return isFinite(n) ? (neg ? -n : n) : NaN;
+}
+
 function ggOwnerUser(raw){
   return String(raw || '')
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // quita acentos: pacó → paco
