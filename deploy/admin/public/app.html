@@ -1016,9 +1016,11 @@ async function enlaceDeReservasLibre(slug){
   const db = getApp().database();
   const ocupado = await db.ref('gastrogoan/publicSlugs/' + slug).once('value');
   if(ocupado.exists()) return false;
-  const emitidos = await db.ref('gastrogoan/issuedCodes').once('value');
+  // 3/12: ANTES se leía la lista entera `gastrogoan/issuedCodes`, y las reglas solo dejan leer cada código suelto (`issuedCodes/$code`): salía
+  // «permission_denied» y no se podía emitir ninguna licencia con enlace de reservas fijado. Ahora se comprueba contra el registro de ventas del propio
+  // panel (adminSalesLog, que el administrador sí lee y donde cada licencia guarda su `slug`) sin tocar la lista.
   let repetido = false;
-  emitidos.forEach(c => { const v = c.val(); if(v && v.slug === slug) repetido = true; });
+  try{ repetido = (typeof sales !== 'undefined' ? sales : []).some(x => x && x.kind === 'negocio' && x.slug === slug); }catch(e){}
   return !repetido;
 }
 async function crearNuevaLicencia(user){
