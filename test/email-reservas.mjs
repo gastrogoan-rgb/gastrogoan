@@ -347,8 +347,10 @@ caso('El cuaderno de I+D se fusiona igual en la carga inicial completa que en la
 });
 
 caso('La propina de un autopedido de mesa pagado online no cuenta como cobrada hasta que el banco confirma (hallazgo de Codex)', () => {
-  assert.ok(core.includes('order.propinasPendientes.push({ref: req.clientRef, importe: req.propina})'),
-    'la propina de un autopedido pagado online sigue sumándose a propinaPagadaOnline en cuanto llega la solicitud, antes de que el banco confirme nada');
+  // 3/12 (GG-032): el QR antiguo ?mesa= ya no se acepta, así que ya no hay otro sitio que cree propinas pendientes (el autopedido por token no las usa).
+  // Lo que importa sigue siendo que una propina pendiente que EXISTA (de una comanda abierta antes) no cuente como cobrada hasta que el banco confirme.
+  assert.ok(!/order\.propinaPagadaOnline = \(order\.propinaPagadaOnline\|\|0\) \+ req\.propina/.test(core),
+    'una propina de autopedido pagado online se suma a propinaPagadaOnline en cuanto llega la solicitud, antes de que el banco confirme nada');
   // Desde el 30/09 la confirmación vive en aplicarPagoConfirmado (la usan
   // el buzón y la consulta a la plataforma).
   const m = core.match(/function aplicarPagoConfirmado\(req\)\{[\s\S]*?\n\}/);
