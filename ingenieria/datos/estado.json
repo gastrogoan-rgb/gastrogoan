@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-03T20:17:55",
+  "actualizado": "2026-12-03T21:10:59",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -1886,10 +1886,11 @@
    "archivos": [
     "js/tpv.js"
    ],
-   "evidencia": "Decisión del dueño (3/12): el empleado con permiso confirma con SU PROPIO PIN; el del negocio se mantiene como apoyo; el de otro compañero no vale. test/pin-empleado-confirma.mjs (6 casos). Pendiente de publicar en la próxima tanda.",
+   "evidencia": "En producción (sello 03/12 21:09). Batería 294 ok solo 4 fallos conocidos; emulador 161 ok (ventas-nube 30 escenarios, con el 7d nuevo; espejo-sesion inestable GG-088). Pruebas: test/pin-empleado-confirma.mjs / test/emulador/ventas-nube.mjs 7d",
    "riesgo": "Un PIN que todo el equipo acaba sabiendo no identifica a nadie.",
    "solucionPrevista": "-",
-   "fecha": "2026-12-03T20:17:55"
+   "fecha": "2026-12-03T20:17:55",
+   "actualizado": "2026-12-03T21:10:59"
   },
   {
    "id": "GG-096",
@@ -1901,10 +1902,11 @@
     "js/ventas-nube.js",
     "js/app.js"
    ],
-   "evidencia": "Decisión DT-015 (3/12). Se quita la tarjeta y todo negocio migra solo cuando lo abre el propietario con la nube conectada (vnAutoActivar: subir, comprobar y solo entonces encender). Escenario 7d del emulador: sin preguntas, bandera encendida y la nube con las 3.152 ventas. Pendiente de publicar en la próxima tanda.",
+   "evidencia": "En producción (sello 03/12 21:09). Batería 294 ok solo 4 fallos conocidos; emulador 161 ok (ventas-nube 30 escenarios, con el 7d nuevo; espejo-sesion inestable GG-088). Pruebas: test/pin-empleado-confirma.mjs / test/emulador/ventas-nube.mjs 7d",
    "riesgo": "Negocios lentos con muchas ventas por no activar una opción técnica.",
    "solucionPrevista": "-",
-   "fecha": "2026-12-03T20:17:55"
+   "fecha": "2026-12-03T20:17:55",
+   "actualizado": "2026-12-03T21:10:59"
   }
  ],
  "reparaciones": [
