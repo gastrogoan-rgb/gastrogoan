@@ -7619,6 +7619,7 @@ function haceDesde(ms){
 if(typeof setInterval === 'function') setInterval(() => { if(lastSyncBadgeState === 'online' && lastSyncOkAt) updateSyncBadge('online'); }, 15000);   // las pruebas cargan core.js sin navegador
 function updateSyncBadge(state){
   lastSyncBadgeState = state;
+  setTimeout(() => { try{ actualizarAvisoNube(); }catch(e){} }, 0);   // la franja roja sigue al estado (norma nº 1)
   const el = document.getElementById('sync-badge');
   if(!el) return;
   if(state === 'local'){ el.style.display = 'none'; return; }
@@ -7642,6 +7643,88 @@ function updateSyncBadge(state){
   else if(state === 'pending'){ el.innerHTML = `<span class="hdr-text"> ${t('gate.cloudPending')}</span>`; marcarEstado('pending'); }
   else if(state === 'offline'){ el.innerHTML = `<span class="hdr-text"> ${t('gate.offline')}</span>`; marcarEstado('offline'); }
   else { el.innerHTML = `<span class="hdr-text"> ${t('gate.cloudError')}</span>`; marcarEstado('error'); }
+}
+
+/* ===== AVISO ROJO DE NO-SINCRONIZACIÓN (NORMA Nº 1 de CLAUDE.md, 30/11; GG-051, GG-056) =====
+   Un cliente trabajó días sin que sus datos llegaran a la nube y nadie lo supo: el único aviso era un puntito en una esquina que
+   además se ESCONDÍA si no había nube configurada. Ahora, si la nube lleva un rato sin funcionar, sale una franja bajo la cabecera,
+   en rojo, con los minutos, y una entrada en la campana. Cada estado tiene su umbral para no gritar por un corte de un segundo:
+   rojo (sin el componente de conexión, error, o cambios que no llegan) y ámbar (solo sin internet: todo se guarda en el aparato). */
+const NUBE_AVISO_UMBRAL = {sinSdk: 60000, error: 90000, pendiente: 180000, offline: 300000};
+const NUBE_CARGADA_EN = Date.now();
+let nubeProblemaInicio = 0;
+function nubeProblemaActual(){
+  let lic = null, cfg = null;
+  try{ lic = getLicense(); cfg = getCloudConfig(); }catch(e){}
+  if(!lic || !cfg) return null;            // sin nube configurada hay otro camino (el asistente), no esta franja
+  const st = lastSyncBadgeState;
+  let tipo = '';
+  if(typeof firebase === 'undefined') tipo = 'sinSdk';
+  else if(st === 'error') tipo = 'error';
+  else if(st === 'pending') tipo = 'pendiente';
+  else if(st === 'offline') tipo = 'offline';
+  if(!tipo){ nubeProblemaInicio = 0; return null; }
+  const ahora = Date.now();
+  // El reloj del problema NO se reinicia al cambiar de tipo (error ↔ pendiente ↔ offline alternan durante los reintentos):
+  // solo se para cuando la nube vuelve a estar bien.
+  if(!nubeProblemaInicio) nubeProblemaInicio = (tipo === 'sinSdk') ? NUBE_CARGADA_EN : ahora;
+  const ms = ahora - nubeProblemaInicio;
+  if(ms < NUBE_AVISO_UMBRAL[tipo]) return null;
+  return {tipo, rojo: tipo !== 'offline', minutos: Math.max(1, Math.round(ms / 60000))};
+}
+function actualizarAvisoNube(){
+  let p = null; try{ p = nubeProblemaActual(); }catch(e){}
+  let el = document.getElementById('gg-aviso-nube');
+  if(!p){ if(el) el.remove(); return; }
+  if(!el){
+    const cab = document.getElementById('app-header'); if(!cab) return;
+    el = document.createElement('div'); el.id = 'gg-aviso-nube'; el.setAttribute('role', 'alert');
+    cab.insertAdjacentElement('afterend', el);
+  }
+  el.className = 'gg-aviso-nube ' + (p.rojo ? 'is-rojo' : 'is-ambar');
+  el.innerHTML = `<i class="ti ti-cloud-off" aria-hidden="true"></i><span class="gg-an-txt">${escapeHtml(t('nube.aviso.' + p.tipo).replace('{n}', p.minutos))}</span>` +
+    `<span class="gg-an-acc"><button type="button" class="btn btn-sm" onclick="reintentarNubeAhora()">${escapeHtml(t('nube.aviso.reintentar'))}</button>` +
+    `<button type="button" class="btn btn-sm" onclick="ggCopiarDiagnostico()">${escapeHtml(t('nube.aviso.diagnostico'))}</button></span>`;
+}
+setInterval(actualizarAvisoNube, 15000);
+/* El diagnóstico va SIN datos personales: lo técnico del aparato (versión, componente de conexión, service worker, red, errores). */
+function ggDiagnosticoTexto(){
+  const sw = ('serviceWorker' in navigator) ? (navigator.serviceWorker.controller ? 'controla la página' : 'sin controlar') : 'sin soporte';
+  const ult = lastSyncOkAt ? Math.round((Date.now() - lastSyncOkAt) / 60000) + ' min' : 'ninguna en esta sesión';
+  let negocios = '?', tid = '?', cfg = false;
+  try{ negocios = getBusinessSlots().length; }catch(e){}
+  try{ tid = String(getTenantId() || '').slice(0, 4) + '…'; }catch(e){}
+  try{ cfg = !!getCloudConfig(); }catch(e){}
+  return ['GastroGoan · diagnóstico',
+    'versión ' + (typeof GG_BUILD !== 'undefined' ? GG_BUILD : '?'),
+    'SDK Firebase: ' + (typeof firebase !== 'undefined' ? 'cargado' : 'NO cargado') + ' · service worker: ' + sw + ' · red: ' + (navigator.onLine ? 'conectado' : 'sin conexión'),
+    'nube configurada: ' + (cfg ? 'sí' : 'no') + ' · estado: ' + lastSyncBadgeState + ' · último error: ' + (lastSyncErrorCode || 'ninguno') + ' · última subida correcta: ' + ult,
+    'negocios en el aparato: ' + negocios + ' · negocio ' + tid + ' · idioma ' + getLang() + ' · pantalla ' + innerWidth + 'x' + innerHeight,
+    'navegador: ' + String(navigator.userAgent).slice(0, 120)].join('\n');
+}
+function ggCopiarDiagnostico(){
+  const txt = ggDiagnosticoTexto(); const ok = () => showToast(t('nube.aviso.copiado'));
+  const respaldo = () => { try{ const a = document.createElement('textarea'); a.value = txt; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); ok(); }catch(e){ window.prompt(t('nube.aviso.diagnostico'), txt); } };
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, respaldo); else respaldo();
+}
+/* Si el componente de conexión de Firebase NO cargó (red que lo bloquea, fallo puntual de gstatic), no hay nube hasta recargar la
+   página. Se intenta cargarlo de nuevo, con esperas crecientes, y si llega se arranca la nube sin que nadie tenga que recargar. */
+function recargarSdkFirebase(){
+  if(typeof firebase !== 'undefined') return Promise.resolve(true);
+  const base = 'https://www.gstatic.com/firebasejs/10.14.1/';
+  return ['firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-database-compat.js'].reduce((p, f) => p.then(() => new Promise((ok, ko) => {
+    const sc = document.createElement('script'); sc.src = base + f; sc.onload = ok; sc.onerror = () => ko(new Error('no cargó ' + f)); document.head.appendChild(sc);
+  })), Promise.resolve()).then(() => typeof firebase !== 'undefined').catch(() => false);
+}
+let sdkReintentos = 0, sdkReintentoTimer = null;
+function programarReintentoSdk(){
+  if(sdkReintentoTimer) return;
+  const esperas = [20000, 60000, 180000, 300000];
+  const ms = esperas[Math.min(sdkReintentos, esperas.length - 1)]; sdkReintentos++;
+  sdkReintentoTimer = setTimeout(() => {
+    sdkReintentoTimer = null;
+    recargarSdkFirebase().then(ok => { if(ok){ sdkReintentos = 0; initCloud(); } else programarReintentoSdk(); });
+  }, ms);
 }
 
 /* ⚠️ PARPADEO (16/11, pedido del dueño: «a veces la app empieza a parpadear, pantallas, cifras»).
@@ -10675,7 +10758,7 @@ function initCloud(){
     updateSyncBadge('local');
     return;
   }
-  if(typeof firebase === 'undefined'){ recordSyncError(new Error('network-request-failed: Firebase no disponible (¿sin internet?)')); return; }
+  if(typeof firebase === 'undefined'){ recordSyncError(new Error('network-request-failed: Firebase no disponible (¿sin internet?)')); programarReintentoSdk(); return; }
   const tenantId = getTenantId();
   if(!tenantId){ updateSyncBadge('local'); return; } // aún sin licencia activada
   publishTenantLookup(tenantId, cloudConfig);
@@ -11564,6 +11647,11 @@ function reintentarNubeAhora(){
   lastSyncedSnapshot = null;
   lastSyncErrorCode = null;
   updateSyncBadge('pending');
+  if(typeof firebase === 'undefined'){
+    // Sin el componente de conexión no hay nube: se vuelve a pedir ahora mismo, sin esperar a recargar la página.
+    recargarSdkFirebase().then(ok => { if(ok){ sdkReintentos = 0; initCloud(); } else { updateSyncBadge('error'); } });
+    return true;
+  }
   initCloud();
   return true;
 }
