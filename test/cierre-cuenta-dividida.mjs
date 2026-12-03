@@ -5,4 +5,5 @@ let ok = true; const chk = (c, m) => { console.log((c ? '✅ ' : '❌ ') + m); i
 chk(/function cuentasDivididasSinCerrar\(/.test(s), 'existe la detección de cuentas divididas abiertas');
 chk(/openCashClosureModal[\s\S]{0,1500}avisoCuentasDivididasSinCerrarHtml\(\)/.test(s), 'la ventana de cierre pinta el aviso');
 chk(/o\.status !== 'pagada'[\s\S]{0,120}p\.paid/.test(s), 'solo cuenta cuentas no cerradas con alguna parte pagada');
+if(ok) console.log('el aviso de cuentas divididas abiertas está');
 process.exit(ok ? 0 : 1);
