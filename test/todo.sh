@@ -141,6 +141,7 @@ lanzar; node test/stock.mjs > "$SALIDA/stock.txt" 2>&1 & P134=$!
 lanzar; node test/solicitud-saneada.mjs > "$SALIDA/solicitud-saneada.txt" 2>&1 & PSANEA=$!
 lanzar; node test/web-publica-saneada.mjs > "$SALIDA/web-publica-saneada.txt" 2>&1 & PSANEW=$!
 lanzar; node test/guardado-fiable.mjs > "$SALIDA/guardado-fiable.txt" 2>&1 & PGUARF=$!
+lanzar; node test/aviso-nube.mjs > "$SALIDA/aviso-nube.txt" 2>&1 & PAVNUB=$!
 lanzar; node test/personal.mjs > "$SALIDA/personal.txt" 2>&1 & P135=$!
 lanzar; node test/mi-puesto.mjs > "$SALIDA/mipuesto.txt" 2>&1 & P136=$!
 lanzar; node test/calendario.mjs > "$SALIDA/calendario.txt" 2>&1 & P137=$!
@@ -595,4 +596,5 @@ espera $PGRUPOW "Pedido en grupo (web): unirse, borradores sin precios, comparti
 espera $PSANEA "Solicitudes públicas saneadas (GG-062): people/fecha/hora/textos validados a la entrada y escapados al pintar; el script inyectado NO se ejecuta" "$SALIDA/solicitud-saneada.txt" "los casos de saneado de solicitudes públicas pasaron"
 espera $PSANEW "Web pública saneada (F06): la ficha del negocio la escribe cualquiera, así que horario con HTML, mesas con comillas y plazas con HTML no ejecutan nada" "$SALIDA/web-publica-saneada.txt" "los casos de saneado de la web pública pasaron"
 espera $PGUARF "Guardado fiable (A2): saveDB dice si guardó, y un bloque que no se puede fusionar se ve en rojo y no marca la nube al día" "$SALIDA/guardado-fiable.txt" "los casos de guardado fiable pasaron"
+espera $PAVNUB "Aviso de nube (A3, norma nº 1): franja roja o ámbar según el estado y los minutos, campana, diagnóstico sin datos personales, 320 px" "$SALIDA/aviso-nube.txt" "los casos del aviso de nube pasaron"
 exit $FALLOS

@@ -7966,3 +7966,13 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
 .gr-estado{margin:6px 0}
 .gr-estado.is-aviso{color:var(--red);font-weight:600}
 .gr-estado.is-ok{color:var(--olive);font-weight:600}
+
+
+/* ===== Aviso de nube que no sincroniza (NORMA Nº 1, GG-051/056): franja bajo la cabecera, siempre visible, con botones de 44 px ===== */
+.gg-aviso-nube{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 16px;font-size:13.5px;line-height:1.4;border-bottom:2px solid}
+.gg-aviso-nube.is-rojo{background:var(--red-l);color:var(--red);border-color:var(--red)}
+.gg-aviso-nube.is-ambar{background:#FBF0DC;color:#6B4700;border-color:#8A5A00}
+.gg-aviso-nube .ti{font-size:20px;flex:0 0 auto}
+.gg-aviso-nube .gg-an-txt{flex:1 1 260px;min-width:0;font-weight:600;overflow-wrap:break-word}
+.gg-aviso-nube .gg-an-acc{display:flex;flex-wrap:wrap;gap:8px}
+.gg-aviso-nube .btn{min-height:44px}

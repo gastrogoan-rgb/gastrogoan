@@ -1593,13 +1593,16 @@ function avisosDeLaApp(){
   /* Qué pasa de cada aviso en la CAMPANA de la cabecera (js/panel.js, «AVISOS»): c = sale en la campana, d = solo el propietario,
      o = se puede marcar como visto (informativo, o que dura días como las subidas de precio). Lo que no está aquí (mesas abiertas, repartos, fichados, reservas de hoy y de
      mañana, y los turnos/vacaciones, que la campana pinta uno a uno con sus botones) es ESTADO del Panel, no una novedad. */
+  // Norma nº 1: si la nube no sincroniza, también sale en la campana (para todos los modos de sesión).
+  { const pn = (typeof nubeProblemaActual === 'function') ? nubeProblemaActual() : null;
+    if(pn && pn.rojo) attentionItems.unshift({icon:'ti-cloud-off', label: t('nube.aviso.campana'), onclick: 'ggCopiarDiagnostico()', warn:true}); }
   const META = {
     'ti-world': {id:'web', c:1}, 'ti-calendar-question': {id:'reservas', c:1}, 'ti-message-exclamation': {id:'incidencias', c:1},
     'ti-temperature': {id:'temperaturas', c:1}, 'ti-truck-delivery': {id:'pedidosProv', c:1}, 'ti-alert-triangle': {id:'stock'},   // el stock de la campana se cuenta por ÁREA (js/panel.js), no solo la del Panel
     'ti-tool': {id:'mantenimiento', c:1}, 'ti-bug': {id:'plagas', c:1},
     'ti-cake': {id:'cumples', c:1, d:1, o:1}, 'ti-credit-card-off': {id:'pagosSinCasar', c:1, d:1}, 'ti-trending-up': {id:'subidas', c:1, d:1, o:1},
     'ti-trending-down': {id:'bajadas', c:1, d:1, o:1}, 'ti-calendar-repeat': {id:'coach', c:1, d:1}, 'ti-file-invoice': {id:'facturas', c:1, d:1},
-    'ti-cash-register': {id:'caja', c:1, d:1},
+    'ti-cash-register': {id:'caja', c:1, d:1}, 'ti-cloud-off': {id:'nubeFalla', c:1},
     'ti-target-arrow': {id:'plan360Tareas', c:1, d:1}, 'ti-file-text': {id:'plan360Cierre', c:1, d:1}
   };
   attentionItems.forEach(i => { const m = META[i.icon]; if(m && i.id === undefined){ i.id = m.id; i.campana = !!m.c; i.soloDueno = !!m.d; i.ocultable = !!m.o; } });
