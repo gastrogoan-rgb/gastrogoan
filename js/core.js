@@ -8691,6 +8691,15 @@ function apuntarComisionPagoOnline(req, importe){
     notas: t(exacta ? 'precios.comisionStripe' : 'precios.comisionStripeEstimada').replace('${importe}', fmtMoney(importe))
   });
 }
+// GG-038: la señal pagada por una reserva que se cancela (por el cliente desde «Gestionar mi reserva») o se BORRA no dejaba ningún rastro de devolución, y
+// ese dinero seguía contando como venta. Igual que cuando cancela el personal (app.js, setReservationStatus): se marca, se audita en crítico y se avisa.
+function marcarSenalParaDevolver(r){
+  if(!r || !r.depositConfirmed || r.depositNeedsRefund) return false;
+  r.depositNeedsRefund = true;
+  logAudit('edit', t('audit.reservationDepositNeedsRefund').replace('${name}', r.clientName||'?').replace('${amount}', fmtMoney(r.depositPagoImporte||0)), 'critical');
+  try{ showToast(t('msg.reservationDepositNeedsRefund').replace('${amount}', fmtMoney(r.depositPagoImporte||0))); }catch(e){}
+  return true;
+}
 function aplicarPagoConfirmado(req){
   dejarDeEsperarPago(req.orderRef);
   const importeConfirmado = parseFloat(req.amount) || 0;
@@ -9469,6 +9478,7 @@ function initPublicRequestsListener(){
           target.status = 'cancelada';
           syncReservationStatusForPublic(target);
           logAudit('edit', t('audit.reservationCancelledByClient').replace('${name}', target.clientName||'?'));
+          marcarSenalParaDevolver(target);   // GG-038: si el cliente ya había pagado la señal, queda constancia de que hay que devolverla
         }
       }else if(req.type === 'reserva_modificar'){
         // Cambio de fecha/hora/personas pedido por el propio cliente desde

@@ -3839,6 +3839,7 @@ function deleteReservation(id){
   const r = DB.reservations.find(x=>x.id===id);
   if(!r) return;
   requestBusinessPinAction(t('title.deleteReservation'), t('msg.confirmDeleteReservation'), () => {
+    if(r.status !== 'completada') marcarSenalParaDevolver(r);   // GG-038: la señal cobrada no se pierde de vista al borrar (queda en el registro de auditoría y en la papelera)
     moveToTrash('reservation', r);
     logAudit('delete', t('audit.deletedReservation').replace('${name}', r.clientName||'?').replace('${date}', r.date), 'critical');
     DB.reservations = DB.reservations.filter(x=>x.id!==id);
