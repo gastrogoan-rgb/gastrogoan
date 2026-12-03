@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-03T01:48:22",
+  "actualizado": "2026-12-03T02:48:16",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -326,7 +326,7 @@
    "id": "T-016",
    "fecha": "2026-12-02T16:41:57",
    "estado": "EN ANÁLISIS",
-   "actualizado": "2026-12-03T00:03:38"
+   "actualizado": "2026-12-03T02:48:16"
   },
   {
    "fase": "F15",
@@ -1191,11 +1191,11 @@
    "riesgo": "Norma nº 1: trabajo hecho sin conexión o justo antes de cerrar se pisa sin aviso (sin sync_conflict).",
    "solucionPrevista": "Persistir la foto base (lastSyncedSnapshot) en IndexedDB, o marcar localmente qué registros están sin subir, y fusionar business a tres bandas también al arrancar.",
    "pruebas": "bash test/emulador/run-sync-escenarios.sh (casos RIESGO·GG-049 en ❌ = arreglado)",
-   "estado": "EN VALIDACIÓN",
+   "estado": "REPARADO",
    "id": "GG-049",
    "fecha": "2026-12-02T21:36:35",
-   "actualizado": "2026-12-03T01:47:02",
-   "solucionAplicada": "En la rama (NO publicado): la foto base se persiste en IndexedDB por bloque (guardarBaseSync / cargarBaseSync / olvidarBaseSync en core.js) y se carga antes de fusionar al arrancar. Repetición con el arreglo (test/emulador/sync-escenarios.mjs, 2/12, dos aparatos reales y reglas reales): DEJAN de confirmarse S1a-2/3, S1b-2, S1d (raciones), S1e (Mi Negocio), S2+recarga-5, S5a/S5c (stock), S7a-2 y S7c. Controles que ya pasaban, siguen pasando. 11 pruebas de sincronización existentes en verde. Pendiente: batería completa y pruebas de emulador antes de publicar."
+   "actualizado": "2026-12-03T02:48:15",
+   "solucionAplicada": "PUBLICADO en producción (sello 03/12/2026 02:46, commit eefee7ee en main; comprobado con curl). Batería completa sin fallos nuevos; suite de emulador 163 ✅ con el único fallo previo de plan360-sync (falla igual sin el arreglo); 8 casos de pérdida de los escenarios de dos aparatos dejan de reproducirse; 18 pruebas de sync, reglas y web pública en verde."
   },
   {
    "titulo": "El aviso de saturación de la web de reservas no puede funcionar: el nodo saturationEvents no tiene regla",
@@ -1237,11 +1237,12 @@
    ],
    "evidencia": "Repetición con el arreglo (test/emulador/sync-escenarios.mjs, 2/12, dos aparatos reales y reglas reales): con la foto base persistente S5a (stock viejo pisando al de otro aparato) y S5c (stock de ingrediente borrado que resucita) DEJAN de confirmarse. Pendiente de publicar.",
    "riesgo": "Un aparato apagado que vuelve a abrir sube su stock viejo y borra las ventas de otro.",
-   "estado": "EN VALIDACIÓN",
+   "estado": "REPARADO",
    "id": "GG-052",
    "fecha": "2026-12-02T21:36:35",
    "pruebas": "bash test/emulador/run-sync-escenarios.sh",
-   "actualizado": "2026-12-02T23:53:23"
+   "actualizado": "2026-12-03T02:48:16",
+   "solucionAplicada": "PUBLICADO en producción (sello 03/12/2026 02:46, commit eefee7ee en main; comprobado con curl). Batería completa sin fallos nuevos; suite de emulador 163 ✅ con el único fallo previo de plan360-sync (falla igual sin el arreglo); 8 casos de pérdida de los escenarios de dos aparatos dejan de reproducirse; 18 pruebas de sync, reglas y web pública en verde."
   },
   {
    "titulo": "Bloques sin fusión (giftVouchers, loyaltyRewards, activeCartaIds, stockLog, personalLog…) los pisa la nube entera",
