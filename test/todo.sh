@@ -158,6 +158,7 @@ lanzar; node test/qr-antiguo-cerrado.mjs > "$SALIDA/qr-antiguo-cerrado.txt" 2>&1
 lanzar; node test/generador-enlace.mjs > "$SALIDA/generador-enlace.txt" 2>&1 & PGEN=$!
 lanzar; node test/puesta-fiscal-auto.mjs > "$SALIDA/puesta-fiscal-auto.txt" 2>&1 & PPFA=$!
 lanzar; node test/nombre-negocio-otro-aparato.mjs > "$SALIDA/nombre-negocio-otro-aparato.txt" 2>&1 & PNNOA=$!
+lanzar; node test/pin-empleado-confirma.mjs > "$SALIDA/pin-empleado-confirma.txt" 2>&1 & PPEC=$!
 lanzar; node test/importes.mjs > "$SALIDA/importes.txt" 2>&1 & PIMPT=$!
 lanzar; node test/dos-cargas.mjs > "$SALIDA/dos-cargas.txt" 2>&1 & PDOSC=$!
 lanzar; node test/personal.mjs > "$SALIDA/personal.txt" 2>&1 & P135=$!
@@ -617,6 +618,7 @@ espera $PGUARF "Guardado fiable (A2): saveDB dice si guardó, y un bloque que no
 espera $PAVNUB "Aviso de nube (A3, norma nº 1): franja roja o ámbar según el estado y los minutos, campana, diagnóstico sin datos personales, 320 px" "$SALIDA/aviso-nube.txt" "los casos del aviso de nube pasaron"
 espera $PDOSC "Dos cargas (A3b, norma nº 1): app abierta 2 veces con service worker y CSP reales; el SDK sigue cargando y el SW no intercepta lo ajeno" "$SALIDA/dos-cargas.txt" "la app abre dos veces con el service worker"
 espera $PIMPT "Importes (A4, GG-065): «1.250,50» se lee 1250,50, nunca 1,25; vacío y texto no son 0" "$SALIDA/importes.txt" "los casos de lectura de importes pasaron"
+espera $PPEC "PIN propio del empleado para confirmar acciones delicadas (el del negocio se mantiene; el de otro compañero no vale)" "$SALIDA/pin-empleado-confirma.txt" "los casos del PIN propio del empleado pasaron"
 espera $PNNOA "Nombre del negocio entre aparatos: el móvil recibe el nombre puesto en otro aparato" "$SALIDA/nombre-negocio-otro-aparato.txt" "los casos del nombre del negocio entre aparatos pasaron"
 espera $PPFA "Puesta a punto sin horario falso y forma jurídica del generador que llega sola al negocio" "$SALIDA/puesta-fiscal-auto.txt" "los casos de puesta a punto y forma jurídica automática pasaron"
 espera $PGEN "Generador: emitir licencia con enlace de reservas sin leer la lista issuedCodes (permission_denied)" "$SALIDA/generador-enlace.txt" "los casos del enlace de reservas del generador pasaron"

@@ -13975,6 +13975,7 @@ function marcarNubeAlDia(opciones){
   }
   if(typeof ggReclamarPropiedad === 'function' && !reclamandoPropiedad) setTimeout(ggReclamarPropiedad, 4000);
   if(typeof ggFiscalAutoRefresco === 'function') setTimeout(ggFiscalAutoRefresco, 6000);
+  if(typeof vnAutoActivar === 'function') setTimeout(vnAutoActivar, 9000);
 }
 /* Lo que se acaba de MANDAR a la nube y aún no ha confirmado el servidor, por bloque. Firebase devuelve el «eco» local de una
    escritura antes de confirmarla, es decir ANTES de que lastSyncedSnapshot se actualice: ese eco llegaba con una base vieja, se

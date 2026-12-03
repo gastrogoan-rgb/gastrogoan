@@ -409,11 +409,25 @@ function vnPuedeActivar(){
   return '';
 }
 
-async function vnActivar(){
+/* 3/12 (decisión del dueño, DT-015): guardar las ventas una a una es el ÚNICO modo. La tarjeta de Mi Negocio ya no existe y todo negocio pasa solo a este modo cuando el
+   propietario lo abre con la nube conectada (vnAutoActivar, con esta misma migración: subir, comprobar y solo entonces encender). `auto` = sin pregunta ni avisos. */
+let vnAutoUltimo = 0;
+function vnAutoActivar(){
+  try{
+    if(typeof window !== 'undefined' && window.__vnSinAuto) return;   // solo las pruebas que miden el sistema antiguo
+    if(vnActivo() || vnMigracion) return;
+    if(Date.now() - vnAutoUltimo < 300000) return;
+    if(vnPuedeActivar()) return;          // sin nube, sin conexión, aún cargando o sin sesión de propietario: se reintenta más tarde
+    vnAutoUltimo = Date.now();
+    vnActivar({auto: true});
+  }catch(e){}
+}
+async function vnActivar(opts){
+  const auto = !!(opts && opts.auto);
   const motivo = vnPuedeActivar();
-  if(motivo){ showToast(motivo); return; }
+  if(motivo){ if(!auto) showToast(motivo); return; }
   if(vnMigracion) return;
-  const ok = await confirmModal(gl({
+  const ok = auto ? true : await confirmModal(gl({
     es: 'Las ventas pasarán a guardarse una a una en la nube: cobrar y sincronizar irá mucho más rápido con muchas ventas.\n\nANTES de seguir: todos tus aparatos (tablets, móviles, TPV) tienen que haber abierto la app con internet DESDE la última actualización. Un aparato sin actualizar dejará de ver las ventas de los demás.\n\nNo se borra ni se pierde nada y puedes volver atrás cuando quieras. ¿Activar ahora?',
     ca: 'Les vendes passaran a guardar-se una a una al núvol: cobrar i sincronitzar anirà molt més ràpid amb moltes vendes.\n\nABANS de continuar: tots els teus aparells (tauletes, mòbils, TPV) han d\'haver obert l\'app amb internet DES de l\'última actualització. Un aparell sense actualitzar deixarà de veure les vendes dels altres.\n\nNo s\'esborra ni es perd res i pots tornar enrere quan vulguis. Activar ara?',
     en: 'Sales will be stored one by one in the cloud: charging and syncing will be much faster with many sales.\n\nBEFORE you go on: all your devices (tablets, phones, POS) must have opened the app online SINCE the latest update. A device that is not updated will stop seeing the others\' sales.\n\nNothing is deleted or lost and you can go back whenever you want. Activate now?'}),
@@ -435,10 +449,10 @@ async function vnActivar(){
     vnViejoVisto = false;
     if(lastSyncedSnapshot) delete lastSyncedSnapshot.sales;
     saveDB();
-    showToast(gl({es:'Hecho: las ventas ya se guardan una a una.', ca:'Fet: les vendes ja es guarden una a una.', en:'Done: sales are now stored one by one.'}));
+    if(!auto) showToast(gl({es:'Hecho: las ventas ya se guardan una a una.', ca:'Fet: les vendes ja es guarden una a una.', en:'Done: sales are now stored one by one.'}));
   }catch(e){
     console.error('No se pudo activar las ventas por separado', e);
-    showToast(gl({es:'No se ha podido completar. Todo sigue como estaba: no se ha perdido nada.', ca:'No s\'ha pogut completar. Tot continua com estava: no s\'ha perdut res.', en:'It could not be completed. Everything stays as it was: nothing was lost.'}));
+    if(!auto) showToast(gl({es:'No se ha podido completar. Todo sigue como estaba: no se ha perdido nada.', ca:'No s\'ha pogut completar. Tot continua com estava: no s\'ha perdut res.', en:'It could not be completed. Everything stays as it was: nothing was lost.'}));
   }finally{
     vnMigracion = null;
     vnPintarTarjeta();
