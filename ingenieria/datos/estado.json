@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-03T15:51:17",
+  "actualizado": "2026-12-03T17:44:47",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -962,12 +962,12 @@
     "reservagastrogoan.html",
     "js/core.js"
    ],
-   "evidencia": "Verificado (3/12): reservagastrogoan.html acepta ?mesa=<id> (QR antiguo) y entra por el autopedido sin token. Cerrarlo es DECISIÓN DE PRODUCTO: rompe los QR ya impresos de los negocios. Alternativa sin romper: mantenerlo pero exigir siempre aceptación del camarero para el QR antiguo. Pendiente de decidir con el dueño.",
+   "evidencia": "En producción (sello 03/12 17:43). test/qr-antiguo-cerrado.mjs; decisión DT-012 del dueño; batería solo con fallos conocidos y emulador 163 ok",
    "riesgo": "Pedidos falsos en una mesa, con precios del navegador si no casan con la carta.",
-   "estado": "EN ANÁLISIS",
+   "estado": "REPARADO",
    "id": "GG-032",
    "fecha": "2026-12-02T16:46:14",
-   "actualizado": "2026-12-03T11:42:51"
+   "actualizado": "2026-12-03T17:44:46"
   },
   {
    "titulo": "Anular una línea pagada online borra ese dinero de la cuenta sin dejar rastro de devolución",
@@ -1804,6 +1804,62 @@
    "riesgo": "Un paso del tour podría tapar lo que explica en un aparato lento.",
    "solucionPrevista": "Reposicionar el tour tras estabilizar la altura de la pantalla y ejecutar la prueba con reintento.",
    "fecha": "2026-12-03T12:27:38"
+  },
+  {
+   "id": "GG-090",
+   "titulo": "El nombre de un negocio puesto en un aparato no llegaba a los otros aparatos que ya conocían ese negocio (seguía «Nuevo negocio»)",
+   "gravedad": "P1",
+   "estado": "REPARADO",
+   "modulo": "Sincronización",
+   "archivos": [
+    "js/core.js"
+   ],
+   "evidencia": "Visto por el dueño al crear un negocio nuevo (3/12). syncOwnerBusinessList solo corregía el dueño de una ficha existente, nunca su nombre. Arreglado y publicado (sello 17:43): test/nombre-negocio-otro-aparato.mjs, falla sin el arreglo.",
+   "riesgo": "Cada aparato mostraba un nombre distinto del mismo negocio.",
+   "solucionPrevista": "Aplicar el nombre de la lista de la cuenta salvo cambio local pendiente.",
+   "fecha": "2026-12-03T17:44:47"
+  },
+  {
+   "id": "GG-091",
+   "titulo": "La «Puesta a punto» daba el horario por hecho nada más abrir la app",
+   "gravedad": "P2",
+   "estado": "REPARADO",
+   "modulo": "Onboarding",
+   "archivos": [
+    "js/polish.js"
+   ],
+   "evidencia": "Visto por el dueño (3/12). Se comparaba el horario con el de fábrica como texto, pero al cargarse el negocio se normaliza y deja de ser idéntico. Ahora cuenta solo si hay horas escritas o algún día cerrado. test/puesta-fiscal-auto.mjs, falla sin el arreglo. Publicado (sello 17:43).",
+   "riesgo": "Checklist que miente al cliente nuevo.",
+   "solucionPrevista": "-",
+   "fecha": "2026-12-03T17:44:47"
+  },
+  {
+   "id": "GG-092",
+   "titulo": "La forma jurídica fijada en el generador no llegaba al negocio hasta pulsar «Comprobar cambios»",
+   "gravedad": "P2",
+   "estado": "REPARADO",
+   "modulo": "Fiscal / licencias",
+   "archivos": [
+    "js/core.js"
+   ],
+   "evidencia": "Visto por el dueño (3/12). El dato solo se leía al canjear el código. Ahora la app lo pide sola al abrir el negocio si falta (ggFiscalAutoRefresco, una lectura por hora). test/puesta-fiscal-auto.mjs. Publicado (sello 17:43). Si la plataforma no lo tiene, hay que fijarlo con «⚖ Fiscal» en el panel.",
+   "riesgo": "Cuentas fiscales sin forma jurídica en negocios recién dados de alta.",
+   "solucionPrevista": "-",
+   "fecha": "2026-12-03T17:44:47"
+  },
+  {
+   "id": "GG-093",
+   "titulo": "El panel de administración no podía emitir una licencia con enlace de reservas (permission_denied al leer issuedCodes)",
+   "gravedad": "P1",
+   "estado": "REPARADO",
+   "modulo": "Admin",
+   "archivos": [
+    "generador-licencias.html"
+   ],
+   "evidencia": "Mensaje visto por el dueño (3/12). enlaceDeReservasLibre leía la lista entera issuedCodes y las reglas solo permiten leer cada código. Fallaba desde el 4/11 solo con el campo de enlace relleno. Publicado antes (admin.gastrogoan.com). test/generador-enlace.mjs, falla sin el arreglo.",
+   "riesgo": "No se podían dar de alta clientes con enlace fijado.",
+   "solucionPrevista": "-",
+   "fecha": "2026-12-03T17:44:47"
   }
  ],
  "reparaciones": [
