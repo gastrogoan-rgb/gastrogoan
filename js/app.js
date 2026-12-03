@@ -311,6 +311,8 @@ function pruneLimpiezaLogs(){
     if(l[k].length !== before) changed = true;
   });
   const currentQIdx = quarterIndex(todayStr());
+  const corte12 = new Date(); corte12.setFullYear(corte12.getFullYear() - 1);
+  const appccCorte = dateStr(corte12);
   let appccPurged = false;
   ['temperaturas','plagas'].forEach(k => {
     const before = l[k].length;
@@ -318,7 +320,9 @@ function pruneLimpiezaLogs(){
     // cumplimiento — antes `e.fecha && ...` hacía que se descartara igual
     // que uno realmente antiguo, perdiendo el dato en vez de solo dejarlo
     // sin poder clasificar por trimestre.
-    l[k] = l[k].filter(e => !e.fecha || (currentQIdx - quarterIndex(e.fecha)) < LIMPIEZA_APPCC_KEEP_QUARTERS);
+    // GG-021 (decisión del dueño, 3/12): se conservan EXACTAMENTE 12 meses (fecha a fecha). Antes se contaban trimestres enteros y, según el día, un
+    // registro vivía entre 9 y 12 meses. El plazo legal real depende de la comunidad: pendiente de confirmar con el asesor.
+    l[k] = l[k].filter(e => !e.fecha || e.fecha >= appccCorte);
     if(l[k].length !== before){ changed = true; appccPurged = true; }
   });
   if(appccPurged && l.appccLastPurgeWarnedQuarter !== currentQIdx){

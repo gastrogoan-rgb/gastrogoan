@@ -1499,6 +1499,26 @@ function avisoPinCorto(){
       onclick: `promptChangeOwnerPassword()`}];
   }catch(e){ return []; }
 }
+// GG-024: ventas de un mes YA cerrado que se crearon DESPUÉS del cierre (un aparato que estaba sin conexión, un cobro tardío). El cierre no puede
+// rechazarlas (un local no rechaza un cobro), pero el dueño tiene que saberlo: sus cifras de ese mes ya no son las que cerró.
+function ventasTrasCierre(){
+  const g = (DB.ge || {}), ts = g.cierresTs || {}, out = [];
+  (g.cierres || []).forEach(mes => {
+    const t0 = ts[mes]; if(!t0) return;
+    const n = (DB.sales || []).filter(s => s.status !== 'anulada' && s.date && s.date.slice(0, 7) === mes && s.createdAt && s.createdAt > t0).length;
+    if(n) out.push({mes, n});
+  });
+  return out;
+}
+function avisoVentasTrasCierre(){
+  try{
+    const v = ventasTrasCierre(); if(!v.length) return [];
+    const total = v.reduce((a, x) => a + x.n, 0);
+    return [{count: total, icon:'ti-lock-exclamation', id:'ventasTrasCierre', campana:true, soloDueno:true, warn:true,
+      label: gl({es:`Entraron ${total} ventas en meses ya cerrados (${v.map(x => x.mes).join(', ')}): revisa o reabre el mes`, ca:`Han entrat ${total} vendes en mesos ja tancats (${v.map(x => x.mes).join(', ')}): revisa o reobre el mes`, en:`${total} sales came in for months already closed (${v.map(x => x.mes).join(', ')}): review or reopen the month`}),
+      onclick: `navigate('economia'); GE.tab('tesoreria')`}];
+  }catch(e){ return []; }
+}
 function avisosDeLaApp(){
   const today = new Date();
   const todayDate = todayStr();
@@ -1577,6 +1597,7 @@ function avisosDeLaApp(){
     // solo el propietario, solo en un aparato donde acaba de teclear un PIN corto, y «Visto» lo apaga en ese aparato (el PIN no se guarda, así que
     // la longitud solo se sabe al teclearlo: `ownerPinEsCorto`). Cambiar la contraseña a una larga lo borra solo.
     ...(avisoPinCorto()),
+    ...(avisoVentasTrasCierre()),
     // Auditoría 25/11: alguien intentó bloquear el aforo/pedidos/mesas desde la web pública y la app ya lo corrigió (core.js, repararHoldsAtacados).
     ...(typeof avisoAforoAtacado === 'function' ? avisoAforoAtacado() : []),
     {count: overdueMaintenanceCount, icon:'ti-tool', label: t('dash.att.overdueMaintenance'), onclick: `navigate('limpieza'); setLimpiezaTab('mantenimiento')`, warn:true},

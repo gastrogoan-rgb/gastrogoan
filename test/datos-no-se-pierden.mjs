@@ -71,6 +71,17 @@ await caso('GG-018: una sucursal NO hereda publicId, enlace corto, claves de sol
   });
   assert.equal(r.nombre, 'Sucursal Norte'); assert.deepEqual(r.claves, []); assert.equal(r.proveedores, 1);
 });
+await caso('GG-021: los registros APPCC se conservan 12 meses exactos (ni 9 ni 13) y uno sin fecha nunca se borra', async () => {
+  const r = await pag.evaluate(() => {
+    const d = (m, dd) => { const x = new Date(); x.setMonth(x.getMonth() - m); x.setDate(x.getDate() + dd); return dateStr(x); };
+    DB.limpieza.temperaturas = [{id: 't-10m', fecha: d(10, 0)}, {id: 't-11m', fecha: d(11, 0)}, {id: 't-12m-dentro', fecha: d(12, 2)}, {id: 't-12m-fuera', fecha: d(12, -2)}, {id: 't-sin', fecha: ''}];
+    DB.limpieza.plagas = [{id: 'p-1', fecha: d(1, 0)}, {id: 'p-14m', fecha: d(14, 0)}];
+    DB.limpieza.aperturaLog = []; DB.limpieza.cierreLog = [];
+    const orig = window.showToast; window.showToast = () => {}; pruneLimpiezaLogs(); window.showToast = orig;
+    return [DB.limpieza.temperaturas.map(x => x.id), DB.limpieza.plagas.map(x => x.id)];
+  });
+  assert.deepEqual(r[0], ['t-10m', 't-11m', 't-12m-dentro', 't-sin']); assert.deepEqual(r[1], ['p-1']);
+});
 await caso('El mensaje de archivado existe en es, ca y en', async () => {
   const r = await pag.evaluate(() => ['es', 'ca', 'en'].map(l => { setLang(l); return t('msg.archiveTooRecent'); }));
   r.forEach(x => assert.ok(x && !/^msg\./.test(x), x));
