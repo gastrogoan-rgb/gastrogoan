@@ -1,10 +1,10 @@
 # Continuidad de trabajo
 
-Estado: **EN CURSO** · actualizado 3/12/2026 07:20 (Madrid)
+Estado: **EN CURSO** · actualizado 3/12/2026 07:50 (Madrid)
 
 ## Dónde estamos (verificado)
 - **En producción (comprobado con curl):** hotfix XSS app (GG-062) y web pública; **A1** foto base de sincronización persistente (GG-049/052, sello 03/12 02:46); **A2** guardado fiable (GG-057/058, sello 03/12 03:21). Copia diaria de la plataforma cifrada y restaurada en emulador (GG-007).
-- **A3 PUBLICADO (sello 03:58 UTC+? ver version.json), A3b hecho (test/dos-cargas.mjs; hallazgo GG-087 long-polling vs CSP, a decidir) y A4 parcial PUBLICADO (GG-065 importes, GG-022 cierre con ventas de ayer, GG-060 promesas; sello 03/12 06:11). Quedan de A4: GG-024, GG-066/068, GG-026.** (histórico: A3 (aviso rojo/ámbar de no-sincronización, campana, diagnóstico, reintento del SDK; GG-051/056) escrita y probada (`test/aviso-nube.mjs` 13 ✅; falla sin el arreglo), commit en la rama, SIN publicar.** Su batería completa se lanzó a las ~03:25; falta su resultado, luego la suite de emulador.
+- **A3 PUBLICADO (sello 03:58 UTC+? ver version.json), A3b hecho (test/dos-cargas.mjs; hallazgo GG-087 long-polling vs CSP, a decidir) y A4 parcial PUBLICADO (GG-065 importes, GG-022 cierre con ventas de ayer, GG-060 promesas; sello 03/12 06:11). A4 resto y A5 PUBLICADOS (sello 06:53 UTC del 3/12: GG-066, 026, 017, 018, 020, 023). Quedan: GG-024 (exige guardar la fecha de cierre de mes: decisión), GG-021 (plazo APPCC: pregunta legal), GG-068, A6, T-016.** (histórico: A3 (aviso rojo/ámbar de no-sincronización, campana, diagnóstico, reintento del SDK; GG-051/056) escrita y probada (`test/aviso-nube.mjs` 13 ✅; falla sin el arreglo), commit en la rama, SIN publicar.** Su batería completa se lanzó a las ~03:25; falta su resultado, luego la suite de emulador.
 - **Diagnóstico:** F01-F05 auditadas/en validación, F06 a medias. Plan de reparación en `PLAN_DE_REPARACION.md`; diseño de reglas e identidad en `DISENO_REGLAS_Y_IDENTIDAD.md` (SIN aplicar).
 - **Incidencias:** ~88; P0 abiertos: GG-015 (suplantación de dueño, exige reglas), GG-076 (cifrado anulable, exige identidad), GG-001 (service worker, en validación). GG-002 (cliente Mikarma) APARCADO por el dueño.
 - **Fallos conocidos de la batería (no son nuevos):** demo y fiscal-motor (dependen de la fecha), panel-v2, campana de avisos, contraste a 360 px (GG-040/041); `puesta` es inestable bajo carga. En `test/emulador/run.sh`: `plan360-sync` (falla igual sin los arreglos).

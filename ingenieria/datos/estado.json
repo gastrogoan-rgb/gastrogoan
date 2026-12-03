@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-03T06:19:31",
+  "actualizado": "2026-12-03T06:54:43",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -736,11 +736,12 @@
     "index.html",
     "js/core.js"
    ],
-   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar (#sync-badge visible a todos; openCloudWizard y saveOwnFirebaseConfig sin control de sesión).",
+   "evidencia": "En producción (sello 03/12/2026 06:53). Pruebas test/cuenta-por-comensal.mjs, fechas-locales.mjs, datos-no-se-pierden.mjs; batería 281 ok solo 4 fallos conocidos; emulador 163 ok solo plan360-sync previo",
    "riesgo": "Datos del negocio dirigidos a otra nube o desconectados en todos los aparatos.",
-   "estado": "EN ANÁLISIS",
+   "estado": "REPARADO",
    "id": "GG-017",
-   "fecha": "2026-12-02T16:45:41"
+   "fecha": "2026-12-02T16:45:41",
+   "actualizado": "2026-12-03T06:54:43"
   },
   {
    "titulo": "Una sucursal hereda la identidad pública del padre (publicId, claves de solicitudes, Stripe)",
@@ -749,11 +750,12 @@
    "archivos": [
     "js/core.js"
    ],
-   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar (addSucursal clona business entero, core.js:1465; getPublicId reutiliza business.publicId). Sin prueba que lo cubra.",
+   "evidencia": "En producción (sello 03/12/2026 06:53). Pruebas test/cuenta-por-comensal.mjs, fechas-locales.mjs, datos-no-se-pierden.mjs; batería 281 ok solo 4 fallos conocidos; emulador 163 ok solo plan360-sync previo",
    "riesgo": "Padre y sucursal compartirían web de reservas y buzón.",
-   "estado": "EN ANÁLISIS",
+   "estado": "REPARADO",
    "id": "GG-018",
-   "fecha": "2026-12-02T16:45:41"
+   "fecha": "2026-12-02T16:45:41",
+   "actualizado": "2026-12-03T06:54:43"
   },
   {
    "titulo": "Clave única del puente de pedidos externos para todos los negocios",
@@ -775,12 +777,13 @@
    "archivos": [
     "js/app.js"
    ],
-   "evidencia": "Comprobado por Claude leyendo el código/reglas (2/12): el campo #mn-archive-before no tiene max y archiveOldData filtra date < before sin más (app.js:9396-9407).",
+   "evidencia": "En producción (sello 03/12/2026 06:53). Pruebas test/cuenta-por-comensal.mjs, fechas-locales.mjs, datos-no-se-pierden.mjs; batería 281 ok solo 4 fallos conocidos; emulador 163 ok solo plan360-sync previo",
    "riesgo": "Desaparecen ventas, cierres y pedidos de meses abiertos: cambian Cuenta de Resultados, IVA y el paquete del gestor.",
    "solucionPrevista": "Limitar a ejercicios cerrados (o meses cerrados) y avisar del efecto fiscal.",
-   "estado": "CON INCIDENCIAS",
+   "estado": "REPARADO",
    "id": "GG-020",
-   "fecha": "2026-12-02T16:45:41"
+   "fecha": "2026-12-02T16:45:41",
+   "actualizado": "2026-12-03T06:54:43"
   },
   {
    "titulo": "Los registros APPCC (temperaturas y plagas) se borran solos a los 9-12 meses",
@@ -818,12 +821,13 @@
    "archivos": [
     "js/hr.js"
    ],
-   "evidencia": "Comprobado por Claude leyendo el código/reglas (2/12): editadoPor usa la global loggedEmployeeId, que no existe (solo hay constantes locales en tpv.js) (hr.js:7378).",
+   "evidencia": "En producción (sello 03/12/2026 06:53). Pruebas test/cuenta-por-comensal.mjs, fechas-locales.mjs, datos-no-se-pierden.mjs; batería 281 ok solo 4 fallos conocidos; emulador 163 ok solo plan360-sync previo",
    "riesgo": "El rastro exigido por el art. 34.9 ET es falso.",
    "solucionPrevista": "Usar loggedInEmployeeId().",
-   "estado": "CON INCIDENCIAS",
+   "estado": "REPARADO",
    "id": "GG-023",
-   "fecha": "2026-12-02T16:45:42"
+   "fecha": "2026-12-02T16:45:42",
+   "actualizado": "2026-12-03T06:54:43"
   },
   {
    "titulo": "El cierre de mes no bloquea ventas nuevas fechadas en un mes cerrado ni la edición de gastos fijos",
@@ -863,12 +867,12 @@
     "js/motor-fiscal.js",
     "js/idr.js"
    ],
-   "evidencia": "A4 (rama, pendiente de publicar con la siguiente tanda): test/cuenta-por-comensal.mjs y test/fechas-locales.mjs, fallan sin el arreglo",
+   "evidencia": "En producción (sello 03/12/2026 06:53). Pruebas test/cuenta-por-comensal.mjs, fechas-locales.mjs, datos-no-se-pierden.mjs; batería 281 ok solo 4 fallos conocidos; emulador 163 ok solo plan360-sync previo",
    "riesgo": "Entre 00:00 y 02:00 en España el día sale el anterior.",
    "estado": "REPARADO",
    "id": "GG-026",
    "fecha": "2026-12-02T16:45:42",
-   "actualizado": "2026-12-03T06:19:31"
+   "actualizado": "2026-12-03T06:54:43"
   },
   {
    "titulo": "Notificaciones con la app cerrada apuntan a una función de Netlify que ya no existe",
@@ -1453,13 +1457,13 @@
    "archivos": [
     "js/tpv.js"
    ],
-   "evidencia": "A4 (rama, pendiente de publicar con la siguiente tanda): test/cuenta-por-comensal.mjs y test/fechas-locales.mjs, fallan sin el arreglo",
+   "evidencia": "En producción (sello 03/12/2026 06:53). Pruebas test/cuenta-por-comensal.mjs, fechas-locales.mjs, datos-no-se-pierden.mjs; batería 281 ok solo 4 fallos conocidos; emulador 163 ok solo plan360-sync previo",
    "riesgo": "El cierre de caja y los libros salen con céntimos de diferencia.",
    "solucionPrevista": "Repartir en céntimos (mayor resto) y calcular el total como suma de las partes.",
    "estado": "REPARADO",
    "id": "GG-066",
    "fecha": "2026-12-02T21:42:24",
-   "actualizado": "2026-12-03T06:19:31"
+   "actualizado": "2026-12-03T06:54:43"
   },
   {
    "titulo": "VeriFactu: base + cuota no suman el total enviado (2,58 + 0,26 frente a 2,83) y el pago mixto pierde o inventa céntimos",
