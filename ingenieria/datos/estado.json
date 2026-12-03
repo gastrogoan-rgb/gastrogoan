@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-03T10:09:14",
+  "actualizado": "2026-12-03T11:04:16",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -411,9 +411,9 @@
    "autorizacion": true,
    "id": "T-024",
    "fecha": "2026-12-03T00:03:38",
-   "estado": "EN ANÁLISIS",
-   "evidencia": "Diseño C1 sin correo probado con reglas candidatas en el emulador: test/emulador/capacidad-dueno.mjs (14 casos). Falta la parte de la app y decidir separar info (lo sensible solo dueño, lo operativo abierto).",
-   "actualizado": "2026-12-03T10:09:14"
+   "estado": "EN VALIDACIÓN",
+   "evidencia": "App publicada (ggReclamarPropiedad, test/reclamar-propiedad.mjs) y reglas candidatas probadas en el emulador (capacidad-dueno.mjs, 14 casos). Reglas SIN publicar: las pega el dueño; falta decidir separar info.",
+   "actualizado": "2026-12-03T11:04:16"
   },
   {
    "fase": "F15",
@@ -947,11 +947,12 @@
     "js/menu.js",
     "js/tpv.js"
    ],
-   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar (saveRecipe no toca DB.cartas; la copia de precio solo se actualiza al abrir y guardar la carta).",
+   "evidencia": "En producción (sello 03/12/2026 11:02). test/precio-escandallo-tpv.mjs, test/vales-dos-aparatos.mjs + escenario S9 de dos aparatos (sin el arreglo: saldo 80 en vez de 50), test/pago-dos-tablets.mjs; batería 286 ok solo 4 fallos conocidos; emulador sin fallos nuevos",
    "riesgo": "Se cobra el precio viejo.",
-   "estado": "EN ANÁLISIS",
+   "estado": "REPARADO",
    "id": "GG-031",
-   "fecha": "2026-12-02T16:46:13"
+   "fecha": "2026-12-02T16:46:13",
+   "actualizado": "2026-12-03T11:04:16"
   },
   {
    "titulo": "El QR antiguo ?mesa= sigue activo y mete líneas en la comanda sin token ni aceptación",
@@ -988,10 +989,11 @@
     "js/clientes.js",
     "js/core.js"
    ],
-   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar (tpv.js:5067-5081, 5187-5191; clientes.js:686-691; giftVouchers no aparece en js/core.js — comprobado — así que no tiene fusión por id).",
-   "estado": "EN ANÁLISIS",
+   "evidencia": "En producción (sello 03/12/2026 11:02). test/precio-escandallo-tpv.mjs, test/vales-dos-aparatos.mjs + escenario S9 de dos aparatos (sin el arreglo: saldo 80 en vez de 50), test/pago-dos-tablets.mjs; batería 286 ok solo 4 fallos conocidos; emulador sin fallos nuevos",
+   "estado": "REPARADO",
    "id": "GG-034",
-   "fecha": "2026-12-02T16:46:14"
+   "fecha": "2026-12-02T16:46:14",
+   "actualizado": "2026-12-03T11:04:16"
   },
   {
    "titulo": "Cuenta dividida: las partes cobradas no son venta hasta la última y se pueden tocar líneas después",
@@ -1024,10 +1026,11 @@
    "archivos": [
     "js/core.js"
    ],
-   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar (deduplicación solo local, core.js:8443-8493).",
-   "estado": "EN ANÁLISIS",
+   "evidencia": "En producción (sello 03/12/2026 11:02). test/precio-escandallo-tpv.mjs, test/vales-dos-aparatos.mjs + escenario S9 de dos aparatos (sin el arreglo: saldo 80 en vez de 50), test/pago-dos-tablets.mjs; batería 286 ok solo 4 fallos conocidos; emulador sin fallos nuevos",
+   "estado": "REPARADO",
    "id": "GG-037",
-   "fecha": "2026-12-02T16:46:14"
+   "fecha": "2026-12-02T16:46:14",
+   "actualizado": "2026-12-03T11:04:16"
   },
   {
    "titulo": "La señal de una reserva cancelada por el cliente (o borrada) no se marca para devolver",
@@ -1769,6 +1772,20 @@
    "fecha": "2026-12-03T05:35:32",
    "evidencia": "En producción (sello 03/12/2026 10:06). test/dos-cargas.mjs, test/csp.mjs, test/datos-no-se-pierden.mjs; batería 282 ok solo 4 fallos conocidos; emulador 163 ok solo plan360-sync previo",
    "actualizado": "2026-12-03T10:07:56"
+  },
+  {
+   "id": "GG-088",
+   "titulo": "La prueba de emulador espejo-sesion.mjs es inestable: «Firebase no se inicializó en la página (ni tras 60 s)» en ~50 % de las ejecuciones aisladas",
+   "gravedad": "P3",
+   "estado": "EN ANÁLISIS",
+   "modulo": "Pruebas",
+   "archivos": [
+    "test/emulador/espejo-sesion.mjs"
+   ],
+   "evidencia": "3/12: falla igual sobre origin/main sin mis cambios (3 de 3 en un worktree limpio, en modo SOLO) y pasa otras veces; en la suite completa pasó en una ejecución y falló en otra. No es una regresión del producto; es la espera del SDK por localhost:8951 y la sesión. Declarado y no ocultado: en la suite del 3/12 tarde faltan sus 3 comprobaciones.",
+   "riesgo": "Una prueba de la sonda de reglas (GG-xxx del 17/11) deja de vigilar a veces.",
+   "solucionPrevista": "Esperar a que la app arranque Firebase con un reintento y diagnosticar por qué no inicializa (¿hay carrera entre el login del propietario sembrado y comprobarVigenciaDelAcceso?).",
+   "fecha": "2026-12-03T11:04:16"
   }
  ],
  "reparaciones": [
