@@ -9573,11 +9573,24 @@ function initPublicRequestsListener(){
       // nube) podía dejar el pedido/reserva sin ningún rastro recuperable —
       // ni local (si el guardado no llegó a completarse) ni remoto (ya
       // borrado). Hallazgo de una auditoría externa.
-      await saveDB();
+      /* ⚠️ Solo se borra de la nube si el guardado local SALIÓ BIEN (saveDB devuelve false si falló; GG-057). Si no, la solicitud
+         se queda en el buzón —ya reclamada— y el dato sigue en memoria, que es lo que sube a la nube en el siguiente envío: así no
+         hay un momento en que no exista en ningún sitio. Se reintenta el guardado dos veces antes de rendirse. */
+      let guardadoOk = await saveDB();
+      for(let reintento = 0; guardadoOk === false && reintento < 2; reintento++){ await new Promise(r => setTimeout(r, 1500)); guardadoOk = await saveDB(); }
       refreshAfterRemoteChange();
       if(notifyNewRequest) playNewRequestAlert();
+      if(guardadoOk === false){
+        console.error('Solicitud pública sin guardar en el dispositivo: se conserva en la nube', req.type);
+        if(typeof showToast === 'function') showToast(t('msg.solicitudNoGuardada'));
+        return;
+      }
       reqRef.remove();
-      }).catch(e => console.error('Error reclamando solicitud pública', e));
+      }).catch(e => {
+        console.error('Error reclamando solicitud pública', e);
+        // Antes solo iba a la consola: la reserva o el pedido se perdía sin que nadie lo supiera (GG-030).
+        if(typeof showToast === 'function') showToast(t('msg.solicitudFallida'));
+      });
     }), err => console.error('Error escuchando pedidos públicos', err));
   }).catch(e => console.error('Error escuchando pedidos públicos', e));
 }
@@ -11308,19 +11321,28 @@ function attachCloudChildListeners(){
      seguía pintado en la cabecera. Es justo el caso de un local con la app
      abierta en un rincón. Y no es tapar el problema: mientras el problema
      siga, no llega ningún bloque y el rojo se queda. */
-  const onOk = snap => { marcarNubeAlDia({trasProbarNube: true}); applyRemoteBlock(snap.key, snap.val()); };
+  /* ⚠️ Una excepción al fusionar un bloque quedaba DENTRO del callback del SDK: ese bloque no se aplicaba, el aparato se
+     quedaba desactualizado y, como antes se marcaba la nube «al día» ANTES de aplicarlo, el indicador seguía en verde (GG-058,
+     auditoría 2/12). Ahora se aplica primero; si falla se pinta el rojo y solo si sale bien se marca al día. */
+  const onOk = snap => { if(aplicarBloqueRemotoSeguro(snap.key, snap.val())) marcarNubeAlDia({trasProbarNube: true}); };
   cloudRef.on('child_added', onOk, onErr);
   cloudRef.on('child_changed', onOk, onErr);
   if(typeof vnIniciar === 'function') vnIniciar();   // las ventas sueltas (`ventas`, hermano de `db`) se escuchan siempre
   cloudRef.on('child_removed', snap => {
     // Quitada la ÚLTIMA foto de prueba en otro aparato, el bloque desaparece entero: aquí hay que tratarlo como «vacío», o la foto
     // se quedaría viva en este aparato y al siguiente guardado volvería a subirse a la nube.
-    if(snap.key === 'plan360Pruebas'){ applyRemoteBlock(snap.key, {}); return; }
+    if(snap.key === 'plan360Pruebas'){ aplicarBloqueRemotoSeguro(snap.key, {}); return; }
     if(snap.key === 'sales' && typeof vnActivo === 'function' && vnActivo()) return;   // el bloque antiguo ya no manda
     const def = defaultData();
     if(!def.hasOwnProperty(snap.key)) return;
-    applyRemoteBlock(snap.key, def[snap.key]);
+    aplicarBloqueRemotoSeguro(snap.key, def[snap.key]);
   }, onErr);
+}
+
+// true si el bloque se aplicó; false si falló (y entonces se ve en rojo en la cabecera). Ver el comentario de onOk.
+function aplicarBloqueRemotoSeguro(clave, valor){
+  try{ applyRemoteBlock(clave, valor); return true; }
+  catch(e){ console.error('No se pudo aplicar el bloque «' + clave + '» que llegó de la nube', e); recordSyncError(e); return false; }
 }
 
 // Fusiona lo que hay en la nube (val) con los datos locales, igual que se
@@ -13626,13 +13648,16 @@ function saveDB(){
   // negocio encima del activo. No debería pasar nunca; si alguna función
   // de cálculo lo hiciera, aquí se para.
   if(vgLeyendoOtroNegocio) return Promise.resolve();
-  const guardado = guardarLocalDB().catch(e => {
+  /* Devuelve true si el guardado local salió bien y false si falló. Antes SIEMPRE resolvía «bien»: quien hacía `await saveDB()`
+     creía haber guardado aunque IndexedDB hubiera fallado (GG-057, auditoría 2/12). Quien no mira el resultado no cambia. */
+  const guardado = guardarLocalDB().then(() => true).catch(e => {
     console.error('Error guardando datos', e);
     if(typeof showToast === 'function') showToast(t('msg.localSaveFailed'));
     // Reintento único: si el primer guardado falló por algo pasajero (p.ej.
     // el navegador bloqueó IndexedDB un instante), insistir es mejor que
     // dejar ese cambio solo en memoria sin ningún otro aviso.
     setTimeout(() => idbSet(DB_KEY, DB).catch(e2 => console.error('Reintento de guardado local también falló', e2)), 3000);
+    return false;
   });
   scheduleCloudSync();
   if(typeof avisosProgramar === 'function') avisosProgramar();   // la campana de avisos se recalcula tras cada cambio
