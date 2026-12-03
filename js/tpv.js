@@ -1076,8 +1076,15 @@ let businessPinPendingAction = null;
 
    Las really* siguen protegidas: comprueban esto mismo, así que llamarlas
    desde la consola sin ser dueño ni saber el PIN sigue sin funcionar. */
+// 3/12 (decisión del dueño): el personal con permiso de editar confirma las acciones delicadas con SU PROPIO PIN (el que usa para entrar), y se mantiene el PIN del negocio
+// como clave de apoyo. Así queda claro quién lo confirmó y no hace falta compartir una clave de todo el equipo.
+function empleadoDeLaSesion(){
+  try{ const id = (typeof loggedInEmployeeId === 'function') ? loggedInEmployeeId() : null; return id != null ? (DB.employees || []).find(e => e && e.id === id && e.active !== false) || null : null; }catch(e){ return null; }
+}
 function accionSensibleAutorizada(pin){
   if(typeof isOwnerSession === 'function' && isOwnerSession()) return true;
+  const emp = empleadoDeLaSesion();
+  if(emp && pinDeEmpleadoCoincide(pin, emp.pin || '1234', codigoNegocioParaPin())) return true;
   return pinDeNegocioCoincide(pin);
 }
 
@@ -1096,6 +1103,7 @@ async function requestBusinessPinAction(title, desc, actionFn){
     <p style="font-size:13px;color:var(--muted)">${escapeHtml(desc)}</p>
     <div class="field">
       <label>${t('label.accessPin')}</label>
+      <small style="display:block;color:var(--muted);margin:-2px 0 6px">${escapeHtml(gl({es:'Pon tu PIN (el que usas para entrar) o el del negocio.', ca:'Posa el teu PIN (el que fas servir per entrar) o el del negoci.', en:'Enter your PIN (the one you use to sign in) or the business PIN.'}))}</small>
       <input type="password" id="biz-pin-action-input" maxlength="4" inputmode="numeric" placeholder="••••" style="letter-spacing:8px;font-size:22px;text-align:center" oninput="this.value=this.value.replace(/[^0-9]/g,'')" onkeydown="if(event.key==='Enter')confirmBusinessPinAction()">
     </div>
     <div class="modal-footer">
@@ -1107,7 +1115,9 @@ async function requestBusinessPinAction(title, desc, actionFn){
 }
 async function confirmBusinessPinAction(){
   const val = document.getElementById('biz-pin-action-input').value;
-  const match = await pinDeNegocioCoincideAsync(val);
+  // Su propio PIN (si entró como empleado) o el del negocio. NUNCA el de otro compañero: se compara solo con la ficha de quien tiene la sesión.
+  const emp = empleadoDeLaSesion();
+  const match = emp ? (await pinEmpleadoONegocioAsync(val, emp)).ok : await pinDeNegocioCoincideAsync(val);
   if(!match){ showToast(t('msg.pinIncorrect')); return; }
   const fn = businessPinPendingAction;
   businessPinPendingAction = null;
