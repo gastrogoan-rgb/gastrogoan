@@ -3093,7 +3093,7 @@ function logStockAdjustment(type, refId, name, before, after, source){
 
 function openStockLogModal(tipo, id){
   // Desde la fila de un producto solo enseña los ajustes de ESE producto.
-  const log = [...(DB.stockLog||[])].filter(e => (e.area||'cocina')===currentArea() && (!tipo || (e.type === tipo && e.refId === id))).reverse().slice(0, 100);
+  const log = [...(DB.stockLog||[])].filter(e => (e.area||'cocina')===currentArea() && (!tipo || (e.type === tipo && e.refId === id))).sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || ''))).reverse().slice(0, 100);   // por hora real: tras fusionar dos aparatos el orden de la lista ya no es el cronológico
   const sujeto = tipo ? (tipo === 'elab' ? getElaboracion(id) : getIngredient(id)) : null;
   openModal(`
     <div class="modal-header">

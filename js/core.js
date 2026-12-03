@@ -7490,6 +7490,8 @@ const MERGEABLE_ARRAYS = new Set([
   'preciosHistorial',
   // GG-034: los vales regalo (emitir, canjear) se hacen desde cualquier tablet; sin fusión por id, el array entero de la nube ganaba y un canje hecho en otro aparato se perdía (el vale volvía a tener saldo).
   'giftVouchers',
+  // GG-053: los historiales de ajustes de Stock y de Personal los alimenta cualquier tablet; sin fusión por id (sus entradas llevan `id`) el del último aparato en subir borraba las entradas del otro.
+  'stockLog', 'personalLog',
   // GG-033/GG-068: dinero cobrado a gestionar a mano (pagos sin pedido, líneas pagadas anuladas): cada aparato añade los suyos y, sin fusión por id, uno pisaba al otro.
   'unmatchedOnlinePayments'
 ]);
