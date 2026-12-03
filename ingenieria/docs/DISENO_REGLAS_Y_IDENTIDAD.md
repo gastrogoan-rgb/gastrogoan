@@ -76,3 +76,12 @@ Hoy se sube el bloque entero (`update({ingredients: [...todo]})`), de ahí que u
 - **PIN corto.** Con el PIN de 4 dígitos (GG-079) el secreto se adivina; hay que forzar el cambio a 6-12.
 
 **Estado (3/12, tarde):** las reglas candidatas están PROBADAS en el emulador (`bash test/emulador/run-capacidad-dueno.sh`, 14 casos ✅: el atacante no reescribe la ficha ni la clave de cifrado, no se da de alta, no lee las capacidades; el propietario y su segundo aparato sí; la web sigue leyendo y escribiendo su buzón; los negocios sin reclamar no cambian; sembrar claves basura no bloquea al dueño). Límite demostrado y aceptado: gana la primera reclamación. NO publicadas: las generaría `reglas-candidatas-capacidad.mjs` sobre las reales. Falta: el código de la app que reclama (tolerante a reglas antiguas) y decidir (ii).
+
+---
+## C1 · Estado final del diseño (3/12 tarde) — decisiones del dueño aplicadas
+- **Separar la ficha pública (DT-011):** lo OPERATIVO (`info`: carta, aforo, horarios, estado) sigue abierto a cualquier aparato con sesión; lo SENSIBLE (la clave pública de cifrado de las solicitudes, GG-076) vive en su propio nodo **`cifrado`**, que solo escribe un propietario dado de alta (`owners/{uid}`) cuando el negocio ya tiene propietarios; mientras no los tiene, queda como hoy (nadie queda fuera).
+- **App (publicada en el sello 03/12 11:39 y siguientes):** `ggReclamarPropiedad` (reclama con la capacidad derivada de usuario+PIN), `ggAsegurarCifradoAparte` (publica la clave en `cifrado` y la quita de `info` SOLO cuando lo ha comprobado; con reglas antiguas sigue en `info`), la web prefiere `cifrado` a `info`.
+- **Reglas:** `tools/aplicar-reglas-capacidad.mjs` las inserta en las cuatro copias (`reglas/reglas-de-cada-negocio.json`, `reglas/reglas-de-la-plataforma.json`, `database.rules.propuesta.json`, `FIREBASE_RULES_JSON` de `js/core.js`). Probadas con `bash test/emulador/run-capacidad-dueno.sh` (15 casos). **Las pega el dueño**; ver `GUIA_PEGAR_REGLAS.md`.
+- **QR antiguo cerrado (DT-012):** la web ignora `?mesa=<id>` y la app descarta el pedido de mesa sin token (`test/qr-antiguo-cerrado.mjs`).
+- **Sin licencias reales (DT-013):** no hay migración de clientes; sigue valiendo no romper datos ni sincronización.
+- **Queda abierto de C1:** GG-004 (el código de licencia da acceso a los datos operativos del negocio): mitigado, no resuelto; exigiría empleados con credencial (opciones (a)/(b) de la Pieza 3). GG-015 (suplantación de cuenta de propietario en la PLATAFORMA) se cierra con la regla B1 (`movedFrom`), aún por hacer en la app.
