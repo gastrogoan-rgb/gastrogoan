@@ -2329,6 +2329,14 @@ function volcarLocalDB(){
   clearTimeout(idbLocal.timer); idbLocal.timer = null;
   if(idbLocal.enCurso || !idbLocal.esperan.length) return;
   const lote = idbLocal.esperan.splice(0);
+  /* GG-055: si al ARRANCAR no se pudo leer lo guardado en este aparato (cuota, corrupción, navegador que lo bloquea), la app trabaja con un negocio VACÍO. Guardar eso ahora
+     SOBRESCRIBIRÍA los datos reales, que siguen intactos en IndexedDB y en la nube. Mientras dure ese estado no se escribe nada en el aparato (el aviso del arranque ya dice que se
+     recargue); saveDB() lo cuenta como «no guardado» y la nube sigue su camino con lo que se sincronice. Un restaurado de copia de seguridad lo levanta (ver más abajo). */
+  if(typeof dbLoadFailedFlag !== 'undefined' && dbLoadFailedFlag){
+    const e = new Error('lectura local fallida: no se sobrescribe lo guardado');
+    lote.forEach(w => w.reject(e));
+    return;
+  }
   idbLocal.enCurso = true;
   idbSet(DB_KEY, DB).then(() => lote.forEach(w => w.resolve()), e => lote.forEach(w => w.reject(e))).then(() => {
     idbLocal.enCurso = false; idbLocal.ultimo = Date.now();
@@ -13835,7 +13843,8 @@ function saveDB(){
     // Reintento único: si el primer guardado falló por algo pasajero (p.ej.
     // el navegador bloqueó IndexedDB un instante), insistir es mejor que
     // dejar ese cambio solo en memoria sin ningún otro aviso.
-    setTimeout(() => idbSet(DB_KEY, DB).catch(e2 => console.error('Reintento de guardado local también falló', e2)), 3000);
+    // GG-055: no se reintenta si el motivo es que la lectura del arranque falló (el reintento escribiría el negocio VACÍO encima de los datos reales).
+    setTimeout(() => { if(typeof dbLoadFailedFlag !== 'undefined' && dbLoadFailedFlag) return; idbSet(DB_KEY, DB).catch(e2 => console.error('Reintento de guardado local también falló', e2)); }, 3000);
     return false;
   });
   scheduleCloudSync();

@@ -162,6 +162,7 @@ lanzar; node test/pin-empleado-confirma.mjs > "$SALIDA/pin-empleado-confirma.txt
 lanzar; node test/oyentes-sin-duplicar.mjs > "$SALIDA/oyentes-sin-duplicar.txt" 2>&1 & POSD=$!
 lanzar; node test/oyente-solicitudes-reenganche.mjs > "$SALIDA/oyente-solicitudes-reenganche.txt" 2>&1 & POSR=$!
 lanzar; node test/cierre-candado.mjs > "$SALIDA/cierre-candado.txt" 2>&1 & PCCA=$!
+lanzar; node test/lectura-local-fallida.mjs > "$SALIDA/lectura-local-fallida.txt" 2>&1 & PLLF=$!
 lanzar; node test/importes.mjs > "$SALIDA/importes.txt" 2>&1 & PIMPT=$!
 lanzar; node test/dos-cargas.mjs > "$SALIDA/dos-cargas.txt" 2>&1 & PDOSC=$!
 lanzar; node test/personal.mjs > "$SALIDA/personal.txt" 2>&1 & P135=$!
@@ -621,6 +622,7 @@ espera $PGUARF "Guardado fiable (A2): saveDB dice si guardó, y un bloque que no
 espera $PAVNUB "Aviso de nube (A3, norma nº 1): franja roja o ámbar según el estado y los minutos, campana, diagnóstico sin datos personales, 320 px" "$SALIDA/aviso-nube.txt" "los casos del aviso de nube pasaron"
 espera $PDOSC "Dos cargas (A3b, norma nº 1): app abierta 2 veces con service worker y CSP reales; el SDK sigue cargando y el SW no intercepta lo ajeno" "$SALIDA/dos-cargas.txt" "la app abre dos veces con el service worker"
 espera $PIMPT "Importes (A4, GG-065): «1.250,50» se lee 1250,50, nunca 1,25; vacío y texto no son 0" "$SALIDA/importes.txt" "los casos de lectura de importes pasaron"
+espera $PLLF "Lectura local fallida al arrancar (GG-055): no se escribe el negocio vacío encima de los datos reales" "$SALIDA/lectura-local-fallida.txt" "los casos de lectura local fallida pasaron"
 espera $PCCA "Candado del cierre de caja: se suelta cuando la nube confirma la subida y siempre si algo falla (GG-059)" "$SALIDA/cierre-candado.txt" "los casos del candado del cierre de caja pasaron"
 espera $POSR "Oyente de solicitudes públicas: si Firebase lo cancela se vuelve a enganchar con espera creciente (GG-064)" "$SALIDA/oyente-solicitudes-reenganche.txt" "los casos del reenganche del oyente de solicitudes pasaron"
 espera $POSD "Oyentes de bloques sin duplicar (GG-063): cada reconexión deja un solo juego activo" "$SALIDA/oyentes-sin-duplicar.txt" "los casos de oyentes sin duplicar pasaron"
