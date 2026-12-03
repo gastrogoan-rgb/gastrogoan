@@ -1,0 +1,60 @@
+# Diseño: reglas de Firebase (tanda B) e identidad por negocio (tanda C1)
+
+Estado: **PROPUESTA — NO APLICADA** · 3/12/2026. Nada de lo de aquí está en producción. Lo que toca reglas lo pega el dueño; lo estructural exige su autorización.
+
+---
+## B1 · Cerrar la suplantación de dueño (GG-015, GG-079) con una regla
+
+**Hoy** (`ownerAuth/$authKey .write`): cualquier sesión anónima puede CREAR un nodo en una ruta libre con un `user` que exista en `ownerNames`. Demostrado en el emulador (`test/emulador/suplantacion-reglas.mjs`): sin saber el PIN, el atacante pasa la «prueba de dueño» del Worker de pagos.
+
+**Qué flujos legítimos crean un `ownerAuth` desde el cliente** (hay que seguir permitiéndolos): cambiar el PIN (`changeOwnerAccessPin`: crea el nodo NUEVO copiando el viejo y después borra el viejo), el código GGGG (usa la misma función) y la recuperación por email (lee el `authKey` viejo desde `ownerByUid`). El alta y la reemisión las hace el administrador (generador) y ya pasan por la cláusula de admin.
+
+**Idea:** un nodo nuevo creado por un no-administrador solo es válido si **declara de qué nodo viene (`movedFrom`) y ese nodo existe y es del MISMO usuario**. Para forjarlo hay que conocer el `authKey` actual, que es secreto (derivado del PIN): ya no basta saber el nombre de usuario.
+
+Regla propuesta (sustituye la tercera alternativa del `.write`; las otras dos —admin y borrar— no cambian):
+
+```
+!data.exists()
+&& newData.hasChild('user')
+&& root.child('gastrogoan/ownerNames').child(newData.child('user').val()).exists()
+&& newData.hasChild('movedFrom')
+&& root.child('gastrogoan/ownerAuth').child(newData.child('movedFrom').val()).child('user').val() === newData.child('user').val()
+```
+
+**Orden obligatorio de despliegue (si no, se rompe el cambio de PIN de los dueños con la app antigua):**
+1. Publicar PRIMERO la app que escribe `movedFrom` en `changeOwnerAccessPin` (cambio pequeño en `js/core.js`, con su prueba). El service worker actualiza los aparatos en horas.
+2. Esperar a que los aparatos activos la tengan (una semana es prudente).
+3. Entonces el dueño pega la regla nueva en la consola de la plataforma.
+4. Comprobar con `suplantacion-reglas.mjs` (los casos A1-A3 pasan a ❌ = atacante bloqueado) y con `acceso-email.mjs`, `gggg-reset.mjs` y `cambio-contrasena.mjs`.
+
+**Riesgo residual (honesto):** no impide adivinar un PIN de 4 dígitos (GG-079): quien lo adivine conoce el `authKey` y puede mover la cuenta. Eso se cierra forzando PIN largo y, de fondo, con C1.
+
+---
+## B2 · `.validate` por campo en el buzón y reglas que faltan (GG-062 capa 3, GG-050, GG-072)
+Texto a preparar con sus pruebas en `aislamiento-reglas.mjs`: en `public/$publicId/requests/$requestId`, tipos y longitudes máximas por campo (`people` número 1-99, `date` `YYYY-MM-DD`, `time` `HH:MM`, textos con tope); regla para `saturationEvents` con tope de tamaño; `coaching360` con `name` ≤ 200 y sin permitir a cualquiera. Mismo despliegue: tres copias de reglas idénticas (`test/reglas.mjs`) y pegado por el dueño.
+
+---
+## C1 · Identidad por negocio (GG-004, GG-015 de fondo, GG-019, GG-029, GG-076)
+
+**Problema de raíz:** en la nube de cada negocio solo existe `auth != null`. Cualquiera con el `tenantId` (derivado del código de licencia, que ve cualquier empleado) lee y escribe todo; cualquier visitante de la web pública reescribe la ficha pública y la clave de cifrado de los clientes.
+
+**Objetivo:** que las reglas sepan quién es el dueño del negocio y puedan exigirlo para lo sensible, **sin servidor propio, sin planes de pago y sin dejar fuera a ningún negocio actual**.
+
+**Pieza 1 — El dueño con identidad real en SU Firebase.** En el asistente de la nube (ya existe, paso obligatorio) el dueño inicia sesión con correo (enlace por email, gratis). Se guarda `tenants/{id}/owners/{uid} = true`. Las reglas de escritura de lo sensible (`public/$id/info`, claves de cifrado, ajustes de la nube) exigen `root.child('…/owners/'+auth.uid).exists()`.
+
+**Pieza 2 — Clave de cifrado firmada.** `reqPub` (clave pública con la que la web cifra los datos de los clientes) solo escribible por el dueño, y la web la comprueba contra una huella que viaja en el enlace o QR del negocio. Cierra GG-076 (cifrado anulable).
+
+**Pieza 3 — La pregunta abierta: cómo entran los empleados.** Hoy un empleado entra en un aparato nuevo con nombre + PIN + código, **sin el dueño presente**, y usa una sesión anónima. Si `tenants/{id}` pasa a exigir identidad, el empleado necesita una credencial. Opciones, a decidir con el dueño:
+- **(a) Capacidad por aparato:** el empleado entra con el código y recibe un token por aparato que el dueño puede revocar. Pro: simple. Contra: el primer acceso exige que algo lo autorice.
+- **(b) Credencial derivada del PIN del empleado** guardada hasheada en `tenants/{id}/accesos/`, comprobada por las reglas con una ruta-capacidad (como `ownerAuth`). Pro: sin dueño presente. Contra: hereda la debilidad de los PIN cortos.
+- **(c) Dejar a los empleados como están** (lectura/escritura general de datos operativos) y proteger solo lo sensible con la identidad del dueño (Pieza 1 y 2). Pro: no rompe nada, cierra GG-029, GG-076 y GG-015. Contra: GG-004 (el código sigue dando acceso a los datos operativos) queda mitigado, no resuelto.
+
+**Recomendación:** empezar por **(c)** (Piezas 1 y 2): es la parte que cierra los críticos con menos riesgo y se puede probar entera con el emulador. Reservar (a) o (b) para una segunda fase.
+
+**Migración sin dejar fuera a nadie:** al abrir la app, si el dueño no tiene identidad, se le pide una vez (aviso); mientras tanto las reglas antiguas siguen valiendo (dos conjuntos de reglas conviven, el nuevo solo para los nodos sensibles). Un negocio sin identidad queda tan protegido como hoy, nunca peor.
+
+**Necesita decisión del dueño** antes de escribir código: ¿se acepta (c) como primera fase?, ¿el correo del dueño en cada negocio?, ¿qué pasa con negocios sin acceso a su correo?
+
+---
+## C2 · Sincronización por registro (GG-083, GG-053, GG-082)
+Hoy se sube el bloque entero (`update({ingredients: [...todo]})`), de ahí que un aparato que vuelve pise los cambios de OTROS registros hechos por otro aparato. Diseño: en los bloques editables por id (ingredientes, carta, empleados, clientes…) guardar cada registro como un hijo de la nube (`db/ingredients/{id}`) y subir solo los registros cambiados (diferencia contra la foto base persistente que ya existe desde GG-049). Ya hay un precedente probado: las ventas una a una (`ventas-nube.js`). Se hace bloque a bloque, empezando por los de más riesgo, con bandera de activación por negocio y las pruebas de dos aparatos como criterio (`sync-escenarios.mjs`: S2 «distintos registros» debe pasar a ❌).

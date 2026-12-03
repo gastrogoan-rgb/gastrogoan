@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-03T01:47:02",
+  "actualizado": "2026-12-03T01:48:22",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -1957,6 +1957,15 @@
    "texto": "Hay un aviso horario que me despierta para seguir la cola de ingenieria/docs/CONTINUIDAD_DE_TRABAJO.md. Se desactiva solo a las 09:00 (hora de Madrid).\n\nSÍ haré: resolver el bloqueo de la sincronización, publicar el arreglo SOLO si la batería y el emulador salen limpios, y seguir con las tandas A2 a A6 (guardado fiable, aviso rojo de no sincronización, dinero y fechas, datos que no se pierden), más pruebas de carga y accesibilidad. Todo con prueba, registro aquí y sello.\n\nNO haré: tocar las reglas de Firebase en producción, tocar secretos, empezar el cambio grande de identidad por negocio ni la sincronización por registro (los dejo diseñados para que usted decida), ni nada destructivo.\n\nSi algo no cuadra, no publico y lo dejo aquí. Para pararlo antes: escríbame «para» en Comunicación o en el chat.",
    "id": "M-009",
    "fecha": "2026-12-03T01:32:17",
+   "estado": "abierto"
+  },
+  {
+   "fase": "F14",
+   "tipo": "decision",
+   "titulo": "Identidad por negocio: ¿empezamos por lo que cierra los críticos sin romper a nadie?",
+   "texto": "Dejé escrito el diseño en ingenieria/docs/DISENO_REGLAS_Y_IDENTIDAD.md. Resumen:\n\n1) Regla para cerrar la suplantación de dueño (GG-015): un nodo nuevo de cuenta solo se acepta si declara de qué nodo viene y ese nodo es del mismo usuario. Orden obligatorio: primero publico la app que lo escribe, una semana después usted pega la regla. No la aplico sin usted.\n\n2) Identidad real del dueño en la nube de SU negocio (correo, gratis), para que solo él pueda cambiar la ficha pública y la clave de cifrado de los clientes. Cierra GG-029, GG-076 y GG-015 de fondo.\n\n3) Los empleados siguen entrando como hoy (código + nombre + PIN, sin el dueño presente). Proteger los datos operativos de ellos sería una segunda fase.\n\nRecomiendo empezar por 1) y 2) sin tocar a los empleados. ¿Le parece bien? Si dice que sí, lo programo, lo pruebo con el emulador y le doy el texto exacto de las reglas para pegar.",
+   "id": "M-010",
+   "fecha": "2026-12-03T01:48:22",
    "estado": "abierto"
   }
  ],
