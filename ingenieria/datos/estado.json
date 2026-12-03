@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-03T23:11:12",
+  "actualizado": "2026-12-03T23:11:49",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -1005,10 +1005,11 @@
    "archivos": [
     "js/tpv.js"
    ],
-   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar (tpv.js:5112-5114, 5147-5148, 5197).",
-   "estado": "EN ANÁLISIS",
+   "evidencia": "3/12: aviso en el cierre de caja de cuentas divididas con partes cobradas y sin cerrar (avisoCuentasDivididasSinCerrarHtml); test/cierre-cuenta-dividida.mjs. Pendiente de publicar.",
+   "estado": "REPARADO",
    "id": "GG-035",
-   "fecha": "2026-12-02T16:46:14"
+   "fecha": "2026-12-02T16:46:14",
+   "actualizado": "2026-12-03T23:11:49"
   },
   {
    "titulo": "Rehacer una venta online ya numerada elimina la encolada a VeriFactu y numera otra",
