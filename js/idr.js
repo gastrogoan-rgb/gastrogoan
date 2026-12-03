@@ -190,14 +190,14 @@ function idrHayIA(){ return !!idrConfig(); }
    depende del proveedor y del modelo), mide llamadas, que es lo que el
    cliente puede entender y lo que hace falta para que nada se desboque. */
 function idrGastoHoy(){
-  const hoy = new Date().toISOString().slice(0,10);
+  const hoy = todayStr();
   try{
     const g = JSON.parse(localStorage.getItem(idrGastoLS()) || '{}');
     return (g && g.dia === hoy) ? (g.llamadas||0) : 0;
   }catch(e){ return 0; }
 }
 function idrApuntarLlamada(){
-  const hoy = new Date().toISOString().slice(0,10);
+  const hoy = todayStr();
   localStorage.setItem(idrGastoLS(), JSON.stringify({dia: hoy, llamadas: idrGastoHoy() + 1}));
 }
 function idrQuedanLlamadas(){ return Math.max(0, IDR_TOPE_DIA - idrGastoHoy()); }

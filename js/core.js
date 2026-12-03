@@ -8091,7 +8091,7 @@ function topesGuardado(){
    No se comprueba `tenantLookup` (reglas de la PLATAFORMA): reescribir una referencia de sonda con otra URL no se puede deshacer desde la
    app —con las reglas nuevas ni el borrado se permite a un cliente— y dejaría basura permanente en la nube compartida por cada negocio. */
 async function ggComprobarTopesDeReglas(base, forzar){
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = todayStr();
   const g = topesGuardado();
   if(reglasSinTopes === null && g) reglasSinTopes = !!g.sinTopes;
   if(!forzar && g && g.dia === hoy) return;
