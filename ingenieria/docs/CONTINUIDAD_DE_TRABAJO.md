@@ -1,6 +1,6 @@
 # Continuidad de trabajo
 
-Estado: **EN CURSO** · actualizado 3/12/2026 07:50 (Madrid)
+Estado: **EN CURSO** · actualizado 3/12/2026 09:10 (Madrid) · NOCHE TERMINADA, disparador desactivado
 
 ## Dónde estamos (verificado)
 - **En producción (comprobado con curl):** hotfix XSS app (GG-062) y web pública; **A1** foto base de sincronización persistente (GG-049/052, sello 03/12 02:46); **A2** guardado fiable (GG-057/058, sello 03/12 03:21). Copia diaria de la plataforma cifrada y restaurada en emulador (GG-007).
