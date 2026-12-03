@@ -317,14 +317,20 @@ caso('Desactivar el pago online no se da por hecho si el Worker rechaza la petic
 
 
 
-caso('El guardado local se espera ANTES de borrar la solicitud pública de Firebase (evita perder un pedido/reserva si el dispositivo se cierra en ese hueco)', () => {
-  const m = core.match(/reqRef\.child\('_claimedAt'\)\.transaction[\s\S]*?\}\)\.catch\(e => console\.error\('Error reclamando solicitud pública', e\)\);/);
+caso('El guardado local se espera ANTES de borrar la solicitud pública de Firebase, y SOLO se borra si salió bien (evita perder un pedido/reserva; GG-057)', () => {
+  // La forma del código cambió en la tanda A2: antes `await saveDB();` y ya; ahora se mira el resultado (saveDB devuelve false si falló).
+  const m = core.match(/reqRef\.child\('_claimedAt'\)\.transaction[\s\S]*?showToast\(t\('msg\.solicitudFallida'\)\);\n      \}\);/);
   assert.ok(m, 'no se encontró el manejador de reclamación de solicitudes públicas');
   assert.ok(m[0].includes('.then(async claimResult') , 'el manejador ya no es async: no puede esperar el guardado');
-  assert.ok(m[0].includes('await saveDB();'), 'el guardado local no se espera antes de borrar la solicitud de la nube');
-  const idxAwait = m[0].indexOf('await saveDB();');
+  assert.ok(/await saveDB\(\)/.test(m[0]), 'el guardado local no se espera antes de borrar la solicitud de la nube');
+  const idxAwait = m[0].indexOf('await saveDB()');
   const idxRemove = m[0].indexOf('reqRef.remove();');
   assert.ok(idxAwait !== -1 && idxRemove > idxAwait, 'reqRef.remove() sigue pudiendo ejecutarse antes de que el guardado local termine');
+  const idxFalse = m[0].indexOf('guardadoOk === false', idxAwait);
+  assert.ok(idxFalse !== -1 && idxFalse < idxRemove, 'no se comprueba el resultado del guardado antes de borrar la solicitud');
+  const tramo = m[0].slice(idxFalse, idxRemove);
+  assert.ok(/return;/.test(tramo), 'si el guardado falló, el manejador debe salir SIN borrar la solicitud');
+  assert.ok(m[0].includes('msg.solicitudFallida'), 'un fallo al procesar la solicitud debe avisar al dueño');
 });
 
 caso('El cuaderno de I+D se fusiona igual en la carga inicial completa que en la sincronización en caliente (hallazgo de Codex)', () => {
