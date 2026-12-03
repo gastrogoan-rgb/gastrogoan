@@ -7686,7 +7686,7 @@ function actualizarAvisoNube(){
     `<span class="gg-an-acc"><button type="button" class="btn btn-sm" onclick="reintentarNubeAhora()">${escapeHtml(t('nube.aviso.reintentar'))}</button>` +
     `<button type="button" class="btn btn-sm" onclick="ggCopiarDiagnostico()">${escapeHtml(t('nube.aviso.diagnostico'))}</button></span>`;
 }
-setInterval(actualizarAvisoNube, 15000);
+if(typeof setInterval === 'function') setInterval(actualizarAvisoNube, 15000);   // (las pruebas que cargan core.js sin navegador no lo tienen)
 /* El diagnóstico va SIN datos personales: lo técnico del aparato (versión, componente de conexión, service worker, red, errores). */
 function ggDiagnosticoTexto(){
   const sw = ('serviceWorker' in navigator) ? (navigator.serviceWorker.controller ? 'controla la página' : 'sin controlar') : 'sin soporte';
