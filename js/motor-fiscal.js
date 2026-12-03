@@ -90,7 +90,7 @@ const FISCAL_REGLAS = [
 ];
 function fiscalRegla(id){ return FISCAL_REGLAS.find(r => r.id === id) || null; }
 function fiscalReglasVigentes(fecha, forma, territorio){
-  const f = fecha || new Date().toISOString().slice(0, 10);
+  const f = fecha || todayStr();
   return FISCAL_REGLAS.filter(r => (!r.desde || r.desde <= f) && (!r.hasta || r.hasta >= f)
     && (!forma || r.aplicaA.includes(forma))
     && (r.territorio === '*' || !territorio || r.territorio === territorio));
@@ -490,7 +490,7 @@ function fiscalPrevision(año, q){
 // Pasar el modelo a otro estado lo hace el usuario: la app no sabe qué ha presentado su gestor.
 function fiscalMarcarModal(key, modelo, estimado){
   const mk = fiscalObligaciones()[key] || {};
-  const hoyS = new Date().toISOString().slice(0, 10);
+  const hoyS = todayStr();
   openModal(`<div class="modal-header"><h3><i class="ti ti-circle-check"></i> ${gl({es:'Modelo ' + modelo + ': ¿qué ha pasado?', ca:'Model ' + modelo + ': què ha passat?', en:'Form ' + modelo + ': what happened?'})}</h3><button class="modal-close" onclick="closeModal()">&times;</button></div>
     <p class="te-nota" style="padding:0 0 12px">${gl({es:'La app no sabe qué ha presentado o pagado tu gestoría: lo apuntas tú. Así la previsión puede compararse con lo REAL.', ca:'L\'app no sap què ha presentat o pagat la teva gestoria: ho apuntes tu. Així la previsió es pot comparar amb el REAL.', en:'The app does not know what your accountant filed or paid: you record it. That lets the forecast be compared with the REAL figure.'})}</p>
     <div class="field"><label>${gl({es:'Estado', ca:'Estat', en:'Status'})}</label><select id="fm-estado">
@@ -505,7 +505,7 @@ function fiscalMarcarGuardar(key, estimado){
   const est = document.getElementById('fm-estado').value, obl = fiscalObligaciones();
   if(est === 'quitar') delete obl[key];
   else {
-    const fecha = document.getElementById('fm-fecha').value || new Date().toISOString().slice(0, 10), rawReal = document.getElementById('fm-real').value;
+    const fecha = document.getElementById('fm-fecha').value || todayStr(), rawReal = document.getElementById('fm-real').value;
     obl[key] = {presentado: fecha, pagado: est === 'pagado' ? fecha : null, real: rawReal === '' ? null : parseFloat(rawReal), estimado, ts: new Date().toISOString()};
   }
   saveDB(); closeModal(); try{ GE.renderTesoreria(); }catch(e){}

@@ -752,10 +752,10 @@ function openBankReconciliationModal(){
   let desde = today.slice(0,7) + '-01';
   if(ult && ult.fechaHasta && ult.fechaHasta < today){
     const d = new Date(ult.fechaHasta + 'T12:00:00'); d.setDate(d.getDate() + 1);
-    desde = d.toISOString().slice(0,10);
+    desde = dateStr(d);
   }
   const ay = new Date(); ay.setDate(ay.getDate() - 1);
-  let hasta = ay.toISOString().slice(0,10);
+  let hasta = dateStr(ay);
   if(hasta < desde) hasta = today;
   renderBankReconciliationForm(desde, hasta);
 }

@@ -7375,7 +7375,8 @@ function saveEditedFichaje(fichajeId){
   // (debe ser fiable y no manipulable sin rastro).
   if(!f.original) f.original = {entrada: f.entrada || null, salida: f.salida || null};
   f.editado = new Date().toISOString();
-  f.editadoPor = (typeof loggedEmployeeId !== 'undefined' && loggedEmployeeId != null) ? loggedEmployeeId : 'owner';
+  // GG-023: la global `loggedEmployeeId` no existe; quien es el empleado de la sesión lo dice loggedInEmployeeId().
+  f.editadoPor = (typeof loggedInEmployeeId === 'function' && loggedInEmployeeId() != null) ? loggedInEmployeeId() : 'owner';
   f.entrada = entradaDate.toISOString();
   f.salida = salidaDate.toISOString();
   saveDB();

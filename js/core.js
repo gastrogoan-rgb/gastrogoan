@@ -1514,6 +1514,10 @@ async function addSucursal(parentSlotId){
   // padre en la sucursal recién creada, aunque el usuario hubiera escrito
   // otro distinto.
   snap.business.name = nombre;
+  // GG-018: la identidad PÚBLICA es de cada local. Clonar `business` entero copiaba el publicId, el enlace corto, las claves que cifran las solicitudes,
+  // los tokens del QR de mesa y la cuenta de Stripe vista del padre: dos locales compartían buzón de reservas y claves. Cada sucursal estrena los suyos
+  // (publicId se deriva de SU tenantId y las claves se generan al hacer falta).
+  ['publicId', 'publicSlug', 'reqPub', 'reqPubV', 'reqPriv', 'qrMesa', 'stripeCuentaVista'].forEach(k => { delete snap.business[k]; });
 
   const newId = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 
@@ -6621,6 +6625,7 @@ function getCloudConfig(){
    introducida en el asistente de la nube, y recarga la app para
    reconectar con la configuración correcta. */
 async function saveOwnFirebaseConfig(){
+  if(sesionEsDeEmpleado()){ showToast(t('msg.nubeSoloPropietario')); return; }
   const apiKey = document.getElementById('own-fb-apikey').value.trim();
   const databaseURL = document.getElementById('own-fb-dburl').value.trim();
   if(!apiKey && !databaseURL){
@@ -8091,7 +8096,7 @@ function topesGuardado(){
    No se comprueba `tenantLookup` (reglas de la PLATAFORMA): reescribir una referencia de sonda con otra URL no se puede deshacer desde la
    app —con las reglas nuevas ni el borrado se permite a un cliente— y dejaría basura permanente en la nube compartida por cada negocio. */
 async function ggComprobarTopesDeReglas(base, forzar){
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = todayStr();
   const g = topesGuardado();
   if(reglasSinTopes === null && g) reglasSinTopes = !!g.sinTopes;
   if(!forzar && g && g.dia === hoy) return;
@@ -13072,7 +13077,10 @@ function licenciaAlternar(btn){
   btn.setAttribute('aria-pressed', oculto ? 'true' : 'false');
   btn.textContent = oculto ? gl({es:'Ocultar', ca:'Amaga', en:'Hide'}) : gl({es:'Mostrar', ca:'Mostra', en:'Show'});
 }
+// GG-017: la nube es del negocio y la decide el propietario: un empleado que pulsaba el indicador de nube podía cambiarla o quitarla y dejar el aparato sin sincronizar.
+function sesionEsDeEmpleado(){ try{ const s = getAccessSession(); return !!(s && s.type === 'employee'); }catch(e){ return false; } }
 function openCloudWizard(){
+  if(sesionEsDeEmpleado()){ showToast(t('msg.nubeSoloPropietario')); return; }
   const lic = getLicense();
   if(!lic){
     openModal(`

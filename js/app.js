@@ -9088,7 +9088,7 @@ function renderDataMaintenanceCard(){
       <p style="font-size:12.5px;color:var(--muted);margin-bottom:10px">${t('mn.data.archiveDesc')}</p>
       <div class="field">
         <label>${t('mn.data.archiveBefore')}</label>
-        <input type="date" id="mn-archive-before" value="${dataMaintenanceCutoff()}">
+        <input type="date" id="mn-archive-before" value="${dataMaintenanceCutoff()}" max="${dataMaintenanceMax()}">
       </div>
       <p style="font-size:12px;color:var(--muted);margin-bottom:10px">${t('mn.data.archivePreview').replace('${sales}', ventasAntiguas).replace('${reservations}', reservasAntiguas).replace('${closures}', cierresAntiguos).replace('${orders}', pedidosAntiguos)}</p>
       <button class="btn btn-sm btn-danger" onclick="archiveOldData()"><i class="ti ti-archive"></i> ${t('mn.data.archiveAndDownload')}</button>
@@ -9097,9 +9097,16 @@ function renderDataMaintenanceCard(){
 }
 
 // Por defecto, sugiere archivar todo lo anterior a hace 1 año
+// GG-020: solo se puede archivar (BORRAR) lo de ejercicios ya cerrados. Hasta el 31 de julio aún no se ha presentado el Impuesto de Sociedades / la Renta del
+// año pasado, así que el tope es el 1 de enero del AÑO ANTERIOR; desde agosto, el 1 de enero del año en curso. La fecha por defecto nunca pasa del tope.
+function dataMaintenanceMax(){
+  const h = new Date(); const y = h.getMonth() >= 7 ? h.getFullYear() : h.getFullYear() - 1;
+  return y + '-01-01';
+}
 function dataMaintenanceCutoff(){
   const d = new Date();
   d.setFullYear(d.getFullYear() - 1);
+  const tope = dataMaintenanceMax(); if(dateStr(d) > tope) return tope;
   // Nunca con toISOString (desfase de un día en cualquier huso por delante
   // de UTC, como España, sobre todo a primera hora de la mañana) — ver
   // dateStr() en js/hr.js.
@@ -9397,6 +9404,7 @@ function openBackupReminderModal(){
 async function archiveOldData(){
   const before = document.getElementById('mn-archive-before').value;
   if(!before){ showToast(t('msg.chooseDate')); return; }
+  if(before > dataMaintenanceMax()){ showToast(t('msg.archiveTooRecent').replace('${fecha}', dataMaintenanceMax())); return; }
   const sales = DB.sales.filter(s => s.date && s.date < before);
   const reservations = DB.reservations.filter(r => r.date && r.date < before && (r.status==='completada'||r.status==='cancelada'));
   const cashClosures = DB.cashClosures.filter(c => c.fecha && c.fecha < before);
