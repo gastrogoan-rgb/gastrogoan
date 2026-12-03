@@ -181,8 +181,9 @@ caso('La venta de liquidación de una plataforma recibe cierreId, no se duplica 
   // closure.id, así que la venta agregada de Glovo/Uber Eats/etc. nunca
   // recibía cierreId — getSalesForClosure() la volvía a coger entera en el
   // SIGUIENTE cierre de caja del mismo día, duplicando su importe.
-  const m = operations.match(/async function performCashClosure\(\)\{[\s\S]*?\n\}/);
-  assert.ok(m, 'no se encontró performCashClosure');
+  // 3/12 (GG-059): el cuerpo del cierre pasó a performCashClosureConCandado (performCashClosure solo toma y suelta el candado).
+  const m = operations.match(/function performCashClosureConCandado\(lock\)\{[\s\S]*?\n\}/);
+  assert.ok(m, 'no se encontró el cuerpo del cierre de caja');
   assert.ok(m[0].includes('platformSaleObjs.push(r.sale)'),
     'no se guarda la referencia a la venta de liquidación creada');
   assert.ok(m[0].includes('platformSaleObjs.forEach(s => { s.cierreId = closure.id; })'),
