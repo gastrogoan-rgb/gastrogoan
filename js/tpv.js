@@ -4916,6 +4916,22 @@ function updateItemsSplitDiners(orderId){
   renderPaymentModal(orderId);
 }
 
+// GG-066: redondear cada parte por separado hacía que lo cobrado y el total de la venta difirieran un céntimo o más (3 × 1,05 € con 10 % de
+// descuento: 3 × 0,95 = 2,85 frente a 2,835 → 2,83). Se redondea el TOTAL una vez y los céntimos se reparten por mayor resto: la suma de las
+// partes es SIEMPRE el total. Las partes llegan con el importe sin redondear.
+function repartirEnCentimos(partes, totalVenta){
+  if(!partes || !partes.length) return;
+  const crudos = partes.map(p => Math.max(0, p.amount) * 100);
+  const suma = crudos.reduce((a, b) => a + b, 0);
+  // El objetivo es el total de la venta tal como lo calcula computeFinalTotal; si no cuadra con la suma (±2 cént.), manda la suma redondeada.
+  const objetivo = (typeof totalVenta === 'number' && Math.abs(totalVenta * 100 - suma) <= 2) ? Math.round(totalVenta * 100) : Math.round(suma + 1e-9);
+  const base = crudos.map(c => Math.floor(c + 1e-9));
+  let resto = objetivo - base.reduce((a, b) => a + b, 0);
+  const orden = crudos.map((c, i) => ({i, f: c - Math.floor(c + 1e-9)})).sort((x, y) => y.f - x.f || x.i - y.i);
+  for(let k = 0; resto > 0 && orden.length; k = (k + 1) % orden.length, resto--) base[orden[k].i]++;
+  partes.forEach((p, i) => { p.amount = base[i] / 100; });
+}
+
 function generateItemsSplit(orderId){
   const order = DB.tpvOrders.find(o => o.id === orderId);
   const n = Math.max(2, Math.min(20, parseInt(document.getElementById('split-items-n').value) || 2));
@@ -4973,10 +4989,11 @@ function generateItemsSplit(orderId){
       amount += propinaAsignadoCents / 100;
     }
     return {
-      id: personIdx, label: t('label.dinerN').replace('${n}', personIdx), amount: roundMoney(amount),
+      id: personIdx, label: t('label.dinerN').replace('${n}', personIdx), amount,
       itemNames, paid:false, metodoPago:null
     };
   });
+  { const base = orderTotal(order); repartirEnCentimos(order.splitPayments, roundMoney(base - roundMoney(base * descuentoPct / 100)) + propina); }
   applyOnlinePrepaidToSplit(order);
   saveDB();
   renderPaymentModal(orderId);

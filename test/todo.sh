@@ -143,6 +143,7 @@ lanzar; node test/web-publica-saneada.mjs > "$SALIDA/web-publica-saneada.txt" 2>
 lanzar; node test/guardado-fiable.mjs > "$SALIDA/guardado-fiable.txt" 2>&1 & PGUARF=$!
 lanzar; node test/aviso-nube.mjs > "$SALIDA/aviso-nube.txt" 2>&1 & PAVNUB=$!
 lanzar; node test/cierre-dia-anterior.mjs > "$SALIDA/cierre-dia-anterior.txt" 2>&1 & PCDIA=$!
+lanzar; node test/cuenta-por-comensal.mjs > "$SALIDA/cuenta-por-comensal.txt" 2>&1 & PCPC=$!
 lanzar; node test/importes.mjs > "$SALIDA/importes.txt" 2>&1 & PIMPT=$!
 lanzar; node test/dos-cargas.mjs > "$SALIDA/dos-cargas.txt" 2>&1 & PDOSC=$!
 lanzar; node test/personal.mjs > "$SALIDA/personal.txt" 2>&1 & P135=$!
@@ -602,5 +603,6 @@ espera $PGUARF "Guardado fiable (A2): saveDB dice si guardó, y un bloque que no
 espera $PAVNUB "Aviso de nube (A3, norma nº 1): franja roja o ámbar según el estado y los minutos, campana, diagnóstico sin datos personales, 320 px" "$SALIDA/aviso-nube.txt" "los casos del aviso de nube pasaron"
 espera $PDOSC "Dos cargas (A3b, norma nº 1): app abierta 2 veces con service worker y CSP reales; el SDK sigue cargando y el SW no intercepta lo ajeno" "$SALIDA/dos-cargas.txt" "la app abre dos veces con el service worker"
 espera $PIMPT "Importes (A4, GG-065): «1.250,50» se lee 1250,50, nunca 1,25; vacío y texto no son 0" "$SALIDA/importes.txt" "los casos de lectura de importes pasaron"
+espera $PCPC "Cuenta por comensal con descuento (A4, GG-066): las partes suman el total al céntimo" "$SALIDA/cuenta-por-comensal.txt" "los casos de cuenta por comensal pasaron"
 espera $PCDIA "Cierre de caja con ventas de ayer sin arquear (A4, GG-022)" "$SALIDA/cierre-dia-anterior.txt" "los casos del cierre con ventas del día anterior pasaron"
 exit $FALLOS
