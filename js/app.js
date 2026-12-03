@@ -9087,7 +9087,7 @@ function renderDataMaintenanceCard(){
       ${desktopNotificationsEnabled()
         ? `<span class="badge badge-green" style="margin-bottom:8px;display:inline-block"><i class="ti ti-bell-check"></i> ${t('notif.enabledBadge')}</span><br><button class="btn btn-sm" onclick="disableDesktopNotifications()">${t('notif.disable')}</button>`
         : `<button class="btn btn-sm btn-primary" onclick="requestDesktopNotifications()"><i class="ti ti-bell"></i> ${t('notif.enableBtn')}</button>`}
-      ${typeof vnTarjetaHtml === 'function' ? vnTarjetaHtml() : ''}
+      ${''/* 3/12 (DT-015): la tarjeta «Cobros rápidos con muchas ventas» se quitó: las ventas se guardan una a una siempre (js/ventas-nube.js, vnAutoActivar) */}
       <hr style="border:none;border-top:1px solid var(--border);margin:16px 0">
       <p style="font-size:13px;font-weight:700;margin-bottom:6px"><i class="ti ti-archive"></i> ${t('mn.data.archiveTitle')}</p>
       <p style="font-size:12.5px;color:var(--muted);margin-bottom:10px">${t('mn.data.archiveDesc')}</p>

@@ -22,6 +22,7 @@ async function dispositivo(){
   await page.evaluateOnNewDocument(() => {
     const iv = setInterval(() => { try{ if(typeof PLATFORM_FIREBASE_CONFIG !== 'undefined'){ PLATFORM_FIREBASE_CONFIG.databaseURL = `http://127.0.0.1:${PDB}/?ns=demo-plataforma`; clearInterval(iv); } }catch(e){} }, 5);
     setTimeout(() => clearInterval(iv), 4000);
+    window.__vnSinAuto = true;   // 3/12: la migración automática (DT-015) se prueba aparte, en el paso 9; el resto mide el sistema antiguo y el nuevo por separado
   });
   return {page, errs, ctx};
 }
@@ -179,6 +180,14 @@ await w(4000);
 r = await esperaIguales(A, B, 10000);
 ok('7c. Tras la marcha atrás sigue sincronizando', r.ok && r.a.includes('tras-atras'));
 await A.page.evaluate(async () => { await vnActivar(); }); await w(4000);
+
+/* ═══ 7b. Migración AUTOMÁTICA (DT-015): con la bandera apagada, el propietario abre y todo pasa solo, sin pregunta ═══ */
+await A.page.evaluate(async () => { DB.business.ventasPorMes = false; if(lastSyncedSnapshot) delete lastSyncedSnapshot.sales; saveDB(); });
+await w(4000);
+const nAuto = await A.page.evaluate(() => DB.sales.length);
+const preguntas = await A.page.evaluate(async () => { let n = 0; const o = window.confirmModal; window.confirmModal = async () => { n++; return true; }; window.__vnSinAuto = false; vnAutoUltimo = 0; document.body.classList.add('owner-session'); vnAutoActivar(); for(let i = 0; i < 60 && !DB.business.ventasPorMes; i++) await new Promise(r => setTimeout(r, 500)); window.confirmModal = o; window.__vnSinAuto = true; return n; });
+const nubeAuto = await ids(A);
+ok('7d. Migración automática: sin preguntar, la bandera se enciende y la nube de ventas tiene TODAS', preguntas === 0 && await A.page.evaluate(() => DB.business.ventasPorMes === true) && (await idsNube()).nuevo >= nAuto, 'preguntas=' + preguntas + ' ventas=' + nAuto);
 
 /* ═══ 8. Ráfaga aleatoria: dos aparatos, ventas, anulaciones y borrados mezclados ═══ */
 let seed = 12345; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
