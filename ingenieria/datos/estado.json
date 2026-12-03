@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-03T15:41:54",
+  "actualizado": "2026-12-03T15:51:17",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -2024,6 +2024,17 @@
    "id": "DT-014",
    "fecha": "2026-12-03T15:36:04",
    "actualizado": "2026-12-03T15:41:54"
+  },
+  {
+   "decision": "Ventas una a una (ventasPorMes) como único modo: se quita la tarjeta «Cobros rápidos con muchas ventas» y todo negocio migra solo al abrirse.",
+   "motivo": "Decisión del dueño el 3/12: no hay licencias reales con historial; dos sistemas es un follón.",
+   "problema": "La bandera apagada deja negocios lentos con muchas ventas y obliga al dueño a decidir algo técnico.",
+   "alternativas": "Mantener la opción manual (descartada).",
+   "consecuencias": "Migración automática con la lógica existente (subir, comprobar, activar); se mantiene la lectura de db/sales unas semanas por aparatos antiguos; sin vuelta atrás.",
+   "afecta": "js/ventas-nube.js, js/app.js (tarjeta de Datos)",
+   "validacion": "test/emulador/ventas-nube.mjs + escenarios de dos aparatos",
+   "id": "DT-015",
+   "fecha": "2026-12-03T15:51:17"
   }
  ],
  "mensajes": [
