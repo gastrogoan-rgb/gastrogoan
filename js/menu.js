@@ -393,6 +393,20 @@ let ofertaTab = 'carta'; // 'carta' | 'menus'
 // Cocina, y "Maridajes" en Sala (una combinación de bebidas a precio
 // cerrado — mismo modelo de datos, grupos y opciones, solo cambia el nombre
 // y el icono para que tenga sentido en una carta de bebidas).
+// GG-031: la Carta guarda una COPIA del precio de cada plato del Escandallo, y solo se refrescaba al pintar el editor de la Oferta: si se cambiaba el
+// PVP en el Escandallo y nadie abría la Oferta, el TPV (que lee la copia) seguía cobrando el precio viejo. Ahora el Escandallo y el TPV la refrescan.
+function sincronizarPreciosDeCartas(){
+  let cambios = 0;
+  (DB.cartas || []).forEach(c => (c.secciones || []).forEach(sec => (sec.platos || []).forEach(p => {
+    if(!p.recipeId) return;
+    const r = getRecipe(p.recipeId); if(!r || r.isBase) return;
+    if((r.price || 0) !== (p.precio || 0) || (r.priceBase != null && r.priceBase !== p.precioBase) || (r.ivaPct != null && r.ivaPct !== p.ivaPct)){
+      p.precio = r.price || 0; p.precioBase = r.priceBase; p.ivaPct = r.ivaPct; cambios++;
+    }
+    if((r.deliverySupplement || null) !== (p.deliverySupplement || null)){ p.deliverySupplement = r.deliverySupplement || null; cambios++; }
+  })));
+  return cambios;
+}
 function renderOferta(){
   const isSala = currentArea()==='sala';
   const cartaTabBtn = document.getElementById('oferta-tab-carta');

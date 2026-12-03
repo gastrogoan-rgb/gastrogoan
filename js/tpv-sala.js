@@ -112,6 +112,7 @@ function tpvBarraHtml(){
 function renderTPV(){
   markTpvSeen();
   migrateCartas();
+  if(typeof sincronizarPreciosDeCartas === 'function' && sincronizarPreciosDeCartas()) saveDB();   // GG-031
   const box = document.getElementById('tpv-content');
   const tiposServicio = (DB.business && DB.business.tiposServicio) || {mesa:true, takeaway:true, delivery:true};
   box.innerHTML = `
