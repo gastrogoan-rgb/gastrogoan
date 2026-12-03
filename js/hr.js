@@ -5917,7 +5917,7 @@ function formatPersonalLogEntry(e){
 }
 
 function openPersonalLogModal(){
-  const log = [...(DB.personalLog||[])].filter(e => (e.area||'cocina')===currentArea()).reverse().slice(0, 100);
+  const log = [...(DB.personalLog||[])].filter(e => (e.area||'cocina')===currentArea()).sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || ''))).reverse().slice(0, 100);
   openModal(`
     <div class="modal-header">
       <h3><i class="ti ti-history"></i> ${t('title.personalLog')}</h3>

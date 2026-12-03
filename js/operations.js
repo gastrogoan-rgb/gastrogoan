@@ -483,12 +483,30 @@ async function acquireCashClosureLock(){
   }
 }
 
+/* GG-059: el candado se soltaba justo después de guardar EN LOCAL, antes de que el cierre llegara a la nube: otro aparato podía ganar el candado en esos segundos, ver las mismas
+   ventas SIN su `cierreId` y generar un segundo cierre con el mismo periodo (importes duplicados en el histórico de arqueos). Ahora se suelta cuando la nube confirma una subida
+   posterior al cierre, con un tope de 15 s (el candado caduca a los 20 s) para no dejar el cierre inutilizable si no hay conexión. */
+function soltarCandadoTrasSubir(lock){
+  if(!lock || !lock.lockRef) return;
+  const t0 = Date.now(); let hecho = false;
+  const soltar = () => { if(hecho) return; hecho = true; try{ lock.lockRef.remove().catch(() => {}); }catch(e){} };
+  try{ if(typeof flushCloudSync === 'function') flushCloudSync(); }catch(e){}
+  const iv = setInterval(() => {
+    const subido = (typeof lastSyncOkAt !== 'undefined' && lastSyncOkAt > t0);
+    if(subido || Date.now() - t0 > 15000){ clearInterval(iv); soltar(); }
+  }, 300);
+}
 async function performCashClosure(){
   const lock = await acquireCashClosureLock();
   if(!lock.ok){
     showToast(t('msg.cashClosureLocked'));
     return;
   }
+  // GG-059: pase lo que pase dentro (una excepción a mitad), el candado se suelta: antes quedaba puesto hasta caducar y nadie podía cerrar caja en ese rato.
+  try{ return performCashClosureConCandado(lock); }
+  catch(e){ try{ if(lock.lockRef) lock.lockRef.remove().catch(() => {}); }catch(e2){} throw e; }
+}
+function performCashClosureConCandado(lock){
   const sales = getSalesForClosure();
   const {totales, total, ticketCount} = computeClosureTotals(sales);
   const discounts = getDiscountsForClosure();
@@ -581,7 +599,7 @@ async function performCashClosure(){
   closeModal();
   renderTPV();
   printCashClosure(closure);
-  if(lock.lockRef) lock.lockRef.remove().catch(()=>{});
+  soltarCandadoTrasSubir(lock);
   if(warnings.length){
     showClosureWarningsModal(warnings);
     if(typeof sendPushToAll === 'function') sendPushToAll(t('notif.cashWarningTitle'), warnings[0]);
