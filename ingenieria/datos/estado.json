@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-03T12:27:38",
+  "actualizado": "2026-12-03T14:26:56",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -1979,6 +1979,39 @@
    "validacion": "-",
    "id": "DT-010",
    "fecha": "2026-12-03T09:24:59"
+  },
+  {
+   "decision": "Separar la ficha pública en dos: lo sensible (clave de cifrado, enlace, ajustes) solo del propietario; lo operativo (carta, aforo, estado) abierto como hoy.",
+   "motivo": "Autorizado por el dueño el 3/12. Evita que una tablet de empleado deje de publicar la carta cuando se pasen las reglas de capacidad.",
+   "problema": "Si info pasa a solo propietario, un aparato que nunca tuvo sesión de propietario no puede republicar la carta ni el aforo.",
+   "alternativas": "(i) todo info solo propietario: descartada por el efecto en tablets de empleado.",
+   "consecuencias": "Cambio de estructura del espejo público (app y web) y de las reglas; no hay licencias reales vendidas, así que no hay migración de clientes.",
+   "afecta": "js/core.js (espejo público), reservagastrogoan.html, reglas",
+   "validacion": "emulador con reglas reales + test/emulador/capacidad-dueno.mjs ampliado",
+   "id": "DT-011",
+   "fecha": "2026-12-03T14:26:56"
+  },
+  {
+   "decision": "Cerrar el QR antiguo ?mesa=<id> (GG-032).",
+   "motivo": "El dueño confirma el 3/12 que nadie usa QR todavía.",
+   "problema": "El QR antiguo mete líneas en la comanda sin token ni aceptación.",
+   "alternativas": "Mantenerlo con aceptación obligatoria del camarero.",
+   "consecuencias": "Los QR ya impresos con ?mesa= dejan de funcionar; solo valen los de token.",
+   "afecta": "reservagastrogoan.html, js/core.js",
+   "validacion": "test/qr-mesa.mjs",
+   "id": "DT-012",
+   "fecha": "2026-12-03T14:26:56"
+  },
+  {
+   "decision": "Contexto: no hay ninguna licencia real vendida; solo un cliente (Mikarma) que apenas usa la app.",
+   "motivo": "Dicho por el dueño el 3/12.",
+   "problema": "-",
+   "alternativas": "-",
+   "consecuencias": "Se pueden hacer cambios de estructura sin migrar a clientes reales; sigue valiendo la regla de no romper datos ni sincronización y de probar con dos aparatos.",
+   "afecta": "todo",
+   "validacion": "-",
+   "id": "DT-013",
+   "fecha": "2026-12-03T14:26:56"
   }
  ],
  "mensajes": [

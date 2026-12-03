@@ -48,8 +48,7 @@ cat > "$TRABAJO/emu/firebase.json" <<JSON
   }
 }
 JSON
-# Reglas CANDIDATAS (no publicadas): las reales + la capacidad del propietario (ver ingenieria/docs/DISENO_REGLAS_Y_IDENTIDAD.md, C1 sin correo)
-node "$RAIZ/test/emulador/reglas-candidatas-capacidad.mjs" "$RAIZ/reglas/reglas-de-cada-negocio.json" "$TRABAJO/emu/database.rules.json"
+cp "$RAIZ/reglas/reglas-de-cada-negocio.json" "$TRABAJO/emu/database.rules.json"
 cp "$RAIZ/reglas/reglas-de-la-plataforma.json" "$TRABAJO/emu/plataforma.rules.json"
 
 # 3. Arrancar, sin proxy (el CLI habla con su propio emulador por localhost).
