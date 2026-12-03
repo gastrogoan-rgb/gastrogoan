@@ -2059,6 +2059,8 @@ function init(){
   tableIdFromUrl = getTableIdFromUrl();
   // Un token lleva letras y mide 16+; un id de mesa es solo un número.
   qrMesaToken = (tableIdFromUrl && /^(?=.*[A-Za-z])[A-Za-z0-9]{16,64}$/.test(tableIdFromUrl)) ? tableIdFromUrl : null;
+  // GG-032: un QR antiguo (?mesa=<id numérico>) ya no abre el autopedido: la web actúa como si no hubiera mesa y el negocio lo ignoraría igualmente.
+  if(!qrMesaToken) tableIdFromUrl = null;
   trackToken = getTrackTokenFromUrl();
   resToken = getResTokenFromUrl();
   if(!publicId && !slug){ showError('error.enlace'); return; }
@@ -2258,6 +2260,9 @@ function loadBusinessInfo(){
     showSaturacion();
     anotarPosibleSaturacion();
   }, INFO_LOAD_TIMEOUT_MS);
+  // C1 (3/12): la clave pública de cifrado vive en su propio nodo, que solo escribe el propietario; `info` lo puede escribir cualquier aparato con sesión.
+  // Si existe, manda sobre lo que ponga `info.business.reqPub` (apps antiguas o reglas antiguas la siguen publicando allí).
+  try{ db.ref('gastrogoan/public/' + publicId + '/cifrado').on('value', s => { cifradoPublico = s.val(); }, () => {}); }catch(e){}
   infoListenerRef = db.ref('gastrogoan/public/' + publicId + '/info');
   infoListenerCallback = snap => {
     clearTimeout(infoLoadTimeout);
@@ -6860,12 +6865,14 @@ const CAMPOS_PRIVADOS_SOLICITUD = ['clientName', 'clientPhone', 'clientEmail', '
 // Ampliada (reqPubV >= 2, ver js/core.js): lo que revela qué se vende y cuándo, y los tokens de acceso. Una app anterior no la conoce: sin reqPubV, solo la lista corta.
 const CAMPOS_PRIVADOS_SOLICITUD_V2 = CAMPOS_PRIVADOS_SOLICITUD.concat(['date', 'time', 'people', 'items', 'total', 'costeEnvio', 'propina', 'codigoPostal', 'instrucciones', 'referral', 'tableId', 'tipo', 'resToken', 'clientRef', 'token', 'mesaToken']);
 function bytesAb64(buf){ const u = new Uint8Array(buf); let s = ''; for(let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); }
+let cifradoPublico = null;
 async function cifrarSolicitud(req){
-  const pub = (DB.business || {}).reqPub;
+  const base = (cifradoPublico && cifradoPublico.reqPub) ? cifradoPublico : (DB.business || {});
+  const pub = base.reqPub;
   if(!pub || typeof crypto === 'undefined' || !crypto.subtle) return req;
   try{
     const priv = {}; let hay = false;
-    const CAMPOS = ((DB.business || {}).reqPubV >= 2) ? CAMPOS_PRIVADOS_SOLICITUD_V2 : CAMPOS_PRIVADOS_SOLICITUD;
+    const CAMPOS = (base.reqPubV >= 2) ? CAMPOS_PRIVADOS_SOLICITUD_V2 : CAMPOS_PRIVADOS_SOLICITUD;
     CAMPOS.forEach(k => { if(req[k] !== undefined && req[k] !== '' && req[k] !== null){ priv[k] = req[k]; hay = true; } });
     if(!hay) return req;
     const aes = await crypto.subtle.generateKey({name: 'AES-GCM', length: 256}, true, ['encrypt']);

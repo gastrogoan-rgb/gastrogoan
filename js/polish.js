@@ -259,10 +259,21 @@ const PUESTA_ABIERTA_LS = 'gastrogoan_puesta_abierta';
    la haya tocado. Lo que hay que detectar es si lo ha REVISADO — o sea, si
    sigue siendo exactamente el de fábrica. */
 function ppHorarioRevisado(b){
+  /* 3/12: antes se comparaba con `defaultHorario()` como texto, pero al cargar el negocio el horario se normaliza (migrateHorarioDia) y deja de ser
+     IDÉNTICO al de fábrica aunque siga vacío: la tarea salía HECHA nada más abrir la app. Ahora cuenta como revisado solo si hay alguna hora escrita
+     o algún día marcado como cerrado (el de fábrica tiene todos los días abiertos y todas las horas en blanco). */
   try{
-    if(typeof defaultHorario !== 'function') return true;
-    return JSON.stringify((b && b.horario) || null) !== JSON.stringify(defaultHorario());
-  }catch(e){ return true; }
+    const h = b && b.horario;
+    if(!Array.isArray(h)) return false;
+    const hay = v => v != null && String(v).trim() !== '';
+    return h.some(d => {
+      if(!d) return false;
+      if(d.abierto === false) return true;
+      return hay(d.seguido && d.seguido.ini) || hay(d.seguido && d.seguido.fin)
+        || (Array.isArray(d.turnos) && d.turnos.some(t => t && (hay(t.ini) || hay(t.fin))))
+        || hay(d.t1i) || hay(d.t1f) || hay(d.t2i) || hay(d.t2f);
+    });
+  }catch(e){ return false; }
 }
 // Los 275 artículos del catálogo se siembran a precio CERO. Así que la tarea
 // no es "dar de alta ingredientes" —ya los tiene— sino ponerles el precio al

@@ -2749,18 +2749,32 @@ async function verifyCodeIssuedOnPlatform(code){
   }
 }
 // «Comprobar cambios» de Mi Negocio: vuelve a leer lo que GastroGoan tiene fijado para este negocio (una sola lectura).
-async function refrescarFiscalDeLicencia(){
+// 3/12: el dueño fijó la forma jurídica en el generador pero el negocio salía «sin fijar» hasta pulsar «Comprobar cambios» a mano (el dato solo se leía al canjear
+// el código; un aparato que ya conocía el código, o una lectura que falló entonces, se quedaba sin él). Ahora, al abrir el negocio con la nube, si falta
+// se pide solo (una lectura, como mucho una vez por hora y negocio) y sin avisos.
+let fiscalAutoUltimo = 0;
+async function ggFiscalAutoRefresco(){
+  try{
+    if(Date.now() - fiscalAutoUltimo < 3600000) return;
+    const code = DB.license && DB.license.code;
+    if(!code || (DB.license.fiscal && DB.license.fiscal.formaJuridica) || (DB.business && DB.business.fiscalFijado)) return;
+    fiscalAutoUltimo = Date.now();
+    await refrescarFiscalDeLicencia(true);
+  }catch(e){}
+}
+async function refrescarFiscalDeLicencia(silencioso){
+  const aviso = m => { if(silencioso !== true) showToast(m); };
   const code = DB.license && DB.license.code;
-  if(!code){ showToast(gl({es:'Este negocio no tiene licencia activa.', ca:'Aquest negoci no té llicència activa.', en:'This business has no active license.'})); return; }
+  if(!code){ aviso(gl({es:'Este negocio no tiene licencia activa.', ca:'Aquest negoci no té llicència activa.', en:'This business has no active license.'})); return; }
   const issued = await verifyCodeIssuedOnPlatform(code);
-  if(issued === null){ showToast(gl({es:'Sin conexión: inténtalo cuando tengas internet.', ca:'Sense connexió: torna-ho a provar quan tinguis internet.', en:'Offline: try again when you have internet.'})); return; }
+  if(issued === null){ aviso(gl({es:'Sin conexión: inténtalo cuando tengas internet.', ca:'Sense connexió: torna-ho a provar quan tinguis internet.', en:'Offline: try again when you have internet.'})); return; }
   const f = issued && issued.formaJuridica ? {formaJuridica: issued.formaJuridica, regimenFiscal: issued.regimenFiscal || null, modalidadDirecta: issued.modalidadDirecta || null, territorio: issued.territorio || null} : null;
-  if(!f){ showToast(gl({es:'GastroGoan todavía no ha fijado la forma jurídica de tu negocio.', ca:'GastroGoan encara no ha fixat la forma jurídica del teu negoci.', en:'GastroGoan has not set your legal form yet.'})); return; }
+  if(!f){ aviso(gl({es:'GastroGoan todavía no ha fijado la forma jurídica de tu negocio.', ca:'GastroGoan encara no ha fixat la forma jurídica del teu negoci.', en:'GastroGoan has not set your legal form yet.'})); return; }
   DB.license = {...DB.license, fiscal: f};
   localStorage.setItem(LICENSE_LS, JSON.stringify(DB.license));
   aplicarFiscalDeLicencia(); saveDB();
   if(typeof renderMiNegocio === 'function') renderMiNegocio();
-  showToast(gl({es:'Datos fiscales al día.', ca:'Dades fiscals al dia.', en:'Tax details up to date.'}));
+  aviso(gl({es:'Datos fiscales al día.', ca:'Dades fiscals al dia.', en:'Tax details up to date.'}));
 }
 /* Canjea un código de negocio contra la cuenta del propietario que está
    dentro ahora mismo. Sustituye a la antigua activación con código+
@@ -5837,6 +5851,23 @@ const FIREBASE_RULES_JSON = `{
                 ".validate": "newData.isBoolean() && newData.val() === true"
               }
             }
+          },
+          "ownerKeys": {
+            "$k": {
+              ".write": "auth != null && $publicId.length >= 4 && $publicId.length <= 30 && $k.length >= 32 && $k.length <= 128 && (!root.child('gastrogoan/public/'+$publicId+'/owners').exists() || root.child('gastrogoan/public/'+$publicId+'/owners/'+auth.uid).exists())",
+              ".validate": "newData.val() === true"
+            }
+          },
+          "owners": {
+            "$uid": {
+              ".write": "auth != null && $publicId.length >= 4 && $publicId.length <= 30 && auth.uid === $uid && root.child('gastrogoan/public/'+$publicId+'/ownerKeys/'+newData.child('k').val()).exists()",
+              ".validate": "newData.hasChild('k') && newData.child('k').isString() && newData.child('k').val().length >= 32"
+            }
+          },
+          "cifrado": {
+            ".read": "auth != null",
+            ".write": "auth != null && $publicId.length >= 4 && $publicId.length <= 30 && (!root.child('gastrogoan/public/'+$publicId+'/owners').exists() || root.child('gastrogoan/public/'+$publicId+'/owners/'+auth.uid).exists())",
+            ".validate": "newData.hasChild('reqPub')"
           }
         }
       }
@@ -9558,78 +9589,9 @@ function initPublicRequestsListener(){
         if(req.slot && typeof grupoVerificarSolicitud === 'function') await grupoVerificarSolicitud(req); else delete req._gv;
         recibirPagoMesaQr(req);
       }else if(req.type === 'pedido' && req.tipo === 'mesa'){
-        // ⚠️ QR ANTIGUO (?mesa=<id de la mesa>). Se mantiene para no dejar
-        // sin servicio los QR ya impresos; los nuevos llevan token y entran
-        // como 'pedido_mesa', más arriba.
-        // Auto-pedido desde la mesa: se añade directamente a la comanda de esa
-        // mesa (si ya está abierta) o se abre una comanda nueva, sin pasar por
-        // la bandeja de "pedidos pendientes".
-        // Si se pagó ya con tarjeta desde el móvil (req.pagarAhora, ver
-        // payWithCard en reservagastrogoan.html), las líneas se marcan como
-        // pagadas por ese cliente concreto — siguen yendo a la MISMA comanda
-        // de la mesa (cocina las ve igual, el camarero las marcha igual),
-        // pero al cobrar la mesa (finalizeCharge, js/tpv.js) se descuentan
-        // del importe pendiente, para que cada comensal solo pague lo suyo
-        // sin que el negocio tenga que llevar la cuenta a mano de quién ya
-        // pagó qué. La confirmación real del banco llega después por
-        // separado (evento pago_confirmado, más abajo en esta función).
-        // pagoOnlinePendiente (no pagadoOnline todavía): la firma del pago con
-        // el Worker ya tuvo éxito antes de llegar aquí (si no, payWithCard ni
-        // habría mandado esta solicitud), pero el banco confirma el cargo de
-        // forma asíncrona y aparte (evento pago_confirmado, más abajo). Hasta
-        // que llegue esa confirmación, la línea NO cuenta como pagada de cara
-        // al cobro de la mesa — así, si el pago fallara o nunca se
-        // confirmara, no se le regala la comida a nadie por accidente.
-        // Precios con la carta del negocio, no con los que manda el móvil.
-        const revisadoMesa = revisarPreciosPedidoPublico(req.items, 'mesa');
-        avisarPreciosCorregidos(revisadoMesa.correcciones, revisadoMesa.sinVerificar, req.clienteNombre || t('audit.tableSelfOrder'));
-        const items = revisadoMesa.lineas.map(({l, qty, price, mods, plato}) => {
-          const baseName = (plato && plato.nombre) || l.name || '';
-          const name = mods.length ? `${baseName} (${mods.map(m=>m.nombre).join(', ')})` : baseName;
-          return {
-            platoId: null, recipeId: null, name, price, qty, tanda: '', notas: '', nuevo: true, modificadores: mods,
-            pagoOnlinePendiente: !!req.pagarAhora, pagadorNombre: req.pagarAhora ? (req.clienteNombre||'') : undefined, pagoRef: req.pagarAhora ? req.clientRef : undefined
-          };
-        });
-        if(req.pagarAhora) esperarPagoTarjeta(req.clientRef);
-        const table = DB.tables.find(t => t.id === req.tableId);
-        let order = table ? DB.tpvOrders.find(o => o.tableId === table.id && o.status === 'abierta') : null;
-        if(order){
-          items.forEach(it => order.items.push(it));
-          // Varios autopedidos seguidos desde la misma mesa: la propina de
-          // cada uno se suma, igual que ya se hace al unir dos comandas
-          // (js/tpv.js, unión de mesas) — no se sustituye, para no perder
-          // la propina de un pedido anterior si llega otro después. La
-          // propina de un pedido YA pagado va aparte (propinaPagadaOnline):
-          // si se sumara a order.propina, se le volvería a cobrar al resto
-          // de la mesa al cerrar cuenta.
-          if(typeof req.propina === 'number' && req.propina > 0){
-            // ⚠️ Igual que las líneas (pagoOnlinePendiente), la propina de un
-            // autopedido pagado online NO cuenta como cobrada hasta que llegue
-            // pago_confirmado del banco — antes se sumaba a propinaPagadaOnline
-            // en cuanto llegaba la solicitud, aunque la firma con el Worker
-            // pudiera fallar después o el cliente cancelara el pago en Stripe:
-            // esos euros aparecían como ya cobrados en el desglose de la mesa
-            // sin que hubiera entrado nada de verdad. Hallazgo de una
-            // auditoría externa. Se guarda en una lista pendiente por
-            // referencia de pago, igual que pagoRef en las líneas, y solo se
-            // suma a propinaPagadaOnline cuando el pago_confirmado la reclama.
-            if(req.pagarAhora){
-              if(!Array.isArray(order.propinasPendientes)) order.propinasPendientes = [];
-              order.propinasPendientes.push({ref: req.clientRef, importe: req.propina});
-            } else order.propina = (order.propina||0) + req.propina;
-          }
-        }else{
-          const matchedClientMesa = req.clienteTelefono ? findClientByPhone(req.clienteTelefono) : null;
-          DB.tpvOrders.push({
-            id: genId(), tableId: req.tableId || null, tipo:'mesa', pax: req.pax || 1,
-            clienteNombre: req.clienteNombre || '', status:'abierta', items, tandas:[], createdAt: new Date().toISOString(),
-            clientRef: req.clientRef || null, clientId: matchedClientMesa ? matchedClientMesa.id : null,
-            propina: (!req.pagarAhora && typeof req.propina === 'number') ? req.propina : 0,
-            propinaPagadaOnline: 0,
-            propinasPendientes: (req.pagarAhora && typeof req.propina === 'number' && req.propina > 0) ? [{ref: req.clientRef, importe: req.propina}] : []
-          });
-        }
+        // GG-032 (decisión del dueño, 3/12): el QR antiguo (?mesa=<id de la mesa>) YA NO se acepta. Metía líneas en la comanda de cualquier mesa sin token ni
+        // aceptación del camarero, solo con conocer el número de mesa. Los QR vigentes llevan token (type 'pedido_mesa', más arriba). Se descarta sin efecto.
+        console.warn('Pedido de mesa por QR antiguo descartado (GG-032)');
       }else if(req.type === 'pedido' && req.plataforma){
         // Pedido de una plataforma (Glovo, Uber Eats…) llegado por el buzón: ver recibirPedidoPlataforma.
         if(recibirPedidoPlataforma(req)) notifyNewRequest = true;
@@ -10176,8 +10138,25 @@ function negocioParaElEspejoPublico(){
   const b = DB.business || {};
   const out = {};
   CAMPOS_PUBLICOS_DEL_NEGOCIO.forEach(k => { if(b[k] !== undefined) out[k] = b[k]; });
-  if(b.reqPub){ out.reqPub = b.reqPub; out.reqPubV = 2; }   // la PÚBLICA, para que la web cifre; la privada (reqPriv) nunca sale
+  // La PÚBLICA, para que la web cifre; la privada (reqPriv) nunca sale. C1 (3/12): si ya vive en su nodo aparte (`cifrado`, que solo escribe el propietario
+  // con las reglas nuevas) NO va en `info`, que puede escribir cualquier aparato con sesión; mientras no se haya comprobado, o con reglas antiguas, sigue en `info`.
+  if(b.reqPub && !espejoCifradoEnAparte){ out.reqPub = b.reqPub; out.reqPubV = 2; }
   return out;
+}
+let espejoCifradoEnAparte, cifradoUltimoRepaso = 0;
+async function ggAsegurarCifradoAparte(app, publicId){
+  const b = DB.business || {};
+  if(!b.reqPub){ espejoCifradoEnAparte = false; return; }
+  if(espejoCifradoEnAparte !== undefined && Date.now() - cifradoUltimoRepaso < 10 * 60 * 1000) return;
+  cifradoUltimoRepaso = Date.now();
+  const ref = app.database().ref('gastrogoan/public/' + publicId + '/cifrado');
+  let actual = null; try{ actual = (await ref.once('value')).val(); }catch(e){}
+  let ok = !!(actual && actual.reqPub && actual.reqPub.n === b.reqPub.n && actual.reqPub.e === b.reqPub.e);
+  if(!ok && typeof isOwnerSession === 'function' && isOwnerSession()){
+    try{ await ref.set({reqPub: b.reqPub, reqPubV: 2}); ok = true; }catch(e){ ok = false; }   // reglas antiguas: se queda en `info`
+  }
+  const cambio = espejoCifradoEnAparte !== ok; espejoCifradoEnAparte = ok;
+  if(cambio) setTimeout(() => { try{ syncPublicMirror(); }catch(e){} }, 500);
 }
 
 /* ⚠️ Los permisos de Firebase BAJAN pero no SUBEN: tener `.write` en
@@ -10328,6 +10307,7 @@ function syncPublicMirror(){
     getPublicMirrorApp().then(app => {
       if(!app) return;
       appEspejo = app;
+      try{ ggAsegurarCifradoAparte(app, publicId); }catch(e){ console.warn('Clave de cifrado aparte', e); }
       try{ programarReparacionHolds(app, publicId); }catch(e){ console.warn('Reparación de candados', e); }
       const data = {
         business: negocioParaElEspejoPublico(),
@@ -10742,6 +10722,10 @@ async function syncOwnerBusinessList(){
         // Ya está en este aparato. Si figuraba a nombre de otro (marca mal
         // puesta), se corrige: la lista de la cuenta es la que manda.
         if(me && existente.ownerId !== me){ existente.ownerId = me; changed = true; }
+        // 3/12 (el dueño puso el nombre en la tablet y el móvil seguía con «Nuevo negocio»): el NOMBRE de la lista de la cuenta no se aplicaba nunca a un
+        // negocio que el aparato ya conocía. Se aplica salvo que aquí haya un cambio de nombre SIN subir (manda el de este aparato) o la nube no traiga nombre.
+        const nombreNube = String(info.name || '').trim();
+        if(nombreNube && existente.name !== nombreNube && op !== 'rename' && op !== 'link'){ existente.name = nombreNube; changed = true; }
         return;
       }
       const newId = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2,6) + tId.slice(0,3);
@@ -13989,6 +13973,7 @@ function marcarNubeAlDia(opciones){
     updateSyncBadge('online');
   }
   if(typeof ggReclamarPropiedad === 'function' && !reclamandoPropiedad) setTimeout(ggReclamarPropiedad, 4000);
+  if(typeof ggFiscalAutoRefresco === 'function') setTimeout(ggFiscalAutoRefresco, 6000);
 }
 /* Lo que se acaba de MANDAR a la nube y aún no ha confirmado el servidor, por bloque. Firebase devuelve el «eco» local de una
    escritura antes de confirmarla, es decir ANTES de que lastSyncedSnapshot se actualice: ese eco llegaba con una base vieja, se
