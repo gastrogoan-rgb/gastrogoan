@@ -7238,7 +7238,7 @@ const ARRAYS_CON_LAPIDA = new Set([
   // preguntar y podría acabar como pago sin pedido.
   'pagosTarjetaEsperados',
   // GG-034: un vale anulado que se borra en una tablet no debe reaparecer al sincronizar con otra.
-  'giftVouchers',
+  'giftVouchers', 'unmatchedOnlinePayments',
   // Pedidos de la carta por QR: se purgan a las 24 h y no deben volver.
   'pedidosMesaQr',
   /* ⚠️ `tpvOrders` también, y el comentario de "las comandas no se borran, se
@@ -7450,7 +7450,9 @@ const MERGEABLE_ARRAYS = new Set([
   // pedidos, desde cualquier aparato.
   'preciosHistorial',
   // GG-034: los vales regalo (emitir, canjear) se hacen desde cualquier tablet; sin fusión por id, el array entero de la nube ganaba y un canje hecho en otro aparato se perdía (el vale volvía a tener saldo).
-  'giftVouchers'
+  'giftVouchers',
+  // GG-033/GG-068: dinero cobrado a gestionar a mano (pagos sin pedido, líneas pagadas anuladas): cada aparato añade los suyos y, sin fusión por id, uno pisaba al otro.
+  'unmatchedOnlinePayments'
 ]);
 
 // Se aplica a TODO MERGEABLE_ARRAYS: el hueco (mergeArraysById hace "gana la
