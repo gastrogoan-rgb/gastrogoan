@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-03T05:36:07",
+  "actualizado": "2026-12-03T06:13:40",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -803,12 +803,13 @@
    "archivos": [
     "js/operations.js"
    ],
-   "evidencia": "Comprobado por Claude leyendo el código/reglas (2/12): getSalesForClosure exige s.date === todayStr() (operations.js:39-54).",
+   "evidencia": "A4 en producción (sello 03/12/2026 06:11); pruebas test/importes.mjs, test/cierre-dia-anterior.mjs, test/guardado-fiable.mjs; batería sin fallos nuevos, emulador 163 ok",
    "riesgo": "Descuadre de caja en negocios de noche; ventas sin cierre para siempre.",
    "solucionPrevista": "Día comercial (hora de corte) en vez de día natural.",
-   "estado": "CON INCIDENCIAS",
+   "estado": "REPARADO",
    "id": "GG-022",
-   "fecha": "2026-12-02T16:45:42"
+   "fecha": "2026-12-02T16:45:42",
+   "actualizado": "2026-12-03T06:13:39"
   },
   {
    "titulo": "El registro de jornada anota siempre «owner» como autor de una corrección",
@@ -1356,12 +1357,13 @@
    "archivos": [
     "js/idr.js"
    ],
-   "evidencia": "Comprobado por Claude en el código (2/12): unhandledrejection solo aparece en idr.js:301; el registro global de errores solo escucha «error».",
+   "evidencia": "A4 en producción (sello 03/12/2026 06:11); pruebas test/importes.mjs, test/cierre-dia-anterior.mjs, test/guardado-fiable.mjs; batería sin fallos nuevos, emulador 163 ok",
    "riesgo": "Los fallos asíncronos (GG-057, GG-058…) no dejan rastro en el registro de errores del botón de ayuda.",
    "solucionPrevista": "Listener global que alimente el registro de errores recientes.",
-   "estado": "CON INCIDENCIAS",
+   "estado": "REPARADO",
    "id": "GG-060",
-   "fecha": "2026-12-02T21:42:24"
+   "fecha": "2026-12-02T21:42:24",
+   "actualizado": "2026-12-03T06:13:40"
   },
   {
    "titulo": "Cola de VeriFactu sin try/finally: una excepción deja la cola parada hasta recargar, y puede marcar como enviada una venta que la fusión ya sustituyó",
@@ -1434,12 +1436,13 @@
     "js/hr.js",
     "js/recipes.js"
    ],
-   "evidencia": "Comprobado por Claude (2/12): leerImporteCierre solo cambia la primera coma (operations.js:121); parseFloat(\"1.250.50\") = 1,25. Mismo patrón en hr.js:1955 y 2008, operations.js:2309 y recipes.js:2151 (lector F03).",
+   "evidencia": "A4 en producción (sello 03/12/2026 06:11); pruebas test/importes.mjs, test/cierre-dia-anterior.mjs, test/guardado-fiable.mjs; batería sin fallos nuevos, emulador 163 ok",
    "riesgo": "Venta de plataforma, existencias o dividendos mal apuntados sin aviso: cambian el resultado y los impuestos.",
    "solucionPrevista": "Una única función de lectura de importes con punto de miles y coma decimal, usada en todas las entradas.",
-   "estado": "CON INCIDENCIAS",
+   "estado": "REPARADO",
    "id": "GG-065",
-   "fecha": "2026-12-02T21:42:24"
+   "fecha": "2026-12-02T21:42:24",
+   "actualizado": "2026-12-03T06:13:39"
   },
   {
    "titulo": "Cuenta por comensal con descuento: la suma de lo cobrado y el total de la venta difieren (2,85 frente a 2,83 con 3 × 1,05 € y 10 % de descuento)",
