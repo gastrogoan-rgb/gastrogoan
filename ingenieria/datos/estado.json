@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-03T21:10:59",
+  "actualizado": "2026-12-03T22:10:32",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -1273,13 +1273,13 @@
    "archivos": [
     "js/core.js"
    ],
-   "evidencia": "DEMOSTRADO con DOS aparatos reales contra el emulador y las reglas reales (test/emulador/sync-escenarios.mjs, 2 pasadas idénticas del ayudante, 2/12; repetir: bash test/emulador/run-sync-escenarios.sh). S6: vales regalo y premios de fidelidad creados a la vez en dos aparatos: se pierde uno de cada (gana quien reconecta último); los dos aparatos y la nube terminan iguales.",
+   "evidencia": "En producción (sello 03/12 22:08). Pruebas: oyentes-sin-duplicar / oyente-solicitudes-reenganche / cierre-candado / lectura-local-fallida / historiales-fusion (fallan sin el arreglo donde se comprobó). Batería 301 ok con solo fallos conocidos (+1 prueba estructural corregida); emulador 164 ok.",
    "riesgo": "Dos canjes de vale a la vez: se pierde uno.",
-   "estado": "EN ANÁLISIS",
+   "estado": "REPARADO",
    "id": "GG-053",
    "fecha": "2026-12-02T21:36:35",
    "pruebas": "bash test/emulador/run-sync-escenarios.sh",
-   "actualizado": "2026-12-02T23:42:04"
+   "actualizado": "2026-12-03T22:10:32"
   },
   {
    "titulo": "Todas las claves de DB viajan a la nube; un empleado descarga el negocio entero (hashes de PIN, ventas, configuración) antes de validar su PIN",
@@ -1302,10 +1302,11 @@
    "archivos": [
     "js/core.js"
    ],
-   "evidencia": "Lectura del lector de arquitectura; HIPÓTESIS, se demuestra en F05 con el emulador de dos aparatos (dbLoadFailedFlag solo se usa en core.js:13144-13297 y 7678).",
-   "estado": "EN ANÁLISIS",
+   "evidencia": "En producción (sello 03/12 22:08). Pruebas: oyentes-sin-duplicar / oyente-solicitudes-reenganche / cierre-candado / lectura-local-fallida / historiales-fusion (fallan sin el arreglo donde se comprobó). Batería 301 ok con solo fallos conocidos (+1 prueba estructural corregida); emulador 164 ok.",
+   "estado": "REPARADO",
    "id": "GG-055",
-   "fecha": "2026-12-02T21:36:36"
+   "fecha": "2026-12-02T21:36:36",
+   "actualizado": "2026-12-03T22:10:32"
   },
   {
    "titulo": "El reintento automático de la nube no vuelve a autenticar: si el primer inicio anónimo falla, choca con permission denied",
@@ -1360,12 +1361,13 @@
    "archivos": [
     "js/operations.js"
    ],
-   "evidencia": "Lector F03 (errores y asincronía); no reproducido en ejecución (operations.js:547-574; el volcado a la nube llega 800 ms después, core.js:13575-13588). Vista la línea que libera el candado (operations.js:574).",
+   "evidencia": "En producción (sello 03/12 22:08). Pruebas: oyentes-sin-duplicar / oyente-solicitudes-reenganche / cierre-candado / lectura-local-fallida / historiales-fusion (fallan sin el arreglo donde se comprobó). Batería 301 ok con solo fallos conocidos (+1 prueba estructural corregida); emulador 164 ok.",
    "riesgo": "Otro aparato puede coger el candado y cerrar las mismas ventas: arqueo duplicado. Una excepción a mitad deja el candado 20 s.",
    "solucionPrevista": "try/finally y liberar tras confirmar la subida.",
-   "estado": "EN ANÁLISIS",
+   "estado": "REPARADO",
    "id": "GG-059",
-   "fecha": "2026-12-02T21:42:24"
+   "fecha": "2026-12-02T21:42:24",
+   "actualizado": "2026-12-03T22:10:32"
   },
   {
    "titulo": "No hay un aviso global de promesas rechazadas sin gestionar (solo en el módulo de I+D)",
@@ -1424,11 +1426,12 @@
    "archivos": [
     "js/core.js"
    ],
-   "evidencia": "Lector F03 (memoria): core.js:11195-11222 y 11426-11437 vuelven a enganchar child_added/changed/removed sin .off; no reproducido.",
+   "evidencia": "En producción (sello 03/12 22:08). Pruebas: oyentes-sin-duplicar / oyente-solicitudes-reenganche / cierre-candado / lectura-local-fallida / historiales-fusion (fallan sin el arreglo donde se comprobó). Batería 301 ok con solo fallos conocidos (+1 prueba estructural corregida); emulador 164 ok.",
    "riesgo": "En una tablet de varios días con wifi inestable, applyRemoteBlock se ejecuta varias veces por cada cambio.",
-   "estado": "EN ANÁLISIS",
+   "estado": "REPARADO",
    "id": "GG-063",
-   "fecha": "2026-12-02T21:42:24"
+   "fecha": "2026-12-02T21:42:24",
+   "actualizado": "2026-12-03T22:10:32"
   },
   {
    "titulo": "El oyente de solicitudes públicas no se vuelve a enganchar si Firebase lo cancela, y la tablet queda sorda a reservas y pedidos hasta recargar",
@@ -1437,12 +1440,13 @@
    "archivos": [
     "js/core.js"
    ],
-   "evidencia": "Lector F03 (memoria): publicRequestsListenerAttached nunca vuelve a false y el callback de error solo escribe en consola (core.js:9097, 9507).",
+   "evidencia": "En producción (sello 03/12 22:08). Pruebas: oyentes-sin-duplicar / oyente-solicitudes-reenganche / cierre-candado / lectura-local-fallida / historiales-fusion (fallan sin el arreglo donde se comprobó). Batería 301 ok con solo fallos conocidos (+1 prueba estructural corregida); emulador 164 ok.",
    "riesgo": "Pérdida silenciosa de entrada de reservas y pedidos (norma nº 1).",
    "solucionPrevista": "Re-enganchar con espera creciente y aviso rojo.",
-   "estado": "EN ANÁLISIS",
+   "estado": "REPARADO",
    "id": "GG-064",
-   "fecha": "2026-12-02T21:42:24"
+   "fecha": "2026-12-02T21:42:24",
+   "actualizado": "2026-12-03T22:10:32"
   },
   {
    "titulo": "Los importes tecleados con punto de miles se leen mal: «1.250,50» se guarda como 1,25 €",
