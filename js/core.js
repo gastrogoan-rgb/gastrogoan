@@ -11643,6 +11643,14 @@ function mergeRemoteIntoLocal(val){
         ingredient: mergeStockField((DB[key]||{}).ingredient, (value||{}).ingredient, lastSyncedSnapshot && lastSyncedSnapshot[key] ? canonicalStringify((JSON.parse(lastSyncedSnapshot[key])||{}).ingredient) : null),
       };
     }
+    /* GG-082: al ARRANCAR el bloque `business` (Mi Negocio) se sustituía por el de la nube sin fusionar: si otro aparato había cambiado OTRAS claves mientras este estaba sin conexión
+       con un ajuste suyo sin subir (un teléfono, un horario), ese ajuste volvía a su valor anterior. applyRemoteBlock ya lo fusionaba a tres bandas contra la foto del último
+       sincronizado (que desde GG-049 sobrevive al reinicio); aquí faltaba la misma fusión. Sin foto (aparato nuevo) manda la nube, como siempre. */
+    if(key === 'business' && DB.business && value && typeof value === 'object' && !Array.isArray(value)){
+      let baseB = null;
+      try{ baseB = lastSyncedSnapshot && lastSyncedSnapshot.business ? JSON.parse(lastSyncedSnapshot.business) : null; }catch(e){ baseB = null; }
+      if(baseB) value = fusion3(baseB, DB.business, value);
+    }
     const valueJson = canonicalStringify(value);
     // Igual que en applyRemoteBlock: si la fusión conservó algo local que la
     // nube todavía no tenía (turno entero trabajado offline antes de esta
