@@ -58,3 +58,21 @@ Texto a preparar con sus pruebas en `aislamiento-reglas.mjs`: en `public/$public
 ---
 ## C2 · Sincronización por registro (GG-083, GG-053, GG-082)
 Hoy se sube el bloque entero (`update({ingredients: [...todo]})`), de ahí que un aparato que vuelve pise los cambios de OTROS registros hechos por otro aparato. Diseño: en los bloques editables por id (ingredientes, carta, empleados, clientes…) guardar cada registro como un hijo de la nube (`db/ingredients/{id}`) y subir solo los registros cambiados (diferencia contra la foto base persistente que ya existe desde GG-049). Ya hay un precedente probado: las ventas una a una (`ventas-nube.js`). Se hace bloque a bloque, empezando por los de más riesgo, con bandera de activación por negocio y las pruebas de dos aparatos como criterio (`sync-escenarios.mjs`: S2 «distintos registros» debe pasar a ❌).
+
+---
+## C1 · Variante SIN correo (3/12, pedida por el dueño: «que siga como ahora, que es muy cómodo»)
+
+**Hallazgo clave:** las reglas de la nube de un negocio y la cuenta del dueño (`ownerAuth`) viven en PROYECTOS de Firebase distintos, así que una regla del negocio **no puede comprobar** «este usuario es el dueño según la plataforma». La prueba de propiedad tiene que ser un secreto que las reglas del propio negocio sepan comparar.
+
+**Mecanismo propuesto («reclamar por capacidad»):**
+1. El dueño ya tiene un secreto que nadie más conoce: el `authKey` derivado de usuario + PIN. De él se deriva `S = SHA-256('owner-cap:' + tenantId + ':' + authKey)` en el aparato, **solo en `localStorage`, nunca en la base** (si estuviera en `tenants/...`, cualquier sesión lo leería).
+2. La primera vez que un aparato con la sesión del dueño se abre tras la actualización, escribe `public/{publicId}/ownerKeys/{S} = true` y `public/{publicId}/owners/{su uid} = {k: S}`. Esos nodos no tienen regla de lectura: solo las reglas los ven.
+3. Regla de `info` (y de lo sensible): si el negocio **ya tiene** propietarios, solo escribe quien esté en `owners/{auth.uid}`; si no los tiene, queda como hoy (migración sin dejar fuera a nadie). Un segundo aparato del dueño (tras introducir usuario + PIN) deriva el mismo `S` y se da de alta con `owners/{uid} = {k: S}`, que la regla acepta solo si `ownerKeys/{S}` existe.
+4. Misma fuerza que la cuenta actual (usuario + PIN); no hay correo ni pasos nuevos para el dueño.
+
+**Tres riesgos que hay que decidir (no los decido de noche):**
+- **Tablets de empleado.** Hoy el espejo público (carta, aforo) lo publica CUALQUIER aparato con la app abierta. Si `info` pasa a «solo dueño», un aparato que nunca tuvo sesión de propietario no podrá republicarlo: el espejo se quedaría sin actualizar si solo hay empleados trabajando. Opciones: (i) aceptar que lo publique el aparato donde el dueño entró alguna vez (en la práctica la tablet del local); (ii) separar `info` en dos: lo sensible (clave de cifrado, enlace, ajustes) solo dueño y lo operativo (carta, aforo) abierto como hoy. **Recomiendo (ii).**
+- **Primera reclamación.** Hasta que el dueño abra la app nueva, un atacante que conozca el `publicId` podría reclamar primero. Mitigación: la reclamación se hace al primer arranque con sesión de dueño y la ventana es de horas/días; el riesgo no es mayor que el de hoy.
+- **PIN corto.** Con el PIN de 4 dígitos (GG-079) el secreto se adivina; hay que forzar el cambio a 6-12.
+
+**Estado:** diseño; pendiente de prueba de las reglas en el emulador (`test/emulador/capacidad-dueno.mjs`, con reglas candidatas aparte, sin tocar las publicadas) y de decidir (ii).
