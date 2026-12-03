@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-03T20:11:53",
+  "actualizado": "2026-12-03T20:17:55",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -1016,11 +1016,11 @@
    "archivos": [
     "js/tpv.js"
    ],
-   "evidencia": "Verificado por lectura (3/12, js/tpv.js:4655-4669): al rehacer una venta online ya numerada (se añadió algo al recogerla y queda dinero por cobrar) se BORRA la venta anterior con su número de ticket y su envío a VeriFactu y se numera otra. Arreglo correcto = rectificativa de la anterior + nueva venta, o conservar el número; ambos tocan la numeración fiscal y VeriFactu (en desarrollo por una empresa externa en diciembre): se deja SIN tocar y se somete al dueño/asesor para no romper la cadena de numeración.",
+   "evidencia": "3/12 (revisado al intentar el arreglo): la solución acordada (conservar el ticket original y cobrar lo añadido en un segundo ticket) obliga a repartir el cobro, el stock, la comisión de plataforma y el envío a VeriFactu entre DOS ventas dentro de finalizeCharge (js/tpv.js ~4655-4784), que construye todo desde la comanda entera. No se toca sin pruebas de dinero con dos tickets y sin acordar con la empresa de VeriFactu (diciembre) cómo se encadena la numeración. Mientras no haya ventas reales ni VeriFactu activo el riesgo es solo de numeración. DIFERIDO a una sesión dedicada con el dueño.",
    "estado": "EN ANÁLISIS",
    "id": "GG-036",
    "fecha": "2026-12-02T16:46:14",
-   "actualizado": "2026-12-03T11:42:51"
+   "actualizado": "2026-12-03T20:17:55"
   },
   {
    "titulo": "Con dos tablets un mismo pago con tarjeta puede aplicarse dos veces",
@@ -1876,6 +1876,35 @@
    "riesgo": "Configuración de reparto mal guardada sin aviso.",
    "solucionPrevista": "-",
    "fecha": "2026-12-03T20:11:53"
+  },
+  {
+   "id": "GG-095",
+   "titulo": "Confirmar acciones delicadas: el personal con permiso usaba el PIN compartido del negocio",
+   "gravedad": "P2",
+   "estado": "REPARADO",
+   "modulo": "Permisos",
+   "archivos": [
+    "js/tpv.js"
+   ],
+   "evidencia": "Decisión del dueño (3/12): el empleado con permiso confirma con SU PROPIO PIN; el del negocio se mantiene como apoyo; el de otro compañero no vale. test/pin-empleado-confirma.mjs (6 casos). Pendiente de publicar en la próxima tanda.",
+   "riesgo": "Un PIN que todo el equipo acaba sabiendo no identifica a nadie.",
+   "solucionPrevista": "-",
+   "fecha": "2026-12-03T20:17:55"
+  },
+  {
+   "id": "GG-096",
+   "titulo": "Las ventas una a una eran opcionales y el dueño debía activarlas a mano (tarjeta Cobros rápidos)",
+   "gravedad": "P2",
+   "estado": "REPARADO",
+   "modulo": "Rendimiento",
+   "archivos": [
+    "js/ventas-nube.js",
+    "js/app.js"
+   ],
+   "evidencia": "Decisión DT-015 (3/12). Se quita la tarjeta y todo negocio migra solo cuando lo abre el propietario con la nube conectada (vnAutoActivar: subir, comprobar y solo entonces encender). Escenario 7d del emulador: sin preguntas, bandera encendida y la nube con las 3.152 ventas. Pendiente de publicar en la próxima tanda.",
+   "riesgo": "Negocios lentos con muchas ventas por no activar una opción técnica.",
+   "solucionPrevista": "-",
+   "fecha": "2026-12-03T20:17:55"
   }
  ],
  "reparaciones": [
