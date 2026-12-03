@@ -1505,6 +1505,12 @@ if(typeof window !== 'undefined'){
     window.ggErroresRecientes.push(txt.slice(0, 200));
     if(window.ggErroresRecientes.length > 5) window.ggErroresRecientes.shift();
   });
+  // GG-060: una promesa rechazada sin gestionar (un guardado, una fusión de la nube) no pasa por «error» y dejaba el informe de fallo sin rastro.
+  window.addEventListener('unhandledrejection', e => {
+    const r = e && e.reason; const m = r && (r.message || String(r)) || 'promesa rechazada';
+    window.ggErroresRecientes.push(('promesa: ' + m).slice(0, 200));
+    if(window.ggErroresRecientes.length > 5) window.ggErroresRecientes.shift();
+  });
 }
 
 function enviarInformeDeFallo(){
