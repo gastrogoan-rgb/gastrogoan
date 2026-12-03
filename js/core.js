@@ -1705,8 +1705,15 @@ function redeemFirstBusiness(){
   showActivationGate();
 }
 
+// GG-003: un aparato nuevo nace con un hueco vacío «Mi negocio» (sin código ni datos). En cuanto la lista de la cuenta trae el negocio de verdad, el selector enseñaba LOS DOS
+// («Mi negocio» y «Negocio»): el dueño veía un negocio fantasma. El hueco vacío se oculta cuando ya hay otro con licencia (no se borra: sigue siendo el hueco donde canjear).
+function slotsVisiblesDelDueno(){
+  const mios = slotsOfCurrentOwner();
+  const hayConCodigo = mios.some(x => x.code);
+  return hayConCodigo ? mios.filter(x => x.code) : mios;
+}
 function renderBusinessSelectScreenHtml(){
-  const slots = slotsOfCurrentOwner();
+  const slots = slotsVisiblesDelDueno();
   // Cuenta nueva: todavía no ha canjeado ningún negocio. Sin este caso
   // aparte se vería una lista con un "Mi negocio" fantasma que no lleva a
   // ninguna parte, y los botones de "nuevo" y "sucursal" sin nada de lo que
@@ -1978,7 +1985,7 @@ function pickParentForSucursal(){
      recetas, precios y proveedores dentro del negocio nuevo SIN avisar ni
      preguntar. Con más de un negocio raíz, el selector directamente
      enseñaba los negocios de la otra cuenta para elegir. */
-  const allSlots = slotsOfCurrentOwner();
+  const allSlots = slotsVisiblesDelDueno();   // sin el hueco vacío «Mi negocio» (GG-003): no se puede abrir una sucursal de la nada
   // Candidatos: negocios raíz (independientes o ya con sucursales)
   const roots = allSlots.filter(s => !s.parentId);
   if(roots.length === 0){ showToast(t('msg.noBranchBase')); return; }
