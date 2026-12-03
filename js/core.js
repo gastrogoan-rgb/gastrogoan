@@ -6745,6 +6745,27 @@ function ventaConservaId(a, b){
 }
 function ventaConIdDerivado(v){ return Object.assign({}, v, {id: String(v.id) + '~' + String(v.createdAt)}); }
 /* Fusión de `sales`: lo de siempre (mergeArraysById) tras apartar los cobros distintos que comparten id. */
+// GG-034: dos aparatos que canjean el MISMO vale a la vez: mergeArraysById se queda con el objeto de uno y el canje del otro se perdería (el vale
+// recuperaría saldo y podría gastarse dos veces). Aquí se UNEN los canjes de las dos versiones (clave fecha+importe+venta+nota), y «anulado» / «redeemed»
+// ganan si cualquiera de los dos lo tiene (un vale anulado o canjeado entero no resucita). El saldo se recalcula siempre de los canjes (valeSaldo).
+function mergeValesRegalo(local, remote){
+  const merged = mergeArraysById(local, remote);
+  if(!Array.isArray(merged)) return merged;
+  const l = new Map((Array.isArray(local) ? local : []).filter(x => x && x.id != null).map(x => [x.id, x]));
+  const r = new Map((Array.isArray(remote) ? remote : []).filter(x => x && x.id != null).map(x => [x.id, x]));
+  const clave = k => [k && k.fecha, k && k.importe, k && k.venta, k && k.nota].join('|');
+  return merged.map(v => {
+    if(!v || v.id == null) return v;
+    const a = l.get(v.id), b = r.get(v.id); if(!a || !b) return v;
+    const canjes = []; const vistos = new Set();
+    [a, b].forEach(x => (Array.isArray(x.canjes) ? x.canjes : []).forEach(k => { const c = clave(k); if(!vistos.has(c)){ vistos.add(c); canjes.push(k); } }));
+    const out = Object.assign({}, v);
+    if(canjes.length) out.canjes = canjes;
+    if(a.anulado || b.anulado) out.anulado = true;
+    if(a.redeemed || b.redeemed) out.redeemed = true;
+    return out;
+  });
+}
 function mergeVentas(local, remote){
   if(!Array.isArray(local) || !Array.isArray(remote)) return mergeArraysById(local, remote);
   let remoteMap = null, cambioLocal = null, cambioRemoto = null;
@@ -7216,6 +7237,8 @@ const ARRAYS_CON_LAPIDA = new Set([
   // Un pago ya aplicado que «resucitara» desde otra tablet se volvería a
   // preguntar y podría acabar como pago sin pedido.
   'pagosTarjetaEsperados',
+  // GG-034: un vale anulado que se borra en una tablet no debe reaparecer al sincronizar con otra.
+  'giftVouchers',
   // Pedidos de la carta por QR: se purgan a las 24 h y no deben volver.
   'pedidosMesaQr',
   /* ⚠️ `tpvOrders` también, y el comentario de "las comandas no se borran, se
@@ -7425,7 +7448,9 @@ const MERGEABLE_ARRAYS = new Set([
   'mermas',
   // El historial de precios lo alimentan la Mega Lista y la recepción de
   // pedidos, desde cualquier aparato.
-  'preciosHistorial'
+  'preciosHistorial',
+  // GG-034: los vales regalo (emitir, canjear) se hacen desde cualquier tablet; sin fusión por id, el array entero de la nube ganaba y un canje hecho en otro aparato se perdía (el vale volvía a tener saldo).
+  'giftVouchers'
 ]);
 
 // Se aplica a TODO MERGEABLE_ARRAYS: el hueco (mergeArraysById hace "gana la
@@ -8641,6 +8666,13 @@ async function comprobarPagosTarjeta(){
    cifra exacta de Stripe, se estima con la tarifa estándar y se marca. Una
    sola vez por pago, aunque el aviso llegue dos veces o por dos caminos. */
 const STRIPE_TARIFA_PCT = 1.5, STRIPE_TARIFA_FIJA = 0.25;
+// GG-037: dos tablets que reciben a la vez la MISMA confirmación de pago anotaban cada una su comisión con un id distinto (genId) y, al sincronizar, el gasto
+// quedaba DUPLICADO. El id sale ahora de la referencia del pago (FNV-1a de 32 bits dentro del rango entero seguro; los gastos usan ids numéricos en sus botones).
+function idDeRefDePago(ref){
+  let h = 0x811c9dc5; const s = String(ref);
+  for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return 8000000000000000 + h;
+}
 function apuntarComisionPagoOnline(req, importe){
   if(!req || !req.orderRef || !(importe > 0)) return;
   if(!DB.ge || !Array.isArray(DB.ge.variables)) return;
@@ -8651,7 +8683,7 @@ function apuntarComisionPagoOnline(req, importe){
   const fecha = todayStr();
   const d = new Date(fecha);
   DB.ge.variables.push({
-    id: genId(), mes: d.getMonth(), año: d.getFullYear(),
+    id: idDeRefDePago(req.orderRef), mes: d.getMonth(), año: d.getFullYear(),
     categoria: 'COMISIONES VENTA', proveedor: 'Stripe', importe: comision,
     // Las comisiones de cobro con tarjeta son un servicio financiero, sin IVA.
     iva: 0, fecha, fechaPago: fecha, pagada: true, auto: true,
@@ -11156,7 +11188,7 @@ function applyRemoteBlock(key, remoteValue){
   } else if(MERGEABLE_ARRAYS.has(key) && Array.isArray(DB[key]) && Array.isArray(merged)){
     warnIfConcurrentEditLost(key, DB[key], merged);
     const tokensAntes = key === 'tables' ? qrTokensDeMesas(DB[key]) : null;
-    merged = key === 'sales' ? mergeVentas(DB[key], merged) : mergeArraysById(DB[key], merged);
+    merged = key === 'sales' ? mergeVentas(DB[key], merged) : key === 'giftVouchers' ? mergeValesRegalo(DB[key], merged) : mergeArraysById(DB[key], merged);
     if(tokensAntes) conservarAliasQr(tokensAntes, merged);
     if(PREFER_LOCAL_ARRAYS.has(key)){
       merged = preferLocalWhenRemoteStale(DB[key], merged, lastSyncedSnapshot && lastSyncedSnapshot[key]);
@@ -11502,7 +11534,7 @@ function mergeRemoteIntoLocal(val){
     const remoteOnlyJson = canonicalStringify(merged[key]);
     let value = merged[key];
     if(MERGEABLE_ARRAYS.has(key) && Array.isArray(DB[key]) && Array.isArray(value)){
-      value = key === 'sales' ? mergeVentas(DB[key], value) : mergeArraysById(DB[key], value);
+      value = key === 'sales' ? mergeVentas(DB[key], value) : key === 'giftVouchers' ? mergeValesRegalo(DB[key], value) : mergeArraysById(DB[key], value);
       if(PREFER_LOCAL_ARRAYS.has(key)){
         value = preferLocalWhenRemoteStale(DB[key], value, lastSyncedSnapshot && lastSyncedSnapshot[key]);
       }

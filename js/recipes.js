@@ -979,6 +979,7 @@ async function saveRecipe(id){
   }
   syncElaboracionForRecipe(recipeId, isBase, name, baseUnit);
   ensureFichaForRecipe(recipeId);
+  if(typeof sincronizarPreciosDeCartas === 'function') sincronizarPreciosDeCartas();   // GG-031: el TPV lee la copia de la carta
   saveDB();
   // Se queda en la hoja (ya con su id, si era nueva): la lista queda a un toque en «Volver».
   if(escandalloHoja){

@@ -516,6 +516,32 @@ async function S8(){
   chk('S8b', 'CONTROL', 'GG-024', 'y la hora de cierre de cada mes viaja con él (no se pierde ninguna)', !!a.ts['2026-08'] && !!a.ts['2026-09'] && canon(a.ts) === canon(b.ts) && !!nts['2026-08'] && !!nts['2026-09'], `A=${canon(a.ts)} B=${canon(b.ts)} nube=${canon(nts)}`);
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   S9 el mismo vale regalo canjeado en dos aparatos sin conexión (GG-034)
+   ═══════════════════════════════════════════════════════════════ */
+async function S9(){
+  escActual = 'S9';
+  console.log('\n══ S9 · dos aparatos canjean el MISMO vale regalo a la vez ══');
+  const {A, B} = await pareja('SYNCE009');
+  const tid = A.tid;
+  // el vale existe ya en los dos (lo emitió uno y bajó al otro)
+  const vale = {id: 4242, code: 'VALE-S9', importe: 100, anulado: false, createdAt: new Date().toISOString(), canjes: []};
+  await A.page.evaluate(v => { DB.giftVouchers = (DB.giftVouchers || []).concat([v]); return saveDB(); }, vale);
+  const llego = await esperar(() => B.page.evaluate(() => (DB.giftVouchers || []).some(x => x.id === 4242)), 25000, 500);
+  info('el vale llegó a B: ' + llego + ' · nube: ' + canon(await nube(tid, 'db/giftVouchers')));
+  await Promise.all([cortar(A), cortar(B)]);
+  const canjear = (d, importe, venta) => d.page.evaluate((importe, venta) => { const v = DB.giftVouchers.find(x => x.id === 4242); v.canjes = (v.canjes || []).concat([{fecha: todayStr(), importe, venta, nota: ''}]); return saveDB(); }, importe, venta);
+  await canjear(A, 30, 'ventaA'); await canjear(B, 20, 'ventaB');
+  await w(1500);
+  abrirRed(A); await esperar(() => conectado(A), 25000, 400); await w(2500);
+  abrirRed(B); await esperar(() => conectado(B), 25000, 400); await w(5000);
+  const leer = d => d.page.evaluate(() => { const v = (DB.giftVouchers || []).find(x => x.id === 4242); return {n: v && v.canjes ? v.canjes.length : 0, saldo: v ? valeSaldo(v) : null}; });
+  const a = await leer(A), b = await leer(B), nv = (await nube(tid, 'db/giftVouchers'));
+  const vn = lista(nv).find(x => x.id === 4242) || {}; const nn = lista(vn.canjes).length;
+  info(`A=${canon(a)} B=${canon(b)} nube canjes=${nn}`);
+  chk('S9a', 'CONTROL', 'GG-034', 'los dos canjes (30 € y 20 €) se conservan en AMBOS aparatos y en la nube: saldo 50 €', a.n === 2 && b.n === 2 && nn === 2 && a.saldo === 50 && b.saldo === 50, `A=${canon(a)} B=${canon(b)} nube=${nn} canjes`);
+}
+
 /* ─── ejecución ─── */
 const SOLO = (process.env.SE_SOLO || '').split(',').filter(Boolean);
 const corre = async (nombre, fn) => {
@@ -536,6 +562,7 @@ await corre('S5', S5);
 await corre('S6', S6);
 await corre('S7', S7);
 await corre('S8', S8);
+await corre('S9', S9);
 console.log('\n' + '═'.repeat(100));
 console.log('RESUMEN (✅ = lo observado coincide con lo esperado; RIESGO ✅ = incidencia CONFIRMADA, RIESGO ❌ = DESCARTADA; CONTROL ❌ = la protección falla)');
 for(const r of res) console.log(`${r.ok ? '✅' : '❌'} ${r.id.padEnd(14)} ${r.tipo.padEnd(8)} ${(r.ref || '').padEnd(7)} ${r.veredicto}`);
