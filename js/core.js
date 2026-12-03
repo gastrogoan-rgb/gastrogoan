@@ -2749,18 +2749,32 @@ async function verifyCodeIssuedOnPlatform(code){
   }
 }
 // «Comprobar cambios» de Mi Negocio: vuelve a leer lo que GastroGoan tiene fijado para este negocio (una sola lectura).
-async function refrescarFiscalDeLicencia(){
+// 3/12: el dueño fijó la forma jurídica en el generador pero el negocio salía «sin fijar» hasta pulsar «Comprobar cambios» a mano (el dato solo se leía al canjear
+// el código; un aparato que ya conocía el código, o una lectura que falló entonces, se quedaba sin él). Ahora, al abrir el negocio con la nube, si falta
+// se pide solo (una lectura, como mucho una vez por hora y negocio) y sin avisos.
+let fiscalAutoUltimo = 0;
+async function ggFiscalAutoRefresco(){
+  try{
+    if(Date.now() - fiscalAutoUltimo < 3600000) return;
+    const code = DB.license && DB.license.code;
+    if(!code || (DB.license.fiscal && DB.license.fiscal.formaJuridica) || (DB.business && DB.business.fiscalFijado)) return;
+    fiscalAutoUltimo = Date.now();
+    await refrescarFiscalDeLicencia(true);
+  }catch(e){}
+}
+async function refrescarFiscalDeLicencia(silencioso){
+  const aviso = m => { if(silencioso !== true) showToast(m); };
   const code = DB.license && DB.license.code;
-  if(!code){ showToast(gl({es:'Este negocio no tiene licencia activa.', ca:'Aquest negoci no té llicència activa.', en:'This business has no active license.'})); return; }
+  if(!code){ aviso(gl({es:'Este negocio no tiene licencia activa.', ca:'Aquest negoci no té llicència activa.', en:'This business has no active license.'})); return; }
   const issued = await verifyCodeIssuedOnPlatform(code);
-  if(issued === null){ showToast(gl({es:'Sin conexión: inténtalo cuando tengas internet.', ca:'Sense connexió: torna-ho a provar quan tinguis internet.', en:'Offline: try again when you have internet.'})); return; }
+  if(issued === null){ aviso(gl({es:'Sin conexión: inténtalo cuando tengas internet.', ca:'Sense connexió: torna-ho a provar quan tinguis internet.', en:'Offline: try again when you have internet.'})); return; }
   const f = issued && issued.formaJuridica ? {formaJuridica: issued.formaJuridica, regimenFiscal: issued.regimenFiscal || null, modalidadDirecta: issued.modalidadDirecta || null, territorio: issued.territorio || null} : null;
-  if(!f){ showToast(gl({es:'GastroGoan todavía no ha fijado la forma jurídica de tu negocio.', ca:'GastroGoan encara no ha fixat la forma jurídica del teu negoci.', en:'GastroGoan has not set your legal form yet.'})); return; }
+  if(!f){ aviso(gl({es:'GastroGoan todavía no ha fijado la forma jurídica de tu negocio.', ca:'GastroGoan encara no ha fixat la forma jurídica del teu negoci.', en:'GastroGoan has not set your legal form yet.'})); return; }
   DB.license = {...DB.license, fiscal: f};
   localStorage.setItem(LICENSE_LS, JSON.stringify(DB.license));
   aplicarFiscalDeLicencia(); saveDB();
   if(typeof renderMiNegocio === 'function') renderMiNegocio();
-  showToast(gl({es:'Datos fiscales al día.', ca:'Dades fiscals al dia.', en:'Tax details up to date.'}));
+  aviso(gl({es:'Datos fiscales al día.', ca:'Dades fiscals al dia.', en:'Tax details up to date.'}));
 }
 /* Canjea un código de negocio contra la cuenta del propietario que está
    dentro ahora mismo. Sustituye a la antigua activación con código+
@@ -13955,6 +13969,7 @@ function marcarNubeAlDia(opciones){
     updateSyncBadge('online');
   }
   if(typeof ggReclamarPropiedad === 'function' && !reclamandoPropiedad) setTimeout(ggReclamarPropiedad, 4000);
+  if(typeof ggFiscalAutoRefresco === 'function') setTimeout(ggFiscalAutoRefresco, 6000);
 }
 /* Lo que se acaba de MANDAR a la nube y aún no ha confirmado el servidor, por bloque. Firebase devuelve el «eco» local de una
    escritura antes de confirmarla, es decir ANTES de que lastSyncedSnapshot se actualice: ese eco llegaba con una base vieja, se
