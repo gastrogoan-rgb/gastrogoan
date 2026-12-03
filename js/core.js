@@ -12365,9 +12365,13 @@ function renderPedidosConfigCard(){
   if(b.tiposServicio?.takeaway === false && b.tiposServicio?.delivery === false) return '';
   const p = b.pedidos || {};
   const deliveryEnabled = b.tiposServicio?.delivery !== false;
+  const sec = (icono, titulo, ayuda) => `<h4 class="pz-sec"><i class="ti ${icono}"></i> ${escapeHtml(titulo)}</h4>${ayuda ? `<p class="txt-xs pz-sec-ayuda">${escapeHtml(ayuda)}</p>` : ''}`;
+  // 3/12 (pedido del dueño): la tarjeta se reordena por lo que decide quien la rellena —tiempos, condiciones, reparto, rutas, cocina, promociones, captación— y los códigos
+  // postales con su tarifa y los códigos promocionales pasan de ser un texto con barras a UNA FILA POR ELEMENTO, con una casilla por dato (js/entregas.js, «pz*»).
   return `
     <div class="card">
       <h3><i class="ti ti-clock-hour-4"></i> ${t('mn.pedidos.title')}</h3>
+      ${sec('ti-hourglass', gl({es:'1 · Tiempos', ca:'1 · Temps', en:'1 · Timing'}), '')}
       <p style="font-size:13px;color:var(--muted);margin-bottom:6px"><i class="ti ti-info-circle"></i> ${t('mn.pedidos.leadTimeInfo')}</p>
       <div class="field-row">
         <div class="field">
@@ -12390,9 +12394,9 @@ function renderPedidosConfigCard(){
         <small style="color:var(--muted)">${t('mn.pedidos.cierreAntesDesc')}</small>
       </div>
       <div class="field">
-        <label>${t('mn.pedidos.minOrder')}</label>
-        <input type="number" id="mn-pedidominimo" min="0" step="0.5" value="${escapeHtml(p.pedidoMinimo||0)}" placeholder="10">
-        <small style="color:var(--muted)">${t('mn.pedidos.minOrderDesc')}</small>
+        <label>${t('mn.pedidos.cierreAntes')}</label>
+        <input type="number" id="mn-cierreantes" min="0" step="5" value="${escapeHtml(p.cierrePedidosAntesMin||0)}" placeholder="0">
+        <small style="color:var(--muted)">${t('mn.pedidos.cierreAntesDesc')}</small>
       </div>
       <div class="field">
         <label>${escapeHtml(gl({es:'Ventana de la hora prometida (min)', ca:'Finestra de l\'hora promesa (min)', en:'Promised-time window (min)'}))}</label>
@@ -12408,60 +12412,21 @@ function renderPedidosConfigCard(){
         </div>
         <small style="color:var(--muted)">${escapeHtml(gl({es:'Un pedido programado pasa a cocina a «hora prometida − estos minutos». El reparto solo cuenta en domicilio y es la estimación cuando aún no hay histórico del código postal.', ca:'Una comanda programada passa a cuina a «hora promesa − aquests minuts». El repartiment només compta a domicili i és l\'estimació quan encara no hi ha històric del codi postal.', en:'A scheduled order goes to the kitchen at "promised time − these minutes". Delivery only counts for home delivery and is the estimate until the postal code has history.'}))}</small>
       </div>
-      ${deliveryEnabled ? `
+      ${sec('ti-shopping-bag', gl({es:'2 · Condiciones del pedido', ca:'2 · Condicions de la comanda', en:'2 · Order conditions'}), '')}
       <div class="field">
-        <label>${escapeHtml(gl({es:'Zonas con tarifa propia (opcional)', ca:'Zones amb tarifa pròpia (opcional)', en:'Zones with their own fee (optional)'}))}</label>
-        <textarea id="mn-zonas" rows="3" placeholder="Centro | 08001,08002 | 2 | 12 | 25" oninput="entPreviewActualiza('zonas')" onchange="savePedidosConfig()">${escapeHtml(entZonasATexto(p.zonas))}</textarea>
-        <div id="mn-zonas-prev" class="mn-prev" aria-live="polite">${entPreviewHtml('zonas', entZonasATexto(p.zonas))}</div>
-        <small style="color:var(--muted)">${escapeHtml(gl({es:'Una por línea: nombre | códigos postales | tarifa | mínimo | envío gratis desde. Lo que dejes vacío usa el valor general. La web y la app calculan el envío con estas mismas reglas.', ca:'Una per línia: nom | codis postals | tarifa | mínim | enviament gratuït des de. El que deixis buit fa servir el valor general. El web i l\'app calculen l\'enviament amb aquestes mateixes regles.', en:'One per line: name | postal codes | fee | minimum | free delivery from. Anything left empty uses the general value. The web and the app compute delivery with these same rules.'}))}</small>
-      </div>` : ''}
-      <div class="field">
-        <label>${escapeHtml(gl({es:'Captar pedidos y ver cómo vas', ca:'Captar comandes i veure com vas', en:'Win orders and see how you are doing'}))}</label>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button type="button" class="btn" style="min-height:44px" onclick="entAbrirKit()"><i class="ti ti-share"></i> ${escapeHtml(gl({es:'Kit de captación', ca:'Kit de captació', en:'Acquisition kit'}))}</button>
-          <button type="button" class="btn" style="min-height:44px" onclick="entAbrirAnalitica()"><i class="ti ti-chart-line"></i> ${escapeHtml(gl({es:'Tiempos de entrega', ca:'Temps de lliurament', en:'Delivery times'}))}</button>
-        </div>
-        <small style="color:var(--muted)">${escapeHtml(gl({es:'Kit de captación: el QR y el flyer para la bolsa, con un enlace que cuenta de dónde llegan los pedidos. Tiempos de entrega: cuánto tardáis de verdad en preparar y repartir cada pedido (por código postal), para prometer horas que se cumplan.', ca:'Kit de captació: el QR i el flyer per a la bossa, amb un enllaç que compta d\'on arriben les comandes. Temps de lliurament: quant trigueu de debò a preparar i repartir cada comanda (per codi postal), per prometre hores que es compleixin.', en:'Acquisition kit: the QR and the bag flyer, with a link that counts where orders come from. Delivery times: how long you really take to prepare and deliver each order (by postal code), so you promise times you keep.'}))}</small>
-      </div>
-      <div class="field">
-        <label>${escapeHtml(gl({es:'Válvulas de cocina', ca:'Vàlvules de cuina', en:'Kitchen valves'}))}</label>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <input type="number" id="mn-autopausan" min="0" max="50" step="1" value="${escapeHtml(p.autopausaN || 0)}" style="width:90px" aria-label="${escapeHtml(gl({es:'Autopausa', ca:'Autopausa', en:'Auto-pause'}))}">
-          <small>${escapeHtml(gl({es:'pedidos en curso para pausar solos 15 min (0 = nunca)', ca:'comandes en curs per pausar soles 15 min (0 = mai)', en:'orders in progress to auto-pause 15 min (0 = never)'}))}</small>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px">
-          <input type="number" id="mn-compensapct" min="0" max="100" step="1" value="${escapeHtml(p.compensarRetrasoPct || 0)}" style="width:90px" aria-label="${escapeHtml(gl({es:'Compensación', ca:'Compensació', en:'Compensation'}))}">
-          <small>${escapeHtml(gl({es:'% de descuento que se ofrece si un pedido llega más de 10 min tarde (0 = no)', ca:'% de descompte que s\'ofereix si una comanda arriba més de 10 min tard (0 = no)', en:'% discount offered if an order arrives over 10 min late (0 = none)'}))}</small>
-        </div>
-        <label style="display:flex;gap:8px;align-items:center;margin-top:6px;font-weight:400;cursor:pointer"><input type="checkbox" id="mn-propinabote" ${p.propinaBote ? 'checked' : ''}> ${escapeHtml(gl({es:'Las propinas de reparto van a un bote común (si no, son del repartidor)', ca:'Les propines de repartiment van a un pot comú (si no, són del repartidor)', en:'Delivery tips go to a shared pot (otherwise they are the rider\'s)'}))}</label>
-      </div>
-      <div class="field">
-        <label>${escapeHtml(gl({es:'Códigos promocionales', ca:'Codis promocionals', en:'Promo codes'}))}</label>
-        <textarea id="mn-codigos" rows="3" placeholder="BIENVENIDA | 10% | 15 | 2026-12-31 | 100" oninput="entPreviewActualiza('codigos')" onchange="savePedidosConfig()">${escapeHtml(entCodigosATexto(p.codigos))}</textarea>
-        <div id="mn-codigos-prev" class="mn-prev" aria-live="polite">${entPreviewHtml('codigos', entCodigosATexto(p.codigos))}</div>
-        <small style="color:var(--muted)">${escapeHtml(gl({es:'Una por línea: CÓDIGO | descuento (10% o 5€) | pedido mínimo | válido hasta (AAAA-MM-DD) | usos máximos. Son públicos (viajan con la carta): úsalos para campañas, no como secreto. Se calculan en la app con tus reglas.', ca:'Una per línia: CODI | descompte (10% o 5€) | comanda mínima | vàlid fins (AAAA-MM-DD) | usos màxims. Són públics (viatgen amb la carta): fes-los servir per a campanyes, no com a secret. Es calculen a l\'app amb les teves regles.', en:'One per line: CODE | discount (10% or 5€) | minimum order | valid until (YYYY-MM-DD) | max uses. They are public (they travel with the menu): use them for campaigns, not as a secret. They are computed in the app with your rules.'}))}</small>
-      </div>
-      <div class="field">
-        <label>${escapeHtml(gl({es:'Cómo recoger el pedido (puerta, mostrador…)', ca:'Com recollir la comanda (porta, taulell…)', en:'How to collect the order (door, counter…)'}))}</label>
-        <textarea id="mn-instrrecogida" rows="2" maxlength="200">${escapeHtml(p.instruccionesRecogida || '')}</textarea>
+        <label>${t('mn.pedidos.minOrder')}</label>
+        <input type="number" id="mn-pedidominimo" min="0" step="0.5" value="${escapeHtml(p.pedidoMinimo||0)}" placeholder="10">
+        <small style="color:var(--muted)">${t('mn.pedidos.minOrderDesc')}</small>
       </div>
       <div class="field">
         <label>${t('mn.pedidos.maxPorFranja')}</label>
         <input type="number" id="mn-maxporfranja" min="0" step="1" value="${escapeHtml(p.maxPorFranja||0)}" placeholder="0">
         <small style="color:var(--muted)">${t('mn.pedidos.maxPorFranjaDesc')}</small>
       </div>
-      ${deliveryEnabled ? `
       <div class="field">
-        <label>${t('mn.pedidos.maxParadasRuta')}</label>
-        <input type="number" id="mn-maxparadasruta" min="0" step="1" value="${escapeHtml(p.maxParadasPorRuta!=null?p.maxParadasPorRuta:4)}" placeholder="4">
-        <small style="color:var(--muted)">${t('mn.pedidos.maxParadasRutaDesc')}</small>
+        <label>${escapeHtml(gl({es:'Cómo recoger el pedido (puerta, mostrador…)', ca:'Com recollir la comanda (porta, taulell…)', en:'How to collect the order (door, counter…)'}))}</label>
+        <textarea id="mn-instrrecogida" rows="2" maxlength="200">${escapeHtml(p.instruccionesRecogida || '')}</textarea>
       </div>
-      <div class="field">
-        <label>${t('mn.pedidos.ventanaRuta')}</label>
-        <input type="number" id="mn-ventanaruta" min="0" step="5" value="${escapeHtml(p.ventanaRutaMin!=null?p.ventanaRutaMin:30)}" placeholder="30">
-        <small style="color:var(--muted)">${t('mn.pedidos.ventanaRutaDesc')}</small>
-      </div>
-      ` : ''}
       <div class="field">
         <label>${t('mn.pedidos.metodosLocales')}</label>
         <label style="display:flex;align-items:center;gap:8px;font-weight:400;margin-bottom:4px">
@@ -12477,6 +12442,7 @@ function renderPedidosConfigCard(){
         <small id="mn-acepta-tpv-virtual-hint" style="display:block;color:${pagoOnlineActivo?'var(--muted)':'var(--ink)'}">${pagoOnlineActivo ? '' : t('mn.pedidos.aceptaTpvVirtualHint')}</small>
       </div>
       ${deliveryEnabled ? `
+      ${sec('ti-moped', gl({es:'3 · Reparto a domicilio', ca:'3 · Repartiment a domicili', en:'3 · Home delivery'}), gl({es:'La tarifa y el envío gratis de abajo valen para todos; cada código postal puede tener los suyos.', ca:'La tarifa i l\'enviament gratuït d\'aquí baix valen per a tots; cada codi postal pot tenir els seus.', en:'The fee and free delivery below apply to everyone; each postcode can have its own.'}))}
       <div class="field-row">
         <div class="field">
           <label>${t('mn.pedidos.deliveryFee')}</label>
@@ -12489,15 +12455,56 @@ function renderPedidosConfigCard(){
         </div>
       </div>
       <div class="field">
-        <label>${t('mn.pedidos.cpList')}</label>
-        <textarea id="mn-cplist" placeholder="28001, 28002, 28003">${escapeHtml((p.cpList||[]).join(', '))}</textarea>
+        <label>${escapeHtml(gl({es:'Códigos postales donde repartes', ca:'Codis postals on reparteixes', en:'Postcodes you deliver to'}))}</label>
+        <div id="pz-zonas-caja">${pzZonasHtml(p)}</div>
         <small style="color:var(--muted)">${t('mn.pedidos.cpListDesc')}</small>
         <div style="margin-top:8px"><button type="button" class="btn btn-sm" onclick="comprobarCodigosPostales()"><i class="ti ti-map-search"></i> ${escapeHtml(gl({es:'Comprobar códigos postales', ca:'Comprovar codis postals', en:'Check postcodes'}))}</button></div>
         <div id="mn-cp-resultado" aria-live="polite"></div>
       </div>
       ${(p.cpList || []).length ? '' : `<p class="mn-bloqueo mn-bloqueo-aviso"><i class="ti ti-alert-triangle"></i> <span>${escapeHtml(gl({es:'Sin códigos postales, la web acepta pedidos a domicilio a CUALQUIER dirección. Apunta aquí los códigos postales a los que repartes.', ca:'Sense codis postals, la web accepta comandes a domicili a QUALSEVOL adreça. Apunta aquí els codis postals als quals reparteixes.', en:'With no postcodes, the website accepts delivery orders to ANY address. List the postcodes you deliver to here.'}))}</span></p>`}
       <p style="font-size:12px;color:var(--muted)">${t('mn.pedidos.matchExplain')}</p>
+      ${sec('ti-route', gl({es:'4 · Rutas y repartidores', ca:'4 · Rutes i repartidors', en:'4 · Routes and riders'}), '')}
+      <div class="field">
+        <label>${t('mn.pedidos.maxParadasRuta')}</label>
+        <input type="number" id="mn-maxparadasruta" min="0" step="1" value="${escapeHtml(p.maxParadasPorRuta!=null?p.maxParadasPorRuta:4)}" placeholder="4">
+        <small style="color:var(--muted)">${t('mn.pedidos.maxParadasRutaDesc')}</small>
+      </div>
+      <div class="field">
+        <label>${t('mn.pedidos.ventanaRuta')}</label>
+        <input type="number" id="mn-ventanaruta" min="0" step="5" value="${escapeHtml(p.ventanaRutaMin!=null?p.ventanaRutaMin:30)}" placeholder="30">
+        <small style="color:var(--muted)">${t('mn.pedidos.ventanaRutaDesc')}</small>
+      </div>
       ` : ''}
+      <div class="field">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px">
+          <input type="number" id="mn-compensapct" min="0" max="100" step="1" value="${escapeHtml(p.compensarRetrasoPct || 0)}" style="width:90px" aria-label="${escapeHtml(gl({es:'Compensación', ca:'Compensació', en:'Compensation'}))}">
+          <small>${escapeHtml(gl({es:'% de descuento que se ofrece si un pedido llega más de 10 min tarde (0 = no)', ca:'% de descompte que s\'ofereix si una comanda arriba més de 10 min tard (0 = no)', en:'% discount offered if an order arrives over 10 min late (0 = none)'}))}</small>
+        </div>
+        <label style="display:flex;gap:8px;align-items:center;margin-top:6px;font-weight:400;cursor:pointer"><input type="checkbox" id="mn-propinabote" ${p.propinaBote ? 'checked' : ''}> ${escapeHtml(gl({es:'Las propinas de reparto van a un bote común (si no, son del repartidor)', ca:'Les propines de repartiment van a un pot comú (si no, són del repartidor)', en:'Delivery tips go to a shared pot (otherwise they are the rider\'s)'}))}</label>
+      </div>
+      ${sec('ti-chef-hat', gl({es:'5 · Cocina', ca:'5 · Cuina', en:'5 · Kitchen'}), '')}
+      <div class="field">
+        <label>${escapeHtml(gl({es:'Válvulas de cocina', ca:'Vàlvules de cuina', en:'Kitchen valves'}))}</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input type="number" id="mn-autopausan" min="0" max="50" step="1" value="${escapeHtml(p.autopausaN || 0)}" style="width:90px" aria-label="${escapeHtml(gl({es:'Autopausa', ca:'Autopausa', en:'Auto-pause'}))}">
+          <small>${escapeHtml(gl({es:'pedidos en curso para pausar solos 15 min (0 = nunca)', ca:'comandes en curs per pausar soles 15 min (0 = mai)', en:'orders in progress to auto-pause 15 min (0 = never)'}))}</small>
+        </div>
+      </div>
+      ${sec('ti-discount-2', gl({es:'6 · Promociones', ca:'6 · Promocions', en:'6 · Promotions'}), '')}
+      <div class="field">
+        <label>${escapeHtml(gl({es:'Códigos promocionales', ca:'Codis promocionals', en:'Promo codes'}))}</label>
+        <div id="pz-codigos-caja">${pzCodigosHtml(p)}</div>
+        <small style="color:var(--muted)">${escapeHtml(gl({es:'Son públicos (viajan con la carta): úsalos para campañas, no como secreto. La app comprueba cada código con tus reglas al recibir el pedido.', ca:'Són públics (viatgen amb la carta): fes-los servir per a campanyes, no com a secret. L\'app comprova cada codi amb les teves regles en rebre la comanda.', en:'They are public (they travel with the menu): use them for campaigns, not as a secret. The app checks each code with your rules when the order arrives.'}))}</small>
+      </div>
+      ${sec('ti-share', gl({es:'7 · Captar pedidos', ca:'7 · Captar comandes', en:'7 · Winning orders'}), '')}
+      <div class="field">
+        <label>${escapeHtml(gl({es:'Captar pedidos y ver cómo vas', ca:'Captar comandes i veure com vas', en:'Win orders and see how you are doing'}))}</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn" style="min-height:44px" onclick="entAbrirKit()"><i class="ti ti-share"></i> ${escapeHtml(gl({es:'Kit de captación', ca:'Kit de captació', en:'Acquisition kit'}))}</button>
+          <button type="button" class="btn" style="min-height:44px" onclick="entAbrirAnalitica()"><i class="ti ti-chart-line"></i> ${escapeHtml(gl({es:'Tiempos de entrega', ca:'Temps de lliurament', en:'Delivery times'}))}</button>
+        </div>
+        <small style="color:var(--muted)">${escapeHtml(gl({es:'Kit de captación: el QR y el flyer para la bolsa, con un enlace que cuenta de dónde llegan los pedidos. Tiempos de entrega: cuánto tardáis de verdad en preparar y repartir cada pedido (por código postal), para prometer horas que se cumplan.', ca:'Kit de captació: el QR i el flyer per a la bossa, amb un enllaç que compta d\'on arriben les comandes. Temps de lliurament: quant trigueu de debò a preparar i repartir cada comanda (per codi postal), per prometre hores que es compleixin.', en:'Acquisition kit: the QR and the bag flyer, with a link that counts where orders come from. Delivery times: how long you really take to prepare and deliver each order (by postal code), so you promise times you keep.'}))}</small>
+      </div>
       <button class="btn btn-primary" onclick="savePedidosConfig()"><i class="ti ti-device-floppy"></i> ${t('common.save')}</button>
     </div>
   `;
@@ -12538,7 +12545,7 @@ async function comprobarCodigosPostales(){
   const caja = document.getElementById('mn-cp-resultado');
   if(!caja) return;
   const b = DB.business || {}, p = b.pedidos || {};
-  const cps = parseCpList(document.getElementById('mn-cplist').value);
+  const cps = parseCpList(pzCpsDeLasFilas().join(' '));
   if(cps.invalidos.length){ caja.innerHTML = `<p class="manual-warning"><i class="ti ti-alert-triangle"></i> ${escapeHtml(gl({es:'No son códigos postales válidos (5 cifras, provincia 01-52): ', ca:'No són codis postals vàlids (5 xifres, província 01-52): ', en:'Not valid postcodes (5 digits, province 01-52): '}))}<strong>${escapeHtml(cps.invalidos.join(', '))}</strong></p>`; return; }
   if(!cps.validos.length){ caja.innerHTML = `<p class="txt-xs" style="color:var(--muted)">${escapeHtml(gl({es:'Escribe antes algún código postal.', ca:'Escriu abans algun codi postal.', en:'Enter a postcode first.'}))}</p>`; return; }
   // Punto del local: el ya calculado, o se calcula ahora con la dirección.
@@ -12591,8 +12598,7 @@ async function savePedidosConfig(){
   const apN = document.getElementById('mn-autopausan'); if(apN) p.autopausaN = Math.max(0, parseInt(apN.value) || 0);
   const cpc = document.getElementById('mn-compensapct'); if(cpc) p.compensarRetrasoPct = Math.min(100, Math.max(0, parseFloat(cpc.value) || 0));
   const pb = document.getElementById('mn-propinabote'); if(pb) p.propinaBote = !!pb.checked;
-  const zEl = document.getElementById('mn-zonas'); if(zEl) p.zonas = entZonasDeTexto(zEl.value);
-  const cEl = document.getElementById('mn-codigos'); if(cEl) p.codigos = entCodigosDeTexto(cEl.value, p.codigos);
+  // Zonas y códigos promocionales ya NO se leen de aquí: cada fila los guarda en cuanto se edita (pzGuardar, js/entregas.js).
   const maxParadasEl = document.getElementById('mn-maxparadasruta');
   if(maxParadasEl) p.maxParadasPorRuta = Math.max(0, parseInt(maxParadasEl.value) || 0);
   const ventanaRutaEl = document.getElementById('mn-ventanaruta');
@@ -12622,14 +12628,9 @@ async function savePedidosConfig(){
     // 0 o vacío = sin umbral de envío gratis, se cobra siempre el envío fijo.
     const freeDeliveryFromEl = document.getElementById('mn-freedeliveryfrom');
     p.freeDeliveryFrom = freeDeliveryFromEl ? (Math.max(0, parseFloat(freeDeliveryFromEl.value) || 0) || null) : null;
-    // Códigos postales: se leen separados por comas, espacios o saltos de línea y se validan (5 cifras, provincia 01-52):
-    // antes un «28 001» o un «2800» se guardaba tal cual y NUNCA coincidía con el del cliente, sin ningún aviso.
-    const cps = parseCpList(document.getElementById('mn-cplist').value);
-    if(cps.invalidos.length){
-      showToast(gl({es:'Códigos postales no válidos: ' + cps.invalidos.join(', ') + '. Deben tener 5 cifras y empezar por 01-52.', ca:'Codis postals no vàlids: ' + cps.invalidos.join(', ') + '. Han de tenir 5 xifres i començar per 01-52.', en:'Invalid postcodes: ' + cps.invalidos.join(', ') + '. They must have 5 digits and start with 01-52.'}));
-      return;
-    }
-    p.cpList = cps.validos;
+    // Los códigos postales (y su tarifa propia) se editan en filas y se guardan solos al salir de cada casilla: pzGuardar, js/entregas.js. Si hay filas con errores se avisa aquí.
+    const malas = (typeof pzFilasConError === 'function') ? pzFilasConError() : 0;
+    if(malas){ showToast(gl({es:'Hay ' + malas + ' códigos postales con errores: corrígelos (se ven en rojo) para guardarlos.', ca:'Hi ha ' + malas + ' codis postals amb errors: corregeix-los (es veuen en vermell) per desar-los.', en:'There are ' + malas + ' postcodes with errors: fix them (shown in red) to save them.'})); return; }
     // Desde el 8/11 el reparto se define SOLO por códigos postales: el radio (y su geocodificación) se quitó.
     p.radiusKm = 0; p.lat = null; p.lng = null; delete p.ubicacionTexto;
   }
