@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-03T03:21:35",
+  "actualizado": "2026-12-03T03:59:52",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -1223,12 +1223,13 @@
    "archivos": [
     "js/core.js"
    ],
-   "evidencia": "Comprobado por Claude en el código (2/12): initCloud devuelve tras recordSyncError si firebase no está definido (core.js:10572) y los manejadores de «online» solo vacían colas, no relanzan initCloud.",
+   "evidencia": "A3 en producción (sello 03/12/2026 03:58); test/aviso-nube.mjs 13 casos, falla sin el arreglo; batería y emulador sin fallos nuevos",
    "riesgo": "Es el síntoma de GG-001: trabajar días sin sincronizar. El aviso rojo visible (T-009) aún no existe.",
    "solucionPrevista": "Reintento con espera creciente y aviso rojo en cabecera y campana.",
-   "estado": "CON INCIDENCIAS",
+   "estado": "REPARADO",
    "id": "GG-051",
-   "fecha": "2026-12-02T21:36:35"
+   "fecha": "2026-12-02T21:36:35",
+   "actualizado": "2026-12-03T03:59:51"
   },
   {
    "titulo": "Mapas planos (stock, turnos, distribución…) con política contraria a las listas: al arrancar gana lo local y puede pisar rebajas hechas por otro aparato",
@@ -1294,10 +1295,11 @@
    "archivos": [
     "js/core.js"
    ],
-   "evidencia": "Lectura del lector de arquitectura; HIPÓTESIS, se demuestra en F05 con el emulador de dos aparatos (reintentarConexionNube core.js:11426 llama solo a startCloudSync).",
-   "estado": "EN ANÁLISIS",
+   "evidencia": "A3 en producción (sello 03/12/2026 03:58): franja roja/ámbar, campana, diagnóstico y reintento del SDK; test/aviso-nube.mjs",
+   "estado": "REPARADO",
    "id": "GG-056",
-   "fecha": "2026-12-02T21:36:36"
+   "fecha": "2026-12-02T21:36:36",
+   "actualizado": "2026-12-03T03:59:52"
   },
   {
    "titulo": "saveDB se traga el fallo de IndexedDB y siempre «resuelve bien»: el borrado de una solicitud pública de la nube ocurre aunque el guardado local haya fallado",
