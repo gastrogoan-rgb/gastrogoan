@@ -10722,6 +10722,10 @@ async function syncOwnerBusinessList(){
         // Ya está en este aparato. Si figuraba a nombre de otro (marca mal
         // puesta), se corrige: la lista de la cuenta es la que manda.
         if(me && existente.ownerId !== me){ existente.ownerId = me; changed = true; }
+        // 3/12 (el dueño puso el nombre en la tablet y el móvil seguía con «Nuevo negocio»): el NOMBRE de la lista de la cuenta no se aplicaba nunca a un
+        // negocio que el aparato ya conocía. Se aplica salvo que aquí haya un cambio de nombre SIN subir (manda el de este aparato) o la nube no traiga nombre.
+        const nombreNube = String(info.name || '').trim();
+        if(nombreNube && existente.name !== nombreNube && op !== 'rename' && op !== 'link'){ existente.name = nombreNube; changed = true; }
         return;
       }
       const newId = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2,6) + tId.slice(0,3);
