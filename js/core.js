@@ -10148,8 +10148,10 @@ function syncPublicMirror(){
   if(!publicId) return;
   try{
     const sucursales = buildSucursalesList();
+    let appEspejo = null;   // para que el catch de abajo sepa si ya había sesión
     getPublicMirrorApp().then(app => {
       if(!app) return;
+      appEspejo = app;
       try{ programarReparacionHolds(app, publicId); }catch(e){ console.warn('Reparación de candados', e); }
       const data = {
         business: negocioParaElEspejoPublico(),
@@ -10244,7 +10246,15 @@ function syncPublicMirror(){
           }
         });
       }).catch(()=>{});
-    }).catch(e => console.error('Error publicando el espejo público', e));
+    }).catch(e => {
+      // Igual que en la escritura de `info` (arriba): sin sesión iniciada todavía (arranque, mala cobertura) la nube del
+      // negocio rechaza TODO; no es un fallo de publicación y el próximo guardado lo reintenta con sesión. Antes este catch
+      // exterior no lo distinguía y dejaba un error rojo en consola según el orden en que arrancaran las cosas.
+      espejoUltimoEnvio = {huella: '', ts: 0};
+      let sinSesion = false; try{ sinSesion = !(appEspejo && appEspejo.auth().currentUser); }catch(e2){}
+      if(sinSesion && ggEsPermisoDenegado(e)){ console.warn('Espejo público: aún sin sesión, se reintenta'); return; }
+      console.error('Error publicando el espejo público', e);
+    });
   }catch(e){
     console.error('Error publicando el espejo público', e);
   }
