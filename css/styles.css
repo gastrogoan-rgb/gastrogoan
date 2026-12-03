@@ -7976,3 +7976,27 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
 .gg-aviso-nube .gg-an-txt{flex:1 1 260px;min-width:0;font-weight:600;overflow-wrap:break-word}
 .gg-aviso-nube .gg-an-acc{display:flex;flex-wrap:wrap;gap:8px}
 .gg-aviso-nube .btn{min-height:44px}
+
+/* Mi Negocio → Pedidos (3/12): una fila por código postal y por código promocional; cada dato en su casilla. Se adapta solo: sin reglas de móvil aparte. */
+.pz-sec{display:flex;align-items:center;gap:8px;margin:22px 0 6px;padding-top:14px;border-top:1px solid var(--border);font-size:14px}
+.pz-sec:first-of-type{margin-top:12px;padding-top:0;border-top:0}
+.pz-sec-ayuda{color:var(--muted);margin:0 0 8px}
+.pz-fila{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr)) 44px;gap:8px 10px;align-items:end;padding:10px 0;border-bottom:1px dashed var(--border)}
+.pz-fila .field{margin:0;min-width:0}
+.pz-fila .field label{font-size:11.5px}
+.pz-fila-cod{grid-template-columns:repeat(auto-fit,minmax(130px,1fr)) 44px}
+.pz-doble{display:flex;gap:6px}
+.pz-doble .pc-tipo{flex:0 0 64px}
+.pz-doble .pc-val{flex:1 1 auto;min-width:0}
+.pz-quitar{width:44px;min-height:44px;padding:0;justify-content:center}
+.pz-fila .pz-aviso{grid-column:1 / -1;margin:0;color:var(--muted);min-height:0}
+.pz-fila .pz-aviso:empty{display:none}
+.pz-fila .pz-aviso.is-error{color:var(--red);font-weight:600}
+.pz-fila.is-error input,.pz-fila.is-error select{border-color:var(--red);background:var(--red-l)}
+.pz-acciones{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.pz-acciones .btn{min-height:44px}
+.pz-estado{color:var(--muted)}
+@media (max-width:480px){.pz-fila,.pz-fila-cod{grid-template-columns:1fr 1fr}.pz-quitar{grid-column:2;justify-self:end}.pz-fila-cod .field:first-child{grid-column:1 / -1}}
+/* La regla de móvil de toda la app fija .btn a 36,5 px con !important: estos botones de la tarjeta de Pedidos tienen que seguir en 44 px de toque. */
+.pz-quitar,.pz-acciones .btn{min-height:44px!important;height:auto}
+.pz-quitar{height:44px!important;width:44px!important}

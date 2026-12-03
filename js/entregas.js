@@ -653,6 +653,153 @@ function entCodigosDeTexto(txt, previos){
   // Los códigos de compensación por retraso (los crea la app, un solo uso) no se editan a mano: se conservan.
   return out.concat((previos || []).filter(c => c.compensacion && !(c.usosMax > 0 && c.usados >= c.usosMax))).slice(0, 60);
 }
+/* ───────── 12b. FILAS (3/12, pedido del dueño: «cada configuración en su casilla, no todo en un texto») ─────────
+   CÓDIGOS POSTALES DONDE REPARTES: una fila por código postal con su tarifa, su pedido mínimo y su envío gratis (vacío = el valor general). Se guarda en el MISMO
+   formato de siempre —`pedidos.cpList` (todos los códigos) y `pedidos.zonas` (uno por código con algún valor propio)— así la web y el resto de la app no cambian.
+   CÓDIGOS PROMOCIONALES: una fila por código (código, % o €, valor, pedido mínimo, válido hasta, usos máximos). Los de compensación por retraso los crea la app y no se editan.
+   Cada fila avisa EN EL MOMENTO de lo que está mal y lo correcto se guarda al salir de la casilla; lo incorrecto no se guarda hasta corregirlo (se ve en rojo). */
+const PZ_NUM = v => { const n = parseImporte(String(v == null ? '' : v), {milesSiUnPunto: false}); return (isNaN(n) || n < 0) ? null : n; };
+function pzFilasDeZonas(p){
+  const filas = [], vistos = new Set();
+  const poner = (cp, z) => { if(vistos.has(cp)) return; vistos.add(cp); filas.push({cp, fee: z && z.fee !== '' && z.fee != null ? z.fee : '', minimo: z && z.minimo !== '' && z.minimo != null ? z.minimo : '', gratis: z && z.gratis !== '' && z.gratis != null ? z.gratis : ''}); };
+  (p.zonas || []).forEach(z => (z.cps || []).forEach(cp => poner(String(cp), z)));
+  (p.cpList || []).forEach(cp => poner(String(cp), null));
+  return filas.sort((a, b) => a.cp.localeCompare(b.cp));
+}
+function pzFilaZonaHtml(f){
+  f = f || {cp: '', fee: '', minimo: '', gratis: ''};
+  const ph = escapeHtml(gl({es:'general', ca:'general', en:'general'}));
+  const campo = (cls, etiqueta, valor, extra) => `<div class="field"><label>${escapeHtml(etiqueta)}</label><input class="${cls}" ${extra || 'inputmode="decimal"'} value="${escapeHtml(valor)}" placeholder="${ph}" onchange="pzGuardar('zonas')"></div>`;
+  return `<div class="pz-fila" data-pz="zona">
+    <div class="field"><label>${escapeHtml(gl({es:'Código postal', ca:'Codi postal', en:'Postcode'}))}</label><input class="pz-cp" inputmode="numeric" maxlength="5" autocomplete="off" value="${escapeHtml(f.cp)}" placeholder="08001" onchange="pzGuardar('zonas')"></div>
+    ${campo('pz-fee', gl({es:'Tarifa de envío (€)', ca:'Tarifa d\'enviament (€)', en:'Delivery fee (€)'}), f.fee)}
+    ${campo('pz-min', gl({es:'Pedido mínimo (€)', ca:'Comanda mínima (€)', en:'Minimum order (€)'}), f.minimo)}
+    ${campo('pz-gra', gl({es:'Envío gratis desde (€)', ca:'Enviament gratuït des de (€)', en:'Free delivery from (€)'}), f.gratis)}
+    <button type="button" class="btn btn-fino pz-quitar" onclick="pzQuitar(this,'zonas')" aria-label="${escapeHtml(gl({es:'Quitar este código postal', ca:'Treure aquest codi postal', en:'Remove this postcode'}))}" data-tip="${escapeHtml(gl({es:'Quitar', ca:'Treure', en:'Remove'}))}"><i class="ti ti-trash"></i></button>
+    <p class="pz-aviso txt-xs" aria-live="polite"></p>
+  </div>`;
+}
+function pzZonasHtml(p){
+  const filas = pzFilasDeZonas(p || {});
+  return `<div id="pz-zonas-filas">${filas.map(pzFilaZonaHtml).join('')}</div>
+    <div class="pz-acciones">
+      <button type="button" class="btn btn-sm" onclick="pzAnadir('zonas')"><i class="ti ti-plus"></i> ${escapeHtml(gl({es:'Añadir código postal', ca:'Afegir codi postal', en:'Add postcode'}))}</button>
+      <button type="button" class="btn btn-sm" onclick="pzPegarVarios()"><i class="ti ti-clipboard-text"></i> ${escapeHtml(gl({es:'Pegar varios', ca:'Enganxar-ne diversos', en:'Paste several'}))}</button>
+      <span id="pz-zonas-estado" class="txt-xs pz-estado" role="status" aria-live="polite"></span>
+    </div>`;
+}
+function pzFilaCodigoHtml(c){
+  c = c || {codigo: '', tipo: 'pct', valor: '', minimo: '', hasta: '', usosMax: '', usados: 0};
+  const lbl = t0 => escapeHtml(t0);
+  return `<div class="pz-fila pz-fila-cod" data-pz="codigo" data-usados="${escapeHtml(c.usados || 0)}">
+    <div class="field"><label>${lbl(gl({es:'Código', ca:'Codi', en:'Code'}))}</label><input class="pc-cod" maxlength="20" autocapitalize="characters" autocomplete="off" value="${escapeHtml(c.codigo)}" placeholder="BIENVENIDA" onchange="pzGuardar('codigos')"></div>
+    <div class="field"><label>${lbl(gl({es:'Descuento', ca:'Descompte', en:'Discount'}))}</label><div class="pz-doble"><select class="pc-tipo" onchange="pzGuardar('codigos')" aria-label="${lbl(gl({es:'Tipo de descuento', ca:'Tipus de descompte', en:'Discount type'}))}"><option value="pct" ${c.tipo !== 'eur' ? 'selected' : ''}>%</option><option value="eur" ${c.tipo === 'eur' ? 'selected' : ''}>€</option></select><input class="pc-val" inputmode="decimal" value="${escapeHtml(c.valor)}" placeholder="10" onchange="pzGuardar('codigos')" aria-label="${lbl(gl({es:'Valor del descuento', ca:'Valor del descompte', en:'Discount value'}))}"></div></div>
+    <div class="field"><label>${lbl(gl({es:'Pedido mínimo (€)', ca:'Comanda mínima (€)', en:'Minimum order (€)'}))}</label><input class="pc-min" inputmode="decimal" value="${escapeHtml(c.minimo)}" placeholder="0" onchange="pzGuardar('codigos')"></div>
+    <div class="field"><label>${lbl(gl({es:'Válido hasta', ca:'Vàlid fins', en:'Valid until'}))}</label><input class="pc-hasta" type="date" value="${escapeHtml(c.hasta)}" onchange="pzGuardar('codigos')"></div>
+    <div class="field"><label>${lbl(gl({es:'Usos máximos', ca:'Usos màxims', en:'Max uses'}))}</label><input class="pc-usos" inputmode="numeric" value="${escapeHtml(c.usosMax)}" placeholder="${lbl(gl({es:'sin límite', ca:'sense límit', en:'unlimited'}))}" onchange="pzGuardar('codigos')"></div>
+    <button type="button" class="btn btn-fino pz-quitar" onclick="pzQuitar(this,'codigos')" aria-label="${lbl(gl({es:'Quitar este código', ca:'Treure aquest codi', en:'Remove this code'}))}" data-tip="${lbl(gl({es:'Quitar', ca:'Treure', en:'Remove'}))}"><i class="ti ti-trash"></i></button>
+    ${(() => { const base = c.usados ? gl({es:'Usado ' + c.usados + (c.usosMax ? ' de ' + c.usosMax : '') + ' veces', ca:'Usat ' + c.usados + (c.usosMax ? ' de ' + c.usosMax : '') + ' vegades', en:'Used ' + c.usados + (c.usosMax ? ' of ' + c.usosMax : '') + ' times'}) : ''; return `<p class="pz-aviso txt-xs" aria-live="polite" data-base="${escapeHtml(base)}">${escapeHtml(base)}</p>`; })()}
+  </div>`;
+}
+function pzCodigosHtml(p){
+  const filas = (p && p.codigos || []).filter(c => c && !c.compensacion).map(c => ({codigo: c.codigo, tipo: c.eur ? 'eur' : 'pct', valor: c.eur ? c.eur : (c.pct || ''), minimo: c.minimo || '', hasta: c.hasta || '', usosMax: c.usosMax || '', usados: c.usados || 0}));
+  const comp = (p && p.codigos || []).filter(c => c && c.compensacion).length;
+  return `<div id="pz-codigos-filas">${filas.map(pzFilaCodigoHtml).join('')}</div>
+    <div class="pz-acciones">
+      <button type="button" class="btn btn-sm" onclick="pzAnadir('codigos')"><i class="ti ti-plus"></i> ${escapeHtml(gl({es:'Añadir código promocional', ca:'Afegir codi promocional', en:'Add promo code'}))}</button>
+      <span id="pz-codigos-estado" class="txt-xs pz-estado" role="status" aria-live="polite"></span>
+    </div>
+    ${comp ? `<p class="txt-xs" style="color:var(--muted)">${escapeHtml(gl({es:comp + ' código(s) de compensación por retraso activos (los crea la app, de un solo uso).', ca:comp + ' codi(s) de compensació per retard actius (els crea l\'app, d\'un sol ús).', en:comp + ' late-delivery compensation code(s) active (created by the app, single use).'}))}</p>` : ''}`;
+}
+// Lee las filas de la pantalla. Cada fila: {el, ...datos, error:'texto'|''}
+function pzLeerZonas(){
+  const filas = [...document.querySelectorAll('#pz-zonas-filas .pz-fila')], vistos = new Set();
+  return filas.map(el => {
+    const cp = el.querySelector('.pz-cp').value.replace(/\s+/g, ''), v = c => el.querySelector(c).value.trim();
+    const fee = v('.pz-fee'), minimo = v('.pz-min'), gratis = v('.pz-gra');
+    const vacia = !cp && !fee && !minimo && !gratis;
+    let error = '';
+    if(!vacia){
+      const prov = parseInt(cp.slice(0, 2), 10);
+      if(!/^\d{5}$/.test(cp) || prov < 1 || prov > 52) error = gl({es:'Un código postal tiene 5 cifras y empieza por 01-52.', ca:'Un codi postal té 5 xifres i comença per 01-52.', en:'A postcode has 5 digits and starts with 01-52.'});
+      else if(vistos.has(cp)) error = gl({es:'Este código postal ya está en otra fila.', ca:'Aquest codi postal ja és en una altra fila.', en:'This postcode is already in another row.'});
+      else if([fee, minimo, gratis].some(x => x !== '' && PZ_NUM(x) === null)) error = gl({es:'Tarifa, mínimo y envío gratis deben ser números (o estar vacíos).', ca:'Tarifa, mínim i enviament gratuït han de ser números (o estar buits).', en:'Fee, minimum and free delivery must be numbers (or empty).'});
+      vistos.add(cp);
+    }
+    return {el, cp, fee: fee === '' ? '' : PZ_NUM(fee), minimo: minimo === '' ? '' : PZ_NUM(minimo), gratis: gratis === '' ? '' : PZ_NUM(gratis), vacia, error};
+  });
+}
+function pzLeerCodigos(){
+  const filas = [...document.querySelectorAll('#pz-codigos-filas .pz-fila')], vistos = new Set();
+  return filas.map(el => {
+    const raw = el.querySelector('.pc-cod').value, codigo = raw.toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 20), v = c => el.querySelector(c).value.trim();
+    const tipo = el.querySelector('.pc-tipo').value, valRaw = v('.pc-val'), valor = valRaw === '' ? null : PZ_NUM(valRaw), minimo = v('.pc-min'), hasta = v('.pc-hasta'), usos = v('.pc-usos');
+    const vacia = !raw.trim() && valRaw === '' && minimo === '' && !hasta && usos === '';
+    let error = '';
+    if(!vacia){
+      if(codigo.length < 3) error = gl({es:'El código necesita al menos 3 letras o números.', ca:'El codi necessita almenys 3 lletres o números.', en:'The code needs at least 3 letters or numbers.'});
+      else if(raw.trim().toUpperCase() !== codigo) error = gl({es:'Solo letras, números, guion y guion bajo (sin espacios ni acentos): quedaría «' + codigo + '».', ca:'Només lletres, números, guió i guió baix (sense espais ni accents): quedaria «' + codigo + '».', en:'Only letters, numbers, hyphen and underscore (no spaces or accents): it would be “' + codigo + '”.'});
+      else if(vistos.has(codigo)) error = gl({es:'Este código ya está en otra fila.', ca:'Aquest codi ja és en una altra fila.', en:'This code is already in another row.'});
+      else if(valor === null || !(valor > 0)) error = gl({es:'Pon el valor del descuento (mayor que 0).', ca:'Posa el valor del descompte (més gran que 0).', en:'Enter the discount value (greater than 0).'});
+      else if(tipo === 'pct' && valor > 100) error = gl({es:'Un porcentaje no puede pasar de 100.', ca:'Un percentatge no pot passar de 100.', en:'A percentage cannot exceed 100.'});
+      else if(minimo !== '' && PZ_NUM(minimo) === null) error = gl({es:'El pedido mínimo debe ser un número.', ca:'La comanda mínima ha de ser un número.', en:'The minimum order must be a number.'});
+      else if(usos !== '' && !(parseInt(usos) >= 0)) error = gl({es:'Los usos máximos deben ser un número entero.', ca:'Els usos màxims han de ser un nombre enter.', en:'Max uses must be a whole number.'});
+      vistos.add(codigo);
+    }
+    return {el, codigo, tipo, valor, minimo: minimo === '' ? 0 : (PZ_NUM(minimo) || 0), hasta, usosMax: parseInt(usos) || 0, usados: parseInt(el.dataset.usados) || 0, vacia, error};
+  });
+}
+function pzCpsDeLasFilas(){ return pzLeerZonas().filter(f => !f.vacia && !f.error).map(f => f.cp); }
+function pzFilasConError(){ return pzLeerZonas().filter(f => f.error).length + pzLeerCodigos().filter(f => f.error).length; }
+// Guarda lo correcto de la sección (no repinta nada: no se pierde el foco) y marca en rojo lo incorrecto.
+function pzGuardar(que){
+  const b = DB.business; if(!b) return;
+  const p = b.pedidos || (b.pedidos = {});
+  const pinta = (filas, estadoId) => {
+    filas.forEach(f => { f.el.classList.toggle('is-error', !!f.error); const av = f.el.querySelector('.pz-aviso'); if(av && f.error){ av.textContent = f.error; av.classList.add('is-error'); } else if(av){ av.classList.remove('is-error'); av.textContent = av.dataset.base || ''; } });
+    const malas = filas.filter(f => f.error).length, e = document.getElementById(estadoId);
+    if(e) e.textContent = malas ? gl({es:malas + ' fila(s) con errores: no se guardan hasta corregirlas.', ca:malas + ' fila/es amb errors: no es desen fins corregir-les.', en:malas + ' row(s) with errors: not saved until fixed.'}) : gl({es:'Guardado ✓', ca:'Desat ✓', en:'Saved ✓'});
+    return malas;
+  };
+  if(que === 'zonas'){
+    const filas = pzLeerZonas(); pinta(filas, 'pz-zonas-estado');
+    const buenas = filas.filter(f => !f.vacia && !f.error);
+    p.cpList = buenas.map(f => f.cp).sort();
+    p.zonas = buenas.filter(f => f.fee !== '' || f.minimo !== '' || f.gratis !== '').map(f => ({nombre: f.cp, cps: [f.cp], fee: f.fee, minimo: f.minimo, gratis: f.gratis})).slice(0, 200);
+  }else{
+    const filas = pzLeerCodigos(); pinta(filas, 'pz-codigos-estado');
+    const comp = (p.codigos || []).filter(c => c && c.compensacion && !(c.usosMax > 0 && c.usados >= c.usosMax));
+    const items = filas.filter(f => !f.vacia && !f.error).map(f => { const it = {codigo: f.codigo, minimo: f.minimo, hasta: f.hasta, usosMax: f.usosMax, usados: f.usados}; if(f.tipo === 'eur') it.eur = f.valor; else it.pct = Math.min(100, f.valor); return it; });
+    p.codigos = items.concat(comp).slice(0, 80);
+  }
+  saveDB();
+}
+function pzAnadir(que){
+  const caja = document.getElementById(que === 'zonas' ? 'pz-zonas-filas' : 'pz-codigos-filas'); if(!caja) return;
+  caja.insertAdjacentHTML('beforeend', que === 'zonas' ? pzFilaZonaHtml() : pzFilaCodigoHtml());
+  const nueva = caja.lastElementChild; const i = nueva && nueva.querySelector('input'); if(i) i.focus();
+}
+function pzQuitar(btn, que){
+  const fila = btn.closest('.pz-fila'); if(fila) fila.remove();
+  pzGuardar(que);
+}
+function pzPegarVarios(){
+  openModal(`<div class="modal-header"><h3><i class="ti ti-clipboard-text"></i> ${escapeHtml(gl({es:'Pegar códigos postales', ca:'Enganxar codis postals', en:'Paste postcodes'}))}</h3><button class="modal-close" onclick="closeModal()">&times;</button></div>
+    <p class="txt-xs" style="color:var(--muted)">${escapeHtml(gl({es:'Pega los códigos separados por comas, espacios o líneas. Se añaden como filas nuevas (los que ya estén se respetan) y luego puedes ponerles tarifa a cada uno.', ca:'Enganxa els codis separats per comes, espais o línies. S\'afegeixen com a files noves (els que ja hi siguin es respecten) i després els pots posar tarifa.', en:'Paste the codes separated by commas, spaces or lines. They are added as new rows (existing ones are kept) and then you can give each a fee.'}))}</p>
+    <textarea id="pz-pegar" rows="5" style="width:100%" placeholder="08001, 08002, 08003"></textarea>
+    <div class="modal-footer"><button class="btn" onclick="closeModal()">${t('common.cancel')}</button><button class="btn btn-primary" onclick="pzPegarAceptar()">${escapeHtml(gl({es:'Añadir', ca:'Afegir', en:'Add'}))}</button></div>`);
+  setTimeout(() => { const e = document.getElementById('pz-pegar'); if(e) e.focus(); }, 60);
+}
+function pzPegarAceptar(){
+  const txt = (document.getElementById('pz-pegar') || {}).value || '';
+  const r = parseCpList(txt), ya = new Set(pzLeerZonas().map(f => f.cp));
+  const nuevos = r.validos.filter(c => !ya.has(c));
+  if(r.invalidos.length){ showToast(gl({es:'No son códigos postales válidos: ' + r.invalidos.join(', '), ca:'No són codis postals vàlids: ' + r.invalidos.join(', '), en:'Not valid postcodes: ' + r.invalidos.join(', ')})); return; }
+  const caja = document.getElementById('pz-zonas-filas');
+  if(caja) nuevos.forEach(c => caja.insertAdjacentHTML('beforeend', pzFilaZonaHtml({cp: c, fee: '', minimo: '', gratis: ''})));
+  closeModal(); pzGuardar('zonas');
+  showToast(gl({es:nuevos.length + ' código(s) añadidos', ca:nuevos.length + ' codi(s) afegits', en:nuevos.length + ' code(s) added'}));
+}
 /* VISTA PREVIA (18/11, dueño: «solo escribes y ya, que todo tenga un porqué»): debajo de cada campo se ve CÓMO lo ha entendido la app, línea a línea,
    y cuáles NO entiende (se ignoran al guardar). Guarda solo al salir del campo (onchange) y lo dice. */
 function entPreviewHtml(que, txt){

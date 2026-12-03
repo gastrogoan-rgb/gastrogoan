@@ -186,8 +186,9 @@ await caso('Reparto solo por códigos postales: ya no existe el radio en Mi Nego
     DB.business.tiposServicio = {mesa: true, takeaway: true, delivery: true};
     DB.business.pedidos = {cpList: ['28001'], radiusKm: 5, lat: 40.4, lng: -3.7, ubicacionTexto: 'Madrid'};
     renderMiNegocio();
-    const out = {campo: !!document.getElementById('mn-radiuskm'), lista: !!document.getElementById('mn-cplist')};
-    if(document.getElementById('mn-cplist')){ document.getElementById('mn-cplist').value = '28001, 28002'; await savePedidosConfig(); }
+    const out = {campo: !!document.getElementById('mn-radiuskm'), lista: !!document.getElementById('pz-zonas-filas')};
+    // 3/12: los códigos postales son FILAS (una por código); se añade una segunda y se guarda
+    if(document.getElementById('pz-zonas-filas')){ pzAnadir('zonas'); const f = document.querySelectorAll('#pz-zonas-filas .pz-fila'); f[f.length - 1].querySelector('.pz-cp').value = '28002'; pzGuardar('zonas'); await savePedidosConfig(); }
     out.cp = JSON.stringify(DB.business.pedidos.cpList); out.radio = DB.business.pedidos.radiusKm; out.lat = DB.business.pedidos.lat;
     DB.business.pedidos.cpList = []; renderMiNegocio(); out.avisoSinLista = !!document.querySelector('.mn-bloqueo-aviso');
     return out;
