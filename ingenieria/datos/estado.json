@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-03T14:26:56",
+  "actualizado": "2026-12-03T15:36:04",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -2012,6 +2012,17 @@
    "validacion": "-",
    "id": "DT-013",
    "fecha": "2026-12-03T14:26:56"
+  },
+  {
+   "decision": "Quitar el PIN de negocio: las acciones sensibles (anular venta, borrar, corregir fichajes, descuentos…) se confirman con la contraseña de propietario.",
+   "motivo": "Decisión del dueño el 3/12: el PIN de negocio es un follón y no es un permiso real (lo acaba sabiendo todo el equipo).",
+   "problema": "El PIN de negocio nace como 1234, el aviso de personalizarlo molesta y no distingue quién confirma.",
+   "alternativas": "Mantenerlo (descartada).",
+   "consecuencias": "Hay que reescribir requestBusinessPinAction y sus barreras síncronas, la tarjeta de Mi Negocio, el aviso, el fichaje por PIN de negocio y las ~18 pruebas que confirman con 1234; un empleado con permiso de editar ya no podrá confirmar solo: necesitará al propietario.",
+   "afecta": "js/tpv.js, js/finance.js, js/hr.js, js/core.js, js/app.js, pruebas",
+   "validacion": "test/permisos.mjs + pruebas de cada acción sensible + nueva prueba de la contraseña de propietario",
+   "id": "DT-014",
+   "fecha": "2026-12-03T15:36:04"
   }
  ],
  "mensajes": [
