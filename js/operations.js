@@ -31,7 +31,10 @@ function getCashClosurePeriod(){
   const today = todayStr();
   const todaysClosures = DB.cashClosures.filter(c => c.fecha === today).sort((a,b)=> new Date(a.hasta) - new Date(b.hasta));
   const last = todaysClosures[todaysClosures.length-1] || null;
-  const desde = last ? new Date(last.hasta) : new Date(today+'T00:00:00');
+  let desde = last ? new Date(last.hasta) : new Date(today+'T00:00:00');
+  // Con ventas de ayer sin cerrar (GG-022) el periodo arranca en la primera de ellas, para que lo que se enseña diga la verdad.
+  const ayer = diaAnteriorStr(today);
+  (DB.sales || []).forEach(s => { if(s.date === ayer && !s.cierreId && s.status !== 'anulada' && !esVentaPlataformaManual(s) && s.createdAt){ const c = new Date(s.createdAt); if(c < desde) desde = c; } });
   const hasta = new Date();
   return {desde, hasta, lastClosure: last};
 }
@@ -46,12 +49,20 @@ function getSalesForClosure(){
      el efectivo/tarjeta esperados ni el aviso de «cierre pendiente» dependan
      de que alguien se acuerde de estampar el cierreId. */
   const today = todayStr();
+  /* GG-022: un local que cierra pasada la medianoche (o que olvidó cerrar ayer) tiene ventas de AYER sin arqueo: con `date === hoy`
+     no entraban en NINGÚN cierre y el efectivo del cajón no cuadraba. Entran las de ayer que sigan sin cierreId (solo ayer: una venta
+     antigua sin marca de cierre es de antes de que existiera, no se arrastra para siempre). */
+  const ayer = diaAnteriorStr(today);
   return DB.sales.filter(s => {
     if(s.status === 'anulada') return false;
-    if(s.date !== today) return false;
+    if(s.date !== today && s.date !== ayer) return false;
     if(esVentaPlataformaManual(s)) return false;
     return !s.cierreId;
   });
+}
+function diaAnteriorStr(fechaStr){
+  const d = new Date(fechaStr + 'T12:00:00'); d.setDate(d.getDate() - 1);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
 /* ============================================================

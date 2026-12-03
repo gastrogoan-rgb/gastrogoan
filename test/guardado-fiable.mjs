@@ -50,6 +50,13 @@ await caso('aplicarBloqueRemotoSeguro: un bloque bueno devuelve true y no toca e
   const r = await ev(() => { const original = applyRemoteBlock; applyRemoteBlock = () => {}; lastSyncErrorCode = 'previo'; let res; try{ res = aplicarBloqueRemotoSeguro('ingredients', []); } finally { applyRemoteBlock = original; } return {res, codigo: lastSyncErrorCode}; });
   assert.equal(r.res, true); assert.equal(r.codigo, 'previo');
 });
+await caso('GG-060: una promesa rechazada sin gestionar queda en los errores recientes del informe de fallo', async () => {
+  // Con evaluate() el navegador da la promesa por gestionada (el depurador la recoge): se lanza desde un <script> de verdad.
+  await ev(() => { window.ggErroresRecientes.length = 0; });
+  await pag.addScriptTag({content: "Promise.reject(new Error('guardado imposible de prueba'))"}); await new Promise(r => setTimeout(r, 300));
+  const r = await ev(() => window.ggErroresRecientes.slice());
+  assert.ok(r.some(x => /promesa: guardado imposible de prueba/.test(x)), JSON.stringify(r));
+});
 await caso('Los dos textos nuevos existen en es, ca y en', async () => {
   const r = await ev(() => ['es', 'ca', 'en'].map(l => { setLang(l); return [t('msg.solicitudNoGuardada'), t('msg.solicitudFallida')]; }));
   r.forEach(par => par.forEach(txt => { assert.ok(txt && !/^msg\./.test(txt), 'sin traducir: ' + txt); }));
