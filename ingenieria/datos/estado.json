@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-03T11:42:51",
+  "actualizado": "2026-12-03T12:27:38",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -976,10 +976,11 @@
    "archivos": [
     "js/tpv.js"
    ],
-   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar (tpv.js:3828-3829 → 3931-3934).",
-   "estado": "EN ANÁLISIS",
+   "evidencia": "En producción (sello 03/12/2026 12:22). test/anular-linea-pagada.mjs; batería 287 ok con los 4 fallos conocidos más la prueba del Manual/Tour inestable bajo carga (pasa 2 de 2 aislada); emulador sin fallos nuevos",
+   "estado": "REPARADO",
    "id": "GG-033",
-   "fecha": "2026-12-02T16:46:14"
+   "fecha": "2026-12-02T16:46:14",
+   "actualizado": "2026-12-03T12:27:38"
   },
   {
    "titulo": "Un vale regalo se puede gastar dos veces (cuentas divididas, canje sin tope de saldo, bloque no fusionado)",
@@ -1789,6 +1790,20 @@
    "riesgo": "Una prueba de la sonda de reglas (GG-xxx del 17/11) deja de vigilar a veces.",
    "solucionPrevista": "Esperar a que la app arranque Firebase con un reintento y diagnosticar por qué no inicializa (¿hay carrera entre el login del propietario sembrado y comprobarVigenciaDelAcceso?).",
    "fecha": "2026-12-03T11:04:16"
+  },
+  {
+   "id": "GG-089",
+   "titulo": "La prueba del Manual y Tour falla a veces bajo carga: la burbuja TAPA lo que explica (paso 39, 1280 px)",
+   "gravedad": "P3",
+   "estado": "EN ANÁLISIS",
+   "modulo": "Pruebas",
+   "archivos": [
+    "test/manual.mjs"
+   ],
+   "evidencia": "3/12: en una ejecución de la batería completa falló el paso 39 («Mi Negocio: datos y acceso») con 17.017 px² de solape; aislada pasa 2 de 2 y pasó en las baterías anteriores. Posible carrera de posicionamiento del tour con la pantalla cargada. No es una regresión de lo publicado.",
+   "riesgo": "Un paso del tour podría tapar lo que explica en un aparato lento.",
+   "solucionPrevista": "Reposicionar el tour tras estabilizar la altura de la pantalla y ejecutar la prueba con reintento.",
+   "fecha": "2026-12-03T12:27:38"
   }
  ],
  "reparaciones": [
