@@ -155,6 +155,7 @@ lanzar; node test/senal-devolver.mjs > "$SALIDA/senal-devolver.txt" 2>&1 & PSDEV
 lanzar; node test/anular-linea-pagada.mjs > "$SALIDA/anular-linea-pagada.txt" 2>&1 & PALP=$!
 lanzar; node test/cifrado-aparte.mjs > "$SALIDA/cifrado-aparte.txt" 2>&1 & PCIFA=$!
 lanzar; node test/qr-antiguo-cerrado.mjs > "$SALIDA/qr-antiguo-cerrado.txt" 2>&1 & PQRA=$!
+lanzar; node test/generador-enlace.mjs > "$SALIDA/generador-enlace.txt" 2>&1 & PGEN=$!
 lanzar; node test/importes.mjs > "$SALIDA/importes.txt" 2>&1 & PIMPT=$!
 lanzar; node test/dos-cargas.mjs > "$SALIDA/dos-cargas.txt" 2>&1 & PDOSC=$!
 lanzar; node test/personal.mjs > "$SALIDA/personal.txt" 2>&1 & P135=$!
@@ -614,6 +615,7 @@ espera $PGUARF "Guardado fiable (A2): saveDB dice si guardó, y un bloque que no
 espera $PAVNUB "Aviso de nube (A3, norma nº 1): franja roja o ámbar según el estado y los minutos, campana, diagnóstico sin datos personales, 320 px" "$SALIDA/aviso-nube.txt" "los casos del aviso de nube pasaron"
 espera $PDOSC "Dos cargas (A3b, norma nº 1): app abierta 2 veces con service worker y CSP reales; el SDK sigue cargando y el SW no intercepta lo ajeno" "$SALIDA/dos-cargas.txt" "la app abre dos veces con el service worker"
 espera $PIMPT "Importes (A4, GG-065): «1.250,50» se lee 1250,50, nunca 1,25; vacío y texto no son 0" "$SALIDA/importes.txt" "los casos de lectura de importes pasaron"
+espera $PGEN "Generador: emitir licencia con enlace de reservas sin leer la lista issuedCodes (permission_denied)" "$SALIDA/generador-enlace.txt" "los casos del enlace de reservas del generador pasaron"
 espera $PQRA "QR antiguo ?mesa= cerrado (GG-032): la web no abre el autopedido y la app descarta el pedido sin token" "$SALIDA/qr-antiguo-cerrado.txt" "los casos del QR antiguo cerrado pasaron"
 espera $PCIFA "Clave de cifrado en su propio nodo (C1): info deja de llevarla cuando el propietario puede publicarla aparte; reglas con owners, ownerKeys y cifrado" "$SALIDA/cifrado-aparte.txt" "los casos de la clave de cifrado aparte pasaron"
 espera $PALP "Anular una línea ya pagada online (GG-033): el dinero a devolver queda en Pagos sin pedido" "$SALIDA/anular-linea-pagada.txt" "los casos de anular una línea pagada pasaron"
