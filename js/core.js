@@ -13897,6 +13897,43 @@ function scheduleCloudSyncRetry(){
    pintaba el indicador de ROJO y ya no se volvía verde ni cuando la
    sincronización volvía a funcionar. En un móvil, que cambia de wifi a datos
    y se suspende al apagar la pantalla, eso pasa constantemente. */
+/* ============================================================
+   C1 sin correo (GG-004/015/029/076): el PROPIETARIO RECLAMA su negocio con una «capacidad» que solo conoce quien tiene usuario + PIN.
+   S = SHA-256('owner-cap:' + tenantId + ':' + authKey). El authKey NO viaja y S solo vive en memoria: lo único que se escribe en la nube es S como
+   CLAVE de public/{publicId}/ownerKeys y {k:S} en owners/{uid} (nodos que nadie puede leer; solo las reglas los ven).
+   Con las reglas ACTUALES esas dos escrituras se rechazan y no pasa nada (se reintenta como mucho cada 6 h); cuando el dueño pegue las reglas nuevas
+   (reglas candidatas probadas en test/emulador/capacidad-dueno.mjs, NO publicadas), la siguiente apertura con sesión de propietario reclama el negocio.
+   Ver ingenieria/docs/DISENO_REGLAS_Y_IDENTIDAD.md. ============================================================ */
+const PROPIEDAD_REINTENTO_MS = 6 * 3600 * 1000;
+let reclamandoPropiedad = false, reclamacionUltimoIntento = 0;
+async function ggCapacidadDueno(){
+  const lg = getOwnerLogin(); const tid = (typeof getTenantId === 'function') ? getTenantId() : null;
+  if(!lg || typeof lg !== 'object' || !lg.authKey || !tid || !(window.crypto && crypto.subtle)) return null;
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('owner-cap:' + tid + ':' + lg.authKey));
+  return Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function ggReclamarPropiedad(){
+  if(reclamandoPropiedad || Date.now() - reclamacionUltimoIntento < 60000) return;
+  reclamacionUltimoIntento = Date.now();
+  try{
+    reclamandoPropiedad = true;
+    if(typeof isOwnerSession !== 'function' || !isOwnerSession()) return;
+    const pid = getPublicId(), S = await ggCapacidadDueno();
+    if(!pid || !S) return;
+    const marcaLS = 'gastrogoan_propiedad_' + pid;
+    let marca = null; try{ marca = JSON.parse(localStorage.getItem(marcaLS)); }catch(e){}
+    if(marca && marca.s === S.slice(0, 12) && marca.ok) return;                               // ya reclamado desde este aparato
+    if(marca && marca.t && Date.now() - marca.t < PROPIEDAD_REINTENTO_MS) return;             // se intentó hace poco (reglas antiguas)
+    const app = await getPublicMirrorApp(); if(!app) return;
+    const au = app.auth && app.auth(); const uid = au && au.currentUser && au.currentUser.uid; if(!uid) return;
+    const base = app.database().ref('gastrogoan/public/' + pid);
+    let ok = false;
+    try{ await base.child('ownerKeys/' + S).set(true); }catch(e){ /* reglas antiguas, o ya hay propietario: se prueba igualmente darse de alta */ }
+    try{ await base.child('owners/' + uid).set({k: S}); ok = true; }catch(e){ ok = false; }
+    try{ localStorage.setItem(marcaLS, JSON.stringify({s: S.slice(0, 12), ok, t: Date.now()})); }catch(e){}
+  }catch(e){ /* nunca rompe nada: es una mejora de seguridad opcional hasta que haya reglas nuevas */ }
+  finally{ reclamandoPropiedad = false; }
+}
 function marcarNubeAlDia(opciones){
   if(!socketConnected) return;
   // Sirve como prueba tanto una SUBIDA correcta como un bloque que LLEGA de
@@ -13907,6 +13944,7 @@ function marcarNubeAlDia(opciones){
     if(hayPrueba) lastSyncOkAt = Date.now();
     updateSyncBadge('online');
   }
+  if(typeof ggReclamarPropiedad === 'function' && !reclamandoPropiedad) setTimeout(ggReclamarPropiedad, 4000);
 }
 /* Lo que se acaba de MANDAR a la nube y aún no ha confirmado el servidor, por bloque. Firebase devuelve el «eco» local de una
    escritura antes de confirmarla, es decir ANTES de que lastSyncedSnapshot se actualice: ese eco llegaba con una base vieja, se
