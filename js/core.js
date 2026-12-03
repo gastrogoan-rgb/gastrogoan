@@ -9291,6 +9291,7 @@ function ggDescifrando(cb){
   };
 }
 let publicRequestsListenerAttached = false;
+let publicRequestsReintento = 0, publicRequestsTimer = null;   // GG-064: reenganche del oyente de solicitudes si Firebase lo cancela
 /* ⚠️ EL OYENTE NO SE ENGANCHA HASTA SABER DÓNDE VIVE EL ESPEJO.
 
    `espejoEnNubePropia` empieza en `null` en cada recarga y la sonda que lo
@@ -9372,6 +9373,7 @@ function initPublicRequestsListener(){
     if(saturacionPublicaReciente === null) comprobarSaturacionPublica().catch(() => {});
     asegurarClaveSolicitudes().then(creada => { if(creada && typeof syncPublicMirror === 'function') syncPublicMirror(); }).catch(() => {});
     app.database().ref('gastrogoan/public/' + publicId + '/requests').on('child_added', ggDescifrando(snap => {
+      publicRequestsReintento = 0;   // llegó algo: el oyente funciona
       const req = snap.val();
       const reqRef = snap.ref;
       if(!req || !req.type){ reqRef.remove(); return; }
@@ -9715,7 +9717,17 @@ function initPublicRequestsListener(){
         // Antes solo iba a la consola: la reserva o el pedido se perdía sin que nadie lo supiera (GG-030).
         if(typeof showToast === 'function') showToast(t('msg.solicitudFallida'));
       });
-    }), err => console.error('Error escuchando pedidos públicos', err));
+    }), err => {
+      // GG-064: Firebase CANCELA el oyente cuando salta este callback (permisos, token caducado, reglas tocadas) y antes solo se escribía en la consola: la tablet se quedaba sorda a
+      // las reservas y pedidos nuevos hasta cerrar la app. Ahora se vuelve a enganchar con espera creciente (10 s, 20 s… tope 5 min) y se ve en rojo mientras tanto.
+      console.error('Error escuchando pedidos públicos', err);
+      try{ recordSyncError(err); }catch(e){}
+      publicRequestsListenerAttached = false;
+      publicRequestsReintento++;
+      const espera = Math.min(300000, 10000 * Math.pow(2, publicRequestsReintento - 1));
+      clearTimeout(publicRequestsTimer);
+      publicRequestsTimer = setTimeout(() => { try{ initPublicRequestsListener(); }catch(e){} }, espera);
+    });
   }).catch(e => console.error('Error escuchando pedidos públicos', e));
 }
 
@@ -11446,7 +11458,16 @@ const ESPEJO_BLOQUES_QUE_LEE_LA_WEB = new Set(['business', 'cartas', 'menus', 't
    del negocio cada vez que algo cambia (lo que multiplicaba el consumo de
    datos por cada dispositivo conectado), escuchamos solo los bloques
    ("ingredients", "tpvOrders", "clients"...) que realmente cambian. */
+// GG-063: cada reconexión (reintentarConexionNube, «Probar mi nube», perder la carrera de inicio) crea una referencia NUEVA a la nube y volvía a enganchar los tres oyentes de
+// bloques SIN soltar los de la referencia anterior: tras N reconexiones, cada bloque llegaba N veces y se fusionaba N veces (CPU, avisos repetidos, errores duplicados).
+// Ahora se apuntan los oyentes puestos y se sueltan antes de poner los nuevos.
+let oyentesDeBloques = [];
+function soltarOyentesDeBloques(){
+  oyentesDeBloques.forEach(o => { try{ o.ref.off(o.ev, o.fn); }catch(e){} });
+  const n = oyentesDeBloques.length; oyentesDeBloques = []; return n;
+}
 function attachCloudChildListeners(){
+  soltarOyentesDeBloques();
   /* Hay dos caminos que llegaban aquí con la foto sin inicializar (fallo de la
      transacción de la carrera, y el último recurso al perderla). El primer
      bloque que llegaba de la nube petaba al escribir en null DENTRO del
@@ -11472,10 +11493,11 @@ function attachCloudChildListeners(){
      quedaba desactualizado y, como antes se marcaba la nube «al día» ANTES de aplicarlo, el indicador seguía en verde (GG-058,
      auditoría 2/12). Ahora se aplica primero; si falla se pinta el rojo y solo si sale bien se marca al día. */
   const onOk = snap => { if(aplicarBloqueRemotoSeguro(snap.key, snap.val())) marcarNubeAlDia({trasProbarNube: true}); };
-  cloudRef.on('child_added', onOk, onErr);
-  cloudRef.on('child_changed', onOk, onErr);
+  const ponerOyente = (ev, fn) => { cloudRef.on(ev, fn, onErr); oyentesDeBloques.push({ref: cloudRef, ev, fn}); };
+  ponerOyente('child_added', onOk);
+  ponerOyente('child_changed', onOk);
   if(typeof vnIniciar === 'function') vnIniciar();   // las ventas sueltas (`ventas`, hermano de `db`) se escuchan siempre
-  cloudRef.on('child_removed', snap => {
+  ponerOyente('child_removed', snap => {
     // Quitada la ÚLTIMA foto de prueba en otro aparato, el bloque desaparece entero: aquí hay que tratarlo como «vacío», o la foto
     // se quedaría viva en este aparato y al siguiente guardado volvería a subirse a la nube.
     if(snap.key === 'plan360Pruebas'){ aplicarBloqueRemotoSeguro(snap.key, {}); return; }
@@ -11483,7 +11505,7 @@ function attachCloudChildListeners(){
     const def = defaultData();
     if(!def.hasOwnProperty(snap.key)) return;
     aplicarBloqueRemotoSeguro(snap.key, def[snap.key]);
-  }, onErr);
+  });
 }
 
 // true si el bloque se aplicó; false si falló (y entonces se ve en rojo en la cabecera). Ver el comentario de onOk.
