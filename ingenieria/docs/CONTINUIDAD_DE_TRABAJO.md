@@ -1,6 +1,6 @@
 # Continuidad de trabajo
 
-Estado: **EN CURSO** · actualizado 3/12/2026 09:10 (Madrid) · NOCHE TERMINADA, disparador desactivado
+Estado: **EN CURSO** · actualizado 3/12/2026 11:40 (Madrid) · TRABAJO AUTÓNOMO EN CURSO (disparador horario activo)
 
 ## Dónde estamos (verificado)
 - **En producción (comprobado con curl):** hotfix XSS app (GG-062) y web pública; **A1** foto base de sincronización persistente (GG-049/052, sello 03/12 02:46); **A2** guardado fiable (GG-057/058, sello 03/12 03:21). Copia diaria de la plataforma cifrada y restaurada en emulador (GG-007).
@@ -10,13 +10,20 @@ Estado: **EN CURSO** · actualizado 3/12/2026 09:10 (Madrid) · NOCHE TERMINADA,
 - **Fallos conocidos de la batería (no son nuevos):** demo y fiscal-motor (dependen de la fecha), panel-v2, campana de avisos, contraste a 360 px (GG-040/041); `puesta` es inestable bajo carga. En `test/emulador/run.sh`: `plan360-sync` (falla igual sin los arreglos).
 - **TRAMPAS APRENDIDAS (leer antes de repetir pruebas de emulador):** (1) Un emulador zombi de una ejecución cortada se REUTILIZA y arrastra datos: antes de cada `run.sh` hacer `pkill -f firebase-database-emulator; pkill -f "firebase emulators"`. (2) `setLang()` y `setViewport` recargan la página y borran lo sembrado. (3) Mirar SIEMPRE las líneas ✅/❌, no solo «ERRORES JS». (4) Para comparar con/sin un arreglo, `git checkout <commit>~1 -- js/...` (un `git stash` no sirve si ya está commiteado). (5) `git stash`/checkout de ficheros mientras corre una batería falsea sus resultados.
 
-## COLA DE LA NOCHE (en este orden; cada punto cierra con prueba, batería y registro en el panel)
-1. **Resultado de la batería de A3** → si solo salen los fallos conocidos: suite `bash test/emulador/run.sh` (con emulador limpio) → si solo falla `plan360-sync`: publicar A3. Método: `bash deploy/actualizar.sh`; commit en la rama; rama temporal desde `origin/main` con `git checkout <rama> -- <ficheros de código> deploy <tests>` y `git push origin <tmp>:main`. **Nunca subir `ingenieria/` ni pruebas de ataque a `main`** (repositorio público). Comprobar el sello con curl. Registrar en el panel y reparar GG-051/056 con su evidencia.
-2. **A3b: prueba de las dos cargas** con service worker activo y la cabecera real (T-009; regla 1 de la norma nº 1): servir `dist/` con `deploy/app/public/_headers` desde un host que no sea localhost (127.0.0.2), cargar dos veces, comprobar que el SDK sigue cargando y que el service worker no intercepta lo ajeno. Si la red del entorno no llega a gstatic, declararlo en la prueba y no inventar resultado.
-3. **A4** dinero y fechas con cuentas hechas a mano: lectura de importes con punto de miles (GG-065, `leerImporteCierre` y hr.js/recipes.js), cierre de caja por día comercial (GG-022), cierre de mes que protege ventas nuevas (GG-024), cuenta por comensal y pago mixto al céntimo (GG-066/068), fechas locales en conciliación/motor fiscal/I+D (GG-026), candado del cierre (GG-060).
-4. **A5** datos que no se pierden por diseño: archivar solo ejercicios cerrados (GG-020), APPCC no se borra sin exportar (GG-021), empleado no cambia la nube (GG-017), sucursal no hereda la identidad pública (GG-018), registro de jornada anota quién (GG-023). **A6** higiene (GG-074, GG-027, GG-050).
-5. **Diagnóstico pendiente sin necesitar al dueño:** F11 pruebas de carga locales con datos sintéticos (con límites declarados), F12 accesibilidad automatizada, F07 lo visible desde el repositorio, F09 diseño de la copia por negocio.
-6. **Preparar, SIN aplicar:** texto de reglas B1/B2 con pruebas antes/después; C1/C2 ya diseñados (esperan decisión del dueño). Documentos finales de `ingenieria/docs/` al día.
+## Estado real (3/12 11:40 Madrid)
+- **En producción (sello 03/12 11:39):** A1-A5 completas, A6 parcial (GG-027 push apagado, GG-087 CSP), GG-021 (APPCC 12 meses), GG-024 (fecha de cierre de mes), GG-031/034/037/038 (precio, vales, comisión, señal), C1 en la app (`ggReclamarPropiedad`, sin efecto hasta que haya reglas nuevas).
+- **Sin publicar a propósito:** reglas de Firebase B1/B2 y las candidatas de C1 (`test/emulador/reglas-candidatas-capacidad.mjs`, probadas con `run-capacidad-dueno.sh`, 14 casos). Las pega el dueño.
+- **Documentos con contenido real:** F06–F09, F11, F12, F16, F17 (informe NO emitido), F18 y diseño de reglas/identidad. Pendiente de rellenar: ninguno vacío; `AUDITORIA_GENERAL.md` e `INVENTARIO_FUNCIONAL.md` se revisarán al cerrar.
+- **Decisiones del dueño (DT-006…DT-010):** identidad opción (c), APPCC a 12 meses, cierre de mes con fecha, push y CSP a criterio del ingeniero, repositorio público.
+- **Fallos conocidos de la batería:** fiscal-motor, panel-v2, campana, contraste 360 (GG-040/041). Emulador: `plan360-sync` (previo) y `espejo-sesion.mjs` inestable (GG-088, falla también sobre el código de `main` anterior).
+
+## COLA (en este orden; cada punto cierra con prueba, batería, emulador, registro en el panel)
+1. **C1, resto:** decidir con el dueño separar `info` (lo sensible solo propietario, lo operativo abierto); generar el texto final de reglas B1/B2/C1 con instrucciones paso a paso para pegarlas; que la app escriba `movedFrom` en `changeOwnerAccessPin` (B1, una semana antes de pegar la regla).
+2. **Dinero abierto:** GG-033 (anular línea pagada online), GG-035 (cuenta dividida), GG-036 (VeriFactu al rehacer venta online), GG-032 (QR antiguo `?mesa=`: decisión de producto, rompe QR ya impresos).
+3. **Sincronización abierta:** GG-055, GG-059, GG-063, GG-064, GG-053, GG-082; C2 (GG-083) solo con autorización.
+4. **A6 resto:** GG-074 (39 funciones sin usar; el modo ocupado/pausa de canal se confirma en F10), GG-068 (medir antes de recortar), GG-050 (regla de `saturationEvents`, va en B2), T-016.
+5. **GG-088:** estabilizar `test/emulador/espejo-sesion.mjs`.
+6. **Diagnóstico sin dueño:** F10/F18/F08 real exigen al dueño o a terceros.
 
 ## LÍMITES (no se hace de noche, sin el dueño despierto)
 - No se tocan las reglas de Firebase en producción (las pega el dueño). No se toca ningún secreto. Sin pagos reales ni Stripe real.

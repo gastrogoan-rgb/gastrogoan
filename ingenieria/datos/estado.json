@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-03T11:04:16",
+  "actualizado": "2026-12-03T11:40:56",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -1040,10 +1040,11 @@
     "js/core.js",
     "js/app.js"
    ],
-   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar (core.js:9241-9248; app.js:3833-3844).",
-   "estado": "EN ANÁLISIS",
+   "evidencia": "En producción (sello {\"build\":\"03/12/2026 11:39\"}). test/senal-devolver.mjs; batería 287 ok solo 4 fallos conocidos; emulador sin fallos nuevos (espejo-sesion inestable: GG-088)",
+   "estado": "REPARADO",
    "id": "GG-038",
-   "fecha": "2026-12-02T16:46:14"
+   "fecha": "2026-12-02T16:46:14",
+   "actualizado": "2026-12-03T11:40:39"
   },
   {
    "titulo": "Deshacer una recepción de pedido borra gastos aunque el mes esté cerrado",
@@ -2085,6 +2086,14 @@
    "titulo": "Resumen de la noche (3/12): A3, A3b, A4 y A5 publicados",
    "texto": "EN PRODUCCIÓN (sello 03/12 06:53 UTC): aviso rojo/ámbar si la nube no sincroniza (GG-051/056); importes con punto de miles (GG-065); cierre con ventas de ayer (GG-022); promesas rechazadas al registro (GG-060); cuenta por comensal al céntimo (GG-066); fechas locales (GG-026); empleado sin acceso a la nube (GG-017); sucursal sin identidad del padre (GG-018); archivar solo ejercicios cerrados (GG-020); autor real en jornada (GG-023). Cada bloque: batería solo con los 4 fallos conocidos y emulador solo con plan360-sync (previo). NUEVO GG-087: la CSP bloquea el respaldo long-polling de Firebase; decide si se amplía script-src. PENDIENTE DE TI: identidad por negocio (M-010), reglas de Firebase, repo privado, revisión independiente. Técnico pendiente: GG-024, GG-021, GG-068, A6, T-016. Disparador desactivado a las 09:00.",
    "fecha": "2026-12-03T09:10:32",
+   "estado": "abierto"
+  },
+  {
+   "id": "M-012",
+   "tipo": "resumen",
+   "titulo": "Resumen de la mañana (3/12 hasta las 11:40): todo publicado y qué falta de ti",
+   "texto": "PUBLICADO (sello 03/12 11:39): push apagado (GG-027), CSP con respaldo de Firebase (GG-087), APPCC a 12 meses (GG-021), fecha de cierre de mes + aviso de ventas posteriores (GG-024), precio Escandallo→TPV (GG-031), vales regalo con canjes unidos entre aparatos (GG-034: sin el arreglo el saldo se recuperaba), comisión de pago sin duplicar con dos tablets (GG-037), señal pagada marcada para devolver si cancela el cliente o se borra (GG-038). C1 SIN CORREO: probado con el emulador (14 casos) y la app ya reclama la propiedad; las reglas candidatas NO están publicadas. DOCUMENTOS: rellenados F06-F09, F11, F12, F16, F17 (el informe final NO se puede emitir todavía y dice por qué), F18. PARA TI: (1) decidir separar info (lo sensible solo propietario, lo operativo abierto; recomiendo sí) y luego pegar las reglas que te preparo; (2) GG-032: el QR antiguo ?mesa= sigue abierto; cerrarlo rompe QR ya impresos: dime si lo cerramos; (3) Hetzner: recrear con el cloud-init nuevo cuando convenga. NOTA HONESTA: la prueba espejo-sesion del emulador es inestable (también sobre el código anterior, GG-088); la batería sigue con solo los 4 fallos conocidos. El disparador horario sigue activo para avanzar por la cola.",
+   "fecha": "2026-12-03T11:40:56",
    "estado": "abierto"
   }
  ],
