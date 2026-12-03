@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-03T03:59:52",
+  "actualizado": "2026-12-03T05:35:32",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -1739,6 +1739,19 @@
    "estado": "EN ANÁLISIS",
    "id": "GG-086",
    "fecha": "2026-12-03T01:47:02"
+  },
+  {
+   "id": "GG-087",
+   "titulo": "La CSP bloquea el respaldo long-polling de Firebase (script-src sin *.firebasedatabase.app / *.firebaseio.com)",
+   "gravedad": "P2",
+   "estado": "EN ANÁLISIS",
+   "modulo": "Sincronización",
+   "archivos": [
+    "deploy/app/public/_headers",
+    "servidor/fase1/Caddyfile"
+   ],
+   "descripcion": "Con service worker y cabecera real, websocket y SDK cargan bien en 2.ª y 3.ª carga (test/dos-cargas.mjs). Si el websocket falla (redes que lo cortan) el SDK cae a long-polling, que carga un script de la base, y script-src solo admite self, unsafe-inline y gstatic: bloqueado. Arreglo posible: añadir https://*.firebasedatabase.app y https://*.firebaseio.com a script-src en los 3 _headers y el Caddyfile (decisión de seguridad; probar con websocket cortado). Pendiente de decidir con el dueño.",
+   "fecha": "2026-12-03T05:35:32"
   }
  ],
  "reparaciones": [
