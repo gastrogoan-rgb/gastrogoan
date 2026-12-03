@@ -3008,7 +3008,7 @@ function openUnmatchedPaymentsModal(){
           <tr>
             <td>${escapeHtml((p.createdAt||p.detectedAt||'').slice(0,16).replace('T',' '))}</td>
             <td style="font-weight:700">${fmtMoney(p.amount||0)}</td>
-            <td style="font-family:monospace;font-size:11px">${escapeHtml(p.orderRef||'—')}</td>
+            <td style="font-family:monospace;font-size:11px">${escapeHtml(p.orderRef||'—')}${p.motivo === 'linea-anulada' ? `<br><span style="font-family:inherit">${escapeHtml(gl({es:'Línea anulada ya pagada', ca:'Línia anul·lada ja pagada', en:'Voided line already paid'}))}: ${escapeHtml(p.plato||'')}${p.mesa ? ' · ' + escapeHtml(p.mesa) : ''}</span>` : ''}</td>
             <td><button class="btn btn-sm" onclick="dismissUnmatchedPayment(${p.id})"><i class="ti ti-check"></i> ${t('unmatchedPay.markResolved')}</button></td>
           </tr>
         `).join('')}</tbody>

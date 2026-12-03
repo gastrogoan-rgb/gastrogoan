@@ -3915,6 +3915,19 @@ function confirmVoidLine(){
   // general, sin duplicar cuál es la fuente de verdad de ese historial.
   logAudit('void', t('audit.voidedDish').replace('${dish}', line.name).replace('${table}', mesa||'?'), 'critical');
 
+  // GG-033: una línea YA PAGADA por el cliente desde el móvil que se anula dejaba desaparecer ese dinero de la cuenta sin ningún rastro: nadie sabía que
+  // había que devolverlo. Se anota en «Pagos sin pedido» (la misma lista de dinero cobrado a gestionar a mano) con el plato, la mesa y el motivo.
+  if(line.pagadoOnline){
+    const unidades = type === 'remove' ? (line.qty || 1) : Math.min(Math.abs(delta), line.qty || 1);
+    const importe = roundMoney((Number(line.price) || 0) * unidades);
+    if(importe > 0){
+      if(!DB.unmatchedOnlinePayments) DB.unmatchedOnlinePayments = [];
+      DB.unmatchedOnlinePayments.push({id: genId(), orderRef: line.pagoRef || '', amount: importe, createdAt: new Date().toISOString(), detectedAt: new Date().toISOString(),
+        motivo: 'linea-anulada', plato: line.name, mesa: mesa || '', motivoAnulacion: motivo});
+      DB.voidLog[DB.voidLog.length - 1].pagadoOnline = true; DB.voidLog[DB.voidLog.length - 1].importePagado = importe;
+      try{ showToast(gl({es:`Esa línea ya estaba pagada por el cliente: ${fmtMoney(importe)} quedan en «Pagos sin pedido» para devolver`, ca:`Aquesta línia ja estava pagada pel client: ${fmtMoney(importe)} queden a «Pagaments sense comanda» per tornar`, en:`That line was already paid by the customer: ${fmtMoney(importe)} is now in “Payments without an order” to refund`})); }catch(e){}
+    }
+  }
   // Solo se descontó stock por las raciones que de verdad se "marcharon"
   // a cocina (line.marchada) — si la línea nunca llegó a marchar, no hay
   // nada que devolver. Restaura justo esa parte, no toda la línea, para no
