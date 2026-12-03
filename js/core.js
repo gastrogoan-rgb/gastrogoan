@@ -1705,8 +1705,15 @@ function redeemFirstBusiness(){
   showActivationGate();
 }
 
+// GG-003: un aparato nuevo nace con un hueco vacío «Mi negocio» (sin código ni datos). En cuanto la lista de la cuenta trae el negocio de verdad, el selector enseñaba LOS DOS
+// («Mi negocio» y «Negocio»): el dueño veía un negocio fantasma. El hueco vacío se oculta cuando ya hay otro con licencia (no se borra: sigue siendo el hueco donde canjear).
+function slotsVisiblesDelDueno(){
+  const mios = slotsOfCurrentOwner();
+  const hayConCodigo = mios.some(x => x.code);
+  return hayConCodigo ? mios.filter(x => x.code) : mios;
+}
 function renderBusinessSelectScreenHtml(){
-  const slots = slotsOfCurrentOwner();
+  const slots = slotsVisiblesDelDueno();
   // Cuenta nueva: todavía no ha canjeado ningún negocio. Sin este caso
   // aparte se vería una lista con un "Mi negocio" fantasma que no lleva a
   // ninguna parte, y los botones de "nuevo" y "sucursal" sin nada de lo que
@@ -1978,7 +1985,7 @@ function pickParentForSucursal(){
      recetas, precios y proveedores dentro del negocio nuevo SIN avisar ni
      preguntar. Con más de un negocio raíz, el selector directamente
      enseñaba los negocios de la otra cuenta para elegir. */
-  const allSlots = slotsOfCurrentOwner();
+  const allSlots = slotsVisiblesDelDueno();   // sin el hueco vacío «Mi negocio» (GG-003): no se puede abrir una sucursal de la nada
   // Candidatos: negocios raíz (independientes o ya con sucursales)
   const roots = allSlots.filter(s => !s.parentId);
   if(roots.length === 0){ showToast(t('msg.noBranchBase')); return; }
@@ -11642,6 +11649,14 @@ function mergeRemoteIntoLocal(val){
         recipe: mergeStockField((DB[key]||{}).recipe, (value||{}).recipe, lastSyncedSnapshot && lastSyncedSnapshot[key] ? canonicalStringify((JSON.parse(lastSyncedSnapshot[key])||{}).recipe) : null),
         ingredient: mergeStockField((DB[key]||{}).ingredient, (value||{}).ingredient, lastSyncedSnapshot && lastSyncedSnapshot[key] ? canonicalStringify((JSON.parse(lastSyncedSnapshot[key])||{}).ingredient) : null),
       };
+    }
+    /* GG-082: al ARRANCAR el bloque `business` (Mi Negocio) se sustituía por el de la nube sin fusionar: si otro aparato había cambiado OTRAS claves mientras este estaba sin conexión
+       con un ajuste suyo sin subir (un teléfono, un horario), ese ajuste volvía a su valor anterior. applyRemoteBlock ya lo fusionaba a tres bandas contra la foto del último
+       sincronizado (que desde GG-049 sobrevive al reinicio); aquí faltaba la misma fusión. Sin foto (aparato nuevo) manda la nube, como siempre. */
+    if(key === 'business' && DB.business && value && typeof value === 'object' && !Array.isArray(value)){
+      let baseB = null;
+      try{ baseB = lastSyncedSnapshot && lastSyncedSnapshot.business ? JSON.parse(lastSyncedSnapshot.business) : null; }catch(e){ baseB = null; }
+      if(baseB) value = fusion3(baseB, DB.business, value);
     }
     const valueJson = canonicalStringify(value);
     // Igual que en applyRemoteBlock: si la fusión conservó algo local que la

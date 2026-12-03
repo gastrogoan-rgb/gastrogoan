@@ -75,6 +75,7 @@ async function abrirPagina(d){
   await page.evaluateOnNewDocument(pdb => {
     const iv = setInterval(() => { try{ if(typeof PLATFORM_FIREBASE_CONFIG !== 'undefined'){ PLATFORM_FIREBASE_CONFIG.databaseURL = `http://127.0.0.1:${pdb}/?ns=demo-plataforma`; clearInterval(iv); } }catch(e){} }, 5);
     setTimeout(() => clearInterval(iv), 4000);
+    window.__vnSinAuto = true;   // 3/12 (DT-015): la migración automática a «ventas una a una» se prueba en ventas-nube.mjs; aquí cada escenario elige su layout con la bandera
     const hoy = new Date().toISOString().slice(0, 10);
     window.__mk = {
       venta: id => ({id, date: hoy, createdAt: new Date().toISOString(), total: 20, subtotal: 18.2, propina: 0, tipo: 'mesa', metodoPago: 'Efectivo', pagos: [{label: 'Efectivo', amount: 20, metodoPago: 'Efectivo'}], items: [{name: 'Menú', qty: 1, price: 20, ivaPct: 10}]}),
