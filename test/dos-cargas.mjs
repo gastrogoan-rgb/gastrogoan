@@ -59,10 +59,7 @@ for(const n of [2, 3]){
   const e = await estado();
   await caso(`Carga ${n}: el service worker CONTROLA la página`, async () => { assert.equal(e.controlada, true); });
   if(!sinRed) await caso(`Carga ${n}: el SDK de Firebase sigue cargando (con el SW y la CSP reales)`, async () => { assert.equal(e.sdk, true, 'firebase no está definido'); });
-  await caso(`Carga ${n}: cero violaciones de la CSP`, async () => { const todas = await leerViolaciones(page);
-    // GG-087 (hallazgo declarado, a decidir con el dueño): el respaldo de «long polling» del SDK carga un <script> desde *.firebaseio.com y la CSP (script-src) no lo admite. El canal principal (websocket) sí va.
-    const lp = todas.filter(x => /(firebaseio\.com|firebasedatabase\.app)\/\.lp/.test(x)); const v = todas.filter(x => !lp.includes(x));
-    if(lp.length) console.log('   ⚠️  GG-087: la CSP bloquea el respaldo long-polling de Firebase (' + lp.length + ' avisos); solo afecta a redes que corten el websocket');
+  await caso(`Carga ${n}: cero violaciones de la CSP`, async () => { const v = await leerViolaciones(page);
     assert.equal(v.length, 0, v.join(' | ').slice(0, 300)); });
   await caso(`Carga ${n}: el service worker NO respondió nada que no sea de su dominio`, async () => {
     const mal = externas.filter(x => x.sw); assert.equal(mal.length, 0, mal.map(x => x.u).join(' | ').slice(0, 300));

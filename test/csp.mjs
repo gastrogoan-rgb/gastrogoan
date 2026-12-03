@@ -47,7 +47,9 @@ await caso('Sin eval ni comodines que anulen la política; objetos, base y formu
     }
     assert.deepEqual(p['object-src'], ["'none'"]); assert.deepEqual(p['base-uri'], ["'self'"]); assert.deepEqual(p['form-action'], ["'self'"]);
     assert.deepEqual(p['default-src'], ["'self'"]);
-    assert.ok(!(p['script-src'] || []).some(v => /^https?:\/\/(?!www\.gstatic\.com$)/.test(v)), `${s}: script-src admite un origen inesperado`);
+    // GG-087: además de gstatic (el SDK), las bases de Firebase: el SDK, si el websocket se corta, cae a «long-polling» y carga un <script> de la propia base.
+    // Con 'unsafe-inline' ya presente en script-src, estos dos orígenes no abren nada que un XSS no pudiera hacer ya con un script en línea.
+    assert.ok(!(p['script-src'] || []).some(v => /^https?:\/\//.test(v) && !['https://www.gstatic.com', 'https://*.firebaseio.com', 'https://*.firebasedatabase.app'].includes(v)), `${s}: script-src admite un origen inesperado`);
   }
   assert.deepEqual(parsear(CSP.app)['frame-ancestors'], ["'none'"]); assert.deepEqual(parsear(CSP.admin)['frame-ancestors'], ["'none'"]);
   assert.deepEqual(parsear(CSP.reservas)['frame-ancestors'], ['https:']);

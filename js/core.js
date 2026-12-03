@@ -7155,6 +7155,13 @@ function mergeNestedArraysByKey(localObj, remoteObj, arrayKeys){
 // fusionan aparte: cierres como una lista de nombres (mergeListaDeNombres, con
 // detección de borrado via la foto de lo último sincronizado) y fijosLog por
 // unión (nunca se borra un elemento suelto de ahí, solo se añade).
+// GG-024: cuándo se cerró cada mes ({'2026-11': ISO}). Mapa APARTE de `cierres` (que sigue siendo la lista de nombres: un aparato con la versión
+// antigua la lee igual). Se funden las dos mitades y, si un mes está en las dos, gana la hora más reciente (un cierre tras reabrir).
+function mergeGeCierresTs(local, remote){
+  const out = Object.assign({}, remote && typeof remote === 'object' ? remote : {});
+  Object.keys(local && typeof local === 'object' ? local : {}).forEach(k => { if(!out[k] || String(local[k]) > String(out[k])) out[k] = local[k]; });
+  return out;
+}
 function mergeGeCierres(localGe, remoteGe, lastSyncedGeJson){
   if(!Array.isArray(localGe) || !Array.isArray(remoteGe)) return remoteGe;
   let lastCierres;
@@ -11192,6 +11199,7 @@ function applyRemoteBlock(key, remoteValue){
     merged = mergeNestedArraysByKey(DB[key], merged, ['fijos','variables','capex']);
     if(Array.isArray(DB[key].cierres) && Array.isArray(merged.cierres)){
       merged.cierres = mergeGeCierres(DB[key].cierres, merged.cierres, lastSyncedSnapshot && lastSyncedSnapshot.ge);
+      merged.cierresTs = mergeGeCierresTs(DB[key].cierresTs, merged.cierresTs);
     }
     if(Array.isArray(DB[key].fijosLog) && Array.isArray(merged.fijosLog)){
       merged.fijosLog = mergeFijosLog(DB[key].fijosLog, merged.fijosLog);
@@ -11540,6 +11548,7 @@ function mergeRemoteIntoLocal(val){
       value = mergeNestedArraysByKey(DB[key], value, ['fijos','variables','capex']);
       if(Array.isArray(DB[key].cierres) && Array.isArray(value.cierres)){
         value.cierres = mergeGeCierres(DB[key].cierres, value.cierres, lastSyncedSnapshot && lastSyncedSnapshot.ge);
+        value.cierresTs = mergeGeCierresTs(DB[key].cierresTs, value.cierresTs);
       }
       if(Array.isArray(DB[key].fijosLog) && Array.isArray(value.fijosLog)){
         value.fijosLog = mergeFijosLog(DB[key].fijosLog, value.fijosLog);
@@ -14107,12 +14116,17 @@ function getOrCreateDeviceId(){
 // Llama a la función serverless (si está desplegada) para avisar de verdad
 // a todos los DEMÁS dispositivos suscritos — falla en silencio si esa
 // función no está desplegada todavía, sin romper nada del resto de la app.
+// GG-027: la función serverless era de Netlify y en Cloudflare Pages NO existe; enviar a esa ruta no avisaba a nadie. Hasta que haya un Worker que envíe
+// el push (necesita la clave VAPID PRIVADA, un secreto que se pone en Cloudflare, no en el repositorio), el endpoint queda vacío y no se envía nada.
+// Los avisos con la app abierta (campana, sonido, notificación local) no dependen de esto.
+const PUSH_ENDPOINT = '';
 function sendPushToAll(title, body){
   try{
+    if(!PUSH_ENDPOINT) return;
     const deviceId = getOrCreateDeviceId();
     const targets = (DB.pushSubscriptions||[]).filter(s => s.deviceId !== deviceId).map(s => s.subscription);
     if(!targets.length) return;
-    fetch('/.netlify/functions/send-push', {
+    fetch(PUSH_ENDPOINT, {
       method: 'POST', headers: {'Content-Type':'application/json'},
       body: JSON.stringify({subscriptions: targets, title, body})
     }).catch(() => {}); // sin la función desplegada, esto simplemente no hace nada

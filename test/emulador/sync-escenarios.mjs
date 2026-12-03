@@ -494,6 +494,28 @@ async function S7(){
   chk('S7d', 'CONTROL', '', 'con la subida ya confirmada, cerrar y reabrir NO pierde la edición', a4 === 'Tomate-S7d' && b4 === 'Tomate-S7d' && n4 === 'Tomate-S7d', `A="${a4}" B="${b4}" nube="${n4}"`);
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   S8 cierre de mes en dos aparatos sin conexión (GG-024: cierres + hora de cierre)
+   ═══════════════════════════════════════════════════════════════ */
+async function S8(){
+  escActual = 'S8';
+  console.log('\n══ S8 · cada aparato cierra un mes distinto sin conexión ══');
+  const {A, B} = await pareja('SYNCE008');
+  const tid = A.tid;
+  await Promise.all([cortar(A), cortar(B)]);
+  const cerrar = (d, mes, iso) => d.page.evaluate((mes, iso) => { DB.ge.cierres = DB.ge.cierres || []; DB.ge.cierresTs = DB.ge.cierresTs || {}; if(!DB.ge.cierres.includes(mes)) DB.ge.cierres.push(mes); DB.ge.cierresTs[mes] = iso; return saveDB(); }, mes, iso);
+  await cerrar(A, '2026-08', '2026-09-02T10:00:00.000Z'); await cerrar(B, '2026-09', '2026-10-02T10:00:00.000Z');
+  await w(1500);
+  abrirRed(A); await esperar(() => conectado(A), 25000, 400); await w(2500);
+  abrirRed(B); await esperar(() => conectado(B), 25000, 400); await w(5000);
+  const leer = d => d.page.evaluate(() => ({c: (DB.ge.cierres || []).slice().sort(), ts: Object.assign({}, DB.ge.cierresTs || {})}));
+  const a = await leer(A), b = await leer(B), n = await nube(tid, 'db/ge');
+  const nc = Object.values((n && n.cierres) || {}).sort(), nts = (n && n.cierresTs) || {};
+  info(`A=${canon(a)} B=${canon(b)} nube=${canon({c: nc, ts: nts})}`);
+  chk('S8a', 'CONTROL', 'GG-024', 'los dos meses cerrados (uno en cada aparato) acaban en AMBOS aparatos y en la nube', canon(a.c) === canon(['2026-08', '2026-09']) && canon(b.c) === canon(a.c) && canon(nc) === canon(a.c), `A=${canon(a.c)} B=${canon(b.c)} nube=${canon(nc)}`);
+  chk('S8b', 'CONTROL', 'GG-024', 'y la hora de cierre de cada mes viaja con él (no se pierde ninguna)', !!a.ts['2026-08'] && !!a.ts['2026-09'] && canon(a.ts) === canon(b.ts) && !!nts['2026-08'] && !!nts['2026-09'], `A=${canon(a.ts)} B=${canon(b.ts)} nube=${canon(nts)}`);
+}
+
 /* ─── ejecución ─── */
 const SOLO = (process.env.SE_SOLO || '').split(',').filter(Boolean);
 const corre = async (nombre, fn) => {
@@ -513,6 +535,7 @@ await corre('S4', S4);
 await corre('S5', S5);
 await corre('S6', S6);
 await corre('S7', S7);
+await corre('S8', S8);
 console.log('\n' + '═'.repeat(100));
 console.log('RESUMEN (✅ = lo observado coincide con lo esperado; RIESGO ✅ = incidencia CONFIRMADA, RIESGO ❌ = DESCARTADA; CONTROL ❌ = la protección falla)');
 for(const r of res) console.log(`${r.ok ? '✅' : '❌'} ${r.id.padEnd(14)} ${r.tipo.padEnd(8)} ${(r.ref || '').padEnd(7)} ${r.veredicto}`);
