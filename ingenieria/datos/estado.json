@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-03T06:54:43",
+  "actualizado": "2026-12-03T09:10:32",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -1999,6 +1999,14 @@
    "texto": "Dejé escrito el diseño en ingenieria/docs/DISENO_REGLAS_Y_IDENTIDAD.md. Resumen:\n\n1) Regla para cerrar la suplantación de dueño (GG-015): un nodo nuevo de cuenta solo se acepta si declara de qué nodo viene y ese nodo es del mismo usuario. Orden obligatorio: primero publico la app que lo escribe, una semana después usted pega la regla. No la aplico sin usted.\n\n2) Identidad real del dueño en la nube de SU negocio (correo, gratis), para que solo él pueda cambiar la ficha pública y la clave de cifrado de los clientes. Cierra GG-029, GG-076 y GG-015 de fondo.\n\n3) Los empleados siguen entrando como hoy (código + nombre + PIN, sin el dueño presente). Proteger los datos operativos de ellos sería una segunda fase.\n\nRecomiendo empezar por 1) y 2) sin tocar a los empleados. ¿Le parece bien? Si dice que sí, lo programo, lo pruebo con el emulador y le doy el texto exacto de las reglas para pegar.",
    "id": "M-010",
    "fecha": "2026-12-03T01:48:22",
+   "estado": "abierto"
+  },
+  {
+   "id": "M-011",
+   "tipo": "resumen",
+   "titulo": "Resumen de la noche (3/12): A3, A3b, A4 y A5 publicados",
+   "texto": "EN PRODUCCIÓN (sello 03/12 06:53 UTC): aviso rojo/ámbar si la nube no sincroniza (GG-051/056); importes con punto de miles (GG-065); cierre con ventas de ayer (GG-022); promesas rechazadas al registro (GG-060); cuenta por comensal al céntimo (GG-066); fechas locales (GG-026); empleado sin acceso a la nube (GG-017); sucursal sin identidad del padre (GG-018); archivar solo ejercicios cerrados (GG-020); autor real en jornada (GG-023). Cada bloque: batería solo con los 4 fallos conocidos y emulador solo con plan360-sync (previo). NUEVO GG-087: la CSP bloquea el respaldo long-polling de Firebase; decide si se amplía script-src. PENDIENTE DE TI: identidad por negocio (M-010), reglas de Firebase, repo privado, revisión independiente. Técnico pendiente: GG-024, GG-021, GG-068, A6, T-016. Disparador desactivado a las 09:00.",
+   "fecha": "2026-12-03T09:10:32",
    "estado": "abierto"
   }
  ],
