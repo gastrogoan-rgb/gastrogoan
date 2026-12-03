@@ -9112,6 +9112,7 @@ let publicRequestsListenerAttached = false;
    Se espera al veredicto UNA vez; si la sonda no puede ni ejecutarse, se sigue
    igualmente para no quedarse sin oyente. */
 let esperandoVeredictoDelEspejo = false;
+let espejoDenegadosSeguidos = 0;   // «permiso denegado» seguidos al publicar la ficha pública (carrera del SDK al arrancar)
 
 /* ⚠️ Lo que llega por el buzón público lo puede escribir CUALQUIER visitante: las reglas de Firebase solo
    exigen `type` y `createdAt`, así que cada campo hay que validarlo AQUÍ, a la entrada. Hubo un XSS
@@ -10190,12 +10191,21 @@ function syncPublicMirror(){
       const sinNovedad = huella === espejoUltimoEnvio.huella && ahoraMs - espejoUltimoEnvio.ts < ESPEJO_REPASO_MS;
       if(!sinNovedad){
         espejoUltimoEnvio = {huella, ts: ahoraMs};
-        app.database().ref('gastrogoan/public/' + publicId + '/info').set(datosPublicos).catch(e => {
+        app.database().ref('gastrogoan/public/' + publicId + '/info').set(datosPublicos).then(() => { espejoDenegadosSeguidos = 0; }).catch(e => {
           espejoUltimoEnvio = {huella: '', ts: 0};   // que el próximo guardado lo reintente
           // Sin sesión iniciada todavía (arranque, mala cobertura) la nube del negocio rechaza TODA escritura: eso no es un fallo
           // de publicación ni merece un error rojo ni un aviso al hostelero; el próximo guardado lo reintenta con sesión (17/11).
           let sinSesion = false; try{ sinSesion = !app.auth().currentUser; }catch(e2){}
           if(sinSesion && ggEsPermisoDenegado(e)){ console.warn('Espejo público: aún sin sesión, se reintenta'); return; }
+          /* Al arrancar, el SDK puede tener ya la sesión pero no haberla pasado todavía a la conexión de la base: la primera
+             escritura se rechaza con «permiso denegado» aunque nada esté mal (lo vio la prueba de dos aparatos, GG-049).
+             Se reintenta unas veces, espaciadas; solo si sigue fallando es un error de verdad (reglas) y se avisa. */
+          if(ggEsPermisoDenegado(e) && espejoDenegadosSeguidos < 3){
+            espejoDenegadosSeguidos++;
+            console.warn('Espejo público: permiso denegado al arrancar, se reintenta (' + espejoDenegadosSeguidos + '/3)');
+            setTimeout(() => { try{ syncPublicMirror(); }catch(e3){} }, 4000 * espejoDenegadosSeguidos);
+            return;
+          }
           console.error('Error publicando el espejo público', e);
           if(typeof showToast === 'function') showToast(t('msg.publicSyncFailed'));
         });
