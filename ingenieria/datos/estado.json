@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-03T17:44:47",
+  "actualizado": "2026-12-03T20:11:53",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -1860,6 +1860,22 @@
    "riesgo": "No se podían dar de alta clientes con enlace fijado.",
    "solucionPrevista": "-",
    "fecha": "2026-12-03T17:44:47"
+  },
+  {
+   "id": "GG-094",
+   "titulo": "Mi Negocio → Pedidos: zonas con tarifa y códigos promocionales eran un texto con barras que no se aceptaba bien y la tarjeta estaba desordenada",
+   "gravedad": "P2",
+   "estado": "REPARADO",
+   "modulo": "Mi Negocio",
+   "archivos": [
+    "js/core.js",
+    "js/entregas.js",
+    "css/styles.css"
+   ],
+   "evidencia": "Pedido del dueño (3/12). Ahora una fila por código postal (tarifa, mínimo, envío gratis) y una por código promocional (código, % o €, valor, mínimo, fecha, usos), con aviso por fila y guardado al salir de la casilla; lo incorrecto no se guarda. Mismo formato guardado (cpList, zonas, codigos). Tarjeta ordenada en 7 secciones. test/mi-negocio-zonas-codigos.mjs (12 casos), mi-negocio-ronda. Publicado (sello 20:10); batería 293 ok solo 4 fallos conocidos; emulador 163 ok.",
+   "riesgo": "Configuración de reparto mal guardada sin aviso.",
+   "solucionPrevista": "-",
+   "fecha": "2026-12-03T20:11:53"
   }
  ],
  "reparaciones": [
