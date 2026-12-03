@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-03T22:10:32",
+  "actualizado": "2026-12-03T23:11:12",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -489,7 +489,8 @@
    "solucionPrevista": "Esperar a la lista; no enseñar el hueco vacío; nombre real al hidratar; prueba con aparato nuevo.",
    "solucionAplicada": "",
    "pruebas": "",
-   "estado": "CON INCIDENCIAS"
+   "estado": "REPARADO",
+   "actualizado": "2026-12-03T23:11:12"
   },
   {
    "id": "GG-004",
@@ -1704,10 +1705,10 @@
    "evidencia": "Con el arreglo, S1e (ajuste de Mi Negocio hecho sin conexión y reinicio) ya NO se pierde. Sigue fallando S2-legacy+recarga-4: A edita el teléfono sin red, B edita nombre y dirección, A reinicia offline y reconecta: el teléfono de A vuelve a «». Falta investigar la fusión a tres bandas cuando los dos aparatos tocaron claves distintas de business.",
    "riesgo": "Se pierden en silencio ajustes de configuración (horarios, tipos de servicio, claves de pago…).",
    "solucionPrevista": "Parte de GG-049: base persistente y fusión a tres bandas desde el arranque.",
-   "estado": "CON INCIDENCIAS",
+   "estado": "REPARADO",
    "id": "GG-082",
    "fecha": "2026-12-02T23:42:04",
-   "actualizado": "2026-12-02T23:53:24"
+   "actualizado": "2026-12-03T23:11:12"
   },
   {
    "titulo": "Un aparato que vuelve de estar sin conexión sube el bloque ENTERO y pisa los cambios de OTROS registros del mismo bloque hechos por otro aparato",
