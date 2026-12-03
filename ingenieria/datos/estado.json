@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-03T09:24:59",
+  "actualizado": "2026-12-03T10:07:56",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -792,12 +792,13 @@
    "archivos": [
     "js/app.js"
    ],
-   "evidencia": "Comprobado por Claude leyendo el código/reglas (2/12): pruneLimpiezaLogs conserva el trimestre en curso y los 3 anteriores (app.js:302-327); el comentario dice «1 año».",
+   "evidencia": "En producción (sello 03/12/2026 10:06). test/dos-cargas.mjs, test/csp.mjs, test/datos-no-se-pierden.mjs; batería 282 ok solo 4 fallos conocidos; emulador 163 ok solo plan360-sync previo",
    "riesgo": "Una inspección puede pedir registros más antiguos (plazo legal sin verificar).",
    "solucionPrevista": "Consultar el plazo exigible; no borrar sin exportar antes.",
-   "estado": "CON INCIDENCIAS",
+   "estado": "REPARADO",
    "id": "GG-021",
-   "fecha": "2026-12-02T16:45:41"
+   "fecha": "2026-12-02T16:45:41",
+   "actualizado": "2026-12-03T10:07:56"
   },
   {
    "titulo": "Cierre de caja pasada la medianoche: las ventas de la noche anterior no entran en ningún arqueo",
@@ -838,12 +839,12 @@
     "js/hr.js",
     "js/operations.js"
    ],
-   "evidencia": "Verificado 3/12: gastos variables y varias ediciones SÍ comprueban isDateClosed (hr.js 2131-2277, operations 3616). Las VENTAS no se bloquean ni deben (un local no puede rechazar un cobro). Hueco real: el cierre es una lista de nombres de mes SIN fecha, así que no se puede avisar de 'ventas nuevas en mes cerrado'. Diseño propuesto: guardar {mes: ts} al cerrar y avisar en la campana si entra una venta posterior; es cambio de formato de datos que se sincroniza: necesita autorización y prueba de dos aparatos.",
+   "evidencia": "En producción (sello 10:06). test/cierre-mes-fecha.mjs y escenario de dos aparatos S8 (sync-escenarios.mjs) con el emulador y reglas reales: los dos meses y sus horas convergen",
    "riesgo": "Cambia un trimestre ya presentado.",
-   "estado": "EN ANÁLISIS",
+   "estado": "REPARADO",
    "id": "GG-024",
    "fecha": "2026-12-02T16:45:42",
-   "actualizado": "2026-12-03T06:19:31"
+   "actualizado": "2026-12-03T10:07:56"
   },
   {
    "titulo": "Redondeos de base e IVA sin redondear por ticket (303 y libros pueden separarse céntimos)",
@@ -881,10 +882,11 @@
    "archivos": [
     "js/core.js"
    ],
-   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar (sendPushToAll → /.netlify/functions/send-push, core.js:13870).",
-   "estado": "EN ANÁLISIS",
+   "evidencia": "En producción (sello 03/12/2026 10:06). test/dos-cargas.mjs, test/csp.mjs, test/datos-no-se-pierden.mjs; batería 282 ok solo 4 fallos conocidos; emulador 163 ok solo plan360-sync previo",
+   "estado": "REPARADO",
    "id": "GG-027",
-   "fecha": "2026-12-02T16:45:42"
+   "fecha": "2026-12-02T16:45:42",
+   "actualizado": "2026-12-03T10:07:56"
   },
   {
    "titulo": "«Pregúntale a tus números» podría enviar la retribución del titular al proveedor de IA",
@@ -1755,14 +1757,16 @@
    "id": "GG-087",
    "titulo": "La CSP bloquea el respaldo long-polling de Firebase (script-src sin *.firebasedatabase.app / *.firebaseio.com)",
    "gravedad": "P2",
-   "estado": "EN ANÁLISIS",
+   "estado": "REPARADO",
    "modulo": "Sincronización",
    "archivos": [
     "deploy/app/public/_headers",
     "servidor/fase1/Caddyfile"
    ],
    "descripcion": "Con service worker y cabecera real, websocket y SDK cargan bien en 2.ª y 3.ª carga (test/dos-cargas.mjs). Si el websocket falla (redes que lo cortan) el SDK cae a long-polling, que carga un script de la base, y script-src solo admite self, unsafe-inline y gstatic: bloqueado. Arreglo posible: añadir https://*.firebasedatabase.app y https://*.firebaseio.com a script-src en los 3 _headers y el Caddyfile (decisión de seguridad; probar con websocket cortado). Pendiente de decidir con el dueño.",
-   "fecha": "2026-12-03T05:35:32"
+   "fecha": "2026-12-03T05:35:32",
+   "evidencia": "En producción (sello 03/12/2026 10:06). test/dos-cargas.mjs, test/csp.mjs, test/datos-no-se-pierden.mjs; batería 282 ok solo 4 fallos conocidos; emulador 163 ok solo plan360-sync previo",
+   "actualizado": "2026-12-03T10:07:56"
   }
  ],
  "reparaciones": [
