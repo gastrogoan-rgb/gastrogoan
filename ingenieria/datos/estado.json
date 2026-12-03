@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-03T10:07:56",
+  "actualizado": "2026-12-03T10:09:14",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -411,7 +411,9 @@
    "autorizacion": true,
    "id": "T-024",
    "fecha": "2026-12-03T00:03:38",
-   "estado": "NO INICIADO"
+   "estado": "EN ANÁLISIS",
+   "evidencia": "Diseño C1 sin correo probado con reglas candidatas en el emulador: test/emulador/capacidad-dueno.mjs (14 casos). Falta la parte de la app y decidir separar info (lo sensible solo dueño, lo operativo abierto).",
+   "actualizado": "2026-12-03T10:09:14"
   },
   {
    "fase": "F15",
