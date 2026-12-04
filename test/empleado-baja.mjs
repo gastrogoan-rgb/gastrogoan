@@ -1,0 +1,135 @@
+// Empleado DE BAJA (4/12): sigue en la plantilla pero no ficha, no recibe turnos/tareas/reparto, y con su PIN solo ve el aviso. ✅ = la defensa funciona.
+import puppeteer from 'puppeteer-core';
+import assert from 'node:assert/strict';
+const navegador = await puppeteer.launch({executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'], headless: true});
+let fallos = 0;
+async function caso(n, fn){ try{ await fn(); console.log('✅ ' + n); } catch(e){ fallos++; console.log('❌ ' + n + '\n   ⤷ ' + (e && e.message || e)); } }
+const esperar = ms => new Promise(r => setTimeout(r, ms));
+async function abrir(sesion){
+  const pag = await navegador.newPage(); await pag.setViewport({width: 1280, height: 900});
+  pag.errs = []; pag.on('pageerror', e => pag.errs.push(e.message));
+  await pag.setRequestInterception(true);
+  pag.on('request', r => /firebase|gstatic|googleapis|qrserver|nominatim|githubusercontent/.test(r.url()) ? r.abort() : r.continue());
+  await pag.goto('http://127.0.0.1:8950/dist/index.html', {waitUntil: 'domcontentloaded'});
+  await pag.evaluate(([code, ses]) => {
+    localStorage.setItem('gastrogoan_license_v1', JSON.stringify({code, tenantId: ggBizTenantId(code)}));
+    localStorage.setItem('gastrogoan_owner_login', '1'); localStorage.setItem('gastrogoan_owner_pass_prompted', '1');
+    localStorage.setItem('gastrogoan_access_session', JSON.stringify(Object.assign({ts: Date.now()}, ses)));
+    localStorage.setItem('gastrogoan_backup_reminder_day', new Date().toISOString().slice(0, 10));
+  }, ['BAJA00001', sesion]);
+  await pag.reload({waitUntil: 'domcontentloaded'}); await esperar(2200);
+  await pag.evaluate(() => {
+    ['netlify-gate', 'license-gate', 'extconn-gate', 'firebase-gate', 'revoked-gate'].forEach(id => document.getElementById(id)?.remove());
+    Object.assign(DB.business, {netlifySetupDone: true, extConnPromptSeen: true, tourSeen: true, categoryIconHintSeen: true, name: 'Bar de Pruebas'});
+    DB.business.ownFirebase = {apiKey: 'fake', databaseURL: 'https://fake-default-rtdb.firebaseio.com'};
+  });
+  return pag;
+}
+const dia = n => new Date(Date.now() + n * 86400000).toLocaleDateString('sv-SE');
+
+const p = await abrir({type: 'owner'});
+await p.evaluate(([ayer, manana]) => {
+  DB.employees = [
+    {id: 1, name: 'Marta Ruiz', rol: 'Jefa', color: '#2E86C1', area: 'sala', active: true, esRepartidor: true, pinChanged: true, bajas: [{id: 'b1', desde: ayer, hasta: '', tipo: 'enfermedad', nota: ''}]},
+    {id: 2, name: 'Pau Vidal', rol: 'Camarero', color: '#8E44AD', area: 'sala', active: true, esRepartidor: true, pinChanged: true},
+    {id: 3, name: 'Ana Gil', rol: 'Camarera', color: '#27AE60', area: 'sala', active: true, pinChanged: true, bajas: [{id: 'b2', desde: manana, hasta: '', tipo: 'otra', nota: ''}]}
+  ];
+  DB.turnos = []; DB.fichajes = [];
+}, [dia(-1), dia(1)]);
+
+await caso('Helpers: hoy está de baja quien tiene baja abierta; la programada aún no; mañana sí', async () => {
+  const r = await p.evaluate(([man]) => ({m: empEnBaja(1), a: empEnBaja(3), aMan: empEnBaja(3, man), p: empEnBaja(2)}), [dia(1)]);
+  assert.deepEqual(r, {m: true, a: false, aMan: true, p: false});
+});
+await caso('Con fecha «hasta» pasada la baja termina sola', async () => {
+  const r = await p.evaluate(([a, b]) => { const e = {bajas: [{desde: a, hasta: b}]}; return [empEnBaja(e), empEnBaja(e, a)]; }, [dia(-10), dia(-3)]);
+  assert.deepEqual(r, [false, true]);
+});
+await caso('No puede fichar la entrada (y no se crea el fichaje)', async () => {
+  const r = await p.evaluate(() => { doFichaje(1, 'entrada'); return DB.fichajes.length; });
+  assert.equal(r, 0);
+  const r2 = await p.evaluate(() => { doFichaje(2, 'entrada'); return DB.fichajes.length; });
+  assert.equal(r2, 1, 'un compañero sin baja sí ficha');
+});
+await caso('No está «de turno ahora» aunque tuviera un turno puesto', async () => {
+  const r = await p.evaluate(() => { DB.turnos = [{id: 'x', employeeId: 1, fecha: todayStr(), tipo: 'M', entrada: '00:00', salida: '23:59'}]; return [isEmployeeOnShiftNow(1), isEmployeeOnShiftNow(2)]; });
+  assert.equal(r[0], false);
+});
+await caso('El reparto automático la deja fuera y elige al compañero', async () => {
+  const r = await p.evaluate(() => {
+    DB.turnos = ['1', '2'].map(i => ({id: 't' + i, employeeId: Number(i), fecha: todayStr(), tipo: 'M', entrada: '00:00', salida: '23:59'}));
+    const o = {id: 99, tipo: 'delivery'}; autoAssignRepartidor(o); return o.repartidorId;
+  });
+  assert.equal(r, 2);
+});
+await caso('Sus tareas del día salen vacías', async () => {
+  const r = await p.evaluate(() => {
+    const ds = todayStr(); getDistEmpData(1).tareasUnicas = {[ds]: [{id: 'u1', text: 'Cortar'}]};
+    return [distTareasDelDia(DB.employees[0], ds, 0, new Date()).length, distTareasDelDia(DB.employees[1], ds, 0, new Date()).length];
+  });
+  assert.equal(r[0], 0);
+});
+await caso('El horario fijo no le genera turnos durante la baja', async () => {
+  const r = await p.evaluate(() => {
+    const pat = Array.from({length: 7}, () => ({tipo: 'M', entrada: '09:00', salida: '17:00'}));
+    DB.turnos = []; DB.horariosFijos = [{id: 'h1', employeeId: 1, patron: pat, activo: true, generadoHasta: addDaysStr(todayStr(), -1)}, {id: 'h2', employeeId: 2, patron: pat, activo: true, generadoHasta: addDaysStr(todayStr(), -1)}];
+    generarTurnosFijos(); return [DB.turnos.filter(t => t.employeeId === 1).length, DB.turnos.filter(t => t.employeeId === 2).length];
+  });
+  assert.equal(r[0], 0); assert.ok(r[1] > 0);
+});
+await caso('Un turno de trabajo en un día de baja se rechaza; uno de «baja» (B) sí', async () => {
+  const r = await p.evaluate(async () => {
+    currentFolder = 'sala'; openTurnoModal(null, 1, todayStr()); await new Promise(r => setTimeout(r, 200));
+    document.getElementById('turno-employee').value = '1'; document.getElementById('turno-fecha').value = todayStr(); document.getElementById('turno-tipo').value = 'M';
+    DB.turnos = []; await saveTurno(null); const a = DB.turnos.length;
+    document.getElementById('turno-tipo').value = 'B'; await saveTurno(null); return [a, DB.turnos.length];
+  });
+  assert.equal(r[0], 0); assert.equal(r[1], 1);
+});
+await caso('Ficha: marcar «De baja» con fechas la guarda; desmarcar la cierra ayer; hasta<desde se rechaza', async () => {
+  const r = await p.evaluate(async () => {
+    currentFolder = 'sala'; document.body.classList.add('owner-session'); openEmployeeModal(2); await new Promise(r => setTimeout(r, 200));
+    const on = document.getElementById('emp-baja-on'); if(!on) return {sinSeccion: true};
+    on.checked = true; on.dispatchEvent(new Event('change'));
+    document.getElementById('emp-baja-desde').value = todayStr(); document.getElementById('emp-baja-hasta').value = addDaysStr(todayStr(), -3);
+    saveEmployee(2); const rechazada = !DB.employees.find(e => e.id === 2).bajas;
+    document.getElementById('emp-baja-hasta').value = addDaysStr(todayStr(), 10); saveEmployee(2);
+    const e = DB.employees.find(x => x.id === 2); const guardada = !!empBajaEn(e);
+    openEmployeeModal(2); await new Promise(r => setTimeout(r, 200));
+    document.getElementById('emp-baja-on').checked = false; saveEmployee(2);
+    return {rechazada, guardada, cerrada: !empBajaEn(DB.employees.find(x => x.id === 2)), hasta: DB.employees.find(x => x.id === 2).bajas.length, ayer: 0};
+  });
+  assert.ok(!r.sinSeccion, 'la ficha no tiene la sección de baja'); console.log('   ', JSON.stringify(r));
+  assert.equal(r.rechazada, true); assert.equal(r.guardada, true); assert.equal(r.cerrada, true); assert.equal(r.hasta, r.ayer);
+});
+await caso('La tarjeta de Personal enseña «De baja» y el resumen la cuenta', async () => {
+  const t = await p.evaluate(() => { currentFolder = 'sala'; navigate('horarios'); return new Promise(res => setTimeout(() => { try{ renderHorariosPersonal && renderHorariosPersonal(); }catch(e){} res(document.getElementById('view-horarios').innerText); }, 800)); });
+  assert.ok(/de baja/i.test(t), 'no aparece «De baja» en Personal');
+});
+await caso('Cerrar una baja que empezó antes de hoy la termina AYER y queda en el historial', async () => {
+  const r = await p.evaluate(async () => {
+    const e = DB.employees.find(x => x.id === 1); currentFolder = 'sala'; openEmployeeModal(1); await new Promise(r => setTimeout(r, 200));
+    document.getElementById('emp-baja-on').checked = false; saveEmployee(1);
+    return {hasta: e.bajas[0].hasta, ayer: addDaysStr(todayStr(), -1), enBaja: empEnBaja(e)};
+  });
+  assert.equal(r.hasta, r.ayer); assert.equal(r.enBaja, false);
+});
+assert.deepEqual(p.errs, [], 'errores JS: ' + p.errs.join(' | '));
+
+// Empleado de baja entrando con su sesión: solo ve el aviso
+const q = await abrir({type: 'employee', employeeId: 1, area: 'sala'});
+await q.evaluate(([ayer]) => {
+  DB.employees = [{id: 1, name: 'Marta Ruiz', area: 'sala', active: true, pinChanged: true, bajas: [{id: 'b1', desde: ayer, hasta: '', tipo: 'enfermedad', nota: ''}]}];
+  window.__r = resumeEmployeeSession();
+}, [dia(-1)]);
+await caso('Con su sesión de empleado, resumeEmployeeSession muestra solo el aviso de baja', async () => {
+  const r = await q.evaluate(() => ({r: window.__r, aviso: document.getElementById('gg-baja-pantalla')?.innerText || ''}));
+  assert.equal(r.r, true); assert.ok(/baja/i.test(r.aviso) && /Cerrar sesión/.test(r.aviso), r.aviso);
+});
+await caso('Sin baja, resumeEmployeeSession entra normal (no muestra el aviso)', async () => {
+  const r = await q.evaluate(() => { document.getElementById('gg-baja-pantalla')?.remove(); DB.employees[0].bajas = []; resumeEmployeeSession(); return !!document.getElementById('gg-baja-pantalla'); });
+  assert.equal(r, false);
+});
+await navegador.close();
+console.log(fallos ? `\n❌ ${fallos} casos fallaron` : '\n✅ los casos del empleado de baja pasaron');
+process.exit(fallos ? 1 : 0);

@@ -983,6 +983,65 @@ async function confirmEmployeeAccess(){
   switchToBusiness(newSlotId);
 }
 
+
+/* ================= EMPLEADO DE BAJA (4/12) =================
+   «Inactivo» (active:false) = ya no trabaja aquí: su PIN deja de valer. «De baja» es otra cosa: SIGUE en la plantilla (enfermedad, accidente,
+   maternidad, excedencia…) pero durante unas fechas no ficha, no recibe turnos ni tareas ni reparto, y si entra con su PIN solo ve el aviso.
+   Dato: e.bajas = [{id, desde:'AAAA-MM-DD', hasta:''|'AAAA-MM-DD', tipo, nota}]. «hasta» vacío = baja abierta, hasta que el propietario la cierre.
+   ⚠️ Nunca se guarda un diagnóstico (dato de salud, RGPD art. 9): el tipo es genérico y la nota la pone el propietario, avisado. */
+const BAJA_TIPOS = ['enfermedad', 'accidente', 'maternidad', 'excedencia', 'otra'];
+function bajaTipoLabel(tipo){
+  const m = {
+    enfermedad: {es:'Baja médica', ca:'Baixa mèdica', en:'Sick leave'},
+    accidente: {es:'Accidente', ca:'Accident', en:'Accident'},
+    maternidad: {es:'Nacimiento y cuidado del menor', ca:'Naixement i cura del menor', en:'Birth and childcare leave'},
+    excedencia: {es:'Excedencia', ca:'Excedència', en:'Unpaid leave'},
+    otra: {es:'Otra', ca:'Altra', en:'Other'}
+  };
+  return gl(m[tipo] || m.otra);
+}
+function empBajasLista(e){ return Array.isArray(e && e.bajas) ? e.bajas.filter(b => b && b.desde) : []; }
+// La baja que cubre ESE día (por defecto hoy), o null.
+function empBajaEn(e, fecha){
+  const f = fecha || todayStr();
+  return empBajasLista(e).find(b => b.desde <= f && (!b.hasta || b.hasta >= f)) || null;
+}
+// La baja que sigue viva: la de hoy, o una que empieza más adelante (programada). La más reciente si hay varias.
+function empBajaVigente(e){
+  const hoy = todayStr();
+  return empBajasLista(e).filter(b => !b.hasta || b.hasta >= hoy).sort((a, b) => a.desde < b.desde ? 1 : -1)[0] || null;
+}
+function empEnBaja(empOId, fecha){
+  const e = (empOId && typeof empOId === 'object') ? empOId : (typeof DB !== 'undefined' && DB && DB.employees || []).find(x => x.id === empOId);
+  return !!(e && empBajaEn(e, fecha));
+}
+function bajaFechaCorta(f){
+  try{ return new Date(f + 'T00:00:00').toLocaleDateString(typeof localeActual === 'function' ? localeActual() : undefined, {day: 'numeric', month: 'short', year: 'numeric'}); }catch(e){ return f; }
+}
+function bajaRangoTexto(b){
+  if(!b) return '';
+  return b.hasta
+    ? gl({es:`del ${bajaFechaCorta(b.desde)} al ${bajaFechaCorta(b.hasta)}`, ca:`del ${bajaFechaCorta(b.desde)} al ${bajaFechaCorta(b.hasta)}`, en:`from ${bajaFechaCorta(b.desde)} to ${bajaFechaCorta(b.hasta)}`})
+    : gl({es:`desde el ${bajaFechaCorta(b.desde)}, sin fecha de vuelta`, ca:`des del ${bajaFechaCorta(b.desde)}, sense data de tornada`, en:`since ${bajaFechaCorta(b.desde)}, no return date yet`});
+}
+// Pantalla que ve quien está de baja y entra con su PIN: SOLO el aviso (decisión del dueño, 4/12). Ni fichar, ni turnos, ni nada.
+function mostrarPantallaDeBaja(emp, baja){
+  if(document.getElementById('gg-baja-pantalla')) return;
+  const d = document.createElement('div');
+  d.id = 'gg-baja-pantalla';
+  d.setAttribute('role', 'alertdialog');
+  d.style.cssText = 'position:fixed;inset:0;z-index:100000;background:var(--cream,#FAF8F4);display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto';
+  const nombre = escapeHtml((emp.name || '').split(' ')[0] || '');
+  d.innerHTML = `<div style="max-width:440px;text-align:center">
+    <div style="font-size:44px;line-height:1;margin-bottom:14px"><i class="ti ti-heart-handshake"></i></div>
+    <h2 style="margin:0 0 10px;font-size:22px">${gl({es:`Estás de baja${nombre ? ', ' + nombre : ''}`, ca:`Estàs de baixa${nombre ? ', ' + nombre : ''}`, en:`You are on leave${nombre ? ', ' + nombre : ''}`})}</h2>
+    <p style="margin:0 0 8px;color:var(--muted)">${escapeHtml(bajaRangoTexto(baja))}</p>
+    <p style="margin:0 0 22px">${gl({es:'Durante la baja no puedes fichar ni usar la app. Cuando vuelvas, entra con tu PIN como siempre. Si hay algún error, habla con quien lleva el negocio.', ca:'Durant la baixa no pots fitxar ni fer servir l\'app. Quan tornis, entra amb el teu PIN com sempre. Si hi ha algun error, parla amb qui porta el negoci.', en:'While you are on leave you cannot clock in or use the app. When you are back, sign in with your PIN as usual. If this is a mistake, talk to whoever runs the business.'})}</p>
+    <button class="btn btn-primary" style="min-height:44px;padding:0 22px" onclick="clearAccessSession(); location.reload();">${gl({es:'Cerrar sesión', ca:'Tancar sessió', en:'Sign out'})}</button>
+  </div>`;
+  document.body.appendChild(d);
+}
+
 // Al arrancar (o justo tras un login de empleado en el mismo negocio ya
 // activo): si hay una sesión de empleado válida guardada, entra directo a
 // su área sin pedir ningún PIN más — y si ya no es válida (lo borraron o lo
@@ -995,6 +1054,7 @@ function resumeEmployeeSession(){
     clearAccessSession('empleado');
     return false;
   }
+  { const baja = empBajaEn(emp); if(baja){ mostrarPantallaDeBaja(emp, baja); return true; } }   // de baja: solo ve el aviso, no entra en su área
   const area = emp.area || 'cocina';
   areaUnlocked[area] = true;
   currentFolder = area;
@@ -11458,6 +11518,8 @@ function applyRemoteBlock(key, remoteValue){
         location.reload();
         return;
       }
+      // Le han puesto de baja desde otro aparato mientras trabajaba: se le cierra el paso AHORA (sin recargar: la sesión sigue y recargar en bucle no tiene sentido).
+      if(typeof empBajaEn === 'function'){ const bj = empBajaEn(meAfter); if(bj) mostrarPantallaDeBaja(meAfter, bj); }
       /* Pasar a un empleado de Cocina a Sala (o al revés) en otro aparato: su sesión abierta llevaba el ÁREA con que entró y la conservaba
          hasta cerrar sesión, o sea con el acceso de la carpeta que ya no es la suya. Se reajusta y se recarga para que las pantallas
          bloqueadas del área nueva y las abiertas del área vieja se recompongan. */

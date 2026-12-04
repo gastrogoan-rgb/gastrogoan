@@ -1648,6 +1648,7 @@ function setDistSearch(val){
 function distTareasDelDia(emp, ds, idx, date){
   const d = getDistEmpData(emp.id);
   const out = [];
+  if(empEnBaja(emp, ds)) return out;   // de baja ese día: no tiene tareas (ni cuentan como atrasadas)
   (d.produccion[idx]||[]).forEach(task => out.push({k:'prod', id:task.id, text:task.text, bySelf:!!task.bySelf, done:isDistTareaDone(emp.id, ds, task.id), idx}));
   ((d.tareasUnicas||{})[ds]||[]).forEach(task => out.push({k:'unica', id:task.id, text:task.text, bySelf:!!task.bySelf, done:isDistTareaDone(emp.id, ds, task.id)}));
   ensureLimpiezaData();
@@ -1744,7 +1745,7 @@ function renderDistList(){
         <div class="dp-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div>
       </div>`}
       <div class="pr-estados">
-        ${isInactive ? `<span class="pr-chip">${t('label.inactive')}</span>` : turno ? `<span class="pr-chip dp-turno-chip" style="background:${turno.bg};color:${turno.tx}">${escapeHtml(turno.etiqueta)}${turno.horas ? ' · ' + escapeHtml(turno.horas) : ''}</span>` : `<span class="pr-chip">${gl({es:'Sin turno hoy', ca:'Sense torn avui', en:'No shift today'})}</span>`}
+        ${isInactive ? `<span class="pr-chip">${t('label.inactive')}</span>` : empEnBaja(emp) ? `<span class="pr-chip" style="background:#F5EBE7;color:#8A4A3B"><i class="ti ti-heart-handshake"></i> ${gl({es:'De baja', ca:'De baixa', en:'On leave'})}</span>` : turno ? `<span class="pr-chip dp-turno-chip" style="background:${turno.bg};color:${turno.tx}">${escapeHtml(turno.etiqueta)}${turno.horas ? ' · ' + escapeHtml(turno.horas) : ''}</span>` : `<span class="pr-chip">${gl({es:'Sin turno hoy', ca:'Sense torn avui', en:'No shift today'})}</span>`}
         ${sem.atrasadas ? `<span class="pr-chip msg"><i class="ti ti-alert-triangle"></i> ${sem.atrasadas} ${sem.atrasadas === 1 ? gl({es:'atrasada', ca:'endarrerida', en:'overdue'}) : gl({es:'atrasadas', ca:'endarrerides', en:'overdue'})}</span>` : ''}
         ${chipManual}
       </div>
