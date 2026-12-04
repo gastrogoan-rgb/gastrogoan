@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-04T09:32:56",
+  "actualizado": "2026-12-04T10:32:52",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -1501,11 +1501,12 @@
    "archivos": [
     "js/core.js"
    ],
-   "evidencia": "Lector F03 (memoria): applyRemoteBlock asigna DB[key] = merged (core.js:10915-11139); sin tope en core.js:9300-9312, 8599, 8863.",
+   "evidencia": "4/12: topar las listas que llegan de la nube puede descartar datos legítimos (ventas, historiales). Hace falta decisión del dueño sobre qué se puede descartar. Propuesta: solo MEDIR y avisar en Mi Negocio al pasar un umbral, sin borrar nada.",
    "riesgo": "Un cliente con la nube manipulada, o un atacante con el buzón, puede inundar o corromper la base.",
-   "estado": "EN ANÁLISIS",
+   "estado": "BLOQUEADO POR DEPENDENCIA EXTERNA",
    "id": "GG-068",
-   "fecha": "2026-12-02T21:42:24"
+   "fecha": "2026-12-02T21:42:24",
+   "actualizado": "2026-12-04T10:32:52"
   },
   {
    "titulo": "publicLookup y publicSlugs: la primera sesión que escribe fija a dónde apunta el publicId de un negocio, y el dueño ya no puede corregirlo",
