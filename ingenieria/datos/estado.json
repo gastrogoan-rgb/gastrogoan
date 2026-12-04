@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-04T09:08:00",
+  "actualizado": "2026-12-04T09:32:56",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -1922,10 +1922,10 @@
    "archivos": [
     "test/entregas-veracidad.mjs"
    ],
-   "evidencia": "Confirmado: falla solo de noche (01:00 Madrid); de día la batería pasa limpia. Pendiente: hacer la prueba independiente de la hora.",
-   "estado": "EN ANÁLISIS",
+   "evidencia": "4/12: el hueco pasada la medianoche cuenta como día siguiente (test/entregas-veracidad.mjs). Falta publicar con la próxima tanda; solo cambia una prueba.",
+   "estado": "REPARADO",
    "fecha": "2026-12-04T00:59:58",
-   "actualizado": "2026-12-04T09:08:00"
+   "actualizado": "2026-12-04T09:32:56"
   }
  ],
  "reparaciones": [
