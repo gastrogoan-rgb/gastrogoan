@@ -102,6 +102,41 @@ await caso('Ficha: marcar «De baja» con fechas la guarda; desmarcar la cierra 
   assert.ok(!r.sinSeccion, 'la ficha no tiene la sección de baja'); console.log('   ', JSON.stringify(r));
   assert.equal(r.rechazada, true); assert.equal(r.guardada, true); assert.equal(r.cerrada, true); assert.equal(r.hasta, r.ayer);
 });
+await caso('Coste de la baja para la empresa (mes de 30 días, sueldo 1.500 € + SS 480 €), con las cuentas hechas a mano', async () => {
+  const r = await p.evaluate(() => {
+    const g = {categoria: 'PERSONAL', autoCalc: true, sueldoBruto: 1500, pagas: 12, ssEmpresa: 480, employeeId: 9};
+    const calc = (tipo, compl) => Math.round(geBajaAjusteItemMes(g, {id: 9, bajas: [{desde: '2026-11-01', hasta: '', tipo, complemento: compl}]}, 2026, 10) * 100) / 100;
+    return {enf: calc('enfermedad', 0), enfConv: calc('enfermedad', 100), acc: calc('accidente', 0), mat: calc('maternidad', 0), exc: calc('excedencia', 0), otra: calc('otra', 0),
+      sinNomina: geBajaAjusteItemMes({categoria: 'PERSONAL', autoCalc: false, sueldoBruto: 1500}, {id: 9, bajas: [{desde: '2026-11-01', hasta: '', tipo: 'enfermedad'}]}, 2026, 10)};
+  });
+  // enfermedad: la empresa solo paga el 60 % de los días 4 a 15 = 12 días × 0,6 = 7,2 días de 30 → 360 € de 1.500 → -1.140
+  assert.equal(r.enf, -1140);
+  // con convenio al 100 %: días 1-15 al 100 % (15), 16-20 completa 40 % (2), 21-30 completa 25 % (2,5) = 19,5 días → 975 € → -525
+  assert.equal(r.enfConv, -525);
+  // accidente de trabajo: solo el día del accidente (1/30 × 1.500 = 50) → -1.450
+  assert.equal(r.acc, -1450);
+  assert.equal(r.mat, -1500);      // el INSS paga el 100 %; la empresa sigue cotizando
+  assert.equal(r.exc, -1980);      // sin sueldo ni cotización
+  assert.equal(r.otra, 0); assert.equal(r.sinNomina, 0);
+});
+await caso('Una baja que solo cubre medio mes ajusta solo esos días, y un mes sin baja no cambia', async () => {
+  const r = await p.evaluate(() => {
+    const g = {categoria: 'PERSONAL', autoCalc: true, sueldoBruto: 1500, pagas: 12, ssEmpresa: 480};
+    const e = {id: 9, bajas: [{desde: '2026-11-16', hasta: '2026-11-30', tipo: 'maternidad'}]};
+    return [Math.round(geBajaAjusteItemMes(g, e, 2026, 10)), geBajaAjusteItemMes(g, e, 2026, 9)];
+  });
+  assert.equal(r[0], -750); assert.equal(r[1], 0);
+});
+await caso('El calendario del día y de la semana muestran «Baja» para quien está de baja', async () => {
+  const r = await p.evaluate(async () => {
+    currentFolder = 'sala'; DB.turnos = []; navigate('horarios'); await new Promise(r => setTimeout(r, 600)); horariosTab = 'dia'; renderHorariosTab(); await new Promise(r => setTimeout(r, 200)); horariosDate = todayStr();
+    renderHorariosDia(); const d = document.getElementById('horarios-cal-body').innerText;
+    horariosWeekOffset = 0; renderHorariosSemana(); const w = document.getElementById('horarios-cal-body').innerText;
+    return {d, w};
+  });
+  assert.ok(/baja/i.test(r.d) || /B\b/.test(r.d), 'día: ' + r.d.slice(0, 200));
+  assert.ok(/\bB\b/.test(r.w), 'semana: ' + r.w.slice(0, 300));
+});
 await caso('La tarjeta de Personal enseña «De baja» y el resumen la cuenta', async () => {
   const t = await p.evaluate(() => { currentFolder = 'sala'; navigate('horarios'); return new Promise(res => setTimeout(() => { try{ renderHorariosPersonal && renderHorariosPersonal(); }catch(e){} res(document.getElementById('view-horarios').innerText); }, 800)); });
   assert.ok(/de baja/i.test(t), 'no aparece «De baja» en Personal');

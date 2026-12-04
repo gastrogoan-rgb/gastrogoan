@@ -5453,6 +5453,11 @@ function calDiaFecha(v){
   horariosDate = v;
   renderHorariosDia();
 }
+// Turno «de baja» que NO se guarda: lo pone la ficha del empleado (e.bajas). Así el calendario enseña «Baja» sin llenar la base de turnos.
+function turnoBajaVirtual(emp, ds){
+  const b = empBajaEn(emp, ds);
+  return b ? {id: null, employeeId: emp.id, fecha: ds, tipo: 'B', entrada: '', salida: '', entrada2: '', salida2: '', notas: bajaTipoLabel(b.tipo), virtual: true} : null;
+}
 function renderHorariosDia(){
   const box = document.getElementById('horarios-cal-body');
   if(!box) return;
@@ -5464,7 +5469,7 @@ function renderHorariosDia(){
   const date = horariosDate || todayStr();
   const fecha = new Date(date + 'T12:00:00');
   const turnos = (DB.turnos||[]).filter(x => x.fecha === date);
-  const filas = emps.map(emp => ({emp, turno: turnos.find(x => x.employeeId === emp.id) || null}));
+  const filas = emps.map(emp => ({emp, turno: turnos.find(x => x.employeeId === emp.id) || turnoBajaVirtual(emp, date)}));
   const trabajan = filas.filter(f => f.turno && CAL_TRABAJA.includes(f.turno.tipo));
   const horas = filas.reduce((s, f) => s + (f.turno ? turnoHours(f.turno) : 0), 0);
   const descansan = filas.filter(f => f.turno && f.turno.tipo === 'D').length;
@@ -5508,7 +5513,7 @@ function renderHorariosDia(){
     const barra = tramos.length
       ? `<div class="cal-pista">${ticks.map(h => `<i style="left:${pos(h*60)}%"></i>`).join('')}${tramos.map(([a, b]) => `<span class="cal-seg" style="left:${pos(a)}%;width:${((b - a) / span * 100).toFixed(2)}%;background:${tipo.bg};color:${tipo.tx};border-color:${tipo.tx}" title="${escapeHtml(calHoraCorta(String(Math.floor(a/60)%24).padStart(2,'0') + ':' + String(a%60).padStart(2,'0')))}">${(b - a) >= 150 ? `<b>${String(Math.floor(a/60)%24).padStart(2,'0')}:${String(a%60).padStart(2,'0')}–${String(Math.floor(b/60)%24).padStart(2,'0')}:${String(b%60).padStart(2,'0')}</b>` : ''}</span>`).join('')}</div>`
       : `<span class="cal-chip-tipo" style="background:${tipo.bg};color:${tipo.tx}"><b>${turno.tipo}</b> ${escapeHtml(tipo.label)}</span>`;
-    const menu = ggMenuAcciones([
+    const menu = turno.virtual ? '' : ggMenuAcciones([
       {icono:'ti-pencil', texto:t('common.edit'), fn:`openTurnoModal(${turno.id})`, owner:true},
       {icono:'ti-trash', texto:t('common.delete'), fn:`deleteTurno(${turno.id})`, peligro:true, owner:true}
     ], {clase:'btn btn-fino mn-btn', tip:true});
@@ -5612,13 +5617,13 @@ function renderHorariosSemana(){
   const dateStrs = dates.map(dateStr);
   const hoyDs = todayStr();
   const label = `${dates[0].toLocaleDateString(localeActual(),{day:'numeric',month:'short'})} – ${dates[6].toLocaleDateString(localeActual(),{day:'numeric',month:'short',year:'numeric'})}`;
-  const turnoDe = (empId, ds) => (DB.turnos||[]).find(x => x.employeeId === empId && x.fecha === ds);
+  const turnoDe = (empId, ds) => (DB.turnos||[]).find(x => x.employeeId === empId && x.fecha === ds) || turnoBajaVirtual(emps.find(e => e.id === empId), ds);
   const porDia = dateStrs.map(() => 0);
   let totalGeneral = 0;
   const chip = (turno, ds) => {
     const tipo = SHIFT_TYPES[turno.tipo] || SHIFT_TYPES.C;
     const corto = calTurnoCorto(turno);
-    const editable = editUnlocked;
+    const editable = editUnlocked && !turno.virtual;
     return `<${editable ? 'button type="button"' : 'span'} class="cal-turno${editable ? ' es-editable' : ''}" style="background:${tipo.bg};color:${tipo.tx}" ${editable ? `onclick="openTurnoModal(${turno.id})" aria-label="${escapeHtml(tipo.label + ' ' + corto)}"` : ''} title="${escapeHtml(tipo.label + (turnoHorarioLabel(turno) !== '—' ? ' · ' + turnoHorarioLabel(turno) : '') + (turno.notas ? ' — ' + turno.notas : ''))}"><b>${turno.tipo}</b>${corto ? `<span>${escapeHtml(corto)}</span>` : ''}</${editable ? 'button' : 'span'}>`;
   };
   const filas = emps.map(emp => {
@@ -5671,7 +5676,7 @@ function printWeeklySchedule(){
   const headerCells = dates.map((d,i) => `<th>${weekDayShort(i)} ${d.getDate()}/${d.getMonth()+1}</th>`).join('');
   const rows = emps.map(emp => {
     const cells = dateStrs.map(ds => {
-      const turno = (DB.turnos||[]).find(x => x.employeeId===emp.id && x.fecha===ds);
+      const turno = (DB.turnos||[]).find(x => x.employeeId===emp.id && x.fecha===ds) || turnoBajaVirtual(emp, ds);
       if(!turno) return '<td>—</td>';
       const tipo = SHIFT_TYPES[turno.tipo] || SHIFT_TYPES.C;
       // Dos líneas: la hora en mono (lo que se mira de lejos en la pared) y el tipo de turno debajo.
@@ -6511,6 +6516,11 @@ function prColorTecleado(inp){
 }
 
 /* ---------- De baja (ficha del empleado) ---------- */
+function bajaTipoCambia(){
+  const t = document.getElementById('emp-baja-tipo').value;
+  const ex = document.getElementById('emp-baja-explica'); if(ex) ex.textContent = bajaExplicacionTipo(t);
+  const cf = document.getElementById('emp-baja-compl-f'); if(cf) cf.style.display = ['enfermedad', 'accidente'].includes(t) ? '' : 'none';
+}
 function bajaFichaHtml(e){
   const v = empBajaVigente(e);
   const hoy = todayStr();
@@ -6527,9 +6537,11 @@ function bajaFichaHtml(e){
           <div class="field"><label for="emp-baja-desde">${gl({es:'Desde', ca:'Des de', en:'From'})}</label><input type="date" id="emp-baja-desde" value="${escapeHtml(f.desde)}"></div>
           <div class="field"><label for="emp-baja-hasta">${gl({es:'Hasta (si se sabe)', ca:'Fins (si se sap)', en:'Until (if known)'})}</label><input type="date" id="emp-baja-hasta" value="${escapeHtml(f.hasta || '')}"></div>
         </div>
-        <div class="field"><label for="emp-baja-tipo">${gl({es:'Tipo', ca:'Tipus', en:'Type'})}</label><select id="emp-baja-tipo">${tipos}</select></div>
+        <div class="field"><label for="emp-baja-tipo">${gl({es:'Tipo', ca:'Tipus', en:'Type'})}</label><select id="emp-baja-tipo" onchange="bajaTipoCambia()">${tipos}</select></div>
+        <p class="pr-ayuda" id="emp-baja-explica">${escapeHtml(bajaExplicacionTipo(f.tipo))}</p>
+        <div class="field" id="emp-baja-compl-f" style="${['enfermedad','accidente'].includes(f.tipo) ? '' : 'display:none'}"><label for="emp-baja-compl">${gl({es:'Tu convenio completa hasta (% del sueldo, opcional)', ca:'El teu conveni completa fins a (% del sou, opcional)', en:'Your collective agreement tops up to (% of salary, optional)'})}</label><input type="number" id="emp-baja-compl" min="0" max="100" step="1" inputmode="decimal" placeholder="0" value="${f.complemento ? escapeHtml(String(f.complemento)) : ''}"></div>
         <div class="field"><label for="emp-baja-nota">${gl({es:'Nota interna (opcional)', ca:'Nota interna (opcional)', en:'Internal note (optional)'})}</label><input type="text" id="emp-baja-nota" maxlength="120" value="${escapeHtml(f.nota || '')}"></div>
-        <p class="pr-ayuda">${gl({es:'⚠️ No apuntes diagnósticos ni datos médicos: son datos de salud y no deben guardarse aquí. Sin fecha «hasta», la baja sigue abierta hasta que desmarques esta casilla. La app no calcula la prestación ni la nómina de la baja: eso lo lleva tu gestoría.', ca:'⚠️ No apuntis diagnòstics ni dades mèdiques: són dades de salut i no s\'han de guardar aquí. Sense data «fins», la baixa continua oberta fins que desmarquis aquesta casella. L\'app no calcula la prestació ni la nòmina de la baixa: això ho porta la teva gestoria.', en:'⚠️ Do not write diagnoses or medical details: they are health data and must not be stored here. With no «until» date the leave stays open until you untick this box. The app does not calculate the benefit or payroll for the leave: your accountant handles that.'})}</p>
+        <p class="pr-ayuda">${gl({es:'⚠️ No apuntes diagnósticos ni datos médicos: son datos de salud y no deben guardarse aquí. Sin fecha «hasta», la baja sigue abierta hasta que desmarques esta casilla. La app estima lo que paga la empresa (en la Cuenta de Resultados, con nómina automática), pero la nómina real de la baja la cierra tu gestoría.', ca:'⚠️ No apuntis diagnòstics ni dades mèdiques: són dades de salut i no s\'han de guardar aquí. Sense data «fins», la baixa continua oberta fins que desmarquis aquesta casella. L\'app estima el que paga l\'empresa (al Compte de Resultats, amb nòmina automàtica), però la nòmina real de la baixa la tanca la teva gestoria.', en:'⚠️ Do not write diagnoses or medical details: they are health data and must not be stored here. With no «until» date the leave stays open until you untick this box. The app estimates what the employer pays (in the Profit and Loss, with automatic payroll), but your accountant settles the real payroll for the leave.'})}</p>
       </div>
       ${ant.length ? `<p class="pr-ayuda" style="margin:0 0 10px 30px"><b>${gl({es:'Bajas anteriores', ca:'Baixes anteriors', en:'Previous leaves'})}:</b> ${ant.map(b => escapeHtml(bajaTipoLabel(b.tipo)) + ' ' + escapeHtml(bajaRangoTexto(b))).join(' · ')}</p>` : ''}`;
 }
@@ -6550,13 +6562,14 @@ function bajaAplicarDeFicha(emp){
   const hasta = document.getElementById('emp-baja-hasta').value;
   const tipo = document.getElementById('emp-baja-tipo').value;
   const nota = document.getElementById('emp-baja-nota').value.trim();
+  const complemento = ['enfermedad', 'accidente'].includes(tipo) ? Math.min(100, Math.max(0, parseFloat(document.getElementById('emp-baja-compl').value) || 0)) : 0;
   if(!desde) return gl({es:'Pon la fecha desde la que está de baja.', ca:'Posa la data des de la qual està de baixa.', en:'Enter the date the leave starts.'});
   if(hasta && hasta < desde) return gl({es:'La fecha «hasta» no puede ser anterior a «desde».', ca:'La data «fins» no pot ser anterior a «des de».', en:'The «until» date cannot be before «from».'});
   const otras = empBajasLista(emp).filter(b => b !== v);
   const pisa = otras.find(b => b.desde <= (hasta || '9999-12-31') && (!b.hasta || b.hasta >= desde));
   if(pisa) return gl({es:'Esas fechas se solapan con otra baja ya registrada.', ca:'Aquestes dates se solapen amb una altra baixa ja registrada.', en:'These dates overlap another leave already recorded.'});
-  if(v){ Object.assign(v, {desde, hasta, tipo, nota}); }
-  else { emp.bajas = empBajasLista(emp).concat([{id: genId(), desde, hasta, tipo, nota}]); }
+  if(v){ Object.assign(v, {desde, hasta, tipo, nota, complemento}); }
+  else { emp.bajas = empBajasLista(emp).concat([{id: genId(), desde, hasta, tipo, nota, complemento}]); }
   // Los turnos que el horario fijo ya había generado dentro de la baja sobran; los puestos a mano se avisan, no se tocan.
   const dentro = t => t.employeeId === emp.id && t.fecha >= desde && (!hasta || t.fecha <= hasta) && !['D','V','B'].includes(t.tipo);
   const auto = (DB.turnos || []).filter(t => dentro(t) && t.origen === 'fijo');

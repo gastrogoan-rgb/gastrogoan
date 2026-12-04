@@ -992,11 +992,21 @@ async function confirmEmployeeAccess(){
 const BAJA_TIPOS = ['enfermedad', 'accidente', 'maternidad', 'excedencia', 'otra'];
 function bajaTipoLabel(tipo){
   const m = {
-    enfermedad: {es:'Baja médica', ca:'Baixa mèdica', en:'Sick leave'},
-    accidente: {es:'Accidente', ca:'Accident', en:'Accident'},
+    enfermedad: {es:'Baja médica (enfermedad o accidente no laboral)', ca:'Baixa mèdica (malaltia o accident no laboral)', en:'Sick leave (illness or non-work accident)'},
+    accidente: {es:'Accidente de trabajo', ca:'Accident de treball', en:'Work accident'},
     maternidad: {es:'Nacimiento y cuidado del menor', ca:'Naixement i cura del menor', en:'Birth and childcare leave'},
     excedencia: {es:'Excedencia', ca:'Excedència', en:'Unpaid leave'},
     otra: {es:'Otra', ca:'Altra', en:'Other'}
+  };
+  return gl(m[tipo] || m.otra);
+}
+function bajaExplicacionTipo(tipo){
+  const m = {
+    enfermedad: {es:'Días 1 a 3: nadie paga (salvo convenio). Días 4 a 15: paga la EMPRESA el 60 % de la base reguladora. Desde el día 16 paga la Seguridad Social (60 % hasta el día 20, 75 % desde el 21), y la empresa lo adelanta y se lo descuenta. La empresa sigue pagando su Seguridad Social.', ca:'Dies 1 a 3: ningú paga (tret de conveni). Dies 4 a 15: paga l\'EMPRESA el 60 % de la base reguladora. Des del dia 16 paga la Seguretat Social (60 % fins al dia 20, 75 % des del 21), i l\'empresa ho avança i ho descompta. L\'empresa continua pagant la seva Seguretat Social.', en:'Days 1-3: nobody pays (unless your collective agreement says so). Days 4-15: the EMPLOYER pays 60 % of the base salary. From day 16 Social Security pays (60 % up to day 20, 75 % from day 21), and the employer advances it and deducts it. The employer keeps paying its social security.'},
+    accidente: {es:'El día del accidente la empresa paga el sueldo entero. Desde el día siguiente paga la mutua o el INSS el 75 % de la base reguladora (la empresa lo adelanta y se lo descuenta). La empresa sigue pagando su Seguridad Social.', ca:'El dia de l\'accident l\'empresa paga el sou sencer. Des del dia següent paga la mútua o l\'INSS el 75 % de la base reguladora (l\'empresa ho avança i ho descompta). L\'empresa continua pagant la seva Seguretat Social.', en:'On the day of the accident the employer pays the full wage. From the next day the mutual insurer or INSS pays 75 % of the base salary (the employer advances it and deducts it). The employer keeps paying its social security.'},
+    maternidad: {es:'Paga la Seguridad Social el 100 % de la base reguladora directamente (16 semanas por progenitor). La empresa no paga sueldo, pero sigue cotizando.', ca:'Paga la Seguretat Social el 100 % de la base reguladora directament (16 setmanes per progenitor). L\'empresa no paga sou, però continua cotitzant.', en:'Social Security pays 100 % of the base salary directly (16 weeks per parent). The employer pays no wages but keeps contributing.'},
+    excedencia: {es:'Ni sueldo ni cotización a cargo de la empresa mientras dure.', ca:'Ni sou ni cotització a càrrec de l\'empresa mentre duri.', en:'No wages and no employer contributions while it lasts.'},
+    otra: {es:'La app no ajusta el coste: lo que pague la empresa lo decides tú con tu gestoría.', ca:'L\'app no ajusta el cost: el que pagui l\'empresa ho decideixes tu amb la teva gestoria.', en:'The app does not adjust the cost: what the employer pays is up to you and your accountant.'}
   };
   return gl(m[tipo] || m.otra);
 }
