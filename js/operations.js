@@ -194,6 +194,18 @@ function computeClosureTotals(sales){
   return {totales, total, ticketCount: sales.length};
 }
 
+// GG-035: una cuenta dividida solo se convierte en venta al cobrar la ÚLTIMA parte. Lo que ya
+// cobraron las primeras está en el cajón pero NO en este cierre: sin aviso, el arqueo salía corto.
+function cuentasDivididasSinCerrar(){
+  return (DB.tpvOrders || []).filter(o => o.status !== 'pagada' && Array.isArray(o.splitPayments) && o.splitPayments.some(p => p.paid))
+    .map(o => ({id: o.id, mesa: o.tableId, cobrado: roundMoney(o.splitPayments.filter(p => p.paid).reduce((s,p) => s + (p.amount||0), 0))}));
+}
+function avisoCuentasDivididasSinCerrarHtml(){
+  const l = cuentasDivididasSinCerrar();
+  if(!l.length) return '';
+  const total = roundMoney(l.reduce((s,x) => s + x.cobrado, 0));
+  return `<div class="gg-aviso" id="closure-split-aviso" style="background:#FBEFEA;border:1px solid #C9694B;padding:10px 12px;margin:10px 0;font-size:13px"><b>${gl({es:'Hay cuentas divididas a medias', ca:'Hi ha comptes dividits a mitges', en:'Split bills still open'})} (${l.length})</b><br>${gl({es:`Ya se han cobrado ${fmtMoney(total)} en partes sueltas, pero esas cuentas no están cerradas y no entran en este cierre. Termina de cobrarlas o ese dinero saldrá en el siguiente.`, ca:`Ja s'han cobrat ${fmtMoney(total)} en parts, però aquests comptes no estan tancats i no entren en aquest tancament.`, en:`${fmtMoney(total)} was already collected in separate parts, but those bills are not closed and are not in this closure.`})}</div>`;
+}
 function openCashClosureModal(){
   const {desde, hasta} = getCashClosurePeriod();
   const sales = getSalesForClosure();
@@ -209,6 +221,7 @@ function openCashClosureModal(){
     </div>
     <p style="font-size:13px;color:var(--muted)">${t('label.period')}: ${fmtDateTime(desde)} — ${fmtDateTime(hasta)}<br>${ticketCount} ${ticketCount!==1?t('noun.tickets'):t('noun.ticket')}</p>
     ${typeof entAvisoMonederosHtml === 'function' ? entAvisoMonederosHtml() : ''}
+    ${avisoCuentasDivididasSinCerrarHtml()}
     <div class="table-wrap">
       <table>
         <thead><tr><th>${t('label.paymentMethod')}</th><th>${t('label.totalSales')}</th></tr></thead>
