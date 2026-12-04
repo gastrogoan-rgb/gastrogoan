@@ -10762,6 +10762,17 @@ async function syncOwnerBusinessList(){
       localStorage.setItem(slotLicenseKey(newId), JSON.stringify({code: info.code, tenantId: tId}));
       changed = true;
     });
+    // 4/12 AUTOCURACIÓN (el dueño veía «Nuevo negocio» en todos los aparatos aunque ya había escrito el nombre): el nombre se subía SOLO al guardar
+    // Mi Negocio, una vez por sesión; si esa subida se perdía (cola vacía, sin conexión justo entonces, otra vía de guardado) la cuenta se quedaba con
+    // el nombre de relleno para siempre. Ahora, cada vez que se lee la lista, el negocio ABIERTO compara su nombre real con el de la cuenta y lo corrige.
+    try{
+      const miT = (typeof getTenantId === 'function') ? getTenantId() : null;
+      const nombreReal = String((DB && DB.business && DB.business.name) || '').trim();
+      const enNube = miT && businesses[miT];
+      if(nombreReal && enNube && enNube.code && enNube.deleted !== true && String(enNube.name || '').trim() !== nombreReal && !pendientes.has(miT)){
+        renombrarNegocioEnCuenta(miT, enNube.code, nombreReal);
+      }
+    }catch(e){ console.error('autocuración del nombre', e); }
     if(quitados.length){
       const ids = new Set(quitados.map(q => q.id));
       quitados.forEach(q => {
