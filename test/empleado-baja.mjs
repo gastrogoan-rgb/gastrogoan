@@ -130,17 +130,53 @@ await caso('Meses de 31 y 28 días: una baja de mes entero cuesta lo mismo que e
   assert.equal(r.dic10, -290);    // 10 días: 500 sin cobrar − 210 que paga la empresa (días 4 a 10 = 7 × 0,6 × 50)
   assert.equal(r.excDic, -1980);
 });
-await caso('Un mes CERRADO no se mueve por una baja apuntada después del cierre; sí por una apuntada antes', async () => {
+await caso('Un mes entero cuesta lo mismo en 28, 30 y 31 días (también con complemento), y «otra» nunca ajusta', async () => {
   const r = await p.evaluate(() => {
     const g = {categoria: 'PERSONAL', autoCalc: true, sueldoBruto: 1500, pagas: 12, ssEmpresa: 480};
-    DB.ge.cierres = ['2026-11']; DB.ge.cierresTs = {'2026-11': '2026-12-02T10:00:00.000Z'};
-    const mk = creada => ({id: 9, bajas: [{desde: '2026-11-01', hasta: '', tipo: 'maternidad', creada}]});
-    const r = {despues: geBajaAjusteItemMes(g, mk(Date.parse('2026-12-03T00:00:00Z')), 2026, 10), antes: geBajaAjusteItemMes(g, mk(Date.parse('2026-11-20T00:00:00Z')), 2026, 10)};
-    DB.ge.cierresTs = {}; r.sinTs = geBajaAjusteItemMes(g, mk(1), 2026, 10);
-    DB.ge.cierres = []; r.abierto = geBajaAjusteItemMes(g, mk(Date.parse('2026-12-03T00:00:00Z')), 2026, 10);
-    return r;
+    const c = (y, m, tipo, compl) => Math.round(geBajaAjusteItemMes(g, {id: 9, bajas: [{desde: `${y}-${String(m + 1).padStart(2, '0')}-01`, hasta: '', tipo, complemento: compl}]}, y, m) * 100) / 100;
+    return {c28: c(2027, 1, 'enfermedad', 100), c30: c(2026, 10, 'enfermedad', 100), c31: c(2026, 11, 'enfermedad', 100), otra28: c(2027, 1, 'otra', 0), otra31: c(2026, 11, 'otra', 100)};
   });
-  assert.equal(r.despues, 0); assert.equal(r.antes, -1500); assert.equal(r.sinTs, 0); assert.equal(r.abierto, -1500);
+  assert.equal(r.c28, -525); assert.equal(r.c30, -525); assert.equal(r.c31, -525);
+  assert.equal(r.otra28, 0); assert.equal(r.otra31, 0);
+});
+await caso('Fijo discontinuo (6 meses activos): el ajuste se prorratea igual que la nómina', async () => {
+  const r = await p.evaluate(() => {
+    const g = {categoria: 'PERSONAL', autoCalc: true, sueldoBruto: 1500, pagas: 12, ssEmpresa: 240, mesesActivos: 6};
+    return geBajaAjusteItemMes(g, {id: 9, bajas: [{desde: '2026-11-01', hasta: '', tipo: 'maternidad'}]}, 2026, 10);
+  });
+  assert.equal(r, -750);   // el coste mensual de ese gasto es 750 de sueldo (1.500 × 6/12), no 1.500
+});
+await caso('Un mes CERRADO usa el ajuste congelado al cerrar y no se mueve aunque cambie la nómina o la baja', async () => {
+  const r = await p.evaluate(() => {
+    const g = {id: 1, categoria: 'PERSONAL', autoCalc: true, sueldoBruto: 1500, pagas: 12, ssEmpresa: 480, employeeId: 9};
+    const emp = {id: 9, name: 'X', bajas: [{desde: '2026-11-01', hasta: '', tipo: 'maternidad'}]};
+    const bakF = DB.ge.fijos, bakE = DB.employees;
+    DB.ge.fijos = [g]; DB.employees = [emp]; DB.ge.cierres = []; DB.ge.bajasCierre = {};
+    const vivo = geBajasAjusteMes(2026, 10);
+    DB.ge.cierres = ['2026-11']; DB.ge.bajasCierre = {'2026-11': {v: vivo, ts: '2026-12-02T10:00:00.000Z'}};
+    g.sueldoBruto = 3000; emp.bajas[0].tipo = 'excedencia';      // después del cierre: sube la nómina y se edita la baja
+    const cerrado = geBajasAjusteMes(2026, 10);
+    DB.ge.bajasCierre = {}; const sinNumero = geBajasAjusteMes(2026, 10);
+    DB.ge.cierres = []; const abierto = geBajasAjusteMes(2026, 10);
+    DB.ge.fijos = bakF; DB.employees = bakE; DB.ge.cierres = []; DB.ge.bajasCierre = {};
+    return {vivo, cerrado, sinNumero, abierto};
+  });
+  assert.equal(r.vivo, -1500); assert.equal(r.cerrado, -1500); assert.equal(r.sinNumero, 0); assert.ok(r.abierto < -1500, 'abierto sí se recalcula');
+});
+await caso('Cierre de mes en la ficha de Tesorería guarda el ajuste (mergeGeBajasCierre gana el más reciente)', async () => {
+  const r = await p.evaluate(() => mergeGeBajasCierre({a: {v: 1, ts: '2026-12-01'}, b: {v: 2, ts: '2026-12-09'}}, {a: {v: 5, ts: '2026-12-05'}, b: {v: 6, ts: '2026-12-03'}}));
+  assert.deepEqual(r, {a: {v: 5, ts: '2026-12-05'}, b: {v: 2, ts: '2026-12-09'}});
+});
+await caso('El reparto por lotes y el cambio de turno no ponen turnos de trabajo a quien está de baja', async () => {
+  const r = await p.evaluate(async () => {
+    DB.employees = [{id: 1, name: 'Marta', area: 'sala', active: true, pinChanged: true, bajas: [{id: 'b', desde: addDaysStr(todayStr(), -1), hasta: '', tipo: 'enfermedad'}]}, {id: 2, name: 'Pau', area: 'sala', active: true, pinChanged: true}];
+    const ds = todayStr(); DB.turnos = [{id: 'tt', employeeId: 2, fecha: ds, tipo: 'M', entrada: '09:00', salida: '17:00'}];
+    DB.turnoSwapRequests = [{id: 'sw', fromEmployeeId: 2, toEmployeeId: 1, fromTurnoId: 'tt', status: 'pending', accepted: true}];
+    const sw = DB.turnoSwapRequests[0]; const antes = DB.turnos[0].employeeId;
+    try{ await ownerApproveTurnoSwap('sw', true); }catch(e){}
+    return {empId: DB.turnos[0].employeeId, antes, estado: sw.status};
+  });
+  assert.equal(r.empId, 2, 'el turno pasó a alguien de baja'); assert.notEqual(r.estado, 'approved');
 });
 await caso('Las funciones del mes suman el ajuste a Personal y Gastos fijos (y solo a quien tiene nómina automática ligada)', async () => {
   const r = await p.evaluate(() => {

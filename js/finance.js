@@ -156,39 +156,54 @@ function bajaFraccionEmpresa(tipo, n, complemento){
 }
 function bajaDiasEntre(a, b){ return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000); }
 // Cuánto MENOS cuesta ese mes la nómina de un empleado por sus bajas (número ≤ 0).
-// Cuentas (todas sobre el mes de 30 días de la nómina): cada día de baja deja de cobrarse bruto/30 (un mes entero de baja = el bruto entero, también en
-// meses de 28 o 31 días) y la empresa paga de vuelta SOLO la fracción que le toca ese día de la baja (bajaFraccionEmpresa × bruto/30, la base reguladora
-// diaria es mensual/30 aunque el mes tenga 31 días). En excedencia, además, no hay cotización: la SS de la empresa se reduce igual que el sueldo.
-// ⚠️ Un mes YA CERRADO no se mueve por una baja apuntada después del cierre (como una venta anulada, no se reescribe un mes presentado): solo cuenta si la
-// baja se apuntó antes del cierre (baja.creada ≤ cierresTs[mes]). Sin fecha de cierre guardada, no se toca.
+// Cuentas (todas sobre el mes de 30 días de la nómina): cada día de baja deja de cobrarse bruto/30 y la empresa paga de vuelta SOLO la fracción que le toca
+// ese día (bajaFraccionEmpresa × bruto/30; la base reguladora diaria es mensual/30). Un mes ENTERO de baja cuenta como 30 días de nómina en meses de 28, 29
+// y 31 días (se añaden o se quitan días con la fracción del último día), así el coste de un mes entero no depende de cuántos días tenga. En excedencia,
+// además, no hay cotización: la SS de la empresa se reduce igual que el sueldo. Un contrato fijo discontinuo guarda ssEmpresa y importe ya prorrateados
+// (n/12): el bruto se prorratea igual. Una baja de tipo «otra» no ajusta nada.
 function geBajaAjusteItemMes(g, emp, year, month){
   if(!g || !emp || g.categoria !== 'PERSONAL' || !g.autoCalc) return 0;
   if(fiscalPerfil().personaFisica && gfEsRetribucionTitular(g)) return 0;
   const bajas = (typeof empBajasLista === 'function') ? empBajasLista(emp) : [];
   if(!bajas.length) return 0;
   const clave = `${year}-${String(month + 1).padStart(2, '0')}`;
-  const cerrado = (DB.ge.cierres || []).includes(clave);
-  const tsCierre = cerrado ? Date.parse((DB.ge.cierresTs || {})[clave] || '') : NaN;
   const dim = new Date(year, month + 1, 0).getDate();
   const pagas = parseInt(g.pagas) || 12;
-  const bruto = (parseFloat(g.sueldoBruto) || 0) * pagas / 12;
+  const fd = (g.mesesActivos >= 1 && g.mesesActivos < 12) ? g.mesesActivos / 12 : 1;
+  const bruto = (parseFloat(g.sueldoBruto) || 0) * pagas / 12 * fd;
   const ss = parseFloat(g.ssEmpresa) || 0;
-  let diasBaja = 0, diasExc = 0, pagadoEmpresa = 0;
+  let diasBaja = 0, diasExc = 0, pagadoEmpresa = 0, fracUltimo = 0;
   for(let d = 1; d <= dim; d++){
     const f = `${clave}-${String(d).padStart(2, '0')}`;
     const b = bajas.find(x => x.desde <= f && (!x.hasta || x.hasta >= f));
-    if(!b) continue;
-    if(cerrado && !(Number.isFinite(tsCierre) && (parseFloat(b.creada) || Infinity) <= tsCierre)) continue;   // mes cerrado y baja posterior al cierre
+    if(!b || b.tipo === 'otra') continue;
     diasBaja++;
     if(b.tipo === 'excedencia') diasExc++;
-    pagadoEmpresa += bajaFraccionEmpresa(b.tipo, bajaDiasEntre(b.desde, f) + 1, b.complemento) * bruto / 30;
+    fracUltimo = bajaFraccionEmpresa(b.tipo, bajaDiasEntre(b.desde, f) + 1, b.complemento);
+    pagadoEmpresa += fracUltimo * bruto / 30;
   }
   if(!diasBaja) return 0;
-  const sinCobrar = diasBaja >= dim ? bruto : Math.min(diasBaja, 30) * bruto / 30;   // todo el mes de baja = el mes entero
+  const entero = diasBaja >= dim;
+  if(entero){
+    if(dim > 30) pagadoEmpresa -= fracUltimo * bruto / 30 * (dim - 30);
+    if(dim < 30) pagadoEmpresa += fracUltimo * bruto / 30 * (30 - dim);
+  }
+  const sinCobrar = entero ? bruto : Math.min(diasBaja, 30) * bruto / 30;
   const sinSS = diasExc ? (diasExc >= dim ? ss : Math.min(diasExc, 30) * ss / 30) : 0;
   return (-Math.max(0, Math.min(sinCobrar + sinSS, bruto + ss) - pagadoEmpresa)) || 0;   // «|| 0»: que nunca salga -0
 }
+/* ⚠️ Un mes CERRADO no se mueve (como una venta anulada: no se reescribe un mes ya presentado). Al cerrar un mes se guarda el ajuste de ese momento
+   (DB.ge.bajasCierre[mes] = {v, ts}, ts = la fecha de cierre) y a partir de ahí se usa ESE número, aunque después cambie la nómina, se edite la baja o se
+   borre al empleado. Un mes cerrado sin número guardado (cerrado antes de existir las bajas) no lleva ajuste. */
 function geBajasAjusteMes(year, month){
+  const clave = `${year}-${String(month + 1).padStart(2, '0')}`;
+  if((DB.ge.cierres || []).includes(clave)){
+    const c = (DB.ge.bajasCierre || {})[clave];
+    return c && Number.isFinite(parseFloat(c.v)) ? parseFloat(c.v) : 0;
+  }
+  return geBajasAjusteMesVivo(year, month);
+}
+function geBajasAjusteMesVivo(year, month){
   return (DB.ge.fijos || []).reduce((s, g) => {
     if(g.employeeId == null) return s;
     const emp = (DB.employees || []).find(e => e.id === g.employeeId);

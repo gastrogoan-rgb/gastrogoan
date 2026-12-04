@@ -7299,6 +7299,12 @@ function mergeGeCierresTs(local, remote){
   Object.keys(local && typeof local === 'object' ? local : {}).forEach(k => { if(!out[k] || String(local[k]) > String(out[k])) out[k] = local[k]; });
   return out;
 }
+// Ajuste por bajas congelado al cerrar un mes: gana el más reciente (ts = fecha del cierre; reabrir y volver a cerrar escribe uno nuevo).
+function mergeGeBajasCierre(local, remote){
+  const out = Object.assign({}, remote && typeof remote === 'object' ? remote : {});
+  Object.keys(local && typeof local === 'object' ? local : {}).forEach(k => { if(!out[k] || String(local[k] && local[k].ts) > String(out[k] && out[k].ts)) out[k] = local[k]; });
+  return out;
+}
 function mergeGeCierres(localGe, remoteGe, lastSyncedGeJson){
   if(!Array.isArray(localGe) || !Array.isArray(remoteGe)) return remoteGe;
   let lastCierres;
@@ -11338,6 +11344,7 @@ function applyRemoteBlock(key, remoteValue){
     if(Array.isArray(DB[key].cierres) && Array.isArray(merged.cierres)){
       merged.cierres = mergeGeCierres(DB[key].cierres, merged.cierres, lastSyncedSnapshot && lastSyncedSnapshot.ge);
       merged.cierresTs = mergeGeCierresTs(DB[key].cierresTs, merged.cierresTs);
+      merged.bajasCierre = mergeGeBajasCierre(DB[key].bajasCierre, merged.bajasCierre);
     }
     if(Array.isArray(DB[key].fijosLog) && Array.isArray(merged.fijosLog)){
       merged.fijosLog = mergeFijosLog(DB[key].fijosLog, merged.fijosLog);
@@ -11529,7 +11536,7 @@ function applyRemoteBlock(key, remoteValue){
         return;
       }
       // Le han puesto de baja desde otro aparato mientras trabajaba: se le cierra el paso AHORA (sin recargar: la sesión sigue y recargar en bucle no tiene sentido).
-      if(typeof empBajaEn === 'function'){ const bj = empBajaEn(meAfter); if(bj) mostrarPantallaDeBaja(meAfter, bj); }
+      if(typeof empBajaEn === 'function'){ const bj = empBajaEn(meAfter); if(bj) mostrarPantallaDeBaja(meAfter, bj); else if(document.getElementById('gg-baja-pantalla')){ location.reload(); return; } }   // si le quitan la baja desde otro aparato, vuelve a entrar normal
       /* Pasar a un empleado de Cocina a Sala (o al revés) en otro aparato: su sesión abierta llevaba el ÁREA con que entró y la conservaba
          hasta cerrar sesión, o sea con el acceso de la carpeta que ya no es la suya. Se reajusta y se recarga para que las pantallas
          bloqueadas del área nueva y las abiertas del área vieja se recompongan. */
@@ -11699,6 +11706,7 @@ function mergeRemoteIntoLocal(val){
       if(Array.isArray(DB[key].cierres) && Array.isArray(value.cierres)){
         value.cierres = mergeGeCierres(DB[key].cierres, value.cierres, lastSyncedSnapshot && lastSyncedSnapshot.ge);
         value.cierresTs = mergeGeCierresTs(DB[key].cierresTs, value.cierresTs);
+        value.bajasCierre = mergeGeBajasCierre(DB[key].bajasCierre, value.bajasCierre);
       }
       if(Array.isArray(DB[key].fijosLog) && Array.isArray(value.fijosLog)){
         value.fijosLog = mergeFijosLog(DB[key].fijosLog, value.fijosLog);

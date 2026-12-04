@@ -135,9 +135,12 @@ const GE = (function(){
       cierres().splice(idx,1);
     } else {
       if(!(await confirmModal(t('hr.te.confirmCloseMonth')))) return;
+      // El ajuste por bajas de ese mes se calcula ANTES de marcarlo cerrado y se congela (ver geBajasAjusteMes).
+      const ajusteBajas = geBajasAjusteMesVivo(teYear, activeMonth);
       cierres().push(key);
       // GG-024: se anota CUÁNDO se cerró, para avisar si después entra una venta de ese mes.
       ge().cierresTs = ge().cierresTs || {}; ge().cierresTs[key] = new Date().toISOString();
+      ge().bajasCierre = ge().bajasCierre || {}; ge().bajasCierre[key] = {v: Math.round(ajusteBajas * 100) / 100, ts: ge().cierresTs[key]};
     }
     saveDB();
     renderTesoreria();
@@ -6457,7 +6460,7 @@ function applyBulkTurno(){
   if(!cards.length){ showToast(t('msg.checkDates')); return; }
 
   if(!DB.turnos) DB.turnos = [];
-  let count = 0;
+  let count = 0, saltadosBaja = 0;
   cards.forEach(card => {
     const ds = card.dataset.date;
     const festivo = card.querySelector('.bulk-day-festivo').checked;
@@ -6483,6 +6486,7 @@ function applyBulkTurno(){
         notas
       };
     }
+    if(!['D','V','B'].includes(data.tipo) && empEnBaja(employeeId, ds)){ saltadosBaja++; return; }   // de baja ese día: no se le pone turno de trabajo
     const existing = DB.turnos.find(x => x.employeeId===employeeId && x.fecha===ds);
     if(existing){ delete existing.origen; Object.assign(existing, data); } // suelta el día del horario fijo, ver saveTurno
     else DB.turnos.push({id: genId(), employeeId, fecha: ds, ...data});
@@ -6492,6 +6496,7 @@ function applyBulkTurno(){
   closeModal();
   renderHorariosTab();
   showToast(count===1 ? t('hr2.oneShiftAssigned') : t('hr2.nShiftsAssigned').replace('${n}', count));
+  if(saltadosBaja) setTimeout(() => showToast(gl({es:`${saltadosBaja} día(s) no se asignaron: la persona está de baja esos días.`, ca:`${saltadosBaja} dia(es) no s'han assignat: la persona està de baixa aquests dies.`, en:`${saltadosBaja} day(s) were not assigned: the person is on leave those days.`}), 6000), 500);
 }
 
 // Paleta amplia a propósito (para poder distinguir a golpe de vista a
@@ -6546,9 +6551,20 @@ function bajaFichaHtml(e){
       ${ant.length ? `<p class="pr-ayuda" style="margin:0 0 10px 30px"><b>${gl({es:'Bajas anteriores', ca:'Baixes anteriors', en:'Previous leaves'})}:</b> ${ant.map(b => escapeHtml(bajaTipoLabel(b.tipo)) + ' ' + escapeHtml(bajaRangoTexto(b))).join(' · ')}</p>` : ''}`;
 }
 // Aplica lo escrito en la ficha a e.bajas. Devuelve un texto de error (y no cambia nada) si algo no cuadra.
+function bajaRegenerarHorarioFijo(emp){
+  // Cerrar, acortar o cancelar una baja deja días sin turno si el horario fijo ya se había generado por delante: se regenera desde hoy
+  // (generarTurnosFijos nunca pisa un turno que ya exista).
+  const hf = (DB.horariosFijos || []).find(h => h.employeeId === emp.id && h.activo !== false);
+  if(hf) hf.generadoHasta = addDaysStr(todayStr(), -1);
+}
 function bajaAplicarDeFicha(emp){
   const on = document.getElementById('emp-baja-on');
   if(!on) return null;   // empleado nuevo o inactivo: sin sección
+  const r = bajaAplicarDeFichaInterno(emp, on);
+  if(r === null) { bajaRegenerarHorarioFijo(emp); if(typeof generarTurnosFijos === 'function') setTimeout(generarTurnosFijos, 0); }
+  return r;
+}
+function bajaAplicarDeFichaInterno(emp, on){
   const v = empBajaVigente(emp);
   const hoy = todayStr();
   if(!on.checked){
@@ -7079,7 +7095,7 @@ function openTurnoSwapRequestModal(employeeId){
   if(!e) return;
   const today = todayStr();
   const myTurnos = (DB.turnos||[]).filter(t2 => t2.employeeId===employeeId && t2.fecha >= today && turnoMeetsSwapNotice(t2.fecha)).sort((a,b)=>a.fecha.localeCompare(b.fecha));
-  const colleagues = DB.employees.filter(x => x.id!==employeeId && (x.area||'cocina')===(e.area||'cocina') && x.active!==false);
+  const colleagues = DB.employees.filter(x => x.id!==employeeId && (x.area||'cocina')===(e.area||'cocina') && x.active!==false && !empEnBaja(x));
   if(!myTurnos.length){ showToast(t('swap.noUpcomingTurnos').replace('${h}', SWAP_MIN_NOTICE_HOURS)); return; }
   if(!colleagues.length){ showToast(t('swap.noColleagues')); return; }
   openModal(`
@@ -7140,6 +7156,10 @@ function ownerApproveTurnoSwap(requestId, approve){
       const yaTieneOtro = (DB.turnos||[]).some(t2 => t2.id !== turno.id && t2.employeeId === r.toEmployeeId && t2.fecha === turno.fecha);
       if(yaTieneOtro){
         showToast(t('swap.targetAlreadyHasShift'));
+        return;
+      }
+      if(!['D','V','B'].includes(turno.tipo) && empEnBaja(r.toEmployeeId, turno.fecha)){
+        showToast(gl({es:'Esa persona está de baja ese día: no se le puede pasar el turno.', ca:'Aquesta persona està de baixa aquest dia: no se li pot passar el torn.', en:'That person is on leave that day: the shift cannot be passed to them.'}), 6000);
         return;
       }
       turno.employeeId = r.toEmployeeId;
