@@ -156,25 +156,37 @@ function bajaFraccionEmpresa(tipo, n, complemento){
 }
 function bajaDiasEntre(a, b){ return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000); }
 // Cuánto MENOS cuesta ese mes la nómina de un empleado por sus bajas (número ≤ 0).
+// Cuentas (todas sobre el mes de 30 días de la nómina): cada día de baja deja de cobrarse bruto/30 (un mes entero de baja = el bruto entero, también en
+// meses de 28 o 31 días) y la empresa paga de vuelta SOLO la fracción que le toca ese día de la baja (bajaFraccionEmpresa × bruto/30, la base reguladora
+// diaria es mensual/30 aunque el mes tenga 31 días). En excedencia, además, no hay cotización: la SS de la empresa se reduce igual que el sueldo.
+// ⚠️ Un mes YA CERRADO no se mueve por una baja apuntada después del cierre (como una venta anulada, no se reescribe un mes presentado): solo cuenta si la
+// baja se apuntó antes del cierre (baja.creada ≤ cierresTs[mes]). Sin fecha de cierre guardada, no se toca.
 function geBajaAjusteItemMes(g, emp, year, month){
   if(!g || !emp || g.categoria !== 'PERSONAL' || !g.autoCalc) return 0;
   if(fiscalPerfil().personaFisica && gfEsRetribucionTitular(g)) return 0;
   const bajas = (typeof empBajasLista === 'function') ? empBajasLista(emp) : [];
   if(!bajas.length) return 0;
+  const clave = `${year}-${String(month + 1).padStart(2, '0')}`;
+  const cerrado = (DB.ge.cierres || []).includes(clave);
+  const tsCierre = cerrado ? Date.parse((DB.ge.cierresTs || {})[clave] || '') : NaN;
   const dim = new Date(year, month + 1, 0).getDate();
   const pagas = parseInt(g.pagas) || 12;
   const bruto = (parseFloat(g.sueldoBruto) || 0) * pagas / 12;
   const ss = parseFloat(g.ssEmpresa) || 0;
-  let delta = 0;
+  let diasBaja = 0, diasExc = 0, pagadoEmpresa = 0;
   for(let d = 1; d <= dim; d++){
-    const f = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const f = `${clave}-${String(d).padStart(2, '0')}`;
     const b = bajas.find(x => x.desde <= f && (!x.hasta || x.hasta >= f));
     if(!b) continue;
-    const frac = bajaFraccionEmpresa(b.tipo, bajaDiasEntre(b.desde, f) + 1, b.complemento);
-    delta -= (1 - frac) * bruto / dim;
-    if(b.tipo === 'excedencia') delta -= ss / dim;   // sin cotización
+    if(cerrado && !(Number.isFinite(tsCierre) && (parseFloat(b.creada) || Infinity) <= tsCierre)) continue;   // mes cerrado y baja posterior al cierre
+    diasBaja++;
+    if(b.tipo === 'excedencia') diasExc++;
+    pagadoEmpresa += bajaFraccionEmpresa(b.tipo, bajaDiasEntre(b.desde, f) + 1, b.complemento) * bruto / 30;
   }
-  return Math.max(delta, -(bruto + ss));
+  if(!diasBaja) return 0;
+  const sinCobrar = diasBaja >= dim ? bruto : Math.min(diasBaja, 30) * bruto / 30;   // todo el mes de baja = el mes entero
+  const sinSS = diasExc ? (diasExc >= dim ? ss : Math.min(diasExc, 30) * ss / 30) : 0;
+  return (-Math.max(0, Math.min(sinCobrar + sinSS, bruto + ss) - pagadoEmpresa)) || 0;   // «|| 0»: que nunca salga -0
 }
 function geBajasAjusteMes(year, month){
   return (DB.ge.fijos || []).reduce((s, g) => {

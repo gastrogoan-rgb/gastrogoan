@@ -119,6 +119,47 @@ await caso('Coste de la baja para la empresa (mes de 30 días, sueldo 1.500 € 
   assert.equal(r.exc, -1980);      // sin sueldo ni cotización
   assert.equal(r.otra, 0); assert.equal(r.sinNomina, 0);
 });
+await caso('Meses de 31 y 28 días: una baja de mes entero cuesta lo mismo que en uno de 30 (la nómina es de 30 días); a medias, día a día', async () => {
+  const r = await p.evaluate(() => {
+    const g = {categoria: 'PERSONAL', autoCalc: true, sueldoBruto: 1500, pagas: 12, ssEmpresa: 480};
+    const c = (desde, hasta, y, m, tipo) => Math.round(geBajaAjusteItemMes(g, {id: 9, bajas: [{desde, hasta, tipo: tipo || 'enfermedad', complemento: 0}]}, y, m) * 100) / 100;
+    return {dic: c('2026-12-01', '', 2026, 11), feb: c('2027-02-01', '', 2027, 1), dic10: c('2026-12-01', '2026-12-10', 2026, 11), excDic: c('2026-12-01', '', 2026, 11, 'excedencia')};
+  });
+  assert.equal(r.dic, -1140);     // 31 días de baja = el mes entero (1.500) menos 360 que paga la empresa (días 4-15)
+  assert.equal(r.feb, -1140);     // febrero de 28 días: igual
+  assert.equal(r.dic10, -290);    // 10 días: 500 sin cobrar − 210 que paga la empresa (días 4 a 10 = 7 × 0,6 × 50)
+  assert.equal(r.excDic, -1980);
+});
+await caso('Un mes CERRADO no se mueve por una baja apuntada después del cierre; sí por una apuntada antes', async () => {
+  const r = await p.evaluate(() => {
+    const g = {categoria: 'PERSONAL', autoCalc: true, sueldoBruto: 1500, pagas: 12, ssEmpresa: 480};
+    DB.ge.cierres = ['2026-11']; DB.ge.cierresTs = {'2026-11': '2026-12-02T10:00:00.000Z'};
+    const mk = creada => ({id: 9, bajas: [{desde: '2026-11-01', hasta: '', tipo: 'maternidad', creada}]});
+    const r = {despues: geBajaAjusteItemMes(g, mk(Date.parse('2026-12-03T00:00:00Z')), 2026, 10), antes: geBajaAjusteItemMes(g, mk(Date.parse('2026-11-20T00:00:00Z')), 2026, 10)};
+    DB.ge.cierresTs = {}; r.sinTs = geBajaAjusteItemMes(g, mk(1), 2026, 10);
+    DB.ge.cierres = []; r.abierto = geBajaAjusteItemMes(g, mk(Date.parse('2026-12-03T00:00:00Z')), 2026, 10);
+    return r;
+  });
+  assert.equal(r.despues, 0); assert.equal(r.antes, -1500); assert.equal(r.sinTs, 0); assert.equal(r.abierto, -1500);
+});
+await caso('Las funciones del mes suman el ajuste a Personal y Gastos fijos (y solo a quien tiene nómina automática ligada)', async () => {
+  const r = await p.evaluate(() => {
+    const empBak = DB.employees; DB.ge.cierres = []; DB.ge.fijosLog = [];
+    const pasado = new Date(); pasado.setMonth(pasado.getMonth() - 1);
+    const y = pasado.getFullYear(), m = pasado.getMonth(), k = `${y}-${String(m + 1).padStart(2, '0')}`;
+    DB.ge.fijos = [{id: 1, nombre: 'Nómina', categoria: 'PERSONAL', importe: 1980, periodicidadMeses: 1, autoCalc: true, sueldoBruto: 1500, pagas: 12, ssEmpresa: 480, employeeId: 9}];
+    DB.employees = [{id: 9, name: 'X', area: 'sala', active: true, bajas: []}];
+    DB.sales = DB.sales || []; DB.ge.inicioActividad = null;
+    const sinBaja = [geTotalPersonalNetoForMonth(y, m), geTotalFijosNetoForMonth(y, m)];
+    DB.employees[0].bajas = [{desde: k + '-01', hasta: '', tipo: 'maternidad', creada: 1}];
+    const res = {sinBaja, conBaja: [geTotalPersonalNetoForMonth(y, m), geTotalFijosNetoForMonth(y, m)], ajuste: geBajasAjusteMes(y, m), dim: new Date(y, m + 1, 0).getDate()};
+    DB.employees = empBak; DB.ge.fijos = [];
+    return res;
+  });
+  assert.ok(r.sinBaja[0] > 0, JSON.stringify(r));
+  assert.equal(Math.round((r.conBaja[0] - r.sinBaja[0]) * 100) / 100, -1500, JSON.stringify(r));
+  assert.equal(Math.round((r.conBaja[1] - r.sinBaja[1]) * 100) / 100, -1500);
+});
 await caso('Una baja que solo cubre medio mes ajusta solo esos días, y un mes sin baja no cambia', async () => {
   const r = await p.evaluate(() => {
     const g = {categoria: 'PERSONAL', autoCalc: true, sueldoBruto: 1500, pagas: 12, ssEmpresa: 480};
