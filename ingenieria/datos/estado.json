@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-04T00:59:58",
+  "actualizado": "2026-12-04T09:08:00",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -1005,11 +1005,11 @@
    "archivos": [
     "js/tpv.js"
    ],
-   "evidencia": "3/12: aviso en el cierre de caja de cuentas divididas con partes cobradas y sin cerrar (avisoCuentasDivididasSinCerrarHtml); test/cierre-cuenta-dividida.mjs. Pendiente de publicar.",
+   "evidencia": "4/12: publicado en producción, sello 04/12/2026 09:06. Batería de día sin fallos nuevos; emulador 164 ok.",
    "estado": "REPARADO",
    "id": "GG-035",
    "fecha": "2026-12-02T16:46:14",
-   "actualizado": "2026-12-03T23:11:49"
+   "actualizado": "2026-12-04T09:08:00"
   },
   {
    "titulo": "Rehacer una venta online ya numerada elimina la encolada a VeriFactu y numera otra",
@@ -1922,9 +1922,10 @@
    "archivos": [
     "test/entregas-veracidad.mjs"
    ],
-   "evidencia": "4/12 01:00 Madrid: falla «Cuanto antes de hoy nunca es anterior a ahora»; con el reloj a las 12:00 falla otro caso. No lo causa GG-035 (solo toca el aviso del cierre). Bloqueó la publicación del b11; reintentar de día.",
+   "evidencia": "Confirmado: falla solo de noche (01:00 Madrid); de día la batería pasa limpia. Pendiente: hacer la prueba independiente de la hora.",
    "estado": "EN ANÁLISIS",
-   "fecha": "2026-12-04T00:59:58"
+   "fecha": "2026-12-04T00:59:58",
+   "actualizado": "2026-12-04T09:08:00"
   }
  ],
  "reparaciones": [
