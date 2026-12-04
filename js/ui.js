@@ -2117,7 +2117,7 @@ async function confirmAreaGatePin(){
   const view = areaGatePendingView;
   const area = view === 'folder' ? currentFolder : resolveTargetFolder(view);
   const val = document.getElementById('area-gate-pin-input').value;
-  const areaEmps = (DB.employees||[]).filter(e => (e.area||'cocina') === area && e.active !== false);
+  const areaEmps = (DB.employees||[]).filter(e => (e.area||'cocina') === area && e.active !== false && !(typeof empEnBaja === 'function' && empEnBaja(e)));   // de baja: su PIN no abre el área
   let matches = false;
   for(const e of areaEmps){ if(await pinMatchesEmployeeOrBusinessAsync(val, e)){ matches = true; break; } }
   if(!matches){ showToast(t('msg.pinIncorrect')); return; }

@@ -129,16 +129,97 @@ function geMesConActividad(year, month){
   if(!inicio) return true;
   return `${year}-${String(month+1).padStart(2,'0')}` >= inicio.slice(0,7);
 }
+
+/* ================= COSTE DE UNA BAJA PARA LA EMPRESA (4/12) =================
+   Qué paga de verdad el empresario cuando alguien de su plantilla está de baja (normativa general; ESTIMACIÓN, la nómina de la baja la cierra la gestoría):
+   · Baja médica / accidente NO laboral (contingencias comunes): días 1-3 la Seguridad Social no paga nada y la empresa tampoco (salvo convenio); días 4-15 paga la
+     EMPRESA el 60 % de la base reguladora; desde el día 16 paga el INSS o la mutua (la empresa lo adelanta como pago delegado y se lo descuenta de las cuotas: coste cero);
+     60 % hasta el día 20 y 75 % desde el 21.
+   · Accidente de trabajo / enfermedad profesional: el día del accidente la empresa paga el sueldo entero; desde el día siguiente, 75 % a cargo de la mutua/INSS.
+   · Nacimiento y cuidado del menor: el INSS paga el 100 % de la base reguladora directamente; la empresa no paga sueldo.
+   · Excedencia voluntaria: ni sueldo ni cotización.
+   · En todas las situaciones salvo la excedencia la obligación de COTIZAR sigue (la empresa sigue pagando su parte de la Seguridad Social sobre la base reguladora).
+   · Complemento de convenio (baja.complemento, % del sueldo): la empresa completa hasta ese % lo que no cubra la prestación.
+   Fuentes: Seguridad Social (Incapacidad Temporal, base reguladora), Orden PJC/297/2026 (obligación de cotizar en IT y nacimiento y cuidado).
+   Límites declarados: solo con NÓMINA AUTOMÁTICA; no recalcula el IRPF/Modelo 111 de esos días; la cuota de IT no se afina (la reducción por desempleo de 2,75 pts no se aplica: sale algo más cara). */
+function bajaFraccionEmpresa(tipo, n, complemento){
+  const X = Math.min(1, Math.max(0, (parseFloat(complemento) || 0) / 100));   // % del sueldo que el convenio garantiza
+  if(tipo === 'excedencia' || tipo === 'maternidad') return 0;
+  if(tipo === 'accidente') return n <= 1 ? 1 : Math.max(0, X - 0.75);
+  if(tipo === 'enfermedad'){
+    if(n <= 3) return X;
+    if(n <= 15) return Math.max(0.6, X);
+    if(n <= 20) return Math.max(0, X - 0.6);
+    return Math.max(0, X - 0.75);
+  }
+  return 1;   // «otra»: no se ajusta nada
+}
+function bajaDiasEntre(a, b){ return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000); }
+// Cuánto MENOS cuesta ese mes la nómina de un empleado por sus bajas (número ≤ 0).
+// Cuentas (todas sobre el mes de 30 días de la nómina): cada día de baja deja de cobrarse bruto/30 y la empresa paga de vuelta SOLO la fracción que le toca
+// ese día (bajaFraccionEmpresa × bruto/30; la base reguladora diaria es mensual/30). Un mes ENTERO de baja cuenta como 30 días de nómina en meses de 28, 29
+// y 31 días (se añaden o se quitan días con la fracción del último día), así el coste de un mes entero no depende de cuántos días tenga. En excedencia,
+// además, no hay cotización: la SS de la empresa se reduce igual que el sueldo. Un contrato fijo discontinuo guarda ssEmpresa y importe ya prorrateados
+// (n/12): el bruto se prorratea igual. Una baja de tipo «otra» no ajusta nada.
+function geBajaAjusteItemMes(g, emp, year, month){
+  if(!g || !emp || g.categoria !== 'PERSONAL' || !g.autoCalc) return 0;
+  if(fiscalPerfil().personaFisica && gfEsRetribucionTitular(g)) return 0;
+  const bajas = (typeof empBajasLista === 'function') ? empBajasLista(emp) : [];
+  if(!bajas.length) return 0;
+  const clave = `${year}-${String(month + 1).padStart(2, '0')}`;
+  const dim = new Date(year, month + 1, 0).getDate();
+  const pagas = parseInt(g.pagas) || 12;
+  const fd = (g.mesesActivos >= 1 && g.mesesActivos < 12) ? g.mesesActivos / 12 : 1;
+  const bruto = (parseFloat(g.sueldoBruto) || 0) * pagas / 12 * fd;
+  const ss = parseFloat(g.ssEmpresa) || 0;
+  let diasBaja = 0, diasExc = 0, pagadoEmpresa = 0, fracUltimo = 0;
+  for(let d = 1; d <= dim; d++){
+    const f = `${clave}-${String(d).padStart(2, '0')}`;
+    const b = bajas.find(x => x.desde <= f && (!x.hasta || x.hasta >= f));
+    if(!b || b.tipo === 'otra') continue;
+    diasBaja++;
+    if(b.tipo === 'excedencia') diasExc++;
+    fracUltimo = bajaFraccionEmpresa(b.tipo, bajaDiasEntre(b.desde, f) + 1, b.complemento);
+    pagadoEmpresa += fracUltimo * bruto / 30;
+  }
+  if(!diasBaja) return 0;
+  const entero = diasBaja >= dim;
+  if(entero){
+    if(dim > 30) pagadoEmpresa -= fracUltimo * bruto / 30 * (dim - 30);
+    if(dim < 30) pagadoEmpresa += fracUltimo * bruto / 30 * (30 - dim);
+  }
+  const sinCobrar = entero ? bruto : Math.min(diasBaja, 30) * bruto / 30;
+  const sinSS = diasExc ? (diasExc >= dim ? ss : Math.min(diasExc, 30) * ss / 30) : 0;
+  return (-Math.max(0, Math.min(sinCobrar + sinSS, bruto + ss) - pagadoEmpresa)) || 0;   // «|| 0»: que nunca salga -0
+}
+/* ⚠️ Un mes CERRADO no se mueve (como una venta anulada: no se reescribe un mes ya presentado). Al cerrar un mes se guarda el ajuste de ese momento
+   (DB.ge.bajasCierre[mes] = {v, ts}, ts = la fecha de cierre) y a partir de ahí se usa ESE número, aunque después cambie la nómina, se edite la baja o se
+   borre al empleado. Un mes cerrado sin número guardado (cerrado antes de existir las bajas) no lleva ajuste. */
+function geBajasAjusteMes(year, month){
+  const clave = `${year}-${String(month + 1).padStart(2, '0')}`;
+  if((DB.ge.cierres || []).includes(clave)){
+    const c = (DB.ge.bajasCierre || {})[clave];
+    return c && Number.isFinite(parseFloat(c.v)) ? parseFloat(c.v) : 0;
+  }
+  return geBajasAjusteMesVivo(year, month);
+}
+function geBajasAjusteMesVivo(year, month){
+  return (DB.ge.fijos || []).reduce((s, g) => {
+    if(g.employeeId == null) return s;
+    const emp = (DB.employees || []).find(e => e.id === g.employeeId);
+    return s + geBajaAjusteItemMes(g, emp, year, month);
+  }, 0);
+}
 function geTotalFijosNetoForMonth(year, month){
   if(!geMesConActividad(year, month)) return 0;
   const v = geFijosLogValueForMonth(year, month, 'totalNeto');
   // Las horas extra y pluses no están en las fotos del histórico (son de cada mes): se suman siempre aparte.
-  return (v==null ? geTotalFijosNeto() : v) + geExtrasPersonalMes(year, month);
+  return (v==null ? geTotalFijosNeto() : v) + geExtrasPersonalMes(year, month) + geBajasAjusteMes(year, month);
 }
 function geTotalFijosGrossForMonth(year, month){
   if(!geMesConActividad(year, month)) return 0;
   const v = geFijosLogValueForMonth(year, month, 'totalGross');
-  return (v==null ? geTotalFijos() : v) + geExtrasPersonalMes(year, month);
+  return (v==null ? geTotalFijos() : v) + geExtrasPersonalMes(year, month) + geBajasAjusteMes(year, month);
 }
 // IVA soportado en gastos fijos de un mes concreto, a partir del histórico
 // (gross - neto de ese momento), en vez de recalcularlo siempre con la
@@ -238,7 +319,7 @@ function geExtrasIrpfMes(year, month){
 function geTotalPersonalNetoForMonth(year, month){
   if(!geMesConActividad(year, month)) return 0;
   const v = geFijosLogValueForMonth(year, month, 'personalNeto');
-  return (v==null ? geTotalPersonalNeto() : v) + geExtrasPersonalMes(year, month);
+  return (v==null ? geTotalPersonalNeto() : v) + geExtrasPersonalMes(year, month) + geBajasAjusteMes(year, month);
 }
 function geTotalGFNetoForMonth(year, month){
   if(!geMesConActividad(year, month)) return 0;

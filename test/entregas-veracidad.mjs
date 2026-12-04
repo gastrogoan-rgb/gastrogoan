@@ -133,6 +133,8 @@ await caso('Web: el hueco «Cuanto antes» de hoy nunca es anterior a ahora + ti
   });
   if(!r.primero) return 'sin huecos hoy (cerrado a esta hora): no aplica';
   const [h, m] = r.primero.slice(-5).split(':').map(Number); const d = new Date(r.ahora); d.setHours(h, m, 0, 0);
+  // GG-097: un hueco pasada la medianoche (00:30) es de MAÑANA; sin esto la prueba fallaba de noche.
+  if(d.getTime() < r.ahora - 3600000) d.setDate(d.getDate() + 1);
   assert.ok(d.getTime() >= r.ahora + 41 * 60000, 'el primer hueco (' + r.primero + ') promete antes de 42 min');
   return r.primero;
 });

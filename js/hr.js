@@ -135,9 +135,12 @@ const GE = (function(){
       cierres().splice(idx,1);
     } else {
       if(!(await confirmModal(t('hr.te.confirmCloseMonth')))) return;
+      // El ajuste por bajas de ese mes se calcula ANTES de marcarlo cerrado y se congela (ver geBajasAjusteMes).
+      const ajusteBajas = geBajasAjusteMesVivo(teYear, activeMonth);
       cierres().push(key);
       // GG-024: se anota CUÁNDO se cerró, para avisar si después entra una venta de ese mes.
       ge().cierresTs = ge().cierresTs || {}; ge().cierresTs[key] = new Date().toISOString();
+      ge().bajasCierre = ge().bajasCierre || {}; ge().bajasCierre[key] = {v: Math.round(ajusteBajas * 100) / 100, ts: ge().cierresTs[key]};
     }
     saveDB();
     renderTesoreria();
@@ -5286,6 +5289,7 @@ function turnoHorarioLabel(t){
 // cualquiera dado de alta como repartidor aunque libre o de vacaciones).
 // Contempla turnos partidos (dos franjas) y turnos que cruzan medianoche.
 function isEmployeeOnShiftNow(employeeId){
+  if(empEnBaja(employeeId)) return false;   // de baja: no está de turno aunque quedara alguno puesto
   const turno = (DB.turnos||[]).find(x => x.employeeId === employeeId && x.fecha === todayStr());
   if(!turno || ['D','V','B'].includes(turno.tipo)) return false;
   const now = new Date();
@@ -5341,7 +5345,8 @@ function generarTurnosFijos(){
       // Ya hay un turno ese día para este empleado (a mano, o de otro
       // origen): nunca se pisa — ver comentario del bloque de arriba.
       const yaExiste = (DB.turnos||[]).some(x => x.employeeId===hf.employeeId && x.fecha===cursor);
-      if(patronDia && patronDia.tipo && !yaExiste){
+      const deBaja = empEnBaja(hf.employeeId, cursor);   // de baja ese día: el patrón no genera turno
+      if(patronDia && patronDia.tipo && !yaExiste && !deBaja){
         DB.turnos.push({
           id: genId(), employeeId: hf.employeeId, fecha: cursor,
           tipo: patronDia.tipo,
@@ -5451,6 +5456,11 @@ function calDiaFecha(v){
   horariosDate = v;
   renderHorariosDia();
 }
+// Turno «de baja» que NO se guarda: lo pone la ficha del empleado (e.bajas). Así el calendario enseña «Baja» sin llenar la base de turnos.
+function turnoBajaVirtual(emp, ds){
+  const b = empBajaEn(emp, ds);
+  return b ? {id: null, employeeId: emp.id, fecha: ds, tipo: 'B', entrada: '', salida: '', entrada2: '', salida2: '', notas: bajaTipoLabel(b.tipo), virtual: true} : null;
+}
 function renderHorariosDia(){
   const box = document.getElementById('horarios-cal-body');
   if(!box) return;
@@ -5462,7 +5472,7 @@ function renderHorariosDia(){
   const date = horariosDate || todayStr();
   const fecha = new Date(date + 'T12:00:00');
   const turnos = (DB.turnos||[]).filter(x => x.fecha === date);
-  const filas = emps.map(emp => ({emp, turno: turnos.find(x => x.employeeId === emp.id) || null}));
+  const filas = emps.map(emp => ({emp, turno: turnos.find(x => x.employeeId === emp.id) || turnoBajaVirtual(emp, date)}));
   const trabajan = filas.filter(f => f.turno && CAL_TRABAJA.includes(f.turno.tipo));
   const horas = filas.reduce((s, f) => s + (f.turno ? turnoHours(f.turno) : 0), 0);
   const descansan = filas.filter(f => f.turno && f.turno.tipo === 'D').length;
@@ -5506,7 +5516,7 @@ function renderHorariosDia(){
     const barra = tramos.length
       ? `<div class="cal-pista">${ticks.map(h => `<i style="left:${pos(h*60)}%"></i>`).join('')}${tramos.map(([a, b]) => `<span class="cal-seg" style="left:${pos(a)}%;width:${((b - a) / span * 100).toFixed(2)}%;background:${tipo.bg};color:${tipo.tx};border-color:${tipo.tx}" title="${escapeHtml(calHoraCorta(String(Math.floor(a/60)%24).padStart(2,'0') + ':' + String(a%60).padStart(2,'0')))}">${(b - a) >= 150 ? `<b>${String(Math.floor(a/60)%24).padStart(2,'0')}:${String(a%60).padStart(2,'0')}–${String(Math.floor(b/60)%24).padStart(2,'0')}:${String(b%60).padStart(2,'0')}</b>` : ''}</span>`).join('')}</div>`
       : `<span class="cal-chip-tipo" style="background:${tipo.bg};color:${tipo.tx}"><b>${turno.tipo}</b> ${escapeHtml(tipo.label)}</span>`;
-    const menu = ggMenuAcciones([
+    const menu = turno.virtual ? '' : ggMenuAcciones([
       {icono:'ti-pencil', texto:t('common.edit'), fn:`openTurnoModal(${turno.id})`, owner:true},
       {icono:'ti-trash', texto:t('common.delete'), fn:`deleteTurno(${turno.id})`, peligro:true, owner:true}
     ], {clase:'btn btn-fino mn-btn', tip:true});
@@ -5610,13 +5620,13 @@ function renderHorariosSemana(){
   const dateStrs = dates.map(dateStr);
   const hoyDs = todayStr();
   const label = `${dates[0].toLocaleDateString(localeActual(),{day:'numeric',month:'short'})} – ${dates[6].toLocaleDateString(localeActual(),{day:'numeric',month:'short',year:'numeric'})}`;
-  const turnoDe = (empId, ds) => (DB.turnos||[]).find(x => x.employeeId === empId && x.fecha === ds);
+  const turnoDe = (empId, ds) => (DB.turnos||[]).find(x => x.employeeId === empId && x.fecha === ds) || turnoBajaVirtual(emps.find(e => e.id === empId), ds);
   const porDia = dateStrs.map(() => 0);
   let totalGeneral = 0;
   const chip = (turno, ds) => {
     const tipo = SHIFT_TYPES[turno.tipo] || SHIFT_TYPES.C;
     const corto = calTurnoCorto(turno);
-    const editable = editUnlocked;
+    const editable = editUnlocked && !turno.virtual;
     return `<${editable ? 'button type="button"' : 'span'} class="cal-turno${editable ? ' es-editable' : ''}" style="background:${tipo.bg};color:${tipo.tx}" ${editable ? `onclick="openTurnoModal(${turno.id})" aria-label="${escapeHtml(tipo.label + ' ' + corto)}"` : ''} title="${escapeHtml(tipo.label + (turnoHorarioLabel(turno) !== '—' ? ' · ' + turnoHorarioLabel(turno) : '') + (turno.notas ? ' — ' + turno.notas : ''))}"><b>${turno.tipo}</b>${corto ? `<span>${escapeHtml(corto)}</span>` : ''}</${editable ? 'button' : 'span'}>`;
   };
   const filas = emps.map(emp => {
@@ -5669,7 +5679,7 @@ function printWeeklySchedule(){
   const headerCells = dates.map((d,i) => `<th>${weekDayShort(i)} ${d.getDate()}/${d.getMonth()+1}</th>`).join('');
   const rows = emps.map(emp => {
     const cells = dateStrs.map(ds => {
-      const turno = (DB.turnos||[]).find(x => x.employeeId===emp.id && x.fecha===ds);
+      const turno = (DB.turnos||[]).find(x => x.employeeId===emp.id && x.fecha===ds) || turnoBajaVirtual(emp, ds);
       if(!turno) return '<td>—</td>';
       const tipo = SHIFT_TYPES[turno.tipo] || SHIFT_TYPES.C;
       // Dos líneas: la hora en mono (lo que se mira de lejos en la pared) y el tipo de turno debajo.
@@ -5821,6 +5831,11 @@ async function saveTurno(id, alcance){
   // el empleado+fecha de otro ya existente dejaba los dos duplicados.
   const collision = DB.turnos.find(x => x.employeeId===data.employeeId && x.fecha===data.fecha && x.id !== id);
   const emp = DB.employees.find(x=>x.id===data.employeeId);
+  // De baja ese día: no se le pone turno de trabajo (sí uno de «baja», descanso o vacaciones).
+  if(emp && !['D','V','B'].includes(data.tipo) && empBajaEn(emp, data.fecha)){
+    showToast(gl({es:`${emp.name} está de baja ese día (${bajaRangoTexto(empBajaEn(emp, data.fecha))}): no se le puede asignar un turno de trabajo.`, ca:`${emp.name} està de baixa aquest dia (${bajaRangoTexto(empBajaEn(emp, data.fecha))}): no se li pot assignar un torn de feina.`, en:`${emp.name} is on leave that day (${bajaRangoTexto(empBajaEn(emp, data.fecha))}): a work shift cannot be assigned.`}), 6000);
+    return;
+  }
   if(collision){
     // Antes esto se fusionaba en silencio: si ya había OTRO turno asignado
     // ese día para este empleado, se pisaba sin ningún aviso específico
@@ -5986,10 +6001,11 @@ function prResumenHtml(allEmps, pulse){
   const activos = allEmps.filter(e => e.active !== false);
   const ahora = activos.filter(e => getOpenFichaje(e.id)).length;
   const pend = pulse.swaps.length + pulse.vacations.length;
-  const baja = allEmps.length - activos.length;
+  const inactivos = allEmps.length - activos.length;
+  const deBaja = activos.filter(e => empEnBaja(e)).length;
   return `
     <div class="st-resumen pr-resumen">
-      <div class="st-cel"><span class="st-cel-et">${gl({es:'En plantilla', ca:'A la plantilla', en:'On the team'})}</span><span class="st-cel-v">${activos.length}</span>${baja ? `<span class="st-cel-s">${baja} ${gl({es:'de baja', ca:'de baixa', en:'inactive'})}</span>` : ''}</div>
+      <div class="st-cel"><span class="st-cel-et">${gl({es:'En plantilla', ca:'A la plantilla', en:'On the team'})}</span><span class="st-cel-v">${activos.length}</span>${(deBaja || inactivos) ? `<span class="st-cel-s">${[deBaja ? deBaja + ' ' + gl({es:'de baja', ca:'de baixa', en:'on leave'}) : '', inactivos ? inactivos + ' ' + gl({es:'inactivos', ca:'inactius', en:'inactive'}) : ''].filter(Boolean).join(' · ')}</span>` : ''}</div>
       <div class="st-cel"><span class="st-cel-et">${gl({es:'Trabajando ahora', ca:'Treballant ara', en:'Working now'})}</span><span class="st-cel-v">${ahora}</span><span class="st-cel-s">${gl({es:'con fichaje abierto', ca:'amb fitxatge obert', en:'clocked in'})}</span></div>
       <button type="button" class="st-cel st-cel-btn owner-strict${pend ? ' is-bajo' : ''}" ${pend ? `onclick="document.getElementById('pr-atencion')?.scrollIntoView({behavior:'smooth',block:'start'})"` : 'disabled'}>
         <span class="st-cel-et">${gl({es:'Esperan respuesta', ca:'Esperen resposta', en:'Waiting for you'})}</span><span class="st-cel-v">${pend}</span><span class="st-cel-s">${gl({es:'cambios de turno y vacaciones', ca:'canvis de torn i vacances', en:'shift swaps and time off'})}</span></button>
@@ -6105,6 +6121,7 @@ function renderHorariosPersonal(){
   const cardHtml = e => {
     const open = getOpenFichaje(e.id);
     const isInactive = e.active === false;
+    const bajaHoy = !isInactive ? empBajaEn(e) : null;
     const tenureText = formatTenureText(e.fechaAlta);
     const w = monthSales ? (monthSales[String(e.id)] || {total:0, count:0}) : null;
     const medal = medalByEmpId ? medalByEmpId[String(e.id)] : null;
@@ -6114,7 +6131,7 @@ function renderHorariosPersonal(){
     const ico = (icono, texto, extra) => `class="btn btn-fino pr-ico${extra||''}" data-tip="${escapeHtml(texto)}" aria-label="${escapeHtml(texto)}"`;
     const wa = isOwnerSession && e.phone ? gl({es:'Enviar WhatsApp', ca:'Enviar WhatsApp', en:'Send WhatsApp'}) : '';
     return `
-    <article class="pr-card${isInactive ? ' is-baja' : ''}${open ? ' is-turno' : ''}" tabindex="0" role="button" aria-label="${escapeHtml(e.name)}" onclick="openEmployeePersonalCard(${e.id})" onkeydown="if((event.key==='Enter'||event.key===' ') && event.target===this){event.preventDefault();openEmployeePersonalCard(${e.id})}">
+    <article class="pr-card${isInactive || bajaHoy ? ' is-baja' : ''}${open ? ' is-turno' : ''}" tabindex="0" role="button" aria-label="${escapeHtml(e.name)}" onclick="openEmployeePersonalCard(${e.id})" onkeydown="if((event.key==='Enter'||event.key===' ') && event.target===this){event.preventDefault();openEmployeePersonalCard(${e.id})}">
       <div class="pr-cab">
         <span class="pr-av" style="--c:${escapeHtml(e.color||'#DF7039')}" aria-hidden="true">${escapeHtml(prIniciales(e.name))}</span>
         <div class="pr-id">
@@ -6122,7 +6139,7 @@ function renderHorariosPersonal(){
           <span class="pr-sub">${escapeHtml(e.rol||t('label.noRole'))}${tenureText ? ` · ${tenureText}` : ''}</span>
         </div>
         <div class="pr-estados">
-        ${isInactive ? `<span class="pr-chip">${t('label.inactive')}</span>` : open ? `<span class="pr-chip ok"><i class="ti ti-clock-play"></i> ${t('hr2.checkedInSince').replace('${time}', fmtHora(open.entrada))}</span>` : `<span class="pr-chip off">${t('hr2.offDuty')}</span>`}
+        ${isInactive ? `<span class="pr-chip">${t('label.inactive')}</span>` : bajaHoy ? `<span class="pr-chip" style="background:#F5EBE7;color:#8A4A3B"><i class="ti ti-heart-handshake"></i> ${gl({es:'De baja', ca:'De baixa', en:'On leave'})}${bajaHoy.hasta ? ' · ' + gl({es:'hasta', ca:'fins', en:'until'}) + ' ' + escapeHtml(bajaFechaCorta(bajaHoy.hasta)) : ''}</span>` : open ? `<span class="pr-chip ok"><i class="ti ti-clock-play"></i> ${t('hr2.checkedInSince').replace('${time}', fmtHora(open.entrada))}</span>` : `<span class="pr-chip off">${t('hr2.offDuty')}</span>`}
         ${unreadMsgs ? `<span class="pr-chip msg"><i class="ti ti-message"></i> ${unreadMsgs}</span>` : ''}
         </div>
       </div>
@@ -6443,7 +6460,7 @@ function applyBulkTurno(){
   if(!cards.length){ showToast(t('msg.checkDates')); return; }
 
   if(!DB.turnos) DB.turnos = [];
-  let count = 0;
+  let count = 0, saltadosBaja = 0;
   cards.forEach(card => {
     const ds = card.dataset.date;
     const festivo = card.querySelector('.bulk-day-festivo').checked;
@@ -6469,6 +6486,7 @@ function applyBulkTurno(){
         notas
       };
     }
+    if(!['D','V','B'].includes(data.tipo) && empEnBaja(employeeId, ds)){ saltadosBaja++; return; }   // de baja ese día: no se le pone turno de trabajo
     const existing = DB.turnos.find(x => x.employeeId===employeeId && x.fecha===ds);
     if(existing){ delete existing.origen; Object.assign(existing, data); } // suelta el día del horario fijo, ver saveTurno
     else DB.turnos.push({id: genId(), employeeId, fecha: ds, ...data});
@@ -6478,6 +6496,7 @@ function applyBulkTurno(){
   closeModal();
   renderHorariosTab();
   showToast(count===1 ? t('hr2.oneShiftAssigned') : t('hr2.nShiftsAssigned').replace('${n}', count));
+  if(saltadosBaja) setTimeout(() => showToast(gl({es:`${saltadosBaja} día(s) no se asignaron: la persona está de baja esos días.`, ca:`${saltadosBaja} dia(es) no s'han assignat: la persona està de baixa aquests dies.`, en:`${saltadosBaja} day(s) were not assigned: the person is on leave those days.`}), 6000), 500);
 }
 
 // Paleta amplia a propósito (para poder distinguir a golpe de vista a
@@ -6499,6 +6518,81 @@ function prElegirColor(btn){
 }
 function prColorTecleado(inp){
   document.querySelectorAll('#modal-box .pr-sw').forEach(b => b.classList.toggle('is-sel', b.dataset.c.toLowerCase() === inp.value.toLowerCase()));
+}
+
+/* ---------- De baja (ficha del empleado) ---------- */
+function bajaTipoCambia(){
+  const t = document.getElementById('emp-baja-tipo').value;
+  const ex = document.getElementById('emp-baja-explica'); if(ex) ex.textContent = bajaExplicacionTipo(t);
+  const cf = document.getElementById('emp-baja-compl-f'); if(cf) cf.style.display = ['enfermedad', 'accidente'].includes(t) ? '' : 'none';
+}
+function bajaFichaHtml(e){
+  const v = empBajaVigente(e);
+  const hoy = todayStr();
+  const f = v || {desde: hoy, hasta: '', tipo: 'enfermedad', nota: ''};
+  const ant = empBajasLista(e).filter(b => b !== v).sort((a, b) => a.desde < b.desde ? 1 : -1);
+  const tipos = BAJA_TIPOS.map(k => `<option value="${k}"${f.tipo === k ? ' selected' : ''}>${escapeHtml(bajaTipoLabel(k))}</option>`).join('');
+  return `
+      <label class="pr-opcion owner-strict">
+        <input type="checkbox" id="emp-baja-on" ${v ? 'checked' : ''} onchange="document.getElementById('emp-baja-campos').style.display=this.checked?'':'none'">
+        <span><b>${gl({es:'De baja', ca:'De baixa', en:'On leave'})}</b><small>${gl({es:'Sigue en la plantilla, pero durante estas fechas no ficha, no recibe turnos, tareas ni reparto, y si entra con su PIN solo ve el aviso de que está de baja.', ca:'Continua a la plantilla, però durant aquestes dates no fitxa, no rep torns, tasques ni repartiment, i si entra amb el PIN només veu l\'avís que està de baixa.', en:'Stays on the team, but during these dates they cannot clock in or get shifts, tasks or deliveries, and if they sign in with their PIN they only see a leave notice.'})}</small></span>
+      </label>
+      <div id="emp-baja-campos" style="${v ? '' : 'display:none'};margin:4px 0 12px 30px">
+        <div class="grid-2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+          <div class="field"><label for="emp-baja-desde">${gl({es:'Desde', ca:'Des de', en:'From'})}</label><input type="date" id="emp-baja-desde" value="${escapeHtml(f.desde)}"></div>
+          <div class="field"><label for="emp-baja-hasta">${gl({es:'Hasta (si se sabe)', ca:'Fins (si se sap)', en:'Until (if known)'})}</label><input type="date" id="emp-baja-hasta" value="${escapeHtml(f.hasta || '')}"></div>
+        </div>
+        <div class="field"><label for="emp-baja-tipo">${gl({es:'Tipo', ca:'Tipus', en:'Type'})}</label><select id="emp-baja-tipo" onchange="bajaTipoCambia()">${tipos}</select></div>
+        <p class="pr-ayuda" id="emp-baja-explica">${escapeHtml(bajaExplicacionTipo(f.tipo))}</p>
+        <div class="field" id="emp-baja-compl-f" style="${['enfermedad','accidente'].includes(f.tipo) ? '' : 'display:none'}"><label for="emp-baja-compl">${gl({es:'Tu convenio completa hasta (% del sueldo, opcional)', ca:'El teu conveni completa fins a (% del sou, opcional)', en:'Your collective agreement tops up to (% of salary, optional)'})}</label><input type="number" id="emp-baja-compl" min="0" max="100" step="1" inputmode="decimal" placeholder="0" value="${f.complemento ? escapeHtml(String(f.complemento)) : ''}"></div>
+        <div class="field"><label for="emp-baja-nota">${gl({es:'Nota interna (opcional)', ca:'Nota interna (opcional)', en:'Internal note (optional)'})}</label><input type="text" id="emp-baja-nota" maxlength="120" value="${escapeHtml(f.nota || '')}"></div>
+        <p class="pr-ayuda">${gl({es:'⚠️ No apuntes diagnósticos ni datos médicos: son datos de salud y no deben guardarse aquí. Los meses ya cerrados no cambian por una baja apuntada después del cierre. Sin fecha «hasta», la baja sigue abierta hasta que desmarques esta casilla. La app estima lo que paga la empresa (en la Cuenta de Resultados, con nómina automática), pero la nómina real de la baja la cierra tu gestoría.', ca:'⚠️ No apuntis diagnòstics ni dades mèdiques: són dades de salut i no s\'han de guardar aquí. Sense data «fins», la baixa continua oberta fins que desmarquis aquesta casella. L\'app estima el que paga l\'empresa (al Compte de Resultats, amb nòmina automàtica), però la nòmina real de la baixa la tanca la teva gestoria.', en:'⚠️ Do not write diagnoses or medical details: they are health data and must not be stored here. With no «until» date the leave stays open until you untick this box. The app estimates what the employer pays (in the Profit and Loss, with automatic payroll), but your accountant settles the real payroll for the leave.'})}</p>
+      </div>
+      ${ant.length ? `<p class="pr-ayuda" style="margin:0 0 10px 30px"><b>${gl({es:'Bajas anteriores', ca:'Baixes anteriors', en:'Previous leaves'})}:</b> ${ant.map(b => escapeHtml(bajaTipoLabel(b.tipo)) + ' ' + escapeHtml(bajaRangoTexto(b))).join(' · ')}</p>` : ''}`;
+}
+// Aplica lo escrito en la ficha a e.bajas. Devuelve un texto de error (y no cambia nada) si algo no cuadra.
+function bajaRegenerarHorarioFijo(emp){
+  // Cerrar, acortar o cancelar una baja deja días sin turno si el horario fijo ya se había generado por delante: se regenera desde hoy
+  // (generarTurnosFijos nunca pisa un turno que ya exista).
+  const hf = (DB.horariosFijos || []).find(h => h.employeeId === emp.id && h.activo !== false);
+  if(hf) hf.generadoHasta = addDaysStr(todayStr(), -1);
+}
+function bajaAplicarDeFicha(emp){
+  const on = document.getElementById('emp-baja-on');
+  if(!on) return null;   // empleado nuevo o inactivo: sin sección
+  const r = bajaAplicarDeFichaInterno(emp, on);
+  if(r === null) { bajaRegenerarHorarioFijo(emp); if(typeof generarTurnosFijos === 'function') setTimeout(generarTurnosFijos, 0); }
+  return r;
+}
+function bajaAplicarDeFichaInterno(emp, on){
+  const v = empBajaVigente(emp);
+  const hoy = todayStr();
+  if(!on.checked){
+    if(!v) return null;
+    // Desmarcar = cerrar la baja. Si empezó antes de hoy, termina AYER (hoy vuelve a trabajar); si empezaba hoy o más adelante, se cancela.
+    if(v.desde < hoy) v.hasta = addDaysStr(hoy, -1);
+    else emp.bajas = empBajasLista(emp).filter(b => b !== v);   // empezaba hoy o más adelante: se cancela, no queda registro
+    return null;
+  }
+  const desde = document.getElementById('emp-baja-desde').value;
+  const hasta = document.getElementById('emp-baja-hasta').value;
+  const tipo = document.getElementById('emp-baja-tipo').value;
+  const nota = document.getElementById('emp-baja-nota').value.trim();
+  const complemento = ['enfermedad', 'accidente'].includes(tipo) ? Math.min(100, Math.max(0, parseFloat(document.getElementById('emp-baja-compl').value) || 0)) : 0;
+  if(!desde) return gl({es:'Pon la fecha desde la que está de baja.', ca:'Posa la data des de la qual està de baixa.', en:'Enter the date the leave starts.'});
+  if(hasta && hasta < desde) return gl({es:'La fecha «hasta» no puede ser anterior a «desde».', ca:'La data «fins» no pot ser anterior a «des de».', en:'The «until» date cannot be before «from».'});
+  const otras = empBajasLista(emp).filter(b => b !== v);
+  const pisa = otras.find(b => b.desde <= (hasta || '9999-12-31') && (!b.hasta || b.hasta >= desde));
+  if(pisa) return gl({es:'Esas fechas se solapan con otra baja ya registrada.', ca:'Aquestes dates se solapen amb una altra baixa ja registrada.', en:'These dates overlap another leave already recorded.'});
+  if(v){ Object.assign(v, {desde, hasta, tipo, nota, complemento}); }
+  else { emp.bajas = empBajasLista(emp).concat([{id: genId(), desde, hasta, tipo, nota, complemento, creada: Date.now()}]); }
+  // Los turnos que el horario fijo ya había generado dentro de la baja sobran; los puestos a mano se avisan, no se tocan.
+  const dentro = t => t.employeeId === emp.id && t.fecha >= desde && (!hasta || t.fecha <= hasta) && !['D','V','B'].includes(t.tipo);
+  const auto = (DB.turnos || []).filter(t => dentro(t) && t.origen === 'fijo');
+  if(auto.length){ const ids = new Set(auto.map(t => t.id)); DB.turnos = DB.turnos.filter(t => !ids.has(t.id)); }
+  const manual = (DB.turnos || []).filter(t => dentro(t)).length;
+  if(manual) setTimeout(() => showToast(gl({es:`Ojo: ${emp.name} tiene ${manual} turno(s) puestos a mano dentro de la baja. Revísalos en Horarios.`, ca:`Atenció: ${emp.name} té ${manual} torn(s) posats a mà dins de la baixa. Revisa'ls a Horaris.`, en:`Note: ${emp.name} has ${manual} manually set shift(s) during the leave. Review them in Schedules.`}), 7000), 400);
+  return null;
 }
 function openEmployeeModal(id){
   const e = id ? DB.employees.find(x => x.id===id) : {name:'', rol:'', color:'#8A7440', area: currentArea()};
@@ -6562,6 +6656,7 @@ function openEmployeeModal(id){
     <div class="pr-sec owner-strict">
       <div class="es-tit">${gl({es:'Acceso y permisos', ca:'Accés i permisos', en:'Access and permissions'})}</div>
       ${id ? opcion('emp-active', e.active!==false, t('label.employeeActive').replace('${area}', areaNombre), t('msg.employeeActiveDesc')) : ''}
+      ${id && e.active !== false ? bajaFichaHtml(e) : ''}
       ${opcion('emp-can-edit', e.canUnlockEdit, t('label.canUnlockEditMode').replace('${area}', areaNombre), t('msg.canUnlockEditModeDesc'))}
       ${(e.area||currentArea())==='sala' ? opcion('emp-es-repartidor', e.esRepartidor, t('label.isDeliveryRider'), t('msg.isDeliveryRiderDesc')) : ''}
       ${id ? `
@@ -6630,6 +6725,8 @@ function saveEmployee(id){
     if(!emp) return;
     // El área no se pregunta: se conserva la del empleado (o la actual si no tenía).
     const eraRepartidor = emp.esRepartidor;
+    // La baja se valida ANTES de tocar nada: si hay un error en las fechas, no se guarda ni lo demás a medias.
+    { const sigueActivo = empActiveEl ? empActiveEl.checked : emp.active !== false; const errBaja = sigueActivo ? bajaAplicarDeFicha(emp) : null; if(errBaja){ showToast(errBaja, 5000); return; } }
     Object.assign(emp, {name, rol, color, phone, email, canUnlockEdit, esRepartidor, vacationDaysPerYear, area: emp.area||currentArea()});
     if(empActiveEl) emp.active = empActiveEl.checked;
     // Si deja de repartir con pedidos ya asignados, esos pedidos se quedaban
@@ -6998,7 +7095,7 @@ function openTurnoSwapRequestModal(employeeId){
   if(!e) return;
   const today = todayStr();
   const myTurnos = (DB.turnos||[]).filter(t2 => t2.employeeId===employeeId && t2.fecha >= today && turnoMeetsSwapNotice(t2.fecha)).sort((a,b)=>a.fecha.localeCompare(b.fecha));
-  const colleagues = DB.employees.filter(x => x.id!==employeeId && (x.area||'cocina')===(e.area||'cocina') && x.active!==false);
+  const colleagues = DB.employees.filter(x => x.id!==employeeId && (x.area||'cocina')===(e.area||'cocina') && x.active!==false && !empEnBaja(x));
   if(!myTurnos.length){ showToast(t('swap.noUpcomingTurnos').replace('${h}', SWAP_MIN_NOTICE_HOURS)); return; }
   if(!colleagues.length){ showToast(t('swap.noColleagues')); return; }
   openModal(`
@@ -7059,6 +7156,10 @@ function ownerApproveTurnoSwap(requestId, approve){
       const yaTieneOtro = (DB.turnos||[]).some(t2 => t2.id !== turno.id && t2.employeeId === r.toEmployeeId && t2.fecha === turno.fecha);
       if(yaTieneOtro){
         showToast(t('swap.targetAlreadyHasShift'));
+        return;
+      }
+      if(!['D','V','B'].includes(turno.tipo) && empEnBaja(r.toEmployeeId, turno.fecha)){
+        showToast(gl({es:'Esa persona está de baja ese día: no se le puede pasar el turno.', ca:'Aquesta persona està de baixa aquest dia: no se li pot passar el torn.', en:'That person is on leave that day: the shift cannot be passed to them.'}), 6000);
         return;
       }
       turno.employeeId = r.toEmployeeId;
@@ -7393,9 +7494,16 @@ function saveEditedFichaje(fichajeId){
 // veces seguidas para lo mismo. La única excepción es si el empleado todavía
 // no ha cambiado el PIN de fábrica (1234): ahí sí se le pide, una vez, que
 // elija el suyo propio antes de completar el fichaje.
+function bajaAvisoFichaje(employeeId){
+  const e = DB.employees.find(x => x.id === employeeId); const b = e && empBajaEn(e);
+  if(!b) return false;
+  showToast(gl({es:`${e.name} está de baja ${bajaRangoTexto(b)}: no puede fichar. Si es un error, cierra la baja en su ficha.`, ca:`${e.name} està de baixa ${bajaRangoTexto(b)}: no pot fitxar. Si és un error, tanca la baixa a la seva fitxa.`, en:`${e.name} is on leave ${bajaRangoTexto(b)}: they cannot clock in. If this is a mistake, close the leave in their profile.`}), 6000);
+  return true;
+}
 function quickFichaje(employeeId, action){
   const e = DB.employees.find(x=>x.id===employeeId);
   if(!e) return;
+  if(action === 'entrada' && bajaAvisoFichaje(employeeId)) return;
   if(!e.pinChanged){
     openNewPinModal(employeeId, action);
     return;
@@ -7517,6 +7625,7 @@ function dismissEmployeeOnboarding(employeeId){
 }
 
 function doFichaje(employeeId, action){
+  if(action === 'entrada' && bajaAvisoFichaje(employeeId)){ closeModal(); return; }
   const now = new Date().toISOString();
   let descansoWarning = null;
   if(action === 'entrada'){

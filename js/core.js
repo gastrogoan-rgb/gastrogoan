@@ -983,6 +983,75 @@ async function confirmEmployeeAccess(){
   switchToBusiness(newSlotId);
 }
 
+
+/* ================= EMPLEADO DE BAJA (4/12) =================
+   «Inactivo» (active:false) = ya no trabaja aquí: su PIN deja de valer. «De baja» es otra cosa: SIGUE en la plantilla (enfermedad, accidente,
+   maternidad, excedencia…) pero durante unas fechas no ficha, no recibe turnos ni tareas ni reparto, y si entra con su PIN solo ve el aviso.
+   Dato: e.bajas = [{id, desde:'AAAA-MM-DD', hasta:''|'AAAA-MM-DD', tipo, nota}]. «hasta» vacío = baja abierta, hasta que el propietario la cierre.
+   ⚠️ Nunca se guarda un diagnóstico (dato de salud, RGPD art. 9): el tipo es genérico y la nota la pone el propietario, avisado. */
+const BAJA_TIPOS = ['enfermedad', 'accidente', 'maternidad', 'excedencia', 'otra'];
+function bajaTipoLabel(tipo){
+  const m = {
+    enfermedad: {es:'Baja médica (enfermedad o accidente no laboral)', ca:'Baixa mèdica (malaltia o accident no laboral)', en:'Sick leave (illness or non-work accident)'},
+    accidente: {es:'Accidente de trabajo', ca:'Accident de treball', en:'Work accident'},
+    maternidad: {es:'Nacimiento y cuidado del menor', ca:'Naixement i cura del menor', en:'Birth and childcare leave'},
+    excedencia: {es:'Excedencia', ca:'Excedència', en:'Unpaid leave'},
+    otra: {es:'Otra', ca:'Altra', en:'Other'}
+  };
+  return gl(m[tipo] || m.otra);
+}
+function bajaExplicacionTipo(tipo){
+  const m = {
+    enfermedad: {es:'Días 1 a 3: nadie paga (salvo convenio). Días 4 a 15: paga la EMPRESA el 60 % de la base reguladora. Desde el día 16 paga la Seguridad Social (60 % hasta el día 20, 75 % desde el 21), y la empresa lo adelanta y se lo descuenta. La empresa sigue pagando su Seguridad Social.', ca:'Dies 1 a 3: ningú paga (tret de conveni). Dies 4 a 15: paga l\'EMPRESA el 60 % de la base reguladora. Des del dia 16 paga la Seguretat Social (60 % fins al dia 20, 75 % des del 21), i l\'empresa ho avança i ho descompta. L\'empresa continua pagant la seva Seguretat Social.', en:'Days 1-3: nobody pays (unless your collective agreement says so). Days 4-15: the EMPLOYER pays 60 % of the base salary. From day 16 Social Security pays (60 % up to day 20, 75 % from day 21), and the employer advances it and deducts it. The employer keeps paying its social security.'},
+    accidente: {es:'El día del accidente la empresa paga el sueldo entero. Desde el día siguiente paga la mutua o el INSS el 75 % de la base reguladora (la empresa lo adelanta y se lo descuenta). La empresa sigue pagando su Seguridad Social.', ca:'El dia de l\'accident l\'empresa paga el sou sencer. Des del dia següent paga la mútua o l\'INSS el 75 % de la base reguladora (l\'empresa ho avança i ho descompta). L\'empresa continua pagant la seva Seguretat Social.', en:'On the day of the accident the employer pays the full wage. From the next day the mutual insurer or INSS pays 75 % of the base salary (the employer advances it and deducts it). The employer keeps paying its social security.'},
+    maternidad: {es:'Paga la Seguridad Social el 100 % de la base reguladora directamente (16 semanas por progenitor). La empresa no paga sueldo, pero sigue cotizando.', ca:'Paga la Seguretat Social el 100 % de la base reguladora directament (16 setmanes per progenitor). L\'empresa no paga sou, però continua cotitzant.', en:'Social Security pays 100 % of the base salary directly (16 weeks per parent). The employer pays no wages but keeps contributing.'},
+    excedencia: {es:'Ni sueldo ni cotización a cargo de la empresa mientras dure.', ca:'Ni sou ni cotització a càrrec de l\'empresa mentre duri.', en:'No wages and no employer contributions while it lasts.'},
+    otra: {es:'La app no ajusta el coste: lo que pague la empresa lo decides tú con tu gestoría.', ca:'L\'app no ajusta el cost: el que pagui l\'empresa ho decideixes tu amb la teva gestoria.', en:'The app does not adjust the cost: what the employer pays is up to you and your accountant.'}
+  };
+  return gl(m[tipo] || m.otra);
+}
+function empBajasLista(e){ return Array.isArray(e && e.bajas) ? e.bajas.filter(b => b && b.desde) : []; }
+// La baja que cubre ESE día (por defecto hoy), o null.
+function empBajaEn(e, fecha){
+  const f = fecha || todayStr();
+  return empBajasLista(e).find(b => b.desde <= f && (!b.hasta || b.hasta >= f)) || null;
+}
+// La baja que sigue viva: la de hoy, o una que empieza más adelante (programada). La más reciente si hay varias.
+function empBajaVigente(e){
+  const hoy = todayStr();
+  return empBajasLista(e).filter(b => !b.hasta || b.hasta >= hoy).sort((a, b) => a.desde < b.desde ? 1 : -1)[0] || null;
+}
+function empEnBaja(empOId, fecha){
+  const e = (empOId && typeof empOId === 'object') ? empOId : (typeof DB !== 'undefined' && DB && DB.employees || []).find(x => x.id === empOId);
+  return !!(e && empBajaEn(e, fecha));
+}
+function bajaFechaCorta(f){
+  try{ return new Date(f + 'T00:00:00').toLocaleDateString(typeof localeActual === 'function' ? localeActual() : undefined, {day: 'numeric', month: 'short', year: 'numeric'}); }catch(e){ return f; }
+}
+function bajaRangoTexto(b){
+  if(!b) return '';
+  return b.hasta
+    ? gl({es:`del ${bajaFechaCorta(b.desde)} al ${bajaFechaCorta(b.hasta)}`, ca:`del ${bajaFechaCorta(b.desde)} al ${bajaFechaCorta(b.hasta)}`, en:`from ${bajaFechaCorta(b.desde)} to ${bajaFechaCorta(b.hasta)}`})
+    : gl({es:`desde el ${bajaFechaCorta(b.desde)}, sin fecha de vuelta`, ca:`des del ${bajaFechaCorta(b.desde)}, sense data de tornada`, en:`since ${bajaFechaCorta(b.desde)}, no return date yet`});
+}
+// Pantalla que ve quien está de baja y entra con su PIN: SOLO el aviso (decisión del dueño, 4/12). Ni fichar, ni turnos, ni nada.
+function mostrarPantallaDeBaja(emp, baja){
+  if(document.getElementById('gg-baja-pantalla')) return;
+  const d = document.createElement('div');
+  d.id = 'gg-baja-pantalla';
+  d.setAttribute('role', 'alertdialog');
+  d.style.cssText = 'position:fixed;inset:0;z-index:100000;background:var(--cream,#FAF8F4);display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto';
+  const nombre = escapeHtml((emp.name || '').split(' ')[0] || '');
+  d.innerHTML = `<div style="max-width:440px;text-align:center">
+    <div style="font-size:44px;line-height:1;margin-bottom:14px"><i class="ti ti-heart-handshake"></i></div>
+    <h2 style="margin:0 0 10px;font-size:22px">${gl({es:`Estás de baja${nombre ? ', ' + nombre : ''}`, ca:`Estàs de baixa${nombre ? ', ' + nombre : ''}`, en:`You are on leave${nombre ? ', ' + nombre : ''}`})}</h2>
+    <p style="margin:0 0 8px;color:var(--muted)">${escapeHtml(bajaRangoTexto(baja))}</p>
+    <p style="margin:0 0 22px">${gl({es:'Durante la baja no puedes fichar ni usar la app. Cuando vuelvas, entra con tu PIN como siempre. Si hay algún error, habla con quien lleva el negocio.', ca:'Durant la baixa no pots fitxar ni fer servir l\'app. Quan tornis, entra amb el teu PIN com sempre. Si hi ha algun error, parla amb qui porta el negoci.', en:'While you are on leave you cannot clock in or use the app. When you are back, sign in with your PIN as usual. If this is a mistake, talk to whoever runs the business.'})}</p>
+    <button class="btn btn-primary" style="min-height:44px;padding:0 22px" onclick="clearAccessSession(); location.reload();">${gl({es:'Cerrar sesión', ca:'Tancar sessió', en:'Sign out'})}</button>
+  </div>`;
+  document.body.appendChild(d);
+}
+
 // Al arrancar (o justo tras un login de empleado en el mismo negocio ya
 // activo): si hay una sesión de empleado válida guardada, entra directo a
 // su área sin pedir ningún PIN más — y si ya no es válida (lo borraron o lo
@@ -995,6 +1064,7 @@ function resumeEmployeeSession(){
     clearAccessSession('empleado');
     return false;
   }
+  { const baja = empBajaEn(emp); if(baja){ mostrarPantallaDeBaja(emp, baja); return true; } }   // de baja: solo ve el aviso, no entra en su área
   const area = emp.area || 'cocina';
   areaUnlocked[area] = true;
   currentFolder = area;
@@ -7229,6 +7299,12 @@ function mergeGeCierresTs(local, remote){
   Object.keys(local && typeof local === 'object' ? local : {}).forEach(k => { if(!out[k] || String(local[k]) > String(out[k])) out[k] = local[k]; });
   return out;
 }
+// Ajuste por bajas congelado al cerrar un mes: gana el más reciente (ts = fecha del cierre; reabrir y volver a cerrar escribe uno nuevo).
+function mergeGeBajasCierre(local, remote){
+  const out = Object.assign({}, remote && typeof remote === 'object' ? remote : {});
+  Object.keys(local && typeof local === 'object' ? local : {}).forEach(k => { if(!out[k] || String(local[k] && local[k].ts) > String(out[k] && out[k].ts)) out[k] = local[k]; });
+  return out;
+}
 function mergeGeCierres(localGe, remoteGe, lastSyncedGeJson){
   if(!Array.isArray(localGe) || !Array.isArray(remoteGe)) return remoteGe;
   let lastCierres;
@@ -10762,6 +10838,17 @@ async function syncOwnerBusinessList(){
       localStorage.setItem(slotLicenseKey(newId), JSON.stringify({code: info.code, tenantId: tId}));
       changed = true;
     });
+    // 4/12 AUTOCURACIÓN (el dueño veía «Nuevo negocio» en todos los aparatos aunque ya había escrito el nombre): el nombre se subía SOLO al guardar
+    // Mi Negocio, una vez por sesión; si esa subida se perdía (cola vacía, sin conexión justo entonces, otra vía de guardado) la cuenta se quedaba con
+    // el nombre de relleno para siempre. Ahora, cada vez que se lee la lista, el negocio ABIERTO compara su nombre real con el de la cuenta y lo corrige.
+    try{
+      const miT = (typeof getTenantId === 'function') ? getTenantId() : null;
+      const nombreReal = String((DB && DB.business && DB.business.name) || '').trim();
+      const enNube = miT && businesses[miT];
+      if(nombreReal && enNube && enNube.code && enNube.deleted !== true && String(enNube.name || '').trim() !== nombreReal && !pendientes.has(miT)){
+        renombrarNegocioEnCuenta(miT, enNube.code, nombreReal);
+      }
+    }catch(e){ console.error('autocuración del nombre', e); }
     if(quitados.length){
       const ids = new Set(quitados.map(q => q.id));
       quitados.forEach(q => {
@@ -11257,6 +11344,7 @@ function applyRemoteBlock(key, remoteValue){
     if(Array.isArray(DB[key].cierres) && Array.isArray(merged.cierres)){
       merged.cierres = mergeGeCierres(DB[key].cierres, merged.cierres, lastSyncedSnapshot && lastSyncedSnapshot.ge);
       merged.cierresTs = mergeGeCierresTs(DB[key].cierresTs, merged.cierresTs);
+      merged.bajasCierre = mergeGeBajasCierre(DB[key].bajasCierre, merged.bajasCierre);
     }
     if(Array.isArray(DB[key].fijosLog) && Array.isArray(merged.fijosLog)){
       merged.fijosLog = mergeFijosLog(DB[key].fijosLog, merged.fijosLog);
@@ -11447,6 +11535,8 @@ function applyRemoteBlock(key, remoteValue){
         location.reload();
         return;
       }
+      // Le han puesto de baja desde otro aparato mientras trabajaba: se le cierra el paso AHORA (sin recargar: la sesión sigue y recargar en bucle no tiene sentido).
+      if(typeof empBajaEn === 'function'){ const bj = empBajaEn(meAfter); if(bj) mostrarPantallaDeBaja(meAfter, bj); else if(document.getElementById('gg-baja-pantalla')){ location.reload(); return; } }   // si le quitan la baja desde otro aparato, vuelve a entrar normal
       /* Pasar a un empleado de Cocina a Sala (o al revés) en otro aparato: su sesión abierta llevaba el ÁREA con que entró y la conservaba
          hasta cerrar sesión, o sea con el acceso de la carpeta que ya no es la suya. Se reajusta y se recarga para que las pantallas
          bloqueadas del área nueva y las abiertas del área vieja se recompongan. */
@@ -11616,6 +11706,7 @@ function mergeRemoteIntoLocal(val){
       if(Array.isArray(DB[key].cierres) && Array.isArray(value.cierres)){
         value.cierres = mergeGeCierres(DB[key].cierres, value.cierres, lastSyncedSnapshot && lastSyncedSnapshot.ge);
         value.cierresTs = mergeGeCierresTs(DB[key].cierresTs, value.cierresTs);
+        value.bajasCierre = mergeGeBajasCierre(DB[key].bajasCierre, value.bajasCierre);
       }
       if(Array.isArray(DB[key].fijosLog) && Array.isArray(value.fijosLog)){
         value.fijosLog = mergeFijosLog(DB[key].fijosLog, value.fijosLog);

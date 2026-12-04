@@ -89,7 +89,7 @@ function assignRepartidorForOrder(orderId, raw){
 // personal lo asigna a mano desde la tarjeta del pedido.
 function autoAssignRepartidor(order){
   if(order.repartidorId || order.repartidorCourierId) return; // ya tiene uno asignado a mano
-  const candidatos = DB.employees.filter(e => e.area === 'sala' && e.active !== false && e.esRepartidor && typeof isEmployeeOnShiftNow === 'function' && isEmployeeOnShiftNow(e.id));
+  const candidatos = DB.employees.filter(e => e.area === 'sala' && e.active !== false && !empEnBaja(e) && e.esRepartidor && typeof isEmployeeOnShiftNow === 'function' && isEmployeeOnShiftNow(e.id));
   if(!candidatos.length) return;
   const cargaActual = id => DB.tpvOrders.filter(o => esRepartoPropio(o) && o.repartidorId === id && o.entregaEstado !== 'entregado' && o.status !== 'pagada').length;
   candidatos.sort((a,b) => cargaActual(a.id) - cargaActual(b.id));
