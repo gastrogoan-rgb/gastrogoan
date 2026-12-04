@@ -145,6 +145,7 @@ lanzar; node test/aviso-nube.mjs > "$SALIDA/aviso-nube.txt" 2>&1 & PAVNUB=$!
 lanzar; node test/cierre-dia-anterior.mjs > "$SALIDA/cierre-dia-anterior.txt" 2>&1 & PCDIA=$!
 lanzar; node test/cierre-cuenta-dividida.mjs > "$SALIDA/cierre-cuenta-dividida.txt" 2>&1 & PCSPL=$!
 lanzar; node test/empleado-baja.mjs > "$SALIDA/empleado-baja.txt" 2>&1 & PCBAJA=$!
+lanzar; node test/negocios-sin-duplicar.mjs > "$SALIDA/negocios-sin-duplicar.txt" 2>&1 & PCDUP=$!
 lanzar; node test/cuenta-por-comensal.mjs > "$SALIDA/cuenta-por-comensal.txt" 2>&1 & PCPC=$!
 lanzar; node test/fechas-locales.mjs > "$SALIDA/fechas-locales.txt" 2>&1 & PFLOC=$!
 lanzar; node test/datos-no-se-pierden.mjs > "$SALIDA/datos-no-se-pierden.txt" 2>&1 & PDNSP=$!
@@ -653,4 +654,5 @@ espera $PCPC "Cuenta por comensal con descuento (A4, GG-066): las partes suman e
 espera $PCDIA "Cierre de caja con ventas de ayer sin arquear (A4, GG-022)" "$SALIDA/cierre-dia-anterior.txt" "los casos del cierre con ventas del día anterior pasaron"
 espera $PCSPL "Cierre de caja avisa de cuentas divididas a medias (GG-035)" "$SALIDA/cierre-cuenta-dividida.txt" "el aviso de cuentas divididas abiertas está"
 espera $PCBAJA "Empleado de baja: no ficha, sin turnos ni tareas ni reparto, y solo ve el aviso" "$SALIDA/empleado-baja.txt" "los casos del empleado de baja pasaron"
+espera $PCDUP "Negocios: la lista de la cuenta no crea duplicados y cada creación queda anotada" "$SALIDA/negocios-sin-duplicar.txt" "los casos de negocios sin duplicar pasaron"
 exit $FALLOS

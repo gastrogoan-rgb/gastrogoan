@@ -45,6 +45,37 @@ function saveBusinessSlots(slots){
   localStorage.setItem(SLOTS_LS, JSON.stringify(slots));
 }
 
+/* 4/12 «APARECE UN NEGOCIO DE MÁS, AL AZAR» (dueño). Antes, «este negocio ya está en el aparato» se decidía con `s.code === code`, letra por letra: un hueco al que
+   le faltaba el código apuntado (o con otra mayúscula/espacio) no se reconocía y se creaba otro. Ahora se reconoce por TRES vías: el código normalizado, la licencia
+   guardada de cada hueco (código o tenantId) y, si el hueco no tenía el código apuntado, se le apunta en vez de duplicarlo. */
+function normCodigoNegocio(c){ return String(c || '').trim().toUpperCase(); }
+function slotDeNegocio(slots, code, tenantId){
+  const c = normCodigoNegocio(code);
+  if(!c && !tenantId) return null;
+  const directo = c ? slots.find(x => x.code && normCodigoNegocio(x.code) === c) : null;
+  if(directo) return directo;
+  for(const x of slots){
+    let lic = null;
+    try{ lic = JSON.parse(localStorage.getItem(slotLicenseKey(x.id)) || 'null'); }catch(e){}
+    if(!lic) continue;
+    if((c && lic.code && normCodigoNegocio(lic.code) === c) || (tenantId && lic.tenantId === tenantId)){
+      if(!x.code && lic.code) x.code = lic.code;   // hueco sin código apuntado: se cura aquí
+      return x;
+    }
+  }
+  return null;
+}
+/* Registro de CREACIONES de huecos (negocios) en este aparato: quién lo creó y cuándo. Sale en «Copiar diagnóstico». Si vuelve a aparecer un negocio de más,
+   aquí está exactamente de qué camino vino. Últimas 40. */
+const SLOT_LOG_LS = 'gastrogoan_slot_log';
+function slotLogAnotar(origen, slot){
+  try{
+    const l = JSON.parse(localStorage.getItem(SLOT_LOG_LS) || '[]');
+    l.push({ts: new Date().toISOString(), origen, id: slot && slot.id, nombre: slot && slot.name, code: slot && slot.code ? String(slot.code).slice(0, 3) + '…' : '(sin código)', owner: slot && slot.ownerId ? String(slot.ownerId).slice(0, 4) + '…' : ''});
+    localStorage.setItem(SLOT_LOG_LS, JSON.stringify(l.slice(-40)));
+  }catch(e){}
+}
+
 /* La lista de negocios se guarda POR DISPOSITIVO. Sin nada más, al entrar
    otro dueño en el mismo aparato le aparecían —y podía abrir— los negocios
    del anterior: un problema de verdad si un cliente presta la tablet, la
@@ -880,7 +911,8 @@ async function registerRemoteBusinessLocally(tenantId, code, remoteData){
   });
   localStorage.setItem(slotLicenseKey(newId), JSON.stringify({code, tenantId}));
   const slots = getBusinessSlots();
-  slots.push({ id: newId, name: (remoteData.business && remoteData.business.name) || t('bs.defaultBusinessName'), code, ownerId: currentOwnerId() });
+  const nuevoSlot = { id: newId, name: (remoteData.business && remoteData.business.name) || t('bs.defaultBusinessName'), code, ownerId: currentOwnerId() };
+  slots.push(nuevoSlot); slotLogAnotar('acceso de empleado (negocio no conocido en el aparato)', nuevoSlot);
   saveBusinessSlots(slots);
   return newId;
 }
@@ -899,7 +931,7 @@ async function confirmEmployeeAccess(){
   const code = document.getElementById('acc-emp-code').value.trim().toUpperCase();
   if(!name || !pin || !code){ showToast(t('msg.completeAllFields')); return; }
 
-  const localSlot = getBusinessSlots().find(s => s.code === code);
+  const localSlot = slotDeNegocio(getBusinessSlots(), code, null);
   if(localSlot){
     let slotData;
     try{ slotData = await readSlotDB(localSlot.id); }catch(e){ showToast(t('access.badCredentials')); return; }
@@ -1390,7 +1422,7 @@ function redeemErrorKey(reason){
 // dentro sincronizaban la misma base de datos: el stock, la carta y las
 // ventas de uno se veían dentro del otro sin ningún aviso.
 function codeUsedByOtherSlot(code, excludeSlotId){
-  return getBusinessSlots().some(s => s.id !== excludeSlotId && s.code === code);
+  return getBusinessSlots().some(s => s.id !== excludeSlotId && s.code && normCodigoNegocio(s.code) === normCodigoNegocio(code));
 }
 async function confirmBusinessLicensePrompt(){
   const code = (document.getElementById('new-lic-code')?.value || '').trim();
@@ -1435,7 +1467,8 @@ async function addNewBusiness(){
   const name = t('gate.newBusinessDefaultName');
   const id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
   const slots = getBusinessSlots();
-  slots.push({ id, name, code: lic.code, ownerId: currentOwnerId() });
+  const nuevoSlot = { id, name, code: lic.code, ownerId: currentOwnerId() };
+  slots.push(nuevoSlot); slotLogAnotar('nuevo negocio (canje de código)', nuevoSlot);
   saveBusinessSlots(slots);
   localStorage.setItem(slotLicenseKey(id), JSON.stringify(lic));
   linkBusinessToOwnerAccount(lic.tenantId, lic.code, name);
@@ -1613,7 +1646,8 @@ async function addSucursal(parentSlotId){
   // llega a aparecer todavía (se puede reintentar sin arrastrar ningún
   // estado a medias).
   localStorage.setItem(slotLicenseKey(newId), JSON.stringify(lic));
-  slots.push({ id: newId, name: nombre, parentId: parentSlotId, code: lic.code, ownerId: currentOwnerId() });
+  const nuevoSlot = { id: newId, name: nombre, parentId: parentSlotId, code: lic.code, ownerId: currentOwnerId() };
+  slots.push(nuevoSlot); slotLogAnotar('sucursal', nuevoSlot);
   saveBusinessSlots(slots);
   linkBusinessToOwnerAccount(lic.tenantId, lic.code, nombre);
   switchToBusiness(newId);
@@ -1766,7 +1800,8 @@ function redeemFirstBusiness(){
   const sirve = activo && !activo.code && (!me || !activo.ownerId || activo.ownerId === me);
   if(!sirve){
     const id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
-    slots.push({ id, name: t('bs.defaultBusinessName'), ownerId: me });
+    const nuevoSlot = { id, name: t('bs.defaultBusinessName'), ownerId: me };
+    slots.push(nuevoSlot); slotLogAnotar('«canjear primer negocio» (el hueco activo no servía)', nuevoSlot);
     saveBusinessSlots(slots);
     switchToBusiness(id); // recarga: al volver, el hueco activo ya es suyo y está vacío
     return;
@@ -7874,6 +7909,12 @@ function actualizarAvisoNube(){
 }
 if(typeof setInterval === 'function') setInterval(actualizarAvisoNube, 15000);   // (las pruebas que cargan core.js sin navegador no lo tienen)
 /* El diagnóstico va SIN datos personales: lo técnico del aparato (versión, componente de conexión, service worker, red, errores). */
+function diagSlots(){
+  try{ return getBusinessSlots().map(x => `[${x.id === ACTIVE_SLOT ? '*' : ''}${String(x.id).slice(0, 8)} «${x.name}» ${x.code ? String(x.code).slice(0, 3) + '…' : 'sin código'}${x.ownerId ? ' de ' + String(x.ownerId).slice(0, 4) + '…' : ''}]`).join(' '); }catch(e){ return '?'; }
+}
+function diagSlotLog(){
+  try{ const l = JSON.parse(localStorage.getItem(SLOT_LOG_LS) || '[]'); return l.length ? l.slice(-8).map(x => `${x.ts.slice(5, 16)} ${x.origen} → «${x.nombre}» ${x.code}`).join(' | ') : 'ninguna registrada'; }catch(e){ return '?'; }
+}
 function ggDiagnosticoTexto(){
   const sw = ('serviceWorker' in navigator) ? (navigator.serviceWorker.controller ? 'controla la página' : 'sin controlar') : 'sin soporte';
   const ult = lastSyncOkAt ? Math.round((Date.now() - lastSyncOkAt) / 60000) + ' min' : 'ninguna en esta sesión';
@@ -7886,6 +7927,8 @@ function ggDiagnosticoTexto(){
     'SDK Firebase: ' + (typeof firebase !== 'undefined' ? 'cargado' : 'NO cargado') + ' · service worker: ' + sw + ' · red: ' + (navigator.onLine ? 'conectado' : 'sin conexión'),
     'nube configurada: ' + (cfg ? 'sí' : 'no') + ' · estado: ' + lastSyncBadgeState + ' · último error: ' + (lastSyncErrorCode || 'ninguno') + ' · última subida correcta: ' + ult,
     'negocios en el aparato: ' + negocios + ' · negocio ' + tid + ' · idioma ' + getLang() + ' · pantalla ' + innerWidth + 'x' + innerHeight,
+    'huecos de negocio en el aparato: ' + diagSlots(),
+    'creaciones de huecos (últimas): ' + diagSlotLog(),
     'navegador: ' + String(navigator.userAgent).slice(0, 120)].join('\n');
 }
 function ggCopiarDiagnostico(){
@@ -10795,7 +10838,15 @@ function unlinkBusinessFromOwnerAccount(tenantId, code, name){
 // (código + licencia), sin descargar sus datos: de eso ya se encarga la
 // sincronización normal en cuanto se entre de verdad en cada uno.
 // Y quita los que se borraron desde otro aparato (lápida). Devuelve true si la lista de ESTE aparato cambió.
-async function syncOwnerBusinessList(){
+/* Una sola lectura de la lista a la vez: la lanzan la entrada del dueño, el selector, el arranque y «volvió la conexión», y dos a la vez leían la lista
+   de huecos antes de que la otra guardara, así que las dos creaban el mismo negocio. */
+let ownerListSyncEnCurso = null;
+function syncOwnerBusinessList(){
+  if(ownerListSyncEnCurso) return ownerListSyncEnCurso;
+  ownerListSyncEnCurso = syncOwnerBusinessListInterno().finally(() => { ownerListSyncEnCurso = null; });
+  return ownerListSyncEnCurso;
+}
+async function syncOwnerBusinessListInterno(){
   const authKey = getOwnerAuthKey();
   if(!authKey) return false;
   try{
@@ -10816,13 +10867,16 @@ async function syncOwnerBusinessList(){
       const op = pendientes.get(tId);
       if(info.deleted === true){
         if(op === 'link') return;   // lo acabo de volver a canjear aquí: la lápida es anterior
-        const local = slots.find(s => s.code === info.code && (!me || !s.ownerId || s.ownerId === me));
+        const local = slotDeNegocio(slots, info.code, tId);
+        if(local && me && local.ownerId && local.ownerId !== me) return;   // es de otra cuenta de este aparato
         // El negocio abierto ahora mismo no se quita bajo los pies de nadie: se quita cuando deje de estar activo.
         if(local && local.id !== ACTIVE_SLOT) quitados.push(local);
         return;
       }
       if(op === 'unlink') return;   // lo borré aquí y la nube aún no lo sabe: no se vuelve a traer
-      const existente = slots.find(s => s.code === info.code);
+      const antesCodigo = JSON.stringify(slots.map(x => x.code));
+      const existente = slotDeNegocio(slots, info.code, tId);
+      if(JSON.stringify(slots.map(x => x.code)) !== antesCodigo) changed = true;   // se curó un hueco sin código apuntado
       if(existente){
         // Ya está en este aparato. Si figuraba a nombre de otro (marca mal
         // puesta), se corrige: la lista de la cuenta es la que manda.
@@ -10834,7 +10888,8 @@ async function syncOwnerBusinessList(){
         return;
       }
       const newId = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2,6) + tId.slice(0,3);
-      slots.push({ id: newId, name: info.name || t('bs.defaultBusinessName'), code: info.code, ownerId: currentOwnerId() });
+      const nuevoSlot = { id: newId, name: info.name || t('bs.defaultBusinessName'), code: info.code, ownerId: currentOwnerId() };
+      slots.push(nuevoSlot); slotLogAnotar('lista de la cuenta (nube)', nuevoSlot);
       localStorage.setItem(slotLicenseKey(newId), JSON.stringify({code: info.code, tenantId: tId}));
       changed = true;
     });
