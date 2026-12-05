@@ -150,6 +150,8 @@ lanzar; node test/pedidos-verifactu-robustez.mjs > "$SALIDA/pedidos-verifactu-ro
 lanzar; node test/acceso-fase1.mjs > "$SALIDA/acceso-fase1.txt" 2>&1 & PCAF1=$!
 lanzar; node test/medir-listas.mjs > "$SALIDA/medir-listas.txt" 2>&1 & PCML=$!
 lanzar; node test/iva-por-ticket.mjs > "$SALIDA/iva-por-ticket.txt" 2>&1 & PCIVT=$!
+lanzar; node test/copia-nube-diaria.mjs > "$SALIDA/copia-nube-diaria.txt" 2>&1 & PCCND=$!
+lanzar; node test/plataforma-admin.mjs > "$SALIDA/plataforma-admin.txt" 2>&1 & PCPLA=$!
 lanzar; node test/cuenta-por-comensal.mjs > "$SALIDA/cuenta-por-comensal.txt" 2>&1 & PCPC=$!
 lanzar; node test/fechas-locales.mjs > "$SALIDA/fechas-locales.txt" 2>&1 & PFLOC=$!
 lanzar; node test/datos-no-se-pierden.mjs > "$SALIDA/datos-no-se-pierden.txt" 2>&1 & PDNSP=$!
@@ -663,4 +665,6 @@ espera $PCROB "Pedidos y VeriFactu: no se deshace una recepción en mes cerrado 
 espera $PCAF1 "Acceso del propietario: PIN actual al cambiar, PIN corto obligatorio, conexión a los 7 días con emergencia (DT-016 a DT-018)" "$SALIDA/acceso-fase1.txt" "los casos del acceso del propietario fase 1 pasaron"
 espera $PCML "Medir listas grandes y avisar sin borrar nada (GG-068)" "$SALIDA/medir-listas.txt" "los casos de medir listas pasaron"
 espera $PCIVT "IVA por ticket redondeado: 303, Panel y libro suman lo mismo (GG-025)" "$SALIDA/iva-por-ticket.txt" "los casos del IVA por ticket pasaron"
+espera $PCCND "Copia diaria en la nube del propio negocio (T-026)" "$SALIDA/copia-nube-diaria.txt" "los casos de la copia diaria en la nube pasaron"
+espera $PCPLA "Admin: mantenimiento de la plataforma con copia previa y confirmación (GG-042)" "$SALIDA/plataforma-admin.txt" "las barandillas del mantenimiento de la plataforma están"
 exit $FALLOS

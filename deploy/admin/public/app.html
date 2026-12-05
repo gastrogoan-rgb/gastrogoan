@@ -175,6 +175,7 @@ code,pre,kbd{font-family:var(--mono)}
     <div class="tab active" id="tab-clientes" onclick="setTab('clientes')">👥 Clientes</div>
     <div class="tab" id="tab-calendario" onclick="setTab('calendario')">📅 Calendario de cobros</div>
     <div class="tab" id="tab-historial" onclick="setTab('historial')">🧾 Historial</div>
+    <div class="tab" id="tab-plataforma" onclick="setTab('plataforma')">🧰 Plataforma</div>
   </div>
 
   <div id="view-clientes">
@@ -194,6 +195,20 @@ code,pre,kbd{font-family:var(--mono)}
       <button class="btn btn-sm btn-light" onclick="calYear++;renderCalendario()">→</button>
     </div>
     <div class="cal-grid" id="cal-grid"></div>
+  </div>
+
+  <div id="view-plataforma" class="hidden">
+    <div class="card">
+      <h2 style="font-size:15px;margin-bottom:6px">🧰 Mantenimiento de la plataforma (GG-042)</h2>
+      <p class="muted" style="margin-bottom:10px">La base compartida acumula nodos en <code>public/</code> de negocios que ya tienen su propia nube. <b>Medir</b> solo lee (consulta «superficial»: no descarga los datos). Para <b>borrar</b> se descarga ANTES una copia y hay que escribir BORRAR; solo se tocan negocios con guía hacia SU propia nube (migrados). Los que no tienen guía o siguen en la compartida NO se tocan nunca.</p>
+      <div class="alta-btns">
+        <button class="btn btn-primary" id="plat-medir-btn" onclick="platMedir()">Medir (solo lectura)</button>
+        <button class="btn btn-light" id="plat-copia-btn" onclick="platCopia()" disabled>Descargar copia de los migrados</button>
+        <button class="btn btn-light" id="plat-borrar-btn" onclick="platBorrar()" disabled>Borrar los migrados…</button>
+      </div>
+      <p id="plat-estado" class="muted" style="margin-top:8px"></p>
+      <div id="plat-tabla" class="table-wrap" style="margin-top:8px"></div>
+    </div>
   </div>
 
   <div id="view-historial" class="hidden card">
@@ -340,6 +355,64 @@ async function doLogin(){
     console.error(e);
     statusEl.textContent = '⚠️ No se pudo entrar (' + (e.message || e.code || 'error') + ').';
   }
+}
+/* ===== Mantenimiento de la plataforma (GG-042) ===== */
+let platDatos = null;
+async function platRest(ruta, shallow){
+  const u = getApp().auth().currentUser; if(!u) throw new Error('sin sesión');
+  const tok = await u.getIdToken();
+  const r = await fetch(PLATFORM_FIREBASE_CONFIG.databaseURL + '/' + ruta + '.json?' + (shallow ? 'shallow=true&' : '') + 'auth=' + encodeURIComponent(tok));
+  if(!r.ok) throw new Error('HTTP ' + r.status + ' en ' + ruta);
+  return r.json();
+}
+async function platEnParalelo(lista, n, fn){
+  const out = new Array(lista.length); let i = 0;
+  await Promise.all(Array.from({length: n}, async () => { while(i < lista.length){ const k = i++; out[k] = await fn(lista[k]); } }));
+  return out;
+}
+async function platMedir(){
+  const est = document.getElementById('plat-estado'), tabla = document.getElementById('plat-tabla');
+  est.textContent = 'Midiendo… (solo lectura)'; tabla.innerHTML = '';
+  ['plat-copia-btn', 'plat-borrar-btn'].forEach(id => document.getElementById(id).disabled = true);
+  try{
+    const ids = Object.keys((await platRest('gastrogoan/public', true)) || {});
+    const filas = await platEnParalelo(ids, 8, async id => {
+      let guia = null, hijos = {}, nReq = 0;
+      try{ guia = await platRest('gastrogoan/publicLookup/' + encodeURIComponent(id), false); }catch(e){}
+      try{ hijos = (await platRest('gastrogoan/public/' + encodeURIComponent(id), true)) || {}; }catch(e){}
+      try{ nReq = Object.keys((await platRest('gastrogoan/public/' + encodeURIComponent(id) + '/requests', true)) || {}).length; }catch(e){}
+      const propia = guia && guia.databaseURL && guia.databaseURL !== PLATFORM_FIREBASE_CONFIG.databaseURL;
+      return {id, estado: !guia ? 'sin guía' : (propia ? 'migrado (nube propia)' : 'en la compartida'), nodos: Object.keys(hijos).length, solicitudes: nReq, migrado: !!propia};
+    });
+    platDatos = filas;
+    const mig = filas.filter(f => f.migrado);
+    est.textContent = `${filas.length} negocios en public/ · ${mig.length} migrados a su nube (borrables) · ${filas.length - mig.length} que NO se tocan · ${filas.reduce((s, f) => s + f.solicitudes, 0)} solicitudes en total.`;
+    tabla.innerHTML = '<table><thead><tr><th>publicId</th><th>Estado</th><th>Subnodos</th><th>Solicitudes</th></tr></thead><tbody>' + filas.sort((a, b) => b.solicitudes - a.solicitudes).map(f => `<tr><td>${esc(f.id)}</td><td>${esc(f.estado)}</td><td>${f.nodos}</td><td>${f.solicitudes}</td></tr>`).join('') + '</tbody></table>';
+    document.getElementById('plat-copia-btn').disabled = !mig.length; document.getElementById('plat-borrar-btn').disabled = true;
+  }catch(e){ console.error(e); est.textContent = '⚠️ No se pudo medir: ' + (e.message || e); }
+}
+async function platCopia(){
+  const mig = (platDatos || []).filter(f => f.migrado); if(!mig.length) return;
+  const est = document.getElementById('plat-estado'); est.textContent = 'Descargando copia de ' + mig.length + ' negocios…';
+  try{
+    const copia = {fecha: new Date().toISOString(), negocios: {}};
+    await platEnParalelo(mig, 4, async f => { copia.negocios[f.id] = await platRest('gastrogoan/public/' + encodeURIComponent(f.id), false); });
+    const blob = new Blob([JSON.stringify(copia)], {type: 'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'copia-public-migrados-' + todayStr() + '.json'; a.click();
+    platDatos.copiaHecha = true; document.getElementById('plat-borrar-btn').disabled = false;
+    est.textContent = 'Copia descargada (' + mig.length + ' negocios). Ya puedes borrar.';
+  }catch(e){ console.error(e); est.textContent = '⚠️ No se pudo descargar la copia: ' + (e.message || e) + '. No se borra nada.'; }
+}
+async function platBorrar(){
+  if(!platDatos || !platDatos.copiaHecha){ alert('Primero descarga la copia.'); return; }
+  const mig = platDatos.filter(f => f.migrado);
+  if(prompt('Vas a BORRAR ' + mig.length + ' nodos de public/ de negocios migrados a su nube propia (ya tienes la copia). Escribe BORRAR para confirmar.') !== 'BORRAR') return;
+  const est = document.getElementById('plat-estado'); let hechos = 0, fallos = [];
+  for(const f of mig){
+    try{ await getApp().database().ref('gastrogoan/public/' + f.id).remove(); hechos++; est.textContent = 'Borrando… ' + hechos + '/' + mig.length; }
+    catch(e){ fallos.push(f.id + ': ' + (e.code || e.message)); }
+  }
+  est.textContent = `Borrados ${hechos} de ${mig.length}.` + (fallos.length ? ' Fallaron: ' + fallos.slice(0, 5).join(' | ') : ' Vuelve a medir para comprobarlo.');
 }
 function doLogout(){
   getApp().auth().signOut();
@@ -504,7 +577,7 @@ async function syncSalesWithCloud(){
    PESTAÑAS
    ============================================================ */
 function setTab(t){
-  ['clientes','calendario','historial'].forEach(x => {
+  ['clientes','calendario','historial','plataforma'].forEach(x => {
     document.getElementById('tab-'+x).classList.toggle('active', x===t);
     document.getElementById('view-'+x).classList.toggle('hidden', x!==t);
   });
