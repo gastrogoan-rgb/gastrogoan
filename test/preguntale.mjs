@@ -202,6 +202,18 @@ await caso('Contexto AMPLIADO (8/11): año mes a mes, días, equilibrio, impuest
   assert.equal(r.fuga, false, 'el contexto no puede llevar nombres, teléfonos ni correos de clientes'); assert.ok(r.bytes < 60000, 'contexto demasiado grande: ' + r.bytes); assert.ok(r.sistema);
   return r.bytes + ' bytes';
 });
+await caso('GG-028: las nóminas y la retribución del titular NO salen hacia la IA (ni nombres ni importes individuales), solo una suma de personal', async ()=>{
+  const r = await page.evaluate(()=>{
+    DB.ge.fijos = [
+      {id: 1, nombre: 'Nómina Marta Ruiz Casanovas', categoria: 'PERSONAL', importe: 2100, periodicidadMeses: 1},
+      {id: 2, nombre: 'Sueldo del titular', categoria: 'PERSONAL', importe: 3333, periodicidadMeses: 1, retribucionTitular: true, titularSueldo: true},
+      {id: 3, nombre: 'Alquiler del local', categoria: 'ALQUILER', importe: 1200, periodicidadMeses: 1}
+    ];
+    const c = iaNumContexto(); const txt = JSON.stringify(c.gastosFijosMensuales);
+    return {txt, hayMarta: /Marta|Casanovas/.test(txt), hayAlquiler: /Alquiler del local/.test(txt), hayPersonalSuma: /sin nombres/.test(txt)};
+  });
+  assert.equal(r.hayMarta, false, r.txt); assert.equal(r.hayAlquiler, true); assert.equal(r.hayPersonalSuma, true);
+});
 await caso('Ocho preguntas sugeridas en los tres idiomas (impuestos, equilibrio, mejor día, proveedores, año)', async ()=>{
   const r = await page.evaluate(()=> ['es','ca','en'].map(l => { const T = I18N[l] || {}; return [1,2,3,4,5,6,7,8].filter(n => !T['ia.num.q'+n]).length; }));
   assert.deepEqual(r, [0,0,0]);

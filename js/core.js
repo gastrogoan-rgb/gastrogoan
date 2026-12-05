@@ -7985,6 +7985,19 @@ function actualizarAvisoNube(){
 }
 if(typeof setInterval === 'function') setInterval(actualizarAvisoNube, 15000);   // (las pruebas que cargan core.js sin navegador no lo tienen)
 /* El diagnóstico va SIN datos personales: lo técnico del aparato (versión, componente de conexión, service worker, red, errores). */
+/* GG-068 (DT-019): MEDIR el tamaño de las listas del negocio y avisar si alguna se dispara. Nunca borra ni recorta nada. Umbrales generosos: una carta o una plantilla
+   normales están muy por debajo; lo que sí puede crecer sin freno son ventas, comandas, fichajes, registros y lápidas. */
+const GG_UMBRAL_LISTA = {sales: 150000, tpvOrders: 40000, fichajes: 60000, reservations: 60000, clients: 30000, stockLog: 60000, personalLog: 60000, turnos: 60000, default: 20000};
+function ggMedirListas(){
+  const out = [];
+  try{
+    Object.keys(DB || {}).forEach(k => { if(Array.isArray(DB[k]) && DB[k].length) out.push({lista: k, n: DB[k].length, umbral: GG_UMBRAL_LISTA[k] || GG_UMBRAL_LISTA.default}); });
+    ['variables', 'fijos', 'capex'].forEach(k => { const l = DB.ge && DB.ge[k]; if(Array.isArray(l) && l.length) out.push({lista: 'ge.' + k, n: l.length, umbral: GG_UMBRAL_LISTA.default}); });
+    if(DB.borrados && typeof DB.borrados === 'object'){ const n = Object.keys(DB.borrados).length; if(n) out.push({lista: 'borrados (lápidas)', n, umbral: GG_UMBRAL_LISTA.default}); }
+  }catch(e){}
+  return out.sort((a, b) => b.n - a.n);
+}
+function ggListasGrandes(){ return ggMedirListas().filter(x => x.n > x.umbral); }
 function diagSlots(){
   try{ return getBusinessSlots().map(x => `[${x.id === ACTIVE_SLOT ? '*' : ''}${String(x.id).slice(0, 8)} «${x.name}» ${x.code ? String(x.code).slice(0, 3) + '…' : 'sin código'}${x.ownerId ? ' de ' + String(x.ownerId).slice(0, 4) + '…' : ''}]`).join(' '); }catch(e){ return '?'; }
 }
@@ -8003,6 +8016,7 @@ function ggDiagnosticoTexto(){
     'SDK Firebase: ' + (typeof firebase !== 'undefined' ? 'cargado' : 'NO cargado') + ' · service worker: ' + sw + ' · red: ' + (navigator.onLine ? 'conectado' : 'sin conexión'),
     'nube configurada: ' + (cfg ? 'sí' : 'no') + ' · estado: ' + lastSyncBadgeState + ' · último error: ' + (lastSyncErrorCode || 'ninguno') + ' · última subida correcta: ' + ult,
     'negocios en el aparato: ' + negocios + ' · negocio ' + tid + ' · idioma ' + getLang() + ' · pantalla ' + innerWidth + 'x' + innerHeight,
+    'listas más grandes: ' + ggMedirListas().slice(0, 6).map(x => x.lista + ' ' + x.n).join(', ') + (ggListasGrandes().length ? ' · ⚠ pasan el umbral: ' + ggListasGrandes().map(x => x.lista).join(', ') : ''),
     'huecos de negocio en el aparato: ' + diagSlots(),
     'creaciones de huecos (últimas): ' + diagSlotLog(),
     'navegador: ' + String(navigator.userAgent).slice(0, 120)].join('\n');

@@ -1569,6 +1569,19 @@ function plan360AvisoEnvioVisto(id){
     localStorage.setItem(typeof AVISOS_VISTOS_LS !== 'undefined' ? AVISOS_VISTOS_LS : 'gastrogoan_avisos_vistos', JSON.stringify(v));
   }catch(e){}
 }
+// GG-068: una lista del negocio ha crecido más de lo normal. Solo informa (nunca borra); se puede marcar «Visto».
+function avisoListasGrandes(){
+  try{
+    if(typeof isOwnerSession !== 'function' || !isOwnerSession() || typeof ggListasGrandes !== 'function') return [];
+    const g = ggListasGrandes(); if(!g.length) return [];
+    const vistos = (typeof avisosVistosLeer === 'function') ? avisosVistosLeer() : {};
+    const clave = 'listasGrandes:' + g.map(x => x.lista).sort().join(',');
+    if(vistos[clave] === g.length) return [];   // «Visto» guarda el contador del aviso
+    return [{count: g.length, icon:'ti-database', id: clave, campana:true, soloDueno:true, ocultable:true,
+      label: gl({es:`Tienes listas muy grandes (${g.slice(0, 3).map(x => x.lista + ': ' + x.n).join(', ')}). No se borra nada, pero puede ralentizar la app: avísanos si notas lentitud.`, ca:`Tens llistes molt grans (${g.slice(0, 3).map(x => x.lista + ': ' + x.n).join(', ')}). No s'esborra res, però pot alentir l'app: avisa'ns si notes lentitud.`, en:`You have very large lists (${g.slice(0, 3).map(x => x.lista + ': ' + x.n).join(', ')}). Nothing is deleted, but it can slow the app: tell us if you notice slowness.`}),
+      onclick: `ggCopiarDiagnostico()`}];
+  }catch(e){ return []; }
+}
 function avisoPinCorto(){
   try{
     if(typeof isOwnerSession !== 'function' || !isOwnerSession()) return [];
@@ -1678,6 +1691,7 @@ function avisosDeLaApp(){
     // solo el propietario, solo en un aparato donde acaba de teclear un PIN corto, y «Visto» lo apaga en ese aparato (el PIN no se guarda, así que
     // la longitud solo se sabe al teclearlo: `ownerPinEsCorto`). Cambiar la contraseña a una larga lo borra solo.
     ...(avisoPinCorto()),
+    ...(avisoListasGrandes()),
     ...(avisoVentasTrasCierre()),
     // Auditoría 25/11: alguien intentó bloquear el aforo/pedidos/mesas desde la web pública y la app ya lo corrigió (core.js, repararHoldsAtacados).
     ...(typeof avisoAforoAtacado === 'function' ? avisoAforoAtacado() : []),
