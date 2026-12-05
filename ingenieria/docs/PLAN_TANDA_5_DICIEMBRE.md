@@ -19,3 +19,12 @@
 3. Tarda unos minutos. Para volver a Hetzner, el camino inverso.
 Es lo que protege de una CAÍDA; pero Cloudflare es justo lo que algunos operadores bloquean en los partidos, así que en un partido no vale como plan B.
 **Lo que sí ayuda ya (gratis):** un vigilante externo (UptimeRobot) que avise al móvil en cuanto el servidor no conteste, para decidir en minutos. **Lo que lo resuelve de verdad (miércoles):** un segundo servidor con dos registros A: el navegador prueba el otro si uno no contesta.
+
+## Estado a 6/12 (00:30 Madrid)
+Publicado (sello 06/12 00:07): fase 1 (acceso), GG-028, GG-025, GG-068, GG-074, GG-039/061/041/043, GG-042 (herramienta «Plataforma» del admin), T-026 (copia diaria en la nube del negocio), GG-036 (segundo ticket).
+
+## C2 (sincronización por registro): recomendación de NO empezarla ahora (DT-025: «solo si mejora y sin romper nada»)
+- Lo que arregla: dos aparatos que editan el MISMO registro a la vez (campos distintos o iguales) y un borrado frente a una edición (GG-080, GG-081, GG-083; escenarios S3 y S4e del emulador). Hoy gana un registro entero y el otro cambio se pierde SIN avisar.
+- Frecuencia real: baja. Hace falta que dos personas toquen el mismo ingrediente/plato/empleado en la misma ventana. Los cobros, reservas, ventas, vales, stock, historiales y el bloque del negocio ya se fusionan bien (a tres bandas o por diferencias).
+- Coste/riesgo: toca el núcleo de la sincronización de TODOS los bloques editables; un fallo ahí sería peor que lo que arregla.
+- Alternativa barata y segura que sí mejora: AVISAR cuando un cambio se descarta (toast + entrada en la auditoría), sin cambiar cómo se fusiona. Reduce lo grave (la pérdida SILENCIOSA) con poco riesgo. Propuesta: hacer esto y dejar C2 para cuando haya un caso real.

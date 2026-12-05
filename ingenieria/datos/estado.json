@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-06T00:09:21",
+  "actualizado": "2026-12-06T00:32:44",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -2445,6 +2445,14 @@
    "titulo": "Resumen de la mañana (3/12 hasta las 11:40): todo publicado y qué falta de ti",
    "texto": "PUBLICADO (sello 03/12 11:39): push apagado (GG-027), CSP con respaldo de Firebase (GG-087), APPCC a 12 meses (GG-021), fecha de cierre de mes + aviso de ventas posteriores (GG-024), precio Escandallo→TPV (GG-031), vales regalo con canjes unidos entre aparatos (GG-034: sin el arreglo el saldo se recuperaba), comisión de pago sin duplicar con dos tablets (GG-037), señal pagada marcada para devolver si cancela el cliente o se borra (GG-038). C1 SIN CORREO: probado con el emulador (14 casos) y la app ya reclama la propiedad; las reglas candidatas NO están publicadas. DOCUMENTOS: rellenados F06-F09, F11, F12, F16, F17 (el informe final NO se puede emitir todavía y dice por qué), F18. PARA TI: (1) decidir separar info (lo sensible solo propietario, lo operativo abierto; recomiendo sí) y luego pegar las reglas que te preparo; (2) GG-032: el QR antiguo ?mesa= sigue abierto; cerrarlo rompe QR ya impresos: dime si lo cerramos; (3) Hetzner: recrear con el cloud-init nuevo cuando convenga. NOTA HONESTA: la prueba espejo-sesion del emulador es inestable (también sobre el código anterior, GG-088); la batería sigue con solo los 4 fallos conocidos. El disparador horario sigue activo para avanzar por la cola.",
    "fecha": "2026-12-03T11:40:56",
+   "estado": "abierto"
+  },
+  {
+   "titulo": "C2 (sincronización por registro): recomiendo NO empezarla y avisar de los descartes",
+   "texto": "Lo que arregla ocurre solo si dos personas editan el MISMO registro a la vez; el resto ya se fusiona bien. Tocar el núcleo de la sincronización es el mayor riesgo de todo el proyecto. Propuesta: no hacer C2 ahora; en su lugar, avisar (toast + auditoría) cuando un cambio se descarte por un conflicto, que quita lo grave (la pérdida silenciosa) sin cambiar cómo se fusiona. ¿Te parece bien? Detalle en PLAN_TANDA_5_DICIEMBRE.md.",
+   "tipo": "decision",
+   "id": "M-013",
+   "fecha": "2026-12-06T00:32:44",
    "estado": "abierto"
   }
  ],
