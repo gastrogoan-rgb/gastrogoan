@@ -5686,6 +5686,27 @@ function saleIvaGroupsForFiscal(sale){
   });
 }
 
+/* GG-025 (DT-020): UNA sola cuenta del IVA de un ticket para TODO lo fiscal (303, libros, Cuenta de Resultados, paquete del gestor). Se redondea POR TICKET y por tipo,
+   como el ticket impreso: la base se redondea a céntimos y la cuota es lo que falta hasta el total del ticket (base + cuota = total, siempre). Cada vista suma
+   esos mismos números ya redondeados, así que ninguna se separa de otra por céntimos. `signo` -1 para la rectificativa. Devuelve {tipo: {base, iva, gross}}. */
+function ivaDeTicketPorTipo(sale, signo){
+  const k = signo == null ? 1 : signo;
+  const descPct = parseFloat(sale.descuentoPct) || 0;
+  const brutos = {};
+  (sale.items || []).forEach(line => {
+    const g = (parseFloat(line.price) || 0) * (parseFloat(line.qty) || 0) * (1 - descPct / 100);
+    if(!(g > 0)) return;   // como siempre: una línea a cero o negativa no cuenta
+    const rate = line.ivaPct != null ? parseFloat(line.ivaPct) : parseFloat(ivaPorDefectoDe(line));
+    brutos[rate] = (brutos[rate] || 0) + g;
+  });
+  const out = {};
+  Object.keys(brutos).forEach(r => {
+    const rate = parseFloat(r), gross = Math.round(brutos[r] * 100) / 100 * k;
+    const base = Math.round(gross / (1 + rate / 100) * 100) / 100;
+    out[rate] = {base, iva: Math.round((gross - base) * 100) / 100, gross};
+  });
+  return out;
+}
 async function submitSaleToVerifactuProvider(sale, cfg){
   const provider = VERIFACTU_PROVIDERS[cfg.provider];
   if(!provider) throw new Error('Proveedor VeriFactu no reconocido: ' + cfg.provider);

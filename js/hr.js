@@ -261,14 +261,14 @@ const GE = (function(){
       const descPct = parseFloat(sale.descuentoPct)||0;
       (sale.items||[]).forEach(line => {
         const grossLine = (parseFloat(line.price)||0) * (parseFloat(line.qty)||0) * (1 - descPct/100);
-        if(grossLine <= 0) return;
-        const usedFallback = line.ivaPct == null;
-        const rate = usedFallback ? ivaVentasPct(line) : line.ivaPct;
-        if(!groups[rate]) groups[rate] = {base:0, iva:0};
-        const net = grossLine / (1 + rate/100);
-        groups[rate].base += net;
-        groups[rate].iva += grossLine - net;
-        if(usedFallback) sinAsignar += grossLine;
+        if(grossLine > 0 && line.ivaPct == null) sinAsignar += grossLine;
+      });
+      // El IVA se cuenta POR TICKET y tipo, redondeado (ivaDeTicketPorTipo, js/tpv.js): lo mismo que suman el libro y el paquete del gestor.
+      const porTipo = ivaDeTicketPorTipo(sale);
+      Object.keys(porTipo).forEach(r => {
+        if(porTipo[r].gross <= 0) return;
+        if(!groups[r]) groups[r] = {base:0, iva:0};
+        groups[r].base += porTipo[r].base; groups[r].iva += porTipo[r].iva;
       });
     });
     geAjustarSenalesIva(groups, mesStr);
@@ -4146,24 +4146,19 @@ const GE = (function(){
   function n2(v){ return Math.round((v||0)*100)/100; }
   function ventasPorDiaYTipo(año){
     const out = {};   // 'AAAA-MM-DD' -> {rate -> {base, iva, n, nums:[]}}
-    const add = (dia, rate, gross, venta) => {
+    const addBI = (dia, rate, base, iva, venta) => {
       if(!out[dia]) out[dia] = {};
       if(!out[dia][rate]) out[dia][rate] = {base:0, iva:0, n:0, nums:[]};
-      const g = out[dia][rate], net = gross/(1+rate/100);
-      g.base += net; g.iva += gross - net;
+      const g = out[dia][rate];
+      g.base += base; g.iva += iva;
       if(venta){ g.n++; const num = venta.ticketNum || venta.facturaNum; if(num) g.nums.push(num); }
     };
+    const add = (dia, rate, gross, venta) => { const net = gross/(1+rate/100); addBI(dia, rate, net, gross - net, venta); };
     const fallback = ivaVentasPct();
     activeSales().filter(v => (v.date||'').startsWith(año+'-')).forEach(v => {
-      const desc = parseFloat(v.descuentoPct)||0;
-      const vistos = new Set();
-      (v.items||[]).forEach(l => {
-        const gross = (parseFloat(l.price)||0)*(parseFloat(l.qty)||0)*(1-desc/100);
-        if(gross <= 0) return;
-        const rate = l.ivaPct == null ? ivaVentasPct(l) : l.ivaPct;
-        add(v.date, rate, gross, vistos.has(rate) ? null : v);
-        vistos.add(rate);
-      });
+      // IVA por ticket y tipo, redondeado (GG-025): el libro suma los mismos números que el 303.
+      const porTipo = ivaDeTicketPorTipo(v);
+      Object.keys(porTipo).forEach(r => { if(porTipo[r].gross > 0) addBI(v.date, parseFloat(r), porTipo[r].base, porTipo[r].iva, v); });
       // La señal ya tributó cuando se cobró: se descuenta el día de la cena.
       if(v.senal > 0 && v.senalPagoFecha && diaLocalDe(v.senalPagoFecha) >= SENAL_IVA_DESDE) add(v.date, 10, -parseFloat(v.senal), null);
     });
@@ -4175,13 +4170,11 @@ const GE = (function(){
     // el día que se emitió, y la rectificativa lo resta el día que se anuló.
     // Así el libro tiene TODOS los números de la serie, sin huecos.
     (DB.sales||[]).filter(v => v.status === 'anulada' && v.rectificativa).forEach(v => {
-      const desc = parseFloat(v.descuentoPct)||0;
-      (v.items||[]).forEach(l => {
-        const gross = (parseFloat(l.price)||0)*(parseFloat(l.qty)||0)*(1-desc/100);
-        if(gross <= 0) return;
-        const rate = l.ivaPct == null ? ivaVentasPct(l) : l.ivaPct;
-        if((v.date||'').startsWith(año+'-')) add(v.date, rate, gross, null);
-        if((v.rectificativa.fecha||'').startsWith(año+'-')) add(v.rectificativa.fecha, rate, -gross, null);
+      const porTipoAn = ivaDeTicketPorTipo(v);
+      Object.keys(porTipoAn).forEach(r => {
+        const x = porTipoAn[r]; if(x.gross <= 0) return;
+        if((v.date||'').startsWith(año+'-')) addBI(v.date, parseFloat(r), x.base, x.iva, null);
+        if((v.rectificativa.fecha||'').startsWith(año+'-')) addBI(v.rectificativa.fecha, parseFloat(r), -x.base, -x.iva, null);
       });
       if((v.date||'').startsWith(año+'-') && v.ticketNum){ const d = out[v.date]; const k = d && Object.keys(d)[0]; if(k) d[k].nums.push(v.ticketNum); }
       if((v.rectificativa.fecha||'').startsWith(año+'-')){ const d = out[v.rectificativa.fecha]; const k = d && Object.keys(d)[0]; if(k) d[k].nums.push(v.rectificativa.num); }
@@ -4409,15 +4402,8 @@ const GE = (function(){
   const limpiarNombre = s => String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-zA-Z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,40);
   // Base e IVA de UNA venta por tipo, con su descuento.
   function ivaPorTipoVenta(v){
-    const out = {};
-    const desc = parseFloat(v.descuentoPct)||0, fb = ivaVentasPct();
-    (v.items||[]).forEach(l => {
-      const gross = (parseFloat(l.price)||0)*(parseFloat(l.qty)||0)*(1-desc/100);
-      if(!gross) return;
-      const r = l.ivaPct == null ? ivaVentasPct(l) : parseFloat(l.ivaPct);
-      if(!out[r]) out[r] = {base:0, iva:0};
-      out[r].base += gross/(1+r/100); out[r].iva += gross - gross/(1+r/100);
-    });
+    const out = {}, porTipo = ivaDeTicketPorTipo(v);   // por ticket y tipo, redondeado (GG-025)
+    Object.keys(porTipo).forEach(r => { out[r] = {base: porTipo[r].base, iva: porTipo[r].iva}; });
     return out;
   }
   const CAB_EMITIDAS = () => [t('pg.c.ejercicio'), t('pg.c.periodo'), t('pg.c.fecha'), t('pg.c.tipoFra'), t('pg.c.serie'), t('pg.c.numDesde'), t('pg.c.numHasta'), t('pg.c.concepto'), t('pg.c.nifDest'), t('pg.c.nombreDest'), t('hr.libro.base'), t('hr.libro.tipoIva'), t('hr.libro.cuota'), t('hr.libro.total'), t('pg.c.nTickets')];

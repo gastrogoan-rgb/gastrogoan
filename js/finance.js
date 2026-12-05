@@ -459,15 +459,11 @@ function geVentasIvaGroupsMes(year, month){
   const fallbackRate = (DB.business.ticket && DB.business.ticket.ivaPct!=null) ? parseFloat(DB.business.ticket.ivaPct) : 10;
   const groups = {};
   activeSales().filter(v=>(v.date||'').startsWith(mesStr)).forEach(sale => {
-    const descPct = parseFloat(sale.descuentoPct)||0;
-    (sale.items||[]).forEach(line => {
-      const grossLine = (parseFloat(line.price)||0) * (parseFloat(line.qty)||0) * (1 - descPct/100);
-      if(grossLine <= 0) return;
-      const rate = line.ivaPct != null ? parseFloat(line.ivaPct) : parseFloat(ivaPorDefectoDe(line));
-      const base = grossLine / (1 + rate/100);
-      if(!groups[rate]) groups[rate] = {base:0, iva:0};
-      groups[rate].base += base;
-      groups[rate].iva += grossLine - base;
+    const porTipo = ivaDeTicketPorTipo(sale);   // por ticket y tipo, redondeado (GG-025): igual que el 303 y los libros
+    Object.keys(porTipo).forEach(r => {
+      if(porTipo[r].gross <= 0) return;
+      if(!groups[r]) groups[r] = {base:0, iva:0};
+      groups[r].base += porTipo[r].base; groups[r].iva += porTipo[r].iva;
     });
   });
   geAjustarSenalesIva(groups, mesStr);
@@ -486,14 +482,10 @@ function geAjustarAnulaciones(groups, mesStr, fallbackRate){
     if(v.status !== 'anulada' || !v.rectificativa) return;
     const enOrigen = (v.date||'').startsWith(mesStr), enRect = (v.rectificativa.fecha||'').startsWith(mesStr);
     if(enOrigen === enRect) return;   // los dos el mismo mes: se anulan entre sí
-    const desc = parseFloat(v.descuentoPct)||0;
-    (v.items||[]).forEach(l => {
-      const gross = (parseFloat(l.price)||0)*(parseFloat(l.qty)||0)*(1-desc/100) * (enOrigen ? 1 : -1);
-      if(!gross) return;
-      const rate = l.ivaPct != null ? parseFloat(l.ivaPct) : parseFloat(ivaPorDefectoDe(l));
-      if(!groups[rate]) groups[rate] = {base:0, iva:0};
-      const net = gross/(1+rate/100);
-      groups[rate].base += net; groups[rate].iva += gross - net;
+    const porTipo = ivaDeTicketPorTipo(v, enOrigen ? 1 : -1);
+    Object.keys(porTipo).forEach(r => {
+      if(!groups[r]) groups[r] = {base:0, iva:0};
+      groups[r].base += porTipo[r].base; groups[r].iva += porTipo[r].iva;
     });
   });
 }
