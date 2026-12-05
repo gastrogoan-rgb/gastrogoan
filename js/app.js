@@ -9058,6 +9058,7 @@ function renderDataMaintenanceCard(){
     const kb = getDBSizeKB();
     document.querySelectorAll('.mn-data-size').forEach(el => { el.textContent = kb + ' KB'; });
   }, 60);
+  setTimeout(() => { try{ if(typeof ggCopiasNubeRellenar === 'function') ggCopiasNubeRellenar(); }catch(e){} }, 300);   // T-026: copias diarias de tu nube
   const ventasAntiguas = DB.sales.filter(s => s.date && s.date < dataMaintenanceCutoff()).length;
   const reservasAntiguas = DB.reservations.filter(r => r.date && r.date < dataMaintenanceCutoff() && (r.status==='completada'||r.status==='cancelada')).length;
   const cierresAntiguos = DB.cashClosures.filter(c => c.fecha && c.fecha < dataMaintenanceCutoff()).length;
@@ -9072,7 +9073,8 @@ function renderDataMaintenanceCard(){
       </div>
       <input type="file" id="restore-backup-input" accept="application/json" style="display:none" onchange="handleRestoreBackupFile(this.files[0])">
       <button class="btn btn-sm" onclick="document.getElementById('restore-backup-input').click()"><i class="ti ti-upload"></i> ${t('mn.data.restoreBackup')}</button>
-      <button class="btn btn-sm" onclick="openTrashModal()"><i class="ti ti-trash"></i> ${t('trash.title')}${(DB.trash||[]).length ? ` (${DB.trash.length})` : ''}</button>
+      <div style="margin-top:10px"><p style="font-size:12.5px;font-weight:700;margin:0 0 4px"><i class="ti ti-cloud"></i> ${gl({es:'Copias diarias en tu nube (últimos 7 días)', ca:'Còpies diàries al teu núvol (darrers 7 dies)', en:'Daily copies in your cloud (last 7 days)'})}</p><div id="mn-copias-nube"><span style="font-size:12px;color:var(--muted)">…</span></div></div>
+            <button class="btn btn-sm" onclick="openTrashModal()"><i class="ti ti-trash"></i> ${t('trash.title')}${(DB.trash||[]).length ? ` (${DB.trash.length})` : ''}</button>
       <button class="btn btn-sm" onclick="openAuditLogModal()"><i class="ti ti-list-details"></i> ${t('audit.title')}</button>
       <hr style="border:none;border-top:1px solid var(--border);margin:16px 0">
       <p style="font-size:13px;font-weight:700;margin-bottom:6px"><i class="ti ti-bell"></i> ${t('notif.title')}</p>

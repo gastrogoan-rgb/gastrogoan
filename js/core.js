@@ -14236,6 +14236,65 @@ async function ggReclamarPropiedad(){
   }catch(e){ /* nunca rompe nada: es una mejora de seguridad opcional hasta que haya reglas nuevas */ }
   finally{ reclamandoPropiedad = false; }
 }
+/* ===== Copia diaria en la nube DEL PROPIO NEGOCIO (T-026, DT-026) =====
+   Cada negocio guarda, en SU Firebase (no en el de GastroGoan: coste cero para la plataforma), una copia comprimida de sus datos una vez al día, y conserva las
+   últimas 7. Protege de un borrado o una mezcla de datos mala (la copia es de otro día), NO de perder el proyecto de Firebase entero (para eso, la copia a archivo).
+   Nunca pisa una copia de otro día, nunca toca los datos vivos, y si algo falla se calla (es una red de seguridad, no una función que pueda molestar).
+   Se restaura DESCARGANDO la copia (Mi Negocio → Datos) y usando «Restaurar copia de seguridad» de siempre: no hay restauración automática. */
+const COPIAS_NUBE_DIAS = 7, COPIAS_NUBE_MAX_B64 = 7000000;
+async function ggGzipB64(texto){
+  const cs = new CompressionStream('gzip'), w = cs.writable.getWriter();
+  w.write(new TextEncoder().encode(texto)); w.close();
+  const buf = new Uint8Array(await new Response(cs.readable).arrayBuffer());
+  let bin = ''; for(let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+async function ggGunzipB64(b64){
+  const bin = atob(b64), buf = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  const ds = new DecompressionStream('gzip'), w = ds.writable.getWriter(); w.write(buf); w.close();
+  return await new Response(ds.readable).text();
+}
+function ggCopiasRefs(){ return (cloudRef && cloudRef.parent) ? {datos: cloudRef.parent.child('backups'), idx: cloudRef.parent.child('backupsIdx')} : null; }
+async function ggCopiaNubeDelDia(){
+  try{
+    if(!socketConnected || typeof isOwnerSession !== 'function' || !isOwnerSession() || typeof CompressionStream === 'undefined') return;
+    // Solo en la nube PROPIA del negocio: en la compartida de GastroGoan cada copia sería un coste por cliente.
+    if(!(DB.business && DB.business.ownFirebase && DB.business.ownFirebase.databaseURL)) return;
+    const refs = ggCopiasRefs(); if(!refs) return;
+    const hoy = todayStr(), marca = 'gastrogoan_copia_nube_' + ACTIVE_SLOT;
+    if(localStorage.getItem(marca) === hoy) return;
+    localStorage.setItem(marca, hoy);   // un solo intento al día por aparato
+    const json = JSON.stringify(DB), b64 = await ggGzipB64(json);
+    if(b64.length > COPIAS_NUBE_MAX_B64){ console.warn('Copia en la nube omitida: demasiado grande (' + b64.length + ')'); return; }
+    const ya = await withTimeout(refs.idx.child(hoy).once('value'), 15000);
+    if(ya && ya.exists && ya.exists()) return;   // otro aparato ya hizo la de hoy
+    await withTimeout(refs.datos.child(hoy).set({ts: Date.now(), bytes: json.length, gz: b64, v: (typeof GG_BUILD !== 'undefined' ? GG_BUILD : '')}), 60000);
+    await refs.idx.child(hoy).set({ts: Date.now(), bytes: json.length, kb: Math.round(b64.length / 1024)});
+    // Retención: solo las últimas COPIAS_NUBE_DIAS (el índice es pequeño; los datos solo se borran, nunca se descargan).
+    const idx = await withTimeout(refs.idx.once('value'), 15000), claves = Object.keys((idx && idx.val && idx.val()) || {}).sort();
+    for(const k of claves.slice(0, Math.max(0, claves.length - COPIAS_NUBE_DIAS))){ await refs.datos.child(k).remove(); await refs.idx.child(k).remove(); }
+  }catch(e){ console.warn('Copia diaria en la nube: no se pudo (' + ((e && (e.code || e.message)) || e) + ')'); }
+}
+async function ggCopiasNubeListar(){
+  const refs = ggCopiasRefs(); if(!refs) return [];
+  try{ const s = await withTimeout(refs.idx.once('value'), 15000), v = (s && s.val && s.val()) || {}; return Object.keys(v).sort().reverse().map(f => Object.assign({fecha: f}, v[f])); }catch(e){ return []; }
+}
+async function ggCopiaNubeDescargar(fecha){
+  const refs = ggCopiasRefs(); if(!refs) return;
+  try{
+    const s = await withTimeout(refs.datos.child(fecha).once('value'), 60000), v = s && s.val && s.val();
+    if(!v || !v.gz){ showToast(gl({es:'Esa copia ya no está.', ca:'Aquesta còpia ja no hi és.', en:'That copy is no longer there.'})); return; }
+    const texto = await ggGunzipB64(v.gz);
+    await downloadJSON(JSON.parse(texto), 'gastrogoan-copia-nube-' + fecha + '.json');
+    showToast(gl({es:'Copia descargada. Para volver a ella usa «Restaurar copia de seguridad».', ca:'Còpia descarregada. Per tornar-hi fes servir «Restaurar còpia de seguretat».', en:'Copy downloaded. To go back to it use «Restore backup».'}), 7000);
+  }catch(e){ showToast(gl({es:'No se pudo descargar la copia.', ca:'No s\'ha pogut descarregar la còpia.', en:'The copy could not be downloaded.'})); }
+}
+async function ggCopiasNubeRellenar(){
+  const box = document.getElementById('mn-copias-nube'); if(!box) return;
+  const l = await ggCopiasNubeListar();
+  box.innerHTML = l.length ? l.map(c => `<button class="btn btn-sm" style="margin:2px 4px 2px 0" onclick="ggCopiaNubeDescargar('${escapeHtml(c.fecha)}')"><i class="ti ti-cloud-download"></i> ${escapeHtml(c.fecha)} · ${c.kb || '?'} KB</button>`).join('')
+    : `<span style="font-size:12px;color:var(--muted)">${gl({es:'Aún no hay copias en tu nube (se hace una al día mientras trabajas con internet).', ca:'Encara no hi ha còpies al teu núvol (se\'n fa una al dia mentre treballes amb internet).', en:'No copies in your cloud yet (one is made each day while you work online).'})}</span>`;
+}
 function marcarNubeAlDia(opciones){
   if(!socketConnected) return;
   // Sirve como prueba tanto una SUBIDA correcta como un bloque que LLEGA de
@@ -14249,6 +14308,7 @@ function marcarNubeAlDia(opciones){
   if(typeof ggReclamarPropiedad === 'function' && !reclamandoPropiedad) setTimeout(ggReclamarPropiedad, 4000);
   if(typeof ggFiscalAutoRefresco === 'function') setTimeout(ggFiscalAutoRefresco, 6000);
   if(typeof vnAutoActivar === 'function') setTimeout(vnAutoActivar, 9000);
+  setTimeout(ggCopiaNubeDelDia, 30000);   // T-026: la copia diaria, ya con la nube funcionando y sin competir con el arranque
 }
 /* Lo que se acaba de MANDAR a la nube y aún no ha confirmado el servidor, por bloque. Firebase devuelve el «eco» local de una
    escritura antes de confirmarla, es decir ANTES de que lastSyncedSnapshot se actualice: ese eco llegaba con una base vieja, se
