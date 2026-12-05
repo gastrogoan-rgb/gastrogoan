@@ -147,6 +147,7 @@ lanzar; node test/cierre-cuenta-dividida.mjs > "$SALIDA/cierre-cuenta-dividida.t
 lanzar; node test/empleado-baja.mjs > "$SALIDA/empleado-baja.txt" 2>&1 & PCBAJA=$!
 lanzar; node test/negocios-sin-duplicar.mjs > "$SALIDA/negocios-sin-duplicar.txt" 2>&1 & PCDUP=$!
 lanzar; node test/pedidos-verifactu-robustez.mjs > "$SALIDA/pedidos-verifactu-robustez.txt" 2>&1 & PCROB=$!
+lanzar; node test/acceso-fase1.mjs > "$SALIDA/acceso-fase1.txt" 2>&1 & PCAF1=$!
 lanzar; node test/cuenta-por-comensal.mjs > "$SALIDA/cuenta-por-comensal.txt" 2>&1 & PCPC=$!
 lanzar; node test/fechas-locales.mjs > "$SALIDA/fechas-locales.txt" 2>&1 & PFLOC=$!
 lanzar; node test/datos-no-se-pierden.mjs > "$SALIDA/datos-no-se-pierden.txt" 2>&1 & PDNSP=$!
@@ -657,4 +658,5 @@ espera $PCSPL "Cierre de caja avisa de cuentas divididas a medias (GG-035)" "$SA
 espera $PCBAJA "Empleado de baja: no ficha, sin turnos ni tareas ni reparto, y solo ve el aviso" "$SALIDA/empleado-baja.txt" "los casos del empleado de baja pasaron"
 espera $PCDUP "Negocios: la lista de la cuenta no crea duplicados y cada creación queda anotada" "$SALIDA/negocios-sin-duplicar.txt" "los casos de negocios sin duplicar pasaron"
 espera $PCROB "Pedidos y VeriFactu: no se deshace una recepción en mes cerrado y la cola no se queda parada (GG-039, GG-061)" "$SALIDA/pedidos-verifactu-robustez.txt" "los casos de robustez de pedidos y VeriFactu pasaron"
+espera $PCAF1 "Acceso del propietario: PIN actual al cambiar, PIN corto obligatorio, conexión a los 7 días con emergencia (DT-016 a DT-018)" "$SALIDA/acceso-fase1.txt" "los casos del acceso del propietario (fase 1) pasaron"
 exit $FALLOS

@@ -213,6 +213,33 @@ function ownerPinCortoAnotar(pin){
   }catch(e){}
 }
 function ownerPinEsCorto(){ try{ return localStorage.getItem(OWNER_PIN_CORTO_LS) === '1'; }catch(e){ return false; } }
+/* ===== Conexión obligatoria cada 7 días (T-016, DT-018) =====
+   Un PIN cambiado o una cuenta revocada seguía valiendo para siempre en un aparato que no se conecta. Ahora el aparato recuerda la última vez que la
+   nube CONFIRMÓ la cuenta: desde el día 5 avisa; pasado el día 7, sin poder comprobarla, no deja entrar salvo una «entrada de emergencia» de 24 h (un
+   restaurante sin wifi tiene que poder abrir). Con internet nunca molesta. Al actualizar la app, un aparato sin marca empieza su cuenta desde HOY. */
+const OWNER_VERIF_LS = 'gastrogoan_owner_verificado_ts';
+const OWNER_EMERG_LS = 'gastrogoan_owner_emergencia_hasta';
+const OWNER_CONEXION_DIAS = 7, OWNER_CONEXION_AVISO_DIAS = 5, OWNER_EMERGENCIA_MS = 24 * 3600 * 1000;
+function ownerMarcarVerificado(){ try{ localStorage.setItem(OWNER_VERIF_LS, String(Date.now())); localStorage.removeItem(OWNER_EMERG_LS); }catch(e){} }
+function ownerConexionEstado(ahora){
+  const now = ahora || Date.now();
+  let ts = 0;
+  try{ ts = Number(localStorage.getItem(OWNER_VERIF_LS)) || 0; if(!ts){ ts = now; localStorage.setItem(OWNER_VERIF_LS, String(ts)); } }catch(e){ return {estado: 'ok', dias: 0}; }
+  const dias = Math.floor((now - ts) / 86400000);
+  let hasta = 0; try{ hasta = Number(localStorage.getItem(OWNER_EMERG_LS)) || 0; }catch(e){}
+  if(hasta > now) return {estado: 'ok', dias, emergencia: true};
+  if(dias >= OWNER_CONEXION_DIAS) return {estado: 'caducado', dias};
+  if(dias >= OWNER_CONEXION_AVISO_DIAS) return {estado: 'aviso', dias, quedan: OWNER_CONEXION_DIAS - dias};
+  return {estado: 'ok', dias};
+}
+function ownerEmergenciaActivar(){ try{ localStorage.setItem(OWNER_EMERG_LS, String(Date.now() + OWNER_EMERGENCIA_MS)); }catch(e){} }
+function ownerConexionTextos(){
+  return {
+    emergencia: gl({es:'Este aparato lleva más de 7 días sin comprobar tu cuenta con internet, y ahora no hay conexión. Por seguridad hay que conectarse. Si necesitas abrir ya, puedes hacer una entrada de emergencia de 24 horas. ¿Entrar ahora?', ca:'Aquest aparell porta més de 7 dies sense comprovar el teu compte amb internet, i ara no hi ha connexió. Per seguretat cal connectar-se. Si necessites obrir ja, pots fer una entrada d\'emergència de 24 hores. Entrar ara?', en:'This device has gone more than 7 days without checking your account online, and there is no connection now. For security it needs to connect. If you must open right away you can use a 24-hour emergency entry. Enter now?'}),
+    sinEmergencia: gl({es:'Conéctate a internet para entrar: este aparato lleva más de 7 días sin comprobar tu cuenta.', ca:'Connecta\'t a internet per entrar: aquest aparell porta més de 7 dies sense comprovar el teu compte.', en:'Connect to the internet to sign in: this device has gone more than 7 days without checking your account.'}),
+    aviso: q => gl({es:`Este aparato lleva ${q.dias} días sin conectarse. Conéctalo a internet en los próximos ${q.quedan} día(s) o dejará de dejarte entrar sin conexión.`, ca:`Aquest aparell porta ${q.dias} dies sense connectar-se. Connecta\'l a internet en els propers ${q.quedan} dia(es) o deixarà d\'entrar sense connexió.`, en:`This device has gone ${q.dias} days without connecting. Connect it to the internet within ${q.quedan} day(s) or it will stop letting you in offline.`})
+  };
+}
 // Comprobación puramente local: una vez la cuenta se validó online al
 // entrar la primera vez en este dispositivo, las siguientes veces no hace
 // falta internet (un restaurante no puede quedarse sin poder abrir la caja
@@ -537,6 +564,15 @@ async function confirmOwnerAccess(){
       showErr('access.pinChangedElsewhere');
       return;
     }
+    if(vigente === null){
+      // No se pudo comprobar la cuenta (sin internet): pasados 7 días sin comprobarla no se entra salvo emergencia de 24 h; desde el día 5 se avisa.
+      const est = ownerConexionEstado(), tx = ownerConexionTextos();
+      if(est.estado === 'caducado'){
+        if(!(await confirmModal(tx.emergencia, {title: gl({es:'Conexión necesaria', ca:'Connexió necessària', en:'Connection needed'}), icon: 'ti-cloud-off'}))){ if(errEl){ errEl.textContent = tx.sinEmergencia; errEl.style.display = 'block'; } else showToast(tx.sinEmergencia, 8000); return; }
+        ownerEmergenciaActivar();
+      } else if(est.estado === 'aviso'){ setTimeout(() => showToast(tx.aviso(est), 9000), 1500); }
+    }
+    if(!(await ownerExigirPinLargo(pin))) return;
     enterAsOwner();
     return;
   }
@@ -559,10 +595,12 @@ async function confirmOwnerAccess(){
   }
   if(!ok){ showErr('access.badCredentials'); return; }
   setOwnerLogin(user, authKey, pin);
+  ownerMarcarVerificado();   // la cuenta se acaba de validar contra la plataforma
   await marcarPinYaCambiadoSiLaCuentaLoDice(authKey);   // antes de decidir si se ofrece cambiar el PIN
   initCloud();
   initPublicRequestsListener();
   checkLicenseRevocation();
+  if(!(await ownerExigirPinLargo(pin))) return;
   enterAsOwner();
 }
 
@@ -719,7 +757,9 @@ async function ownerLoginSigueVigente(ms){
     if(!app) return null;
     const snap = await withTimeout(app.database().ref('gastrogoan/ownerAuth/' + login.authKey).once('value'), espera);
     if(snap === null || snap === undefined) return null;
-    return snap.exists ? snap.exists() : (snap.val() != null);
+    const existe = snap.exists ? snap.exists() : (snap.val() != null);
+    if(existe) ownerMarcarVerificado();   // la nube acaba de confirmar la cuenta
+    return existe;
   }catch(e){ return null; }
 }
 /* Al abrir la app con la sesión de propietario ya iniciada: si la contraseña se cambió en otro aparato, esta sesión deja de valer y se vuelve a la
@@ -729,6 +769,12 @@ async function comprobarVigenciaDelAcceso(){
   const s = getAccessSession();
   if(!s || s.type !== 'owner' || !getOwnerLogin()) return;
   const vigente = await ownerLoginSigueVigente(6000);
+  if(vigente === null && ownerConexionEstado().estado === 'caducado'){
+    // Sesión abierta en un aparato que lleva más de 7 días sin comprobar la cuenta y sigue sin conexión: se vuelve a la pantalla de acceso (allí está la entrada de emergencia).
+    exitToAccessScreen();
+    setTimeout(() => showToast(ownerConexionTextos().sinEmergencia, 8000), 300);
+    return;
+  }
   if(vigente !== false) return;
   try{ localStorage.removeItem(OWNER_LOGIN_LS); }catch(e){}
   exitToAccessScreen();
@@ -772,6 +818,7 @@ async function changeOwnerAccessPin(newPin){
     if(ocupada && typeof ocupada.exists === 'function' && ocupada.exists()) return {ok: false, reason: 'taken'};
     await app.database().ref('gastrogoan/ownerAuth/' + newAuthKey).set(payload);
     setOwnerLogin(login.user, newAuthKey, newPin);
+    ownerMarcarVerificado();
     try{ await oldRef.remove(); }
     catch(e){
       // Si no se borra, el PIN ANTIGUO sigue valiendo en cualquier aparato nuevo. Se apunta y se reintenta al abrir la app.
@@ -1926,17 +1973,29 @@ function renderBusinessSelectScreenHtml(){
 // nada, o cerrar este modal podría lanzar el tour o el asistente de
 // conexiones externas sin que nadie lo haya pedido.
 let ownerPassPromptDuringSetup = false;
-function promptChangeOwnerPassword(duringSetup){
+let ownerPassOpts = null;
+/* PIN corto (GG-079, DT-017): quien entra con menos de 6 caracteres debe cambiarlo ANTES de entrar. Devuelve true si puede seguir (lo cambió, o no hay conexión
+   y se le deja pasar esta vez: nunca se deja a nadie fuera), false si prefirió cerrar sesión. Un PIN válido no abre nada. */
+function ownerExigirPinLargo(pin){
+  if(/^[0-9A-Za-z]{6,12}$/.test(String(pin || ''))) return Promise.resolve(true);
+  if(!getOwnerLogin()) return Promise.resolve(true);   // sin cuenta guardada no hay nada que mudar: nunca se queda colgado
+  return new Promise(resolve => { promptChangeOwnerPassword(false, {obligatorio: true, resolve}); });
+}
+function promptChangeOwnerPassword(duringSetup, opts){
   const login = getOwnerLogin();
   if(!login) return;
   ownerPassPromptDuringSetup = !!duringSetup;
+  ownerPassOpts = opts || null;
+  const oblig = !!(opts && opts.obligatorio);
+  const pideActual = !oblig && !duringSetup;   // «Cambiar contraseña» pide el PIN actual; al entrar con un PIN corto o en el alta ya lo acaban de teclear
   const pinInputAttrs = `maxlength="12" autocomplete="new-password" placeholder="••••••" style="letter-spacing:6px;font-size:20px;text-align:center" oninput="this.value=this.value.replace(/[^0-9A-Za-z]/g,'')"`;
   openModal(`
     <div class="modal-header">
-      <h3><i class="ti ti-key"></i> ${t('access.changePassword')}</h3>
-      <button class="modal-close" onclick="closeOwnerPassPrompt()">&times;</button>
+      <h3><i class="ti ti-key"></i> ${oblig ? gl({es:'Tu PIN es demasiado corto', ca:'El teu PIN és massa curt', en:'Your PIN is too short'}) : t('access.changePassword')}</h3>
+      ${oblig ? '' : '<button class="modal-close" onclick="closeOwnerPassPrompt()">&times;</button>'}
     </div>
-    <p style="font-size:13px;color:var(--muted)">${t('access.newPasswordPrompt')}</p>
+    ${oblig ? `<p style="font-size:13px">${gl({es:'Por seguridad, el PIN de propietario debe tener entre 6 y 12 letras o números. Elige uno nuevo para entrar. Es un momento y vale en todos tus aparatos.', ca:'Per seguretat, el PIN de propietari ha de tenir entre 6 i 12 lletres o números. Tria\'n un de nou per entrar. És un moment i val a tots els teus aparells.', en:'For security, the owner PIN must have 6 to 12 letters or numbers. Choose a new one to sign in. It takes a moment and works on all your devices.'})}</p>` : `<p style="font-size:13px;color:var(--muted)">${t('access.newPasswordPrompt')}</p>`}
+    ${pideActual ? `<div class="field"><label>${gl({es:'PIN actual', ca:'PIN actual', en:'Current PIN'})}</label><input type="password" id="owner-cur-pass" autocomplete="current-password" style="letter-spacing:6px;font-size:20px;text-align:center" oninput="this.value=this.value.replace(/[^0-9A-Za-z]/g,'')"></div>` : ''}
     <div class="field">
       <label>${t('label.newPin')}</label>
       <input type="password" id="owner-new-pass-1" ${pinInputAttrs}>
@@ -1946,15 +2005,27 @@ function promptChangeOwnerPassword(duringSetup){
       <input type="password" id="owner-new-pass-2" ${pinInputAttrs} onkeydown="if(event.key==='Enter')confirmChangeOwnerPassword()">
     </div>
     <div class="modal-footer">
-      <button class="btn" onclick="closeOwnerPassPrompt()">${t('common.cancel')}</button>
+      ${oblig ? `<button class="btn" onclick="ownerPinObligatorioSalir(false)">${gl({es:'Cerrar sesión', ca:'Tancar sessió', en:'Sign out'})}</button><button class="btn" id="owner-pin-skip-btn" style="display:none" onclick="ownerPinObligatorioSalir(true)">${gl({es:'Entrar sin conexión (te lo pediré otra vez)', ca:'Entrar sense connexió (t\'ho tornaré a demanar)', en:'Enter offline (I will ask again)'})}</button>` : `<button class="btn" onclick="closeOwnerPassPrompt()">${t('common.cancel')}</button>`}
       <button class="btn btn-primary" id="owner-pin-save-btn" onclick="confirmChangeOwnerPassword()">${t('common.save')}</button>
     </div>
   `);
-  setTimeout(()=>document.getElementById('owner-new-pass-1')?.focus(), 50);
+  setTimeout(()=>document.getElementById(pideActual ? 'owner-cur-pass' : 'owner-new-pass-1')?.focus(), 50);
+  // Sin conexión desde el principio: se ofrece pasar ya (solo en el modo obligatorio).
+  if(oblig && typeof navigator !== 'undefined' && navigator.onLine === false) setTimeout(() => { const b = document.getElementById('owner-pin-skip-btn'); if(b) b.style.display = ''; }, 100);
+}
+function ownerPinObligatorioSalir(entrar){
+  const o = ownerPassOpts; ownerPassOpts = null; closeModal();
+  if(o && o.resolve) o.resolve(!!entrar);
 }
 async function confirmChangeOwnerPassword(){
   const p1 = document.getElementById('owner-new-pass-1').value.trim();
   const p2 = document.getElementById('owner-new-pass-2').value.trim();
+  const oblig = !!(ownerPassOpts && ownerPassOpts.obligatorio);
+  const curEl = document.getElementById('owner-cur-pass');
+  if(curEl){
+    const lg = getOwnerLogin();
+    if(!curEl.value || !lg || !(await verifyOwnerLoginAsync(lg.user, curEl.value.trim()))){ showToast(gl({es:'El PIN actual no es correcto.', ca:'El PIN actual no és correcte.', en:'The current PIN is not correct.'})); return; }
+  }
   if(!/^[0-9A-Za-z]{6,12}$/.test(p1)){ showToast(t('msg.ownerPinFormat')); return; }
   if(p1 !== p2){ showToast(t('msg.pinNoMatch')); return; }
   // Cambiar el PIN muda la cuenta de sitio en la nube, así que tarda y puede
@@ -1964,9 +2035,14 @@ async function confirmChangeOwnerPassword(){
   if(btn){ btn.disabled = true; btn.textContent = t('gate.newLicenseChecking'); }
   const {ok, reason} = await changeOwnerAccessPin(p1);
   if(btn){ btn.disabled = false; btn.textContent = t('common.save'); }
-  if(!ok){ showToast(t(reason === 'offline' ? 'access.pinChangeOffline' : 'access.badCredentials')); return; }
+  if(!ok){
+    showToast(t(reason === 'offline' ? 'access.pinChangeOffline' : reason === 'taken' ? 'access.pinTaken' : 'access.badCredentials'));
+    if(oblig && reason === 'offline'){ const b = document.getElementById('owner-pin-skip-btn'); if(b) b.style.display = ''; }   // la nube no contesta: se le deja pasar esta vez
+    return;
+  }
   closeModal();
   showToast(t('msg.pinUpdated'));
+  if(oblig){ const o = ownerPassOpts; ownerPassOpts = null; if(o && o.resolve) o.resolve(true); return; }
   if(ownerPassPromptDuringSetup){ ownerPassPromptDuringSetup = false; reanudarAltaDelPropietario(); }
 }
 function closeOwnerPassPrompt(){
