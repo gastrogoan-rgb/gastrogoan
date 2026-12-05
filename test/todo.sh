@@ -151,6 +151,7 @@ lanzar; node test/acceso-fase1.mjs > "$SALIDA/acceso-fase1.txt" 2>&1 & PCAF1=$!
 lanzar; node test/medir-listas.mjs > "$SALIDA/medir-listas.txt" 2>&1 & PCML=$!
 lanzar; node test/iva-por-ticket.mjs > "$SALIDA/iva-por-ticket.txt" 2>&1 & PCIVT=$!
 lanzar; node test/copia-nube-diaria.mjs > "$SALIDA/copia-nube-diaria.txt" 2>&1 & PCCND=$!
+lanzar; node test/ticket-complemento.mjs > "$SALIDA/ticket-complemento.txt" 2>&1 & PCTCO=$!
 lanzar; node test/plataforma-admin.mjs > "$SALIDA/plataforma-admin.txt" 2>&1 & PCPLA=$!
 lanzar; node test/cuenta-por-comensal.mjs > "$SALIDA/cuenta-por-comensal.txt" 2>&1 & PCPC=$!
 lanzar; node test/fechas-locales.mjs > "$SALIDA/fechas-locales.txt" 2>&1 & PFLOC=$!
@@ -666,5 +667,6 @@ espera $PCAF1 "Acceso del propietario: PIN actual al cambiar, PIN corto obligato
 espera $PCML "Medir listas grandes y avisar sin borrar nada (GG-068)" "$SALIDA/medir-listas.txt" "los casos de medir listas pasaron"
 espera $PCIVT "IVA por ticket redondeado: 303, Panel y libro suman lo mismo (GG-025)" "$SALIDA/iva-por-ticket.txt" "los casos del IVA por ticket pasaron"
 espera $PCCND "Copia diaria en la nube del propio negocio (T-026)" "$SALIDA/copia-nube-diaria.txt" "los casos de la copia diaria en la nube pasaron"
+espera $PCTCO "Pedido pagado online al que se añade algo: ticket original intacto y segundo ticket (GG-036)" "$SALIDA/ticket-complemento.txt" "los casos del segundo ticket por lo añadido pasaron"
 espera $PCPLA "Admin: mantenimiento de la plataforma con copia previa y confirmación (GG-042)" "$SALIDA/plataforma-admin.txt" "las barandillas del mantenimiento de la plataforma están"
 exit $FALLOS

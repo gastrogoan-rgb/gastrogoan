@@ -4611,6 +4611,33 @@ function diaLocalDe(iso){
   if(isNaN(d.getTime())) return todayStr();
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
+/* GG-036 (DT-024): un pedido pagado entero por internet ya tiene su ticket (numerado y en la cola de VeriFactu). Si al recogerlo se AÑADE algo, el ticket original NO se
+   toca: lo añadido se cobra en un SEGUNDO ticket (complemento), con su número y su propio envío a VeriFactu. Solo si las cuentas cuadran al céntimo (solo se añadieron
+   líneas, nada se quitó ni cambió de precio y el total del segundo ticket es lo que queda por cobrar); si no, se hace como antes (rehacer la venta). Devuelve null o
+   {lineas, subtotal, descuentoPct, descuentoImporte, propina, total}. */
+function ventaComplementoPosible(order, s1, c){
+  const vendidas = {};
+  (s1.items || []).forEach(x => { if(x && x.lineId != null && !x.isShipping) vendidas[x.lineId] = x; });
+  const nuevas = []; let sub = 0;
+  for(const l of (order.items || [])){
+    const q = parseFloat(l.qty) || 0, p = parseFloat(l.price) || 0, v = vendidas[l.lineId];
+    const qv = v ? (parseFloat(v.qty) || 0) : 0;
+    if(v && Math.abs((parseFloat(v.price) || 0) - p) > 0.001) return null;   // cambió de precio
+    if(q < qv - 1e-9) return null;                                              // se quitó algo del ticket original
+    if(v) delete vendidas[l.lineId];
+    if(q > qv + 1e-9){ nuevas.push(Object.assign({}, l, {qty: q - qv})); sub += p * (q - qv); }
+  }
+  if(Object.keys(vendidas).length) return null;                                 // algo vendido ya no está en el pedido
+  if(!nuevas.length) return null;                                               // no hay nada nuevo que facturar aparte
+  const desc = parseFloat(c.descuentoPct) || 0;
+  const subtotal = roundMoney(sub), descuentoImporte = roundMoney(subtotal * desc / 100);
+  const propina = roundMoney(Math.max(0, (c.propinaCaja || 0) + (order.propinaPagadaOnline || 0) - (parseFloat(s1.propina) || 0)));
+  const total = roundMoney(subtotal - descuentoImporte + propina);
+  if(Math.abs(total - roundMoney((c.amountDue || 0) + (c.valeAplicado || 0))) > 0.02) return null;   // las cuentas no cuadran: camino de siempre
+  return {lineas: nuevas, subtotal, descuentoPct: desc, descuentoImporte, propina, total};
+}
+// Id del segundo ticket: DETERMINISTA a partir del pedido (dos aparatos que lo cierren a la vez no lo duplican) y distinto del de la venta original.
+function ventaComplementoId(order){ const n = Number(order.id); return Number.isFinite(n) ? n * 10 + 2 : String(order.id) + 'c2'; }
 function finalizeCharge(orderId, opts){
   const auto = !!(opts && opts.auto);
   const order = DB.tpvOrders.find(o => o.id === orderId);
@@ -4626,6 +4653,7 @@ function finalizeCharge(orderId, opts){
   // La venta ya se apuntó al llegar el pago (apuntarVentaPagoOnline): cerrar
   // es solo cerrar. Si al recogerlo se añadió algo y queda dinero por cobrar,
   // se rehace la venta entera con lo nuevo (mismo id: no se duplica).
+  let modoCompl = null;
   if(order.ventaApuntada){
     const yaApuntada = (DB.sales || []).find(x => x && x.id === order.id);
     if(yaApuntada && amountDue <= 0.001){
@@ -4639,8 +4667,11 @@ function finalizeCharge(orderId, opts){
       else openTicketDeliveryModal(yaApuntada.id);
       return yaApuntada;
     }
-    DB.sales = (DB.sales || []).filter(x => !(x && x.id === order.id));
-    order.ventaApuntada = false;
+    modoCompl = yaApuntada ? ventaComplementoPosible(order, yaApuntada, {descuentoPct, propinaCaja, amountDue, valeAplicado}) : null;
+    if(!modoCompl){
+      DB.sales = (DB.sales || []).filter(x => !(x && x.id === order.id));
+      order.ventaApuntada = false;
+    }
   }
   // La propina que se registra en la venta es la de caja + la ya pagada
   // online (order.propinaPagadaOnline): las dos son propina real cobrada,
@@ -4681,7 +4712,7 @@ function finalizeCharge(orderId, opts){
     if(!pagos) pagos = amountDue > 0.001 ? [{label: paymentMethodTpvLabel(metodoPago), amount: amountDue, metodoPago}] : [];
     if(valeAplicado > 0) pagos.push({label: gl({es:'Vale regalo', ca:'Val regal', en:'Gift voucher'}), amount: valeAplicado, metodoPago: 'Vale'});
   }
-  if(amountPaidOnline > 0){
+  if(amountPaidOnline > 0 && !modoCompl){   // el complemento solo lleva lo que se cobra AHORA: lo pagado por internet ya está en el ticket original
     // La señal de la reserva (si la hay) se desglosa aparte del resto de lo
     // ya pagado por móvil, para que quede claro en el ticket/informe de
     // dónde viene cada parte — orderAmountPaidOnline() ya la suma dentro
@@ -4716,17 +4747,23 @@ function finalizeCharge(orderId, opts){
   // Ventas, mientras la comisión sí (1/10).
   const saleDate = (order.pagado && order.pagoFecha && amountDue <= 0.001) ? diaLocalDe(order.pagoFecha) : todayStr();
   const sale = {id: order.id, date: saleDate, createdAt: new Date().toISOString(), total, subtotal, descuentoPct, descuentoImporte, descuentoMotivo: order.descuentoMotivo||'', descuentoResponsableNombre: order.descuentoResponsableNombre||'', propina, tableId: order.tableId, pax: order.pax||null, tipo: order.tipo||'mesa', express: order.express||false, clienteNombre: order.clienteNombre||'', clientId: order.clientId||null, camareroId: order.camareroId||null, metodoPago, pagos, items: buildSaleItemsForOrder(order), tiempos: (typeof entTiemposDeOrder === 'function' ? entTiemposDeOrder(order) : null) || undefined};
-  estamparSenalEnVenta(order, sale);
+  if(modoCompl){
+    // Segundo ticket: solo lo añadido. El original (con su número, su IVA y su envío a VeriFactu) queda tal cual.
+    const s1 = (DB.sales || []).find(x => x && x.id === order.id);
+    Object.assign(sale, {id: ventaComplementoId(order), total: modoCompl.total, subtotal: modoCompl.subtotal, descuentoPct: modoCompl.descuentoPct, descuentoImporte: modoCompl.descuentoImporte, propina: modoCompl.propina,
+      items: buildSaleItemsForOrder(Object.assign({}, order, {items: modoCompl.lineas, costeEnvio: 0})), complementoDe: order.id, complementoDeTicket: (s1 && (s1.ticketNum || s1.facturaNum)) || ''});
+    sale.date = todayStr();
+  } else estamparSenalEnVenta(order, sale);
   if(valeAplicado > 0){
     sale.valeId = order.valeRegalo.valeId; sale.valeImporte = valeAplicado;
     if(typeof canjearValeEnCobro === 'function') canjearValeEnCobro(order.valeRegalo.valeId, valeAplicado, sale);
   }
   numerarTicket(sale);
-  applyDeliveryCommission(order, sale);
+  if(!modoCompl) applyDeliveryCommission(order, sale);
   discountStockForOrder(order);
   DB.sales.push(sale);
   enqueueVerifactuSubmission(sale);
-  if(order.clientId) registerClientVisit(order.clientId);
+  if(order.clientId && !modoCompl) registerClientVisit(order.clientId);
   order.status = 'pagada';
   order.closedAt = new Date().toISOString();
   saveDB();
@@ -5941,6 +5978,7 @@ function buildTicketText(sale, opts={}){
   const lines = [...buildTicketHeaderLines()];
   if(opts.duplicado) lines.push(t('ticket.duplicateLabel'));
   lines.push(...docFiscalLineas(sale, opts));
+  if(sale.complementoDeTicket) lines.push(gl({es:'Complemento del ticket ', ca:'Complement del tiquet ', en:'Addition to ticket '}) + sale.complementoDeTicket);
   lines.push(sale.date);
   lines.push(`${sale.tipo==='mesa'?t('label.table'):sale.express?t('label.expressOrder'):sale.tipo==='delivery'?t('label.delivery'):t('label.takeAway')}${sale.clienteNombre?' - '+sale.clienteNombre:''}`);
   lines.push('------------------------------');
