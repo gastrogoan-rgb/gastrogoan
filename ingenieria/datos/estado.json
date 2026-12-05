@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-05T21:09:11",
+  "actualizado": "2026-12-05T22:09:22",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -433,7 +433,9 @@
    "autorizacion": false,
    "id": "T-026",
    "fecha": "2026-12-03T00:03:38",
-   "estado": "NO INICIADO"
+   "estado": "EN VALIDACIÓN",
+   "evidencia": "5/12: copia diaria comprimida en la nube PROPIA del negocio, 7 días, descarga en Mi Negocio → Datos (test/copia-nube-diaria.mjs). Publicada 22:07.",
+   "actualizado": "2026-12-05T22:09:22"
   }
  ],
  "incidencias": [
@@ -1112,13 +1114,14 @@
     "reglas/reglas-de-la-plataforma.json",
     "js/core.js"
    ],
-   "evidencia": "Ejecución real de la copia (GitHub Actions 46923196091, 2/12): resumen de nodos, sin leer su contenido.",
+   "evidencia": "5/12 (DT-022): herramienta en el panel de admin (pestaña «Plataforma»): medir solo lectura → descargar copia → borrar solo migrados con BORRAR. Publicada sello 05/12 22:07. Falta que el dueño la ejecute (test/plataforma-admin.mjs comprueba las barandillas).",
    "causa": "Por investigar. Hipótesis: basura acumulada por la web pública usando la nube compartida como respaldo, o abuso (relacionado con GG-008, 40.409 cuentas anónimas).",
    "riesgo": "El plan gratuito de Firebase da 1 GB de almacenamiento y 100 conexiones; la plataforma tiene 10 licencias y ya pesa 75 MB, así que no escala a 5.000.",
    "solucionPrevista": "Mirar qué hay en public/ (solo estructura: cuántos publicId, qué tipo de nodos, antigüedad) y limpiar; decidir si la nube compartida debe seguir aceptando espejos.",
-   "estado": "EN ANÁLISIS",
+   "estado": "EN VALIDACIÓN",
    "id": "GG-042",
-   "fecha": "2026-12-02T17:12:54"
+   "fecha": "2026-12-02T17:12:54",
+   "actualizado": "2026-12-05T22:09:22"
   },
   {
    "titulo": "La web comercial no tiene cabeceras de seguridad en el repositorio (ni CSP ni HSTS) ni configuración de despliegue",
