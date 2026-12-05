@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-05T22:09:22",
+  "actualizado": "2026-12-06T00:09:21",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -1023,11 +1023,11 @@
    "archivos": [
     "js/tpv.js"
    ],
-   "evidencia": "3/12 (revisado al intentar el arreglo): la solución acordada (conservar el ticket original y cobrar lo añadido en un segundo ticket) obliga a repartir el cobro, el stock, la comisión de plataforma y el envío a VeriFactu entre DOS ventas dentro de finalizeCharge (js/tpv.js ~4655-4784), que construye todo desde la comanda entera. No se toca sin pruebas de dinero con dos tickets y sin acordar con la empresa de VeriFactu (diciembre) cómo se encadena la numeración. Mientras no haya ventas reales ni VeriFactu activo el riesgo es solo de numeración. DIFERIDO a una sesión dedicada con el dueño.",
-   "estado": "EN ANÁLISIS",
+   "evidencia": "5/12 (DT-024): lo añadido a un pedido ya pagado online va en un segundo ticket (complemento) y el original queda intacto; solo si las cuentas cuadran al céntimo, si no camino de siempre (ventaComplementoPosible; test/ticket-complemento.mjs). Publicado sello 06/12 00:07.",
+   "estado": "EN VALIDACIÓN",
    "id": "GG-036",
    "fecha": "2026-12-02T16:46:14",
-   "actualizado": "2026-12-03T20:17:55"
+   "actualizado": "2026-12-06T00:09:21"
   },
   {
    "titulo": "Con dos tablets un mismo pago con tarjeta puede aplicarse dos veces",
