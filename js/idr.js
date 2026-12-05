@@ -3367,21 +3367,6 @@ function idrEquipoNegado(equipamiento, equipos){
   });
 }
 
-function idrTieneEquipo(equipamiento, equipos){
-  const trozos = String(equipamiento||'').split(/[.,;\n]|\by\b/i);
-  let tiene = false, negado = false;
-  trozos.forEach(trozo => {
-    const tn = idrNormalizar(trozo);
-    if(!tn.trim()) return;
-    const esNegado = /(^|\s)(sin|no)\s/.test(' ' + tn);
-    const mencionado = equipos.some(e => tn.includes(idrNormalizar(e)));
-    if(!mencionado) return;
-    if(esNegado) negado = true; else tiene = true;
-  });
-  // `tiene` solo se pone a true en un trozo NO negado, así que basta con él;
-  // `negado` queda para que se lea por qué existe la distinción.
-  return tiene && !negado ? true : tiene;
-}
 
 function idrNormalizar(s){
   return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');

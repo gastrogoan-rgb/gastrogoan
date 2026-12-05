@@ -6028,11 +6028,6 @@ function prAtencionHtml(pulse){
   if(!filas.length) return '';
   return `<div class="pr-atencion owner-strict" id="pr-atencion"><div class="es-tit">${gl({es:'Requiere tu atención', ca:'Requereix la teva atenció', en:'Needs your attention'})}</div>${filas.join('')}</div>`;
 }
-// Compatibilidad con quien pidiera el bloque entero.
-function renderTeamPulseHtml(){
-  const pulse = teamPulseData();
-  return prResumenHtml(areaEmployees(), pulse) + prAtencionHtml(pulse);
-}
 
 // Antigüedad en texto legible (días/meses/años) — sustituye a las antiguas
 // estrellas, que se confundían con una valoración de desempeño.

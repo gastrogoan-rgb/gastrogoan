@@ -1431,17 +1431,6 @@ function getActiveMenus(){
   const ids = DB.activeMenuIds||[];
   return DB.menus.filter(m=>ids.includes(m.id));
 }
-function toggleActiveMenu(id, checked){
-  id = parseInt(id);
-  if(!Array.isArray(DB.activeMenuIds)) DB.activeMenuIds = [];
-  if(checked){
-    if(!DB.activeMenuIds.includes(id)) DB.activeMenuIds.push(id);
-  }else{
-    DB.activeMenuIds = DB.activeMenuIds.filter(mid=>mid!==id);
-  }
-  saveDB();
-  renderTPV();
-}
 function computeAutoActiveMenuIds(){
   if(!DB.menus || !DB.menus.length) return [];
   const now = new Date();

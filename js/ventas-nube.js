@@ -520,14 +520,6 @@ function vnTarjetaInterior(){
          <button class="btn btn-sm btn-primary" onclick="vnActivar()"><i class="ti ti-bolt"></i> ${gl({es:'Guardar las ventas una a una', ca:'Guardar les vendes una a una', en:'Store sales one by one'})}</button>`}`;
 }
 /* La tarjeta de Mi Negocio → Datos (js/app.js la incluye). Los aparatos se cuentan al abrirla. */
-function vnTarjetaHtml(){
-  setTimeout(() => {
-    vnLeerAparatos().then(c => { const e = document.getElementById('vn-aparatos'); if(e) e.textContent = c === null ? '?' : String(c); });
-  }, 50);
-  return `<hr style="border:none;border-top:1px solid var(--border);margin:16px 0">
-    <p style="font-size:13px;font-weight:700;margin-bottom:6px"><i class="ti ti-bolt"></i> ${gl({es:'Cobros rápidos con muchas ventas', ca:'Cobraments ràpids amb moltes vendes', en:'Fast charging with many sales'})}</p>
-    <div id="vn-tarjeta">${vnTarjetaInterior()}</div>`;
-}
 
 /* Un aparato que se cierra no debe dejar ventas por subir sin intentarlo. */
 if(typeof document !== 'undefined'){

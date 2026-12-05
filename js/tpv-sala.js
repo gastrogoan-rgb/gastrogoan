@@ -548,24 +548,6 @@ function renderComandaItemsHtml(order, items){
    · Lo ya marchado se agrupa por vale («Pedido 1», «Pedido 2»…, con la hora a la que se marchó).
    · Lo de comida que se acaba de apuntar y aún no se ha marchado va aparte, al final: «Añadido ahora · por marchar».
    Con una sola ronda no hay cabeceras: la comanda se ve como siempre. */
-function comandaRondas(order){
-  const todas = (order.items || []).map((line, idx) => ({line, idx}));
-  const hayComidaMarchada = todas.some(({line}) => !line.bebida && line.estado);
-  const porClave = new Map();
-  todas.forEach(x => {
-    const sinMarchar = !x.line.bebida && !x.line.estado && !(x.line.marchada > 0);
-    const clave = (sinMarchar && hayComidaMarchada) ? 'nuevo' : 'v' + (x.line.vale || 1);
-    if(!porClave.has(clave)) porClave.set(clave, []);
-    porClave.get(clave).push(x);
-  });
-  const claves = [...porClave.keys()].sort((a, b) => a === 'nuevo' ? 1 : b === 'nuevo' ? -1 : Number(a.slice(1)) - Number(b.slice(1)));
-  return claves.map((clave, i) => {
-    const items = porClave.get(clave);
-    const horas = items.map(({line}) => line.enviadoAt).filter(Boolean).map(h => new Date(h).getTime());
-    const hora = horas.length ? new Date(Math.min(...horas)).toLocaleTimeString(localeActual(), {hour:'2-digit', minute:'2-digit'}) : '';
-    return {clave, items, hora, n: i + 1, esNuevo: clave === 'nuevo'};
-  });
-}
 
 // Panel de comanda: arriba el total en grande y las unidades; debajo, las rondas (si las hay), cada una con su carta suelta y sus menús.
 function renderOrderComandaPanel(order){

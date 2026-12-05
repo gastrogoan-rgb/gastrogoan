@@ -12193,17 +12193,6 @@ function getPublicClientLink(){
   return slug ? base + '?n=' + encodeURIComponent(slug) : base + '?neg=' + publicId;
 }
 
-// Enlace a "Gestionar mi reserva" (ver reservagastrogoan.html) para meter
-// en el email de confirmación — vacío si la reserva no tiene publicToken
-// (p.ej. una creada a mano desde el panel, que nunca pasó por la web
-// pública y no tiene nada que gestionar ahí). Mismo dominio/base que
-// getPublicClientLink(), con el token añadido aparte.
-function getReservationManageLink(reservation){
-  if(!reservation || !reservation.publicToken) return '';
-  const base = getPublicClientLink();
-  if(!base) return '';
-  return base + '&res=' + encodeURIComponent(reservation.publicToken);
-}
 
 // Convierte lo que escriba el dueño en un slug válido para URL: minúsculas,
 // sin acentos ni símbolos, palabras separadas por guiones.

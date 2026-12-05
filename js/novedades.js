@@ -994,11 +994,6 @@ function nvCopiarHtmlAlPortapapeles(html, texto){
   }catch(e){}
   return Promise.resolve(respaldo());
 }
-function nvCopiarDiseno(){
-  const c = nvC();
-  nvCopiarHtmlAlPortapapeles(nvEmailHtml(c, null, {anonimo: true}), nvEmailTexto(c, null, {anonimo: true}))
-    .then(ok => showToast(ok ? gl({es:'Diseño copiado: pégalo en tu correo (Ctrl+V / ⌘V)', ca:'Disseny copiat: enganxa\'l al teu correu (Ctrl+V / ⌘V)', en:'Design copied: paste it into your email (Ctrl+V / ⌘V)'}) : gl({es:'No se pudo copiar. Usa «Descargar HTML».', ca:'No s\'ha pogut copiar. Fes servir «Descarregar HTML».', en:'Could not copy. Use “Download HTML”.'})));
-}
 function nvUrlCorreo(prov, emails, asunto, para){
   const enc = encodeURIComponent;
   if(prov === 'gmail') return 'https://mail.google.com/mail/?view=cm&fs=1' + (para ? '&to=' + enc(para) : '') + (emails.length ? '&bcc=' + enc(emails.join(',')) : '') + '&su=' + enc(asunto);

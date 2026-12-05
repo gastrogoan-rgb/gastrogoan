@@ -1263,14 +1263,6 @@ function confirmAddMantenimientoEquipo(){
   closeModal();
   renderLimpiezaTab();
 }
-function updateMantenimientoEquipo(id, field, val){
-  if(!editUnlocked) return;
-  const e = DB.limpieza.mantenimiento.find(x => x.id===id);
-  if(e) e[field] = val;
-  saveDB();
-  // La fecha y el estado cambian los avisos de «vencido» y las cifras de arriba.
-  if(field === 'proximo' || field === 'estado') withScrollPreserved(() => renderLimpiezaTab());
-}
 async function deleteMantenimientoEquipo(id){
   if(!editUnlocked) return;
   if(!(await confirmModal(t('msg.confirmDeleteGeneric')))) return;

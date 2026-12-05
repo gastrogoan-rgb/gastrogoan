@@ -92,28 +92,10 @@ setInterval(entAlarmaTick, 8000);
    o 60 minutos. Caduca solo (la web compara con su reloj; no hay servidor que tenga que acordarse de reanudar). */
 function entPedidosCfg(){ if(!DB.business.pedidos) DB.business.pedidos = {}; return DB.business.pedidos; }
 function entFuturo(iso){ if(!iso) return null; const d = new Date(iso); return (!isNaN(d) && d.getTime() > Date.now()) ? d : null; }
-function entOcupadoActivo(){
-  const p = (DB.business && DB.business.pedidos) || {};
-  const hasta = entFuturo(p.ocupadoHasta); const extra = parseInt(p.ocupadoExtraMin) || 0;
-  return (hasta && extra > 0) ? {extra, hasta} : null;
-}
 function entCanalPausado(tipo){
   const p = (DB.business && DB.business.pedidos) || {};
   return entFuturo(tipo === 'delivery' ? p.pausaDeliveryHasta : p.pausaTakeawayHasta);
 }
-let entDurSel = 30;
-function entSetDur(m){ entDurSel = parseInt(m) || 30; if(typeof renderTPV === 'function') renderTPV(); }
-function entPonerOcupado(extra){
-  const p = entPedidosCfg(); p.ocupadoExtraMin = parseInt(extra) || 0; p.ocupadoHasta = new Date(Date.now() + entDurSel * 60000).toISOString();
-  saveDB(); entProgramarCaducidad(); renderTPV();
-  showToast(gl({es:'Modo ocupado: +' + extra + ' min durante ' + entDurSel + ' min', ca:'Mode ocupat: +' + extra + ' min durant ' + entDurSel + ' min', en:'Busy mode: +' + extra + ' min for ' + entDurSel + ' min'}));
-}
-function entQuitarOcupado(){ const p = entPedidosCfg(); p.ocupadoExtraMin = 0; p.ocupadoHasta = ''; saveDB(); renderTPV(); }
-function entPausarCanal(tipo){
-  const p = entPedidosCfg(); p[tipo === 'delivery' ? 'pausaDeliveryHasta' : 'pausaTakeawayHasta'] = new Date(Date.now() + entDurSel * 60000).toISOString();
-  saveDB(); entProgramarCaducidad(); renderTPV();
-}
-function entReanudarCanal(tipo){ const p = entPedidosCfg(); p[tipo === 'delivery' ? 'pausaDeliveryHasta' : 'pausaTakeawayHasta'] = ''; saveDB(); renderTPV(); }
 let entTimerCaduca = null;
 function entProgramarCaducidad(){
   clearTimeout(entTimerCaduca);
@@ -384,7 +366,6 @@ function entEsRepartidorActual(){ const id = loggedInEmployeeId(); const e = id 
    Fondo (cambio que se le da) + efectivo que cobra − lo que entrega en caja = esperado. El encargado cuenta lo recibido SIN ver el
    esperado hasta guardar (a ciegas), y la diferencia queda anotada. La propina de cada pedido es del repartidor (norma del plan,
    igual que Toast); un bote común sería una decisión del negocio. */
-function entMonederoKey(riderKey){ return String(riderKey); }
 function entMonederoDatos(fecha){
   if(!DB.business.repartoMonederos) DB.business.repartoMonederos = {};
   const dia = DB.business.repartoMonederos[fecha] || (DB.business.repartoMonederos[fecha] = {});
@@ -561,12 +542,6 @@ function entMensajeCliente(order, que){
   if(que === 'encamino') return gl({es:'Hola ' + nom + ', tu pedido de ' + neg + ' ya va en camino.', ca:'Hola ' + nom + ', la teva comanda de ' + neg + ' ja va de camí.', en:'Hi ' + nom + ', your order from ' + neg + ' is on its way.'});
   return gl({es:'Hola ' + nom + ', tu pedido de ' + neg + ' ya está listo para recoger.', ca:'Hola ' + nom + ', la teva comanda de ' + neg + ' ja és a punt per recollir.', en:'Hi ' + nom + ', your order from ' + neg + ' is ready for pickup.'});
 }
-function entAvisarWhatsApp(orderId, que){
-  const o = DB.tpvOrders.find(x => x.id === orderId); if(!o) return;
-  const num = whatsappDeTelefono(o.clienteTelefono);
-  if(!num){ showToast(gl({es:'Solo se puede avisar a móviles', ca:'Només es pot avisar mòbils', en:'Only mobile numbers can be messaged'})); return; }
-  window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(entMensajeCliente(o, que)), '_blank', 'noopener');
-}
 
 /* ───────── 10. AVISOS DEL CLIENTE SOBRE SU PEDIDO (#23, #24, #22) ─────────
    «Ya estoy aquí», cancelar y «¿algo ha ido mal?» llegan por el buzón público como `pedido_aviso`. ⚠️ Necesita las reglas nuevas
@@ -621,9 +596,6 @@ document.addEventListener('visibilitychange', () => { if(document.visibilityStat
 setTimeout(entLatido, 8000);
 
 /* ───────── 12. ZONAS CON TARIFA PROPIA Y CÓDIGOS PROMOCIONALES (14/11, plan delivery #20, #21) ───────── */
-function entZonasATexto(zonas){
-  return (zonas || []).map(z => [z.nombre || '', (z.cps || []).join(','), z.fee ?? '', z.minimo ?? '', z.gratis ?? ''].join(' | ')).join('\n');
-}
 function entZonasDeTexto(txt){
   const out = [];
   String(txt || '').split('\n').forEach(l => {
@@ -634,9 +606,6 @@ function entZonasDeTexto(txt){
     out.push({nombre: c[0].slice(0, 40), cps, fee: num(c[2]), minimo: num(c[3]), gratis: num(c[4])});
   });
   return out.slice(0, 30);
-}
-function entCodigosATexto(cods){
-  return (cods || []).filter(c => !c.compensacion).map(c => [c.codigo, c.pct ? c.pct + '%' : (c.eur ? c.eur + '€' : ''), c.minimo || '', c.hasta || '', c.usosMax || ''].join(' | ')).join('\n');
 }
 function entCodigosDeTexto(txt, previos){
   const usados = {}; (previos || []).forEach(c => { usados[c.codigo] = c.usados || 0; });
@@ -819,10 +788,6 @@ function entPreviewHtml(que, txt){
     return `<li class="mn-prev-ok"><i class="ti ti-check"></i> <b>${escapeHtml(c.codigo)}</b> · ${escapeHtml(partes.join(' · '))}</li>`;
   });
   return `<ul class="mn-prev-lista">${items.join('')}</ul><small class="mn-prev-pie">${escapeHtml(gl({es:'Se guarda al salir del campo. Las líneas con ⚠ no se guardan.', ca:'Es desa en sortir del camp. Les línies amb ⚠ no es desen.', en:'Saved when you leave the field. Lines with ⚠ are not saved.'}))}</small>`;
-}
-function entPreviewActualiza(que){
-  const ta = document.getElementById(que === 'zonas' ? 'mn-zonas' : 'mn-codigos'), box = document.getElementById(que === 'zonas' ? 'mn-zonas-prev' : 'mn-codigos-prev');
-  if(ta && box) box.innerHTML = entPreviewHtml(que, ta.value);
 }
 // La app valida el código con SUS reglas al recibir el pedido (el navegador solo lo enseña). Devuelve {codigo, pct} o null.
 function entAplicarCodigo(codigo, subtotal){

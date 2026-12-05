@@ -2823,8 +2823,6 @@ function pcFilasHtml(){
       </div>`;
   }).join('');
 }
-// Alias con el nombre de siempre (lo usa el buscador y las pruebas).
-function orderItemsRowsHtml(){ return pcFilasHtml(); }
 
 // Al escribir en el buscador de artículos, solo se refresca la lista de filas de abajo — el input de búsqueda en sí no se
 // toca, así conserva el foco y la posición del cursor mientras se escribe seguido.
@@ -2855,11 +2853,6 @@ function afterOrderFormRender(dateVal){
   if(sEl) sEl.value = orderModalSearch;
 }
 function refreshOrderForm(){ renderPedidoCrear(); }
-// Compat con el nombre antiguo del cuerpo del formulario (devuelve lo mismo que pinta la pestaña).
-function orderFormBodyHtml(){
-  const dateField = document.getElementById('order-date');
-  return {dateVal: dateField ? dateField.value : tomorrowStr(), html: ''};
-}
 
 /* Sin proveedor elegido (7/11): en vez de un hueco con «selecciona un proveedor», una tarjeta por proveedor con lo que de
    verdad decide a quién pedir hoy: cuántos artículos están bajo el mínimo de Stock y cuándo reparte. Los que más faltan,
