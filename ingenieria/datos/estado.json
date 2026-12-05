@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-04T16:10:10",
+  "actualizado": "2026-12-05T19:09:31",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -2158,6 +2158,149 @@
    "validacion": "test/emulador/ventas-nube.mjs + escenarios de dos aparatos",
    "id": "DT-015",
    "fecha": "2026-12-03T15:51:17"
+  },
+  {
+   "decision": "GGGG (código maestro) NO pide el PIN actual; «Cambiar contraseña» del propietario SÍ lo pide (GG-016).",
+   "motivo": "Decisión del dueño 5/12: GGGG existe justo para quien no recuerda el PIN.",
+   "problema": "Hoy ninguno de los dos pide el PIN actual.",
+   "alternativas": "Pedirlo también en GGGG (descartado: lo vaciaría de sentido).",
+   "consecuencias": "Solo «Cambiar contraseña» pide el PIN actual; GGGG queda como está.",
+   "afecta": "js/core.js (changeOwnerAccessPin)",
+   "validacion": "test/cambio-contrasena.mjs ampliada",
+   "id": "DT-016",
+   "fecha": "2026-12-05T19:09:31"
+  },
+  {
+   "decision": "PIN de propietario de 6 o más caracteres obligatorio al próximo acceso, con aviso previo (GG-079).",
+   "motivo": "Decisión del dueño 5/12.",
+   "problema": "Un PIN de 4 dígitos se adivina en ~10.000 lecturas.",
+   "alternativas": "Dejarlo como opcional (descartado).",
+   "consecuencias": "Quien entre con un PIN corto verá primero un aviso y después el cambio obligatorio; nadie se queda fuera (la cuenta se muda al PIN nuevo).",
+   "afecta": "js/core.js",
+   "validacion": "prueba con cuenta de 4 dígitos que debe cambiar y no queda bloqueada",
+   "id": "DT-017",
+   "fecha": "2026-12-05T19:09:31"
+  },
+  {
+   "decision": "Exigir conexión al propietario si el aparato lleva más de 7 días sin comprobar la cuenta (T-016, DT-003), con aviso desde el día 5 y salida de emergencia.",
+   "motivo": "Decisión del dueño 5/12: «tal cual lo propones».",
+   "problema": "Un PIN antiguo o una cuenta revocada seguiría valiendo sin límite en un aparato sin conexión.",
+   "alternativas": "Sin límite (descartado).",
+   "consecuencias": "Solo afecta al propietario, nunca al empleado en servicio; sin conexión el aviso no bloquea antes del día 7 y la salida de emergencia permite entrar una vez.",
+   "afecta": "js/core.js",
+   "validacion": "test/ de acceso con reloj simulado",
+   "id": "DT-018",
+   "fecha": "2026-12-05T19:09:31"
+  },
+  {
+   "decision": "Medir y avisar (sin borrar nada) cuando una lista que llega de la nube pase de un umbral (GG-068).",
+   "motivo": "Decisión del dueño 5/12.",
+   "problema": "Topar descartaría datos legítimos.",
+   "alternativas": "Tope duro (descartado).",
+   "consecuencias": "Un indicador en Mi Negocio con el tamaño de cada lista y aviso al pasar el umbral.",
+   "afecta": "js/core.js, js/app.js",
+   "validacion": "test de medición con listas grandes",
+   "id": "DT-019",
+   "fecha": "2026-12-05T19:09:31"
+  },
+  {
+   "decision": "IVA y bases se redondean POR TICKET, y se confirma con la gestoría (GG-025).",
+   "motivo": "Decisión del dueño 5/12.",
+   "problema": "El libro y el 303 pueden separarse céntimos.",
+   "alternativas": "Redondear por total del día.",
+   "consecuencias": "Cambia el cálculo de IVA de libros y resúmenes: va con la prueba de cuentas a mano.",
+   "afecta": "js/finance.js, js/hr.js",
+   "validacion": "test/auditoria-contable.mjs + fiscal-independiente.mjs",
+   "id": "DT-020",
+   "fecha": "2026-12-05T19:09:31"
+  },
+  {
+   "decision": "«Pregúntale a tus números» no envía al proveedor de IA la retribución del titular ni datos personales (GG-028).",
+   "motivo": "El dueño delegó en mi criterio (5/12).",
+   "problema": "El contexto incluye cifras que identifican al titular.",
+   "alternativas": "Mandarlo todo (descartado).",
+   "consecuencias": "Se quita del contexto; el resto de cifras sigue igual.",
+   "afecta": "js/idr.js",
+   "validacion": "test/preguntale.mjs ampliada",
+   "id": "DT-021",
+   "fecha": "2026-12-05T19:09:31"
+  },
+  {
+   "decision": "Código sin usar (GG-074): se conecta lo necesario (modo ocupado, pausa por canal) y se borra el resto.",
+   "motivo": "Decisión del dueño 5/12: lo que no sirva, lo borro yo.",
+   "problema": "39 funciones sin llamar.",
+   "alternativas": "Dejarlas (descartado).",
+   "consecuencias": "Cada función borrada se comprueba con la batería completa.",
+   "afecta": "varios js/",
+   "validacion": "batería completa",
+   "id": "DT-022",
+   "fecha": "2026-12-05T19:09:31"
+  },
+  {
+   "decision": "Limpiar nodos de public/ de la plataforma (GG-042) con copia previa.",
+   "motivo": "Decisión del dueño 5/12: «como dices». La app no tiene credenciales de producción: lo ejecuta el dueño con el guion.",
+   "problema": "75 MB y 37.750 nodos.",
+   "alternativas": "Dejarlo.",
+   "consecuencias": "Guion con modo simulación + copia previa + restauración; no toca datos vivos de reservas.",
+   "afecta": "tools/",
+   "validacion": "simulación contra el emulador",
+   "id": "DT-023",
+   "fecha": "2026-12-05T19:09:31"
+  },
+  {
+   "decision": "Segundo servidor de reservas: se deja para el miércoles 9/12.",
+   "motivo": "Decisión del dueño 5/12: el primero se cae a ratos.",
+   "problema": "Un solo servidor es punto único de fallo.",
+   "alternativas": "Hacerlo ya.",
+   "consecuencias": "Mientras tanto: guía de «plan B» para volver a Cloudflare a mano y vigilancia.",
+   "afecta": "docs/",
+   "validacion": "—",
+   "id": "DT-024",
+   "fecha": "2026-12-05T19:09:31"
+  },
+  {
+   "decision": "Verificación en dos pasos en Cloudflare, GitHub y Firebase: ya activada por el dueño.",
+   "motivo": "Confirmado el 5/12.",
+   "problema": "GG-047.",
+   "alternativas": "—",
+   "consecuencias": "Cierra esa parte de GG-047.",
+   "afecta": "—",
+   "validacion": "—",
+   "id": "DT-025",
+   "fecha": "2026-12-05T19:09:31"
+  },
+  {
+   "decision": "Sincronización por registro (C2): se hace con la máxima cautela y solo si mejora sin romper nada.",
+   "motivo": "Decisión del dueño 5/12: «si crees que es para mejor».",
+   "problema": "Un aparato que vuelve de sin conexión sube el bloque entero.",
+   "alternativas": "Dejarlo como está.",
+   "consecuencias": "Última fase: diseño, bandera y pruebas de dos y tres aparatos con el emulador antes de publicar.",
+   "afecta": "js/core.js",
+   "validacion": "emulador de dos aparatos",
+   "id": "DT-026",
+   "fecha": "2026-12-05T19:09:31"
+  },
+  {
+   "decision": "Copias de seguridad por negocio guardadas en la nube del propio negocio (T-026).",
+   "motivo": "Decisión del dueño 5/12.",
+   "problema": "Sin copia por negocio.",
+   "alternativas": "Copia centralizada (descartada: coste por cliente).",
+   "consecuencias": "Cada negocio guarda su copia donde ya tiene su nube.",
+   "afecta": "js/core.js",
+   "validacion": "prueba de copia y restauración",
+   "id": "DT-027",
+   "fecha": "2026-12-05T19:09:31"
+  },
+  {
+   "decision": "NORMA SUPERIOR de esta tanda: todo lo que se cambie se prueba y no puede romper nada; si algo no cuadra, no se publica.",
+   "motivo": "Decisión del dueño 5/12.",
+   "problema": "—",
+   "alternativas": "—",
+   "consecuencias": "Cada bloque: prueba que falla sin el arreglo, batería completa, emulador, y publicar solo sin fallos nuevos.",
+   "afecta": "todo",
+   "validacion": "test/todo.sh + emulador",
+   "id": "DT-028",
+   "fecha": "2026-12-05T19:09:31"
   }
  ],
  "mensajes": [
