@@ -98,5 +98,5 @@ await caso('Con internet (la nube confirma la cuenta) entra sin avisos aunque ha
   assert.equal(r.entro, 1); assert.equal(r.preguntas, 0); assert.equal(r.estado, 'ok');
 });
 await navegador.close();
-console.log(fallos ? `\n❌ ${fallos} casos fallaron` : '\n✅ los casos del acceso del propietario (fase 1) pasaron');
+console.log(fallos ? `\n❌ ${fallos} casos fallaron` : '\n✅ los casos del acceso del propietario fase 1 pasaron');
 process.exit(fallos ? 1 : 0);

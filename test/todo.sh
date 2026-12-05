@@ -660,7 +660,7 @@ espera $PCSPL "Cierre de caja avisa de cuentas divididas a medias (GG-035)" "$SA
 espera $PCBAJA "Empleado de baja: no ficha, sin turnos ni tareas ni reparto, y solo ve el aviso" "$SALIDA/empleado-baja.txt" "los casos del empleado de baja pasaron"
 espera $PCDUP "Negocios: la lista de la cuenta no crea duplicados y cada creación queda anotada" "$SALIDA/negocios-sin-duplicar.txt" "los casos de negocios sin duplicar pasaron"
 espera $PCROB "Pedidos y VeriFactu: no se deshace una recepción en mes cerrado y la cola no se queda parada (GG-039, GG-061)" "$SALIDA/pedidos-verifactu-robustez.txt" "los casos de robustez de pedidos y VeriFactu pasaron"
-espera $PCAF1 "Acceso del propietario: PIN actual al cambiar, PIN corto obligatorio, conexión a los 7 días con emergencia (DT-016 a DT-018)" "$SALIDA/acceso-fase1.txt" "los casos del acceso del propietario (fase 1) pasaron"
+espera $PCAF1 "Acceso del propietario: PIN actual al cambiar, PIN corto obligatorio, conexión a los 7 días con emergencia (DT-016 a DT-018)" "$SALIDA/acceso-fase1.txt" "los casos del acceso del propietario fase 1 pasaron"
 espera $PCML "Medir listas grandes y avisar sin borrar nada (GG-068)" "$SALIDA/medir-listas.txt" "los casos de medir listas pasaron"
 espera $PCIVT "IVA por ticket redondeado: 303, Panel y libro suman lo mismo (GG-025)" "$SALIDA/iva-por-ticket.txt" "los casos del IVA por ticket pasaron"
 exit $FALLOS

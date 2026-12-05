@@ -27,6 +27,7 @@ async function aparato(){
     window.initCloud = () => {}; window.initPublicRequestsListener = () => {}; window.checkLicenseRevocation = () => {};
     window.marcarPinYaCambiadoSiLaCuentaLoDice = async () => {};
     window.ownerLoginSigueVigente = async () => null;   // sin nube: no se bloquea a nadie
+    window.ownerExigirPinLargo = async () => true;   // esta prueba mide el H3, no el cambio obligatorio de un PIN corto (eso lo prueba acceso-fase1.mjs)
     window.__entro = false; window.enterAsOwner = () => { window.__entro = true; };
     document.body.insertAdjacentHTML('beforeend', '<div id="t-form"><input id="acc-owner-user"><input id="acc-owner-pin"><div id="acc-owner-error" style="display:none"></div><button id="acc-owner-btn"></button></div>');
     localStorage.setItem('gastrogoan_license_v1', JSON.stringify({code: CODE, tenantId: ggBizTenantId(CODE)}));
