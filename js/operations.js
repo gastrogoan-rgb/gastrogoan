@@ -3279,6 +3279,12 @@ function reallyRevertPedidoRecepcion(id, pin){
   if(!accionSensibleAutorizada(pin)) return;
   const o = getPurchaseOrder(id);
   if(!o) return;
+  // GG-039: deshacer la recepción borra los gastos que generó. Si alguno cae en un mes YA CERRADO (y enviado al gestor), no se reescribe ese mes: se avisa y no se toca nada.
+  const enMesCerrado = (DB.ge.variables||[]).filter(v => v.pedidoId === id).some(v => typeof geIsDateClosed === 'function' && geIsDateClosed(`${v.año}-${String((parseInt(v.mes) || 0) + 1).padStart(2, '0')}-01`));
+  if(enMesCerrado){
+    showToast(gl({es:'No se puede deshacer: los gastos de esta recepción están en un mes ya cerrado. Reabre ese mes o corrige con un gasto nuevo.', ca:'No es pot desfer: les despeses d\'aquesta recepció són en un mes ja tancat. Reobre aquest mes o corregeix amb una despesa nova.', en:'It cannot be undone: this delivery\'s expenses fall in a month that is already closed. Reopen that month or correct with a new expense.'}), 7000);
+    return;
+  }
   (o.items||[]).forEach(line => {
     const ing = getIngredient(line.ingredientId);
     if(!ing) return;

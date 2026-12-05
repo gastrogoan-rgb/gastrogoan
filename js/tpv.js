@@ -5900,16 +5900,20 @@ async function processVerifactuQueue(){
     return;
   }
   verifactuProcessing = true;
-  for(const sale of pending){
-    try{
-      const result = await submitSaleToVerifactuProvider(sale, cfg);
-      sale.verifactu = {status: 'sent', ...result, sentAt: new Date().toISOString()};
-    }catch(e){
-      sale.verifactu = {status: 'pending', lastError: e.message, lastAttemptAt: new Date().toISOString()};
+  // GG-061: «finally» para que una excepción inesperada (guardar, un campo raro) NO deje la cola parada hasta recargar la página.
+  try{
+    for(const sale of pending){
+      try{
+        const result = await submitSaleToVerifactuProvider(sale, cfg);
+        sale.verifactu = {status: 'sent', ...result, sentAt: new Date().toISOString()};
+      }catch(e){
+        sale.verifactu = {status: 'pending', lastError: e.message, lastAttemptAt: new Date().toISOString()};
+      }
     }
+    saveDB();
+  } finally {
+    verifactuProcessing = false;
   }
-  saveDB();
-  verifactuProcessing = false;
   clearTimeout(verifactuRetryTimer);
   if(DB.sales.some(s => s.verifactu && s.verifactu.status === 'pending')){
     verifactuRetryTimer = setTimeout(processVerifactuQueue, VERIFACTU_RETRY_MS);
