@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-05T19:09:31",
+  "actualizado": "2026-12-05T21:09:11",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -326,8 +326,8 @@
    "autorizacion": false,
    "id": "T-016",
    "fecha": "2026-12-02T16:41:57",
-   "estado": "EN ANÁLISIS",
-   "actualizado": "2026-12-03T02:48:16"
+   "estado": "EN VALIDACIÓN",
+   "actualizado": "2026-12-05T21:09:11"
   },
   {
    "fase": "F15",
@@ -723,13 +723,14 @@
    "archivos": [
     "js/core.js"
    ],
-   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar (core.js:477-495, 1839-1849). Diseño documentado en CLAUDE.md.",
+   "evidencia": "5/12: decisión del dueño (DT-016): «Cambiar contraseña» pide el PIN actual (hecho, test/acceso-fase1.mjs); GGGG no lo pide a propósito. Publicado sello 05/12 21:07.",
    "causa": "GGGG es un reseteo sin soporte; se pensó para el aparato del dueño.",
    "riesgo": "En una tablet compartida del local cualquiera fija un PIN y deja fuera al dueño en todos sus aparatos.",
    "solucionPrevista": "Decisión del dueño (pedir PIN actual o email).",
-   "estado": "EN ANÁLISIS",
+   "estado": "REPARADO",
    "id": "GG-016",
-   "fecha": "2026-12-02T16:45:41"
+   "fecha": "2026-12-02T16:45:41",
+   "actualizado": "2026-12-05T21:09:11"
   },
   {
    "titulo": "Un empleado puede cambiar o quitar la nube del negocio desde el indicador de nube",
@@ -857,10 +858,11 @@
     "js/hr.js",
     "js/panel.js"
    ],
-   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar",
-   "estado": "EN ANÁLISIS",
+   "evidencia": "5/12: IVA por ticket y tipo redondeado en un solo sitio (ivaDeTicketPorTipo); 303, Panel y libros suman lo mismo (test/iva-por-ticket.mjs). Publicado 05/12 21:07.",
+   "estado": "REPARADO",
    "id": "GG-025",
-   "fecha": "2026-12-02T16:45:42"
+   "fecha": "2026-12-02T16:45:42",
+   "actualizado": "2026-12-05T21:09:11"
   },
   {
    "titulo": "Fechas calculadas en UTC (toISOString) en conciliación, motor fiscal e I+D",
@@ -899,10 +901,11 @@
     "js/idr.js",
     "js/hr.js"
    ],
-   "evidencia": "Comprobado: idr.js filtra g.titular y la ficha guarda esTitular (hr.js:1395); pero hr.js también usa g.titular en otros sitios: falta ver si existen los dos campos.",
-   "estado": "EN ANÁLISIS",
+   "evidencia": "5/12: la IA ya no recibe nóminas con nombre ni la retribución del titular (test/preguntale.mjs). Publicado 05/12 21:07.",
+   "estado": "REPARADO",
    "id": "GG-028",
-   "fecha": "2026-12-02T16:45:42"
+   "fecha": "2026-12-02T16:45:42",
+   "actualizado": "2026-12-05T21:09:11"
   },
   {
    "titulo": "Cualquier visitante de la web pública puede reescribir la ficha pública del negocio (carta y clave de cifrado)",
@@ -1058,10 +1061,11 @@
    "archivos": [
     "js/operations.js"
    ],
-   "evidencia": "Lectura de código por un agente de inventario; PENDIENTE de verificar (operations.js:3254).",
-   "estado": "EN ANÁLISIS",
+   "evidencia": "5/12: no se deshace una recepción cuyos gastos están en un mes cerrado (test/pedidos-verifactu-robustez.mjs). Publicado 05/12 21:07.",
+   "estado": "REPARADO",
    "id": "GG-039",
-   "fecha": "2026-12-02T16:46:14"
+   "fecha": "2026-12-02T16:46:14",
+   "actualizado": "2026-12-05T21:09:11"
   },
   {
    "titulo": "Batería: 4 pruebas fallan hoy (2/12) por depender de la fecha o de valores fijos",
@@ -1090,13 +1094,14 @@
     "css/styles.css",
     "js/panel.js"
    ],
-   "evidencia": "test/contraste-movil.mjs (diagnóstico D-20261202163601): texto pequeño rgb(113,108,101) a 360 px con datos llenos.",
+   "evidencia": "5/12: el texto del Panel móvil hereda el color del chip; contraste 360 px en verde. Publicado 05/12 21:07.",
    "causa": "--muted sobre un fondo más oscuro que los cuatro previstos.",
    "riesgo": "Texto difícil de leer para quien ve poco.",
    "solucionPrevista": "Oscurecer el gris solo en esa franja o cambiar su fondo.",
-   "estado": "CON INCIDENCIAS",
+   "estado": "REPARADO",
    "id": "GG-041",
-   "fecha": "2026-12-02T17:06:35"
+   "fecha": "2026-12-02T17:06:35",
+   "actualizado": "2026-12-05T21:09:11"
   },
   {
    "titulo": "La base de la plataforma pesa 75 MB, con 37.750 nodos en public/",
@@ -1122,12 +1127,13 @@
    "archivos": [
     "deploy/web/public"
    ],
-   "evidencia": "Comprobado por Claude (2/12): deploy/web/public no tiene _headers ni wrangler.jsonc, a diferencia de app, admin y reservas.",
+   "evidencia": "5/12: deploy/web/public/_headers con cabeceras de seguridad (sin CSP a propósito). Publicado 05/12 21:07.",
    "riesgo": "Lo que llegue al navegador depende de un proveedor que el repositorio no documenta (hipótesis).",
    "solucionPrevista": "Documentar dónde se aloja y añadir _headers.",
-   "estado": "EN ANÁLISIS",
+   "estado": "REPARADO",
    "id": "GG-043",
-   "fecha": "2026-12-02T17:39:18"
+   "fecha": "2026-12-02T17:39:18",
+   "actualizado": "2026-12-05T21:09:11"
   },
   {
    "titulo": "Los Workers y las reglas de Firebase se despliegan pegando a mano, sin huella ni comprobación de que lo desplegado coincide con el repositorio",
@@ -1393,10 +1399,11 @@
    "archivos": [
     "js/tpv.js"
    ],
-   "evidencia": "Lector F03 (errores y asincronía); no reproducido en ejecución (tpv.js:5847-5873). VeriFactu aún no sirve para cumplir (CLAUDE.md).",
-   "estado": "EN ANÁLISIS",
+   "evidencia": "5/12: la cola de VeriFactu libera el cerrojo con try/finally. Publicado 05/12 21:07.",
+   "estado": "REPARADO",
    "id": "GG-061",
-   "fecha": "2026-12-02T21:42:24"
+   "fecha": "2026-12-02T21:42:24",
+   "actualizado": "2026-12-05T21:09:11"
   },
   {
    "titulo": "XSS almacenado: una reserva pública con HTML en «personas» se guarda sin validar y se pinta sin escapar, ejecutando código en la app del dueño",
@@ -1501,12 +1508,12 @@
    "archivos": [
     "js/core.js"
    ],
-   "evidencia": "4/12: topar las listas que llegan de la nube puede descartar datos legítimos (ventas, historiales). Hace falta decisión del dueño sobre qué se puede descartar. Propuesta: solo MEDIR y avisar en Mi Negocio al pasar un umbral, sin borrar nada.",
+   "evidencia": "5/12 (DT-019): medir y avisar sin borrar (ggMedirListas, aviso en la campana, línea en el diagnóstico; test/medir-listas.mjs). Publicado 05/12 21:07.",
    "riesgo": "Un cliente con la nube manipulada, o un atacante con el buzón, puede inundar o corromper la base.",
-   "estado": "BLOQUEADO POR DEPENDENCIA EXTERNA",
+   "estado": "EN VALIDACIÓN",
    "id": "GG-068",
    "fecha": "2026-12-02T21:42:24",
-   "actualizado": "2026-12-04T10:32:52"
+   "actualizado": "2026-12-05T21:09:11"
   },
   {
    "titulo": "publicLookup y publicSlugs: la primera sesión que escribe fija a dónde apunta el publicId de un negocio, y el dueño ya no puede corregirlo",
@@ -1586,12 +1593,13 @@
     "js/core.js",
     "ingenieria/analisis-codigo.mjs"
    ],
-   "evidencia": "Análisis del conjunto concatenado (node ingenieria/analisis-codigo.mjs, 2/12): de 3.023 funciones de nivel superior, 39 solo aparecen en su declaración (se buscó también en los onclick de las plantillas y en los HTML). 0 manejadores en línea llaman a algo que no existe. Comprobado por Claude: entPonerOcupado, entQuitarOcupado, entPausarCanal y entReanudarCanal (entregas.js:106-116) no las llama ninguna pantalla; la pausa por saturación sí se pone por otro camino (entregas.js:180-187).",
+   "evidencia": "5/12: borradas 29 funciones sin llamar; se conservan las deliberadas (test/entregas.mjs adaptado). Publicado 05/12 21:07.",
    "riesgo": "Posible función prometida en CLAUDE.md («modo ocupado +10/15/20 y pausa por canal») que el dueño no puede usar desde la interfaz, o código sustituido y obsoleto. Además, CLAUDE.md da como «sitios síncronos que siguen usando H2» tres funciones (verifyOwnerLogin, findEmployeeMatch, pinMatchesEmployeeOrBusiness) que nadie llama: la lista está obsoleta.",
    "solucionPrevista": "En el barrido de pantallas (F10) comprobar con el dueño que puede poner modo ocupado y pausar un canal; si no, restaurar el botón o eliminar el código. Borrar el resto con prueba.",
-   "estado": "EN ANÁLISIS",
+   "estado": "REPARADO",
    "id": "GG-074",
-   "fecha": "2026-12-02T23:35:22"
+   "fecha": "2026-12-02T23:35:22",
+   "actualizado": "2026-12-05T21:09:11"
   },
   {
    "titulo": "XSS en la web pública: la ficha del negocio (escribible por cualquier visitante) se pintaba sin escapar — horario, plazas e id de mesa",
@@ -1663,12 +1671,13 @@
     "js/core.js",
     "reglas/reglas-de-la-plataforma.json"
    ],
-   "evidencia": "Lector F06 + código conocido: la ruta ownerAuth/{authKey} se deriva de usuario+PIN con los secretos del propio JS y se lee con cualquier sesión (regla ownerAuth .read: auth != null); Firebase no limita intentos (CLAUDE.md). HIPÓTESIS en la práctica: falta medirlo con el emulador.",
+   "evidencia": "5/12: PIN de propietario de 6+ obligatorio al entrar con uno corto, sin dejar a nadie fuera (ownerExigirPinLargo, test/acceso-fase1.mjs). Publicado 05/12 21:07.",
    "riesgo": "Cuentas antiguas con PIN de 4 dígitos (siguen valiendo) caen con 10.000 peticiones conociendo el usuario. Los PIN de 6-12 caracteres no.",
    "solucionPrevista": "Forzar el cambio de los PIN cortos (aviso ya existe) y, en el grupo 1, una credencial no derivable del PIN.",
-   "estado": "EN ANÁLISIS",
+   "estado": "REPARADO",
    "id": "GG-079",
-   "fecha": "2026-12-02T23:40:52"
+   "fecha": "2026-12-02T23:40:52",
+   "actualizado": "2026-12-05T21:09:11"
   },
   {
    "titulo": "Dos aparatos que editan el MISMO registro (aunque sea en campos distintos): se pierde uno entero, el que reconecta último gana, y nadie recibe aviso",
