@@ -459,15 +459,11 @@ function geVentasIvaGroupsMes(year, month){
   const fallbackRate = (DB.business.ticket && DB.business.ticket.ivaPct!=null) ? parseFloat(DB.business.ticket.ivaPct) : 10;
   const groups = {};
   activeSales().filter(v=>(v.date||'').startsWith(mesStr)).forEach(sale => {
-    const descPct = parseFloat(sale.descuentoPct)||0;
-    (sale.items||[]).forEach(line => {
-      const grossLine = (parseFloat(line.price)||0) * (parseFloat(line.qty)||0) * (1 - descPct/100);
-      if(grossLine <= 0) return;
-      const rate = line.ivaPct != null ? parseFloat(line.ivaPct) : parseFloat(ivaPorDefectoDe(line));
-      const base = grossLine / (1 + rate/100);
-      if(!groups[rate]) groups[rate] = {base:0, iva:0};
-      groups[rate].base += base;
-      groups[rate].iva += grossLine - base;
+    const porTipo = ivaDeTicketPorTipo(sale);   // por ticket y tipo, redondeado (GG-025): igual que el 303 y los libros
+    Object.keys(porTipo).forEach(r => {
+      if(porTipo[r].gross <= 0) return;
+      if(!groups[r]) groups[r] = {base:0, iva:0};
+      groups[r].base += porTipo[r].base; groups[r].iva += porTipo[r].iva;
     });
   });
   geAjustarSenalesIva(groups, mesStr);
@@ -486,14 +482,10 @@ function geAjustarAnulaciones(groups, mesStr, fallbackRate){
     if(v.status !== 'anulada' || !v.rectificativa) return;
     const enOrigen = (v.date||'').startsWith(mesStr), enRect = (v.rectificativa.fecha||'').startsWith(mesStr);
     if(enOrigen === enRect) return;   // los dos el mismo mes: se anulan entre sí
-    const desc = parseFloat(v.descuentoPct)||0;
-    (v.items||[]).forEach(l => {
-      const gross = (parseFloat(l.price)||0)*(parseFloat(l.qty)||0)*(1-desc/100) * (enOrigen ? 1 : -1);
-      if(!gross) return;
-      const rate = l.ivaPct != null ? parseFloat(l.ivaPct) : parseFloat(ivaPorDefectoDe(l));
-      if(!groups[rate]) groups[rate] = {base:0, iva:0};
-      const net = gross/(1+rate/100);
-      groups[rate].base += net; groups[rate].iva += gross - net;
+    const porTipo = ivaDeTicketPorTipo(v, enOrigen ? 1 : -1);
+    Object.keys(porTipo).forEach(r => {
+      if(!groups[r]) groups[r] = {base:0, iva:0};
+      groups[r].base += porTipo[r].base; groups[r].iva += porTipo[r].iva;
     });
   });
 }
@@ -1569,6 +1561,19 @@ function plan360AvisoEnvioVisto(id){
     localStorage.setItem(typeof AVISOS_VISTOS_LS !== 'undefined' ? AVISOS_VISTOS_LS : 'gastrogoan_avisos_vistos', JSON.stringify(v));
   }catch(e){}
 }
+// GG-068: una lista del negocio ha crecido más de lo normal. Solo informa (nunca borra); se puede marcar «Visto».
+function avisoListasGrandes(){
+  try{
+    if(typeof isOwnerSession !== 'function' || !isOwnerSession() || typeof ggListasGrandes !== 'function') return [];
+    const g = ggListasGrandes(); if(!g.length) return [];
+    const vistos = (typeof avisosVistosLeer === 'function') ? avisosVistosLeer() : {};
+    const clave = 'listasGrandes:' + g.map(x => x.lista).sort().join(',');
+    if(vistos[clave] === g.length) return [];   // «Visto» guarda el contador del aviso
+    return [{count: g.length, icon:'ti-database', id: clave, campana:true, soloDueno:true, ocultable:true,
+      label: gl({es:`Tienes listas muy grandes (${g.slice(0, 3).map(x => x.lista + ': ' + x.n).join(', ')}). No se borra nada, pero puede ralentizar la app: avísanos si notas lentitud.`, ca:`Tens llistes molt grans (${g.slice(0, 3).map(x => x.lista + ': ' + x.n).join(', ')}). No s'esborra res, però pot alentir l'app: avisa'ns si notes lentitud.`, en:`You have very large lists (${g.slice(0, 3).map(x => x.lista + ': ' + x.n).join(', ')}). Nothing is deleted, but it can slow the app: tell us if you notice slowness.`}),
+      onclick: `ggCopiarDiagnostico()`}];
+  }catch(e){ return []; }
+}
 function avisoPinCorto(){
   try{
     if(typeof isOwnerSession !== 'function' || !isOwnerSession()) return [];
@@ -1678,6 +1683,7 @@ function avisosDeLaApp(){
     // solo el propietario, solo en un aparato donde acaba de teclear un PIN corto, y «Visto» lo apaga en ese aparato (el PIN no se guarda, así que
     // la longitud solo se sabe al teclearlo: `ownerPinEsCorto`). Cambiar la contraseña a una larga lo borra solo.
     ...(avisoPinCorto()),
+    ...(avisoListasGrandes()),
     ...(avisoVentasTrasCierre()),
     // Auditoría 25/11: alguien intentó bloquear el aforo/pedidos/mesas desde la web pública y la app ya lo corrigió (core.js, repararHoldsAtacados).
     ...(typeof avisoAforoAtacado === 'function' ? avisoAforoAtacado() : []),

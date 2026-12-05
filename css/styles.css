@@ -4715,7 +4715,7 @@ button.tp-ped:focus-visible{outline:2px solid var(--olive);outline-offset:2px}
 .dt-titular b{font-family:var(--mono);font-size:30px;font-weight:600;letter-spacing:-.03em}
 .dt-titular span{color:var(--muted);font-size:13px;margin-left:6px}
 .dt-delta{display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:13px;font-weight:600;padding:3px 8px;border-radius:3px}
-.dt-delta small{font-family:inherit;font-weight:400;color:var(--muted);margin-left:4px}
+.dt-delta small{font-family:inherit;font-weight:400;color:inherit;margin-left:4px}
 .dt-delta.igual{background:var(--brand-cream);color:var(--ink)}.dt-delta.bien{background:#EAF1E6;color:#33523A}.dt-delta.mal{background:#F7E9E6;color:#8A3B2E}
 .dt-wrap{margin-top:6px}
 .dt-plot{position:relative;height:230px;margin:0 16px}

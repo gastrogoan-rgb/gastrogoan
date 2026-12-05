@@ -353,17 +353,6 @@ function getActiveCartas(){
   const ids = DB.activeCartaIds||[];
   return DB.cartas.filter(c=>ids.includes(c.id));
 }
-function toggleActiveCarta(id, checked){
-  id = parseInt(id);
-  if(!Array.isArray(DB.activeCartaIds)) DB.activeCartaIds = [];
-  if(checked){
-    if(!DB.activeCartaIds.includes(id)) DB.activeCartaIds.push(id);
-  }else{
-    DB.activeCartaIds = DB.activeCartaIds.filter(cid=>cid!==id);
-  }
-  saveDB();
-  renderTPV();
-}
 
 
 // Comprueba si una carta debería estar activa ahora mismo, según el horario
@@ -1720,18 +1709,6 @@ function groupOrderItemsByTanda(order, itemsWithIdx){
   return orden.filter(t => groups[t]).map(t => ({tanda: t, items: groups[t]}));
 }
 
-// Botón principal: marcha el primer grupo (tanda) con platos pendientes (p.ej. "Entrantes"
-// primero). Los siguientes grupos (segundos, postres...) se marchan con su propio botón
-// dentro de cada tarjeta cuando el cliente esté listo.
-function renderOrderMarcharButtons(order){
-  if(order.tipo === 'takeaway') return '';
-  const groups = groupOrderItemsByTanda(order);
-  const hasPending = groups.some(g => orderPendingKitchenLines(order, g.tanda).reduce((s,l)=>s+l.qty, 0) > 0);
-  if(!hasPending) return '';
-
-  // "Marchar vale": marcha todas las bebidas + el primer grupo de comida pendiente
-  return `<button type="button" class="btn btn-primary tp-marchar" onclick="marcharValeCompleto(${order.id})"><i class="ti ti-chef-hat"></i> ${t('btn.sendFullTicket')}</button>`;
-}
 
 // Marcha automáticamente el primer grupo de comida con platos pendientes.
 // Las bebidas nunca pasan por aquí: ya tienen su propio estado desde que se
@@ -2344,12 +2321,6 @@ function comandaOrderTitle(order){
   if(table) return `${orderTableDisplayName(order, table)}${order.pax ? ` · ${order.pax} ${t('common.persAbbr')}` : ''}`;
   return `${togoOrderLabel(order)}${order.clienteNombre ? ' — '+order.clienteNombre : ''}`;
 }
-// Quién atiende la mesa, visible también en Comandas Cocina — así en cocina
-// se sabe de quién es cada comanda sin tener que ir a preguntar a sala,
-// igual que ya se veía en la propia mesa.
-function comandaWaiterChipHtml(order){
-  return order.tableId ? mesaWaiterChipHtml(order.camareroId, order.openedByOwner) : '';
-}
 
 // Una duración en minutos, legible: «45 min», «3 h 20», «2 d» (con tope «+30 d»). Mil seiscientos sesenta y cinco minutos
 // pintados tal cual («1665'») eran ilegibles Y empujaban el nombre de la mesa a dos renglones en una ficha de 160 px.
@@ -2379,13 +2350,6 @@ function minutesSince(iso){
   return Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
 }
 
-// Badge de urgencia: amarillo a partir de 5 min, naranja a partir de 10, rojo a partir de 15
-function urgencyBadge(mins){
-  if(mins >= 15) return `<span class="badge badge-red"><i class="ti ti-clock"></i> ${mins} min</span>`;
-  if(mins >= 10) return `<span class="badge" style="background:#ffe0c2;color:#8A7440"><i class="ti ti-clock"></i> ${mins} min</span>`;
-  if(mins >= 5) return `<span class="badge badge-amber"><i class="ti ti-clock"></i> ${mins} min</span>`;
-  return `<span class="badge badge-gray"><i class="ti ti-clock"></i> ${mins} min</span>`;
-}
 
 // Click sobre un plato en cocina: avanza su estado en espera -> en
 // preparación -> listo para recoger -> recogido. Los tres primeros pasos
@@ -5649,9 +5613,6 @@ function enqueueVerifactuSubmission(sale){
   processVerifactuQueue();
 }
 
-function verifactuIvaPct(){
-  return (DB.business.ticket && DB.business.ticket.ivaPct != null) ? DB.business.ticket.ivaPct : 10;
-}
 // IVA por DEFECTO de una línea que no trae el suyo (ventas anteriores a que cada plato lo estampara, o un plato sin tipo): el de
 // bebidas si el negocio lo ha puesto y la línea es una bebida; si no, el general de Mi Negocio → Ticket. Cada plato lleva el suyo
 // (Oferta, Escandallo): esto solo cubre lo que no lo tiene, nunca manda sobre un tipo propio.
@@ -5686,6 +5647,27 @@ function saleIvaGroupsForFiscal(sale){
   });
 }
 
+/* GG-025 (DT-020): UNA sola cuenta del IVA de un ticket para TODO lo fiscal (303, libros, Cuenta de Resultados, paquete del gestor). Se redondea POR TICKET y por tipo,
+   como el ticket impreso: la base se redondea a céntimos y la cuota es lo que falta hasta el total del ticket (base + cuota = total, siempre). Cada vista suma
+   esos mismos números ya redondeados, así que ninguna se separa de otra por céntimos. `signo` -1 para la rectificativa. Devuelve {tipo: {base, iva, gross}}. */
+function ivaDeTicketPorTipo(sale, signo){
+  const k = signo == null ? 1 : signo;
+  const descPct = parseFloat(sale.descuentoPct) || 0;
+  const brutos = {};
+  (sale.items || []).forEach(line => {
+    const g = (parseFloat(line.price) || 0) * (parseFloat(line.qty) || 0) * (1 - descPct / 100);
+    if(!(g > 0)) return;   // como siempre: una línea a cero o negativa no cuenta
+    const rate = line.ivaPct != null ? parseFloat(line.ivaPct) : parseFloat(ivaPorDefectoDe(line));
+    brutos[rate] = (brutos[rate] || 0) + g;
+  });
+  const out = {};
+  Object.keys(brutos).forEach(r => {
+    const rate = parseFloat(r), gross = Math.round(brutos[r] * 100) / 100 * k;
+    const base = Math.round(gross / (1 + rate / 100) * 100) / 100;
+    out[rate] = {base, iva: Math.round((gross - base) * 100) / 100, gross};
+  });
+  return out;
+}
 async function submitSaleToVerifactuProvider(sale, cfg){
   const provider = VERIFACTU_PROVIDERS[cfg.provider];
   if(!provider) throw new Error('Proveedor VeriFactu no reconocido: ' + cfg.provider);
@@ -5900,16 +5882,20 @@ async function processVerifactuQueue(){
     return;
   }
   verifactuProcessing = true;
-  for(const sale of pending){
-    try{
-      const result = await submitSaleToVerifactuProvider(sale, cfg);
-      sale.verifactu = {status: 'sent', ...result, sentAt: new Date().toISOString()};
-    }catch(e){
-      sale.verifactu = {status: 'pending', lastError: e.message, lastAttemptAt: new Date().toISOString()};
+  // GG-061: «finally» para que una excepción inesperada (guardar, un campo raro) NO deje la cola parada hasta recargar la página.
+  try{
+    for(const sale of pending){
+      try{
+        const result = await submitSaleToVerifactuProvider(sale, cfg);
+        sale.verifactu = {status: 'sent', ...result, sentAt: new Date().toISOString()};
+      }catch(e){
+        sale.verifactu = {status: 'pending', lastError: e.message, lastAttemptAt: new Date().toISOString()};
+      }
     }
+    saveDB();
+  } finally {
+    verifactuProcessing = false;
   }
-  saveDB();
-  verifactuProcessing = false;
   clearTimeout(verifactuRetryTimer);
   if(DB.sales.some(s => s.verifactu && s.verifactu.status === 'pending')){
     verifactuRetryTimer = setTimeout(processVerifactuQueue, VERIFACTU_RETRY_MS);

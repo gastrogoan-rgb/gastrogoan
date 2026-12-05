@@ -3367,21 +3367,6 @@ function idrEquipoNegado(equipamiento, equipos){
   });
 }
 
-function idrTieneEquipo(equipamiento, equipos){
-  const trozos = String(equipamiento||'').split(/[.,;\n]|\by\b/i);
-  let tiene = false, negado = false;
-  trozos.forEach(trozo => {
-    const tn = idrNormalizar(trozo);
-    if(!tn.trim()) return;
-    const esNegado = /(^|\s)(sin|no)\s/.test(' ' + tn);
-    const mencionado = equipos.some(e => tn.includes(idrNormalizar(e)));
-    if(!mencionado) return;
-    if(esNegado) negado = true; else tiene = true;
-  });
-  // `tiene` solo se pone a true en un trozo NO negado, así que basta con él;
-  // `negado` queda para que se lea por qué existe la distinción.
-  return tiene && !negado ? true : tiene;
-}
 
 function idrNormalizar(s){
   return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
@@ -3785,7 +3770,15 @@ function iaNumContexto(){
     return {modelosDeLosDosUltimosTrimestres: modelos, impuestoSobreElBeneficioDelAnoEstimado: r2(T.impuestoAnual), tipoEfectivo: r1((T.tipoEfectivo||0)*100), formaJuridica: (DB.business||{}).formaJuridica||null};
   }, null);
   out.inversiones = intenta(() => (DB.ge.capex||[]).map(c => ({descripcion: c.descripcion, fecha: c.fecha, base: r2(c.importe), iva: c.iva, financiada: !!c.financiada})), []);
-  out.gastosFijosMensuales = intenta(() => (DB.ge.fijos||[]).filter(g => !g.titular).map(g => ({concepto: g.nombre, categoria: g.categoria, importeMensualEquivalenteSinIva: r2(gfMonthlyImporte(g))})), []);
+  // GG-028 (DT-021): ni la retribución del titular ni las nóminas con nombre y apellidos salen hacia el proveedor de IA. Los gastos de PERSONAL van como UNA sola cifra
+  // agregada (sin quién cobra qué); el resto, concepto a concepto como siempre. (Antes se filtraba por `g.titular`, un campo que no existe en el gasto guardado: no excluía a nadie.)
+  out.gastosFijosMensuales = intenta(() => {
+    const todos = DB.ge.fijos || [];
+    const resto = todos.filter(g => g.categoria !== 'PERSONAL').map(g => ({concepto: g.nombre, categoria: g.categoria, importeMensualEquivalenteSinIva: r2(gfMonthlyImporte(g))}));
+    const pers = todos.filter(g => g.categoria === 'PERSONAL' && !(typeof gfEsRetribucionTitular === 'function' && gfEsRetribucionTitular(g)));
+    if(pers.length) resto.push({concepto: 'Personal (suma de nóminas, sin nombres)', categoria: 'PERSONAL', importeMensualEquivalenteSinIva: r2(pers.reduce((t, g) => t + gfMonthlyImporte(g), 0))});
+    return resto;
+  }, []);
   out.proveedoresMasCompras90dias = intenta(() => {
     const m = {}; gastosVariablesActivos().filter(v => (v.fecha||'') >= desde).forEach(v => { const k = v.proveedor || 'sin proveedor'; m[k] = r2((m[k]||0) + (parseFloat(v.importe)||0)); });
     return Object.entries(m).sort((a,b) => b[1]-a[1]).slice(0, 12).map(([proveedor, comprasSinIva]) => ({proveedor, comprasSinIva}));

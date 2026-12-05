@@ -2823,8 +2823,6 @@ function pcFilasHtml(){
       </div>`;
   }).join('');
 }
-// Alias con el nombre de siempre (lo usa el buscador y las pruebas).
-function orderItemsRowsHtml(){ return pcFilasHtml(); }
 
 // Al escribir en el buscador de artículos, solo se refresca la lista de filas de abajo — el input de búsqueda en sí no se
 // toca, así conserva el foco y la posición del cursor mientras se escribe seguido.
@@ -2855,11 +2853,6 @@ function afterOrderFormRender(dateVal){
   if(sEl) sEl.value = orderModalSearch;
 }
 function refreshOrderForm(){ renderPedidoCrear(); }
-// Compat con el nombre antiguo del cuerpo del formulario (devuelve lo mismo que pinta la pestaña).
-function orderFormBodyHtml(){
-  const dateField = document.getElementById('order-date');
-  return {dateVal: dateField ? dateField.value : tomorrowStr(), html: ''};
-}
 
 /* Sin proveedor elegido (7/11): en vez de un hueco con «selecciona un proveedor», una tarjeta por proveedor con lo que de
    verdad decide a quién pedir hoy: cuántos artículos están bajo el mínimo de Stock y cuándo reparte. Los que más faltan,
@@ -3279,6 +3272,12 @@ function reallyRevertPedidoRecepcion(id, pin){
   if(!accionSensibleAutorizada(pin)) return;
   const o = getPurchaseOrder(id);
   if(!o) return;
+  // GG-039: deshacer la recepción borra los gastos que generó. Si alguno cae en un mes YA CERRADO (y enviado al gestor), no se reescribe ese mes: se avisa y no se toca nada.
+  const enMesCerrado = (DB.ge.variables||[]).filter(v => v.pedidoId === id).some(v => typeof geIsDateClosed === 'function' && geIsDateClosed(`${v.año}-${String((parseInt(v.mes) || 0) + 1).padStart(2, '0')}-01`));
+  if(enMesCerrado){
+    showToast(gl({es:'No se puede deshacer: los gastos de esta recepción están en un mes ya cerrado. Reabre ese mes o corrige con un gasto nuevo.', ca:'No es pot desfer: les despeses d\'aquesta recepció són en un mes ja tancat. Reobre aquest mes o corregeix amb una despesa nova.', en:'It cannot be undone: this delivery\'s expenses fall in a month that is already closed. Reopen that month or correct with a new expense.'}), 7000);
+    return;
+  }
   (o.items||[]).forEach(line => {
     const ing = getIngredient(line.ingredientId);
     if(!ing) return;

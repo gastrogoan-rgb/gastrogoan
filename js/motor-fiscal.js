@@ -204,8 +204,6 @@ const IRPF_ESCALAS_AUTONOMICAS_2023 = {
 };
 const IRPF_ESCALAS_AUTONOMICAS_2023_TRAMOS = {};
 Object.keys(IRPF_ESCALAS_AUTONOMICAS_2023).forEach(k => { IRPF_ESCALAS_AUTONOMICAS_2023_TRAMOS[k] = irpfTramosDesdeInicios(IRPF_ESCALAS_AUTONOMICAS_2023[k]); });
-// Años con escala verificada: 2025 en adelante (se aplica la de 2025 hasta que cambie), 2024 y 2023. Antes de 2023 no hay nada cargado.
-function irpfAnioVerificado(año){ return año == null || año >= 2023; }
 function irpfEs2024(año){ return año != null && año === 2024; }
 function irpfEs2023(año){ return año != null && año === 2023; }
 // El territorio cambia de escala entre 2024 y 2025 (para el id de la regla y para avisar).

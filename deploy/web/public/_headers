@@ -1,0 +1,8 @@
+# Cabeceras de seguridad de la web comercial (GG-043). Sin CSP a propósito por ahora: las páginas se montan con JavaScript propio y enlaces de pago externos;
+# una política mal afinada las dejaría en blanco. Las demás cabeceras no afectan al contenido.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000
+  X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: camera=(), microphone=(), geolocation=()

@@ -799,8 +799,6 @@ function addRecipeLine(id){
   esPintarLineas(); esRecalcular(); esPintarExtra();
   const b = document.getElementById('recipe-add-ingredient-search'); if(b) b.focus();
 }
-function updateRecipeLineQty(idx, value){ esLineaQty(idx, value); }
-function updateRecipeLineMerma(idx, value){ esLineaMerma(idx, value); }
 function removeRecipeLine(idx){
   recipeModalLines.splice(idx,1);
   esPintarLineas(); esRecalcular(); esPintarExtra();
