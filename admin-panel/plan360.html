@@ -338,6 +338,46 @@ function ggMostrarErrorGlobal(msg, detalle){
 window.addEventListener('error', ev => ggMostrarErrorGlobal('Error: ' + ev.message, (ev.filename||'') + ':' + (ev.lineno||'') + '\n' + (ev.error && ev.error.stack || '')));
 window.addEventListener('unhandledrejection', ev => ggMostrarErrorGlobal('Promesa rechazada: ' + (ev.reason && ev.reason.message || ev.reason), ev.reason && ev.reason.stack || ''));
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* ⚠️ TODO lo que llega de la nube de un negocio es entrada HOSTIL (auditoría 8/12, N1): el coach abre fichas de negocios ajenos
+   y este origen lleva la sesión de ADMINISTRADOR de la plataforma. `esc` NO vale dentro de un onclick="f('…')": el navegador
+   decodifica &#39; a ' antes de ejecutar el JS. Para JS: número forzado (`jsNum`) o `escJs`. Para imágenes: `plan360ImgSegura`. */
+const escJs = v => esc(String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+const jsNum = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+const PLAN360_IMG_DATA_RE = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/;
+const plan360ImgSegura = v => (typeof v === 'string' && PLAN360_IMG_DATA_RE.test(v)) ? v : '';
+// Solo se conecta a una Firebase de verdad: `tenantLookup/{id}` lo puede fijar cualquiera (primer escritor gana) y apuntaba a lo que quisiera.
+function plan360CfgNube(cfg){
+  if(!cfg || typeof cfg.apiKey !== 'string' || typeof cfg.databaseURL !== 'string' || !/^[\w-]{10,200}$/.test(cfg.apiKey)) return null;
+  try{
+    const u = new URL(cfg.databaseURL);
+    if(u.protocol !== 'https:' || u.username || u.password || u.port || !/^[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)$/.test(u.hostname)) return null;
+    return {apiKey: cfg.apiKey, databaseURL: u.origin};
+  }catch(e){ return null; }
+}
+// Lo que lee `remoteBiz` y se pinta o se mete en un onclick sin pasar por esc: los números lo son de verdad.
+function plan360SanearRemoto(biz){
+  if(!biz || typeof biz !== 'object' || Array.isArray(biz)) return {};
+  if(Array.isArray(biz.plan360Program)){
+    biz.plan360Program = biz.plan360Program.filter(d => d && typeof d === 'object' && Number.isFinite(Number(d.day))).map(d => {
+      d.day = Math.trunc(Number(d.day));
+      if(Array.isArray(d.objectives)) d.objectives.forEach((o, i) => { if(o && typeof o === 'object') o.id = Number.isFinite(Number(o.id)) ? Number(o.id) : -(i + 1); });
+      if(Array.isArray(d.inversiones)) d.inversiones.forEach((o, i) => { if(o && typeof o === 'object') o.id = Number.isFinite(Number(o.id)) ? Number(o.id) : -(i + 1); });
+      const tb = d.teamBuilding, num = v => Number.isFinite(Number(v)) ? Number(v) : 0;
+      if(tb && typeof tb === 'object'){
+        const k = tb.kahoot, c = tb.creatividad;
+        if(k && typeof k === 'object'){ if(k.puntos && typeof k.puntos === 'object'){ k.puntos.A = num(k.puntos.A); k.puntos.B = num(k.puntos.B); } if(k.tiempoSeg != null) k.tiempoSeg = num(k.tiempoSeg); }
+        if(c && typeof c === 'object'){
+          if(c.puntos && typeof c.puntos === 'object'){ c.puntos.A = num(c.puntos.A); c.puntos.B = num(c.puntos.B); }
+          ['presupuesto', 'tiempoMin', 'puntosPrueba'].forEach(f => { if(c[f] != null) c[f] = num(c[f]); });
+          ['A', 'B'].forEach(e => { if(c.notas && c.notas[e] && typeof c.notas[e] === 'object') Object.keys(c.notas[e]).forEach(cr => { c.notas[e][cr] = num(c.notas[e][cr]); }); });
+        }
+      }
+      if(d.reunion && Array.isArray(d.reunion.objectiveIds)) d.reunion.objectiveIds = d.reunion.objectiveIds.map(Number).filter(Number.isFinite);
+      return d;
+    });
+  }
+  return biz;
+}
 // Sin service worker ni versión propia aquí: una URL con parámetro nuevo
 // nunca tiene caché previa del navegador, así que fuerza una carga real.
 function ggAdminHardReload(){ location.href = location.pathname + '?_r=' + Date.now(); }
@@ -462,9 +502,9 @@ async function openClient(tenantId, name){
   migracionCoachPrivadoHecha = false;
   try{
     const lookupSnap = await getApp().database().ref('gastrogoan/tenantLookup/' + tenantId).once('value');
-    const cfg = lookupSnap.val();
-    if(!cfg || !cfg.apiKey || !cfg.databaseURL){
-      document.getElementById('client-status').textContent = 'No se encontró la nube de este negocio (todavía no ha sincronizado ninguna vez).';
+    const cfg = plan360CfgNube(lookupSnap.val());
+    if(!cfg){
+      document.getElementById('client-status').textContent = 'No se encontró la nube de este negocio (todavía no ha sincronizado ninguna vez) o su dirección no es una Firebase válida.';
       return;
     }
     const appName = 'biz-' + tenantId;
@@ -481,7 +521,7 @@ async function openClient(tenantId, name){
       if(huella === lastPushedJson) return; // eco de nuestro guardado, o un cambio del negocio fuera del Plan 360
       const primeraCarga = lastPushedJson === null;
       lastPushedJson = huella;
-      remoteBiz = val || {};
+      remoteBiz = plan360SanearRemoto(val || {});
       mantBase = JSON.parse(JSON.stringify(remoteBiz.plan360Mant || {}));
       programaBase = JSON.parse(JSON.stringify(sinIndefinidos(remoteBiz.plan360Program || null)));
       ensureRemotePlan360();
@@ -4478,7 +4518,7 @@ function renderClientGrid(){
     const [yy, mm, ddd] = plan360DateForDay(d.day).split('-').map(Number);
     const colStyle = k === 0 ? `grid-column-start:${(new Date(yy, mm - 1, ddd).getDay() + 6) % 7 + 1};` : '';
     if(d.phase === 'presencial'){
-      return `<div class="p360-day p360-day-presencial" style="${colStyle}" onclick="renderDayDetail(${d.day})">
+      return `<div class="p360-day p360-day-presencial" style="${colStyle}" onclick="renderDayDetail(${jsNum(d.day)})">
         <div class="p360-day-weekday">${esc(weekday)}</div>
         <div class="p360-day-date">${esc(dayMonth)}</div>
         <div class="p360-day-tag">Presencial</div>
@@ -4494,7 +4534,7 @@ function renderClientGrid(){
     const fd = plan360DateForDay(d.day);
     const esHoy = fijada && fd === todayStr();
     const atrasado = fijada && fd < todayStr() && !done && tReales.some(x => x.status !== 'hecha');
-    return `<div class="p360-day${esHoy ? ' p360-day-hoy' : ''}${atrasado ? ' p360-day-late' : ''}" style="${colStyle}${col ? 'border-left-color:' + col : ''}" onclick="renderDayDetail(${d.day})">
+    return `<div class="p360-day${esHoy ? ' p360-day-hoy' : ''}${atrasado ? ' p360-day-late' : ''}" style="${colStyle}${col ? 'border-left-color:' + col : ''}" onclick="renderDayDetail(${jsNum(d.day)})">
       <div class="p360-day-weekday">${esc(weekday)}</div>
       <div class="p360-day-date">${esc(dayMonth)}</div>
       ${esHoy ? '<div class="p360-day-tag" style="color:var(--olive);font-weight:700">HOY</div>' : ''}
@@ -4644,7 +4684,7 @@ function plan360CierreHtml(){
           <div style="padding:8px 0;border-bottom:1px solid var(--border)">
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
               <strong style="flex:1">${esc(o.titulo)}</strong>
-              <select onchange="cambiarEstadoFinalObjetivo(${o.id}, this.value)" style="width:auto;flex:none">
+              <select onchange="cambiarEstadoFinalObjetivo(${jsNum(o.id)}, this.value)" style="width:auto;flex:none">
                 <option value="" ${!o.estadoFinal?'selected':''}>Sin evaluar</option>
                 <option value="cumplido" ${o.estadoFinal==='cumplido'?'selected':''}>Cumplido</option>
                 <option value="parcial" ${o.estadoFinal==='parcial'?'selected':''}>Parcial</option>
@@ -5571,7 +5611,7 @@ function mantCuotaHtml(clave){
     <div style="font-weight:700;margin-bottom:6px"><i class="ti ti-receipt"></i> Cuota y renovación</div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:14px">
       <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" ${cobro ? 'checked' : ''} onchange="mantMarcarCobro(this.checked)" style="width:20px;height:20px"> Cobrado ${esc(kpiNombreMes(clave).toLowerCase())}</label>
-      <label style="display:flex;align-items:center;gap:6px">Cuota <input type="number" min="0" step="1" value="${importe}" onchange="mantGuardarCuota(this.value)" style="width:80px"> € + IVA</label>
+      <label style="display:flex;align-items:center;gap:6px">Cuota <input type="number" min="0" step="1" value="${esc(importe)}" onchange="mantGuardarCuota(this.value)" style="width:80px"> € + IVA</label>
       <label style="display:flex;align-items:center;gap:6px">Contratado hasta <input type="month" value="${esc(sv.mantHasta || '')}" onchange="mantGuardarHasta(this.value)" style="width:auto"></label>
     </div>
     ${cobro ? `<div class="muted" style="font-size:12px;margin-top:4px">Cobrado el ${esc(new Date(cobro.ts).toLocaleDateString('es-ES'))}: ${cobro.importe} € + IVA.</div>` : ''}
@@ -5695,8 +5735,8 @@ function mantResumenNegocio(mant, hoyStr, vistoTs){
 function mantVistoKey(tenantId){ return 'gg_mant_visto_' + tenantId; }
 async function mantLeerDeUnNegocio(e){
   const lookupSnap = await getApp().database().ref('gastrogoan/tenantLookup/' + e.tenantId).once('value');
-  const cfg = lookupSnap.val();
-  if(!cfg || !cfg.apiKey || !cfg.databaseURL) return {sinNube: true};
+  const cfg = plan360CfgNube(lookupSnap.val());
+  if(!cfg) return {sinNube: true};
   const appName = 'biz-' + e.tenantId;
   let bizApp;
   try{ bizApp = firebase.app(appName); }catch(err){ bizApp = firebase.initializeApp(cfg, appName); }
@@ -6486,8 +6526,8 @@ async function p360ArchivadoEscribir(tenantId, valor){
 }
 // La misma conexión que usa «Mi agenda»: la nube de ese negocio, sin abrir su ficha.
 async function p360DbDeNegocio(tenantId){
-  const cfg = (await getApp().database().ref('gastrogoan/tenantLookup/' + tenantId).once('value')).val();
-  if(!cfg || !cfg.apiKey || !cfg.databaseURL) return null;
+  const cfg = plan360CfgNube((await getApp().database().ref('gastrogoan/tenantLookup/' + tenantId).once('value')).val());
+  if(!cfg) return null;
   const appName = 'biz-' + tenantId;
   let bizApp;
   try{ bizApp = firebase.app(appName); }catch(e){ bizApp = firebase.initializeApp(cfg, appName); }
@@ -7358,7 +7398,7 @@ function plan360BlockToHtml(b, idx){
     inner = `<table class="p360-doc-table" contenteditable="true"><thead><tr>${head.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => '<tr>' + r.map(c => `<td>${esc(c)}</td>`).join('') + '</tr>').join('')}</tbody></table>
       <button type="button" class="btn btn-sm" style="margin-top:4px" onclick="plan360AddTableRow(${idx})">+ fila</button>`;
   }
-  return `<div class="p360-block" data-idx="${idx}" data-type="${b.type}">${tools}${inner}</div>`;
+  return `<div class="p360-block" data-idx="${idx}" data-type="${esc(b.type)}">${tools}${inner}</div>`;
 }
 function plan360RenderDocEditor(){
   const blocks = window.__plan360EditBlocks || [];
@@ -7554,7 +7594,7 @@ function plan360LibroImagenesDeArea(areaTitle){
   if(!areaNeg) return [];
   const imgs = [];
   areaNeg.subsections.forEach(s => s.questions.forEach(q => {
-    if(q.archivo && q.fileData) imgs.push({name: q.fileName, data: q.fileData});
+    if(q.archivo && plan360ImgSegura(q.fileData)) imgs.push({name: q.fileName, data: q.fileData});
   }));
   return imgs;
 }
@@ -7576,7 +7616,7 @@ function plan360RenderCuestionarioDoc(negocio, imagenesDeArea){
       </div>`).join('')}
     `).join('')}
     ${imgs.length ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px">
-      ${imgs.map(img => `<img src="${img.data}" alt="${esc(img.name || '')}" style="width:90px;height:90px;object-fit:cover;border:1px solid var(--border)">`).join('')}
+      ${imgs.map(img => `<img src="${esc(plan360ImgSegura(img.data))}" alt="${esc(img.name || '')}" style="width:90px;height:90px;object-fit:cover;border:1px solid var(--border)">`).join('')}
     </div>` : ''}`;
   }).join('');
 }
@@ -7663,7 +7703,7 @@ function plan360ConstruirHtmlLibroMarcaPdf(negocio, imagenesDeArea, nombreNegoci
       return `<div class="lm-sub">${!esDafo ? `<div class="lm-h3">${esc(s.title)}</div>` : ''}${contenido}</div>`;
     }).join('');
     const imgs = imagenesDeArea(a.title);
-    const moodboard = imgs.length ? `<div class="lm-h3">Imágenes</div><div class="lm-mood">${imgs.map(img => `<img src="${img.data}" alt="">`).join('')}</div>` : '';
+    const moodboard = imgs.length ? `<div class="lm-h3">Imágenes</div><div class="lm-mood">${imgs.map(img => `<img src="${esc(plan360ImgSegura(img.data))}" alt="">`).join('')}</div>` : '';
     if(!subsHtml.trim() && !moodboard) return '';
     return `<section class="lm-page">
       <div class="lm-ghost">${String(i + 1).padStart(2, '0')}</div>
@@ -8306,7 +8346,7 @@ function renderInversionesPage(day){
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <input id="inv-nombre-${i}" value="${esc(x.nombre || '')}" placeholder="Inversión / material" style="flex:2;min-width:180px">
       <input id="inv-zona-${i}" value="${esc(x.zona || '')}" placeholder="Zona" style="flex:1;min-width:110px">
-      <input id="inv-coste-${i}" type="number" min="0" value="${x.coste || ''}" placeholder="Coste €" style="flex:none;width:110px">
+      <input id="inv-coste-${i}" type="number" min="0" value="${esc(x.coste || '')}" placeholder="Coste €" style="flex:none;width:110px">
       ${p360MenuAcciones([{icono: 'ti-trash', texto: 'Quitar la inversión', fn: `borrarInversion(${day},${i})`, peligro: true}], 'Acciones de la inversión')}
     </div>
     <textarea id="inv-porque-${i}" rows="2" placeholder="Por qué / qué resuelve" style="width:100%;margin-top:8px">${esc(x.porque || '')}</textarea>
@@ -8858,7 +8898,7 @@ function tbRenderKahoot(box, day, tb){
     </div>
     <details class="card">
       <summary style="cursor:pointer;font-weight:600">Tiempo por pregunta</summary>
-      <div class="field" style="margin-top:10px;max-width:160px"><label>Segundos</label><input type="number" value="${k.tiempoSeg}" onchange="tbKahootTiempo(${day},this.value)"></div>
+      <div class="field" style="margin-top:10px;max-width:160px"><label>Segundos</label><input type="number" value="${esc(k.tiempoSeg)}" onchange="tbKahootTiempo(${day},this.value)"></div>
     </details>
     <details class="card">
       <summary style="cursor:pointer;font-weight:600">Editar preguntas (${total})</summary>
@@ -8905,12 +8945,12 @@ function tbRenderKahootResultado(box, day, tb){
       <div style="display:flex;align-items:center;justify-content:center;gap:16px;margin-top:14px">
         <div style="flex:1">
           <div style="font-weight:700">${esc(tb.equipoA)}</div>
-          <div style="font-size:44px;font-weight:800;${ganaA?'color:var(--brand-orange,#F0A868)':''}">${k.puntos.A}</div>
+          <div style="font-size:44px;font-weight:800;${ganaA?'color:var(--brand-orange,#F0A868)':''}">${esc(k.puntos.A)}</div>
         </div>
         <div style="opacity:.5;font-size:20px">—</div>
         <div style="flex:1">
           <div style="font-weight:700">${esc(tb.equipoB)}</div>
-          <div style="font-size:44px;font-weight:800;${ganaB?'color:var(--brand-orange,#F0A868)':''}">${k.puntos.B}</div>
+          <div style="font-size:44px;font-weight:800;${ganaB?'color:var(--brand-orange,#F0A868)':''}">${esc(k.puntos.B)}</div>
         </div>
       </div>
       <div style="margin-top:12px;font-size:16px">${empate ? 'Empate en el Test' : `${esc(ganaA?tb.equipoA:tb.equipoB)} gana el Test`}</div>
@@ -9112,9 +9152,9 @@ function tbRenderBancoResultado(day, tb, sen, banco){
     <div class="card" style="background:var(--ink);color:#fff;text-align:center;padding:28px 16px">
       <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--muted,#999)">Resultado de ${esc(sen.label)}</div>
       <div style="display:flex;align-items:center;justify-content:center;gap:16px;margin-top:14px">
-        <div style="flex:1"><div style="font-weight:700">${esc(tb.equipoA)}</div><div style="font-size:44px;font-weight:800;${ganaA?'color:var(--brand-orange,#F0A868)':''}">${totalA}</div></div>
+        <div style="flex:1"><div style="font-weight:700">${esc(tb.equipoA)}</div><div style="font-size:44px;font-weight:800;${ganaA?'color:var(--brand-orange,#F0A868)':''}">${esc(totalA)}</div></div>
         <div style="opacity:.5;font-size:20px">—</div>
-        <div style="flex:1"><div style="font-weight:700">${esc(tb.equipoB)}</div><div style="font-size:44px;font-weight:800;${ganaB?'color:var(--brand-orange,#F0A868)':''}">${totalB}</div></div>
+        <div style="flex:1"><div style="font-weight:700">${esc(tb.equipoB)}</div><div style="font-size:44px;font-weight:800;${ganaB?'color:var(--brand-orange,#F0A868)':''}">${esc(totalB)}</div></div>
       </div>
       <div style="margin-top:12px;font-size:16px">${empate ? `Empate en ${esc(sen.label)}` : `${esc(ganaA?tb.equipoA:tb.equipoB)} gana ${esc(sen.label)}`}</div>
     </div>
@@ -9366,9 +9406,9 @@ function tbRenderVistaResultado(day, tb, v){
     <div class="card" style="background:var(--ink);color:#fff;text-align:center;padding:28px 16px">
       <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--muted,#999)">Resultado de Vista</div>
       <div style="display:flex;align-items:center;justify-content:center;gap:16px;margin-top:14px">
-        <div style="flex:1"><div style="font-weight:700">${esc(tb.equipoA)}</div><div style="font-size:44px;font-weight:800;${ganaA?'color:var(--brand-orange,#F0A868)':''}">${totalA}</div></div>
+        <div style="flex:1"><div style="font-weight:700">${esc(tb.equipoA)}</div><div style="font-size:44px;font-weight:800;${ganaA?'color:var(--brand-orange,#F0A868)':''}">${esc(totalA)}</div></div>
         <div style="opacity:.5;font-size:20px">—</div>
-        <div style="flex:1"><div style="font-weight:700">${esc(tb.equipoB)}</div><div style="font-size:44px;font-weight:800;${ganaB?'color:var(--brand-orange,#F0A868)':''}">${totalB}</div></div>
+        <div style="flex:1"><div style="font-weight:700">${esc(tb.equipoB)}</div><div style="font-size:44px;font-weight:800;${ganaB?'color:var(--brand-orange,#F0A868)':''}">${esc(totalB)}</div></div>
       </div>
       <div style="margin-top:12px;font-size:16px">${empate ? 'Empate en Vista' : `${esc(ganaA?tb.equipoA:tb.equipoB)} gana Vista`}</div>
     </div>
@@ -9513,9 +9553,9 @@ function tbRenderCreatividadIntro(box, day, tb){
           </div>`).join('')}
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
-        <div class="field" style="flex:1;min-width:120px"><label>Presupuesto por equipo (€)</label><input type="number" value="${c.presupuesto}" onchange="tbCreatividadCampo(${day},'presupuesto',this.value)"></div>
-        <div class="field" style="flex:1;min-width:120px"><label>Tiempo (min)</label><input type="number" value="${c.tiempoMin}" onchange="tbCreatividadCampo(${day},'tiempoMin',this.value)"></div>
-        <div class="field" style="flex:1;min-width:120px"><label>Puntos de la prueba</label><input type="number" value="${c.puntosPrueba}" onchange="tbCreatividadCampo(${day},'puntosPrueba',this.value)"></div>
+        <div class="field" style="flex:1;min-width:120px"><label>Presupuesto por equipo (€)</label><input type="number" value="${esc(c.presupuesto)}" onchange="tbCreatividadCampo(${day},'presupuesto',this.value)"></div>
+        <div class="field" style="flex:1;min-width:120px"><label>Tiempo (min)</label><input type="number" value="${esc(c.tiempoMin)}" onchange="tbCreatividadCampo(${day},'tiempoMin',this.value)"></div>
+        <div class="field" style="flex:1;min-width:120px"><label>Puntos de la prueba</label><input type="number" value="${esc(c.puntosPrueba)}" onchange="tbCreatividadCampo(${day},'puntosPrueba',this.value)"></div>
       </div>
       <div class="field"><label>Encargo (lo que se lee al equipo)</label><textarea rows="2" onchange="tbCreatividadCampo(${day},'brief',this.value)">${esc(c.brief)}</textarea></div>
       <div style="margin-top:14px">
@@ -9620,8 +9660,8 @@ function tbRenderCreatividadEvaluando(box, day, tb){
         <div style="text-align:center;font-weight:700;font-size:12px">${esc(tb.equipoB)}</div>
         ${c.criterios.map(cr => `
           <div>${esc(cr)}</div>
-          <input type="number" min="0" max="10" value="${c.notas.A[cr] || 0}" onchange="tbCreatividadNota(${day},'A','${esc(cr)}',this.value)" style="width:56px;text-align:center">
-          <input type="number" min="0" max="10" value="${c.notas.B[cr] || 0}" onchange="tbCreatividadNota(${day},'B','${esc(cr)}',this.value)" style="width:56px;text-align:center">
+          <input type="number" min="0" max="10" value="${esc(c.notas.A[cr] || 0)}" data-cr="${esc(cr)}" onchange="tbCreatividadNota(${jsNum(day)},'A',this.dataset.cr,this.value)" style="width:56px;text-align:center">
+          <input type="number" min="0" max="10" value="${esc(c.notas.B[cr] || 0)}" data-cr="${esc(cr)}" onchange="tbCreatividadNota(${jsNum(day)},'B',this.dataset.cr,this.value)" style="width:56px;text-align:center">
         `).join('')}
         <div style="font-weight:700">Total</div>
         <div style="text-align:center;font-weight:800;font-size:18px">${subA}</div>
@@ -9715,13 +9755,13 @@ function tbRenderCreatividadResultado(box, day, tb){
         <div style="flex:1;${ganaA ? 'transform:scale(1.08)' : ''}">
           <div style="font-weight:700">${esc(tb.equipoA)}</div>
           <div style="font-size:44px;font-weight:800;${ganaA ? 'color:var(--brand-orange,#F0A868)' : ''}">${subA}</div>
-          <div style="font-size:12px;opacity:.7">${c.puntos.A} pto${c.puntos.A === 1 ? '' : 's'} de la prueba</div>
+          <div style="font-size:12px;opacity:.7">${esc(c.puntos.A)} pto${c.puntos.A === 1 ? '' : 's'} de la prueba</div>
         </div>
         <div style="opacity:.5;font-size:20px">—</div>
         <div style="flex:1;${ganaB ? 'transform:scale(1.08)' : ''}">
           <div style="font-weight:700">${esc(tb.equipoB)}</div>
           <div style="font-size:44px;font-weight:800;${ganaB ? 'color:var(--brand-orange,#F0A868)' : ''}">${subB}</div>
-          <div style="font-size:12px;opacity:.7">${c.puntos.B} pto${c.puntos.B === 1 ? '' : 's'} de la prueba</div>
+          <div style="font-size:12px;opacity:.7">${esc(c.puntos.B)} pto${c.puntos.B === 1 ? '' : 's'} de la prueba</div>
         </div>
       </div>
       <div style="margin-top:14px;font-size:16px">${empate ? 'Empate en Creatividad' : `${esc(ganaA ? tb.equipoA : tb.equipoB)} gana la prueba de Creatividad`}</div>
@@ -9757,12 +9797,12 @@ function tbRenderFinal(box, day, tb){
       <div style="display:flex;align-items:center;justify-content:center;gap:16px">
         <div style="flex:1">
           <div style="font-weight:700">${esc(tb.equipoA)}</div>
-          <div id="tb-final-totalA" style="font-size:48px;font-weight:800">${totalA}</div>
+          <div id="tb-final-totalA" style="font-size:48px;font-weight:800">${esc(totalA)}</div>
         </div>
         <div style="opacity:.5;font-size:20px">—</div>
         <div style="flex:1">
           <div style="font-weight:700">${esc(tb.equipoB)}</div>
-          <div id="tb-final-totalB" style="font-size:48px;font-weight:800">${totalB}</div>
+          <div id="tb-final-totalB" style="font-size:48px;font-weight:800">${esc(totalB)}</div>
         </div>
       </div>
       <div id="tb-final-ganador" style="margin-top:14px;font-size:18px;min-height:26px"></div>
@@ -9785,12 +9825,12 @@ function tbRenderFinal(box, day, tb){
     </div>` : ''}
     <div class="card">
       <div style="font-size:12px;color:var(--muted);margin-bottom:8px">Desglose por prueba, en orden de juego (${esc(tb.equipoA)} / ${esc(tb.equipoB)})</div>
-      <div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--border)"><span>1. Test</span><span>${tb.kahoot.puntos.A} / ${tb.kahoot.puntos.B}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--border)"><span>1. Test</span><span>${esc(tb.kahoot.puntos.A)} / ${esc(tb.kahoot.puntos.B)}</span></div>
       ${PLAN360_TB_SENTIDOS.map((sen, i) => {
         const a = tbSentidoTotal(tb, sen.id, 'A'), b = tbSentidoTotal(tb, sen.id, 'B');
         return `<div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--border)"><span>2.${i+1}. ${esc(sen.label)}</span><span>${a} / ${b}</span></div>`;
       }).join('')}
-      <div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--border)"><span>3. Creatividad</span><span>${tb.creatividad.puntos.A} / ${tb.creatividad.puntos.B}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--border)"><span>3. Creatividad</span><span>${esc(tb.creatividad.puntos.A)} / ${esc(tb.creatividad.puntos.B)}</span></div>
       <div style="display:flex;justify-content:space-between;padding:8px 0 0;border-top:2px solid var(--ink);font-weight:800;margin-top:4px"><span>Total</span><span>${totalA} / ${totalB}</span></div>
     </div>
     <div class="card">
@@ -10423,7 +10463,7 @@ function renderTrabajoPage(d){
           <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Agenda — qué objetivos se revisan</div>
           ${plan360ObjetivosDelDia2().length ? plan360ObjetivosDelDia2().map(o => `
             <label style="display:flex;align-items:center;gap:8px;padding:4px 0;cursor:pointer">
-              <input type="checkbox" ${d.reunion.objectiveIds.includes(o.id)?'checked':''} onchange="toggleReunionObjetivo(${d.day},${o.id},this.checked)">
+              <input type="checkbox" ${d.reunion.objectiveIds.includes(o.id)?'checked':''} onchange="toggleReunionObjetivo(${jsNum(d.day)},${jsNum(o.id)},this.checked)">
               <span>${esc(o.titulo)}</span>
             </label>
           `).join('') : '<p class="muted" style="margin:0">Todavía no hay objetivos en el Día 2.</p>'}

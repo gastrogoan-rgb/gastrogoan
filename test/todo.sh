@@ -153,6 +153,7 @@ lanzar; node test/iva-por-ticket.mjs > "$SALIDA/iva-por-ticket.txt" 2>&1 & PCIVT
 lanzar; node test/copia-nube-diaria.mjs > "$SALIDA/copia-nube-diaria.txt" 2>&1 & PCCND=$!
 lanzar; node test/ticket-complemento.mjs > "$SALIDA/ticket-complemento.txt" 2>&1 & PCTCO=$!
 lanzar; node test/plataforma-admin.mjs > "$SALIDA/plataforma-admin.txt" 2>&1 & PCPLA=$!
+lanzar; node test/plan360-xss.mjs > "$SALIDA/plan360-xss.txt" 2>&1 & PCP3XSS=$!
 lanzar; node test/cuenta-por-comensal.mjs > "$SALIDA/cuenta-por-comensal.txt" 2>&1 & PCPC=$!
 lanzar; node test/fechas-locales.mjs > "$SALIDA/fechas-locales.txt" 2>&1 & PFLOC=$!
 lanzar; node test/datos-no-se-pierden.mjs > "$SALIDA/datos-no-se-pierden.txt" 2>&1 & PDNSP=$!
@@ -669,4 +670,5 @@ espera $PCIVT "IVA por ticket redondeado: 303, Panel y libro suman lo mismo (GG-
 espera $PCCND "Copia diaria en la nube del propio negocio (T-026)" "$SALIDA/copia-nube-diaria.txt" "los casos de la copia diaria en la nube pasaron"
 espera $PCTCO "Pedido pagado online al que se añade algo: ticket original intacto y segundo ticket (GG-036)" "$SALIDA/ticket-complemento.txt" "los casos del segundo ticket por lo añadido pasaron"
 espera $PCPLA "Admin: mantenimiento de la plataforma con copia previa y confirmación (GG-042)" "$SALIDA/plataforma-admin.txt" "las barandillas del mantenimiento de la plataforma están"
+espera $PCP3XSS "Panel del coach: lo que llega de la nube de un negocio no ejecuta nada (día, id de objetivo, imagen, criterios) y solo se conecta a una Firebase real (N1)" "$SALIDA/plan360-xss.txt" "los casos de XSS del panel del coach pasaron"
 exit $FALLOS

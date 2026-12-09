@@ -200,7 +200,7 @@ code,pre,kbd{font-family:var(--mono)}
   <div id="view-plataforma" class="hidden">
     <div class="card">
       <h2 style="font-size:15px;margin-bottom:6px">🧰 Mantenimiento de la plataforma (GG-042)</h2>
-      <p class="muted" style="margin-bottom:10px">La base compartida acumula nodos en <code>public/</code> de negocios que ya tienen su propia nube. <b>Medir</b> solo lee (consulta «superficial»: no descarga los datos). Para <b>borrar</b> se descarga ANTES una copia y hay que escribir BORRAR; solo se tocan negocios con guía hacia SU propia nube (migrados). Los que no tienen guía o siguen en la compartida NO se tocan nunca.</p>
+      <p class="muted" style="margin-bottom:10px">La base compartida acumula nodos en <code>public/</code> de negocios que ya tienen su propia nube. <b>Medir</b> solo lee (consulta «superficial»: no descarga los datos). Para <b>borrar</b> se descarga ANTES una copia y hay que escribir el número de nodos; solo se tocan negocios cuya nube propia se ha COMPROBADO (responde, tiene su espejo con el mismo nombre y la compartida lleva 14 días sin solicitudes suyas): una guía hacia otra base no basta, porque la puede escribir cualquiera. Los demás NO se tocan nunca.</p>
       <div class="alta-btns">
         <button class="btn btn-primary" id="plat-medir-btn" onclick="platMedir()">Medir (solo lectura)</button>
         <button class="btn btn-light" id="plat-copia-btn" onclick="platCopia()" disabled>Descargar copia de los migrados</button>
@@ -361,7 +361,8 @@ let platDatos = null;
 async function platRest(ruta, shallow){
   const u = getApp().auth().currentUser; if(!u) throw new Error('sin sesión');
   const tok = await u.getIdToken();
-  const r = await fetch(PLATFORM_FIREBASE_CONFIG.databaseURL + '/' + ruta + '.json?' + (shallow ? 'shallow=true&' : '') + 'auth=' + encodeURIComponent(tok));
+  const [camino, consulta] = String(ruta).split('?');   // la ruta puede traer su propia consulta (orderBy…)
+  const r = await fetch(PLATFORM_FIREBASE_CONFIG.databaseURL + '/' + camino + '.json?' + (consulta ? consulta + '&' : '') + (shallow ? 'shallow=true&' : '') + 'auth=' + encodeURIComponent(tok));
   if(!r.ok) throw new Error('HTTP ' + r.status + ' en ' + ruta);
   return r.json();
 }
@@ -370,23 +371,72 @@ async function platEnParalelo(lista, n, fn){
   await Promise.all(Array.from({length: n}, async () => { while(i < lista.length){ const k = i++; out[k] = await fn(lista[k]); } }));
   return out;
 }
+/* ⚠️ Qué cuenta como «migrado» (auditoría 8/12, N5). Borrar `public/{publicId}` es irreversible para quien aún lo usa, así que ya NO basta con
+   que `publicLookup/{id}` apunte a otra base: esa guía la puede escribir CUALQUIER sesión anónima mientras el negocio no haya publicado la suya
+   (primer escritor gana, GG-069), y bastaba con eso para que la herramienta marcara como «borrable» el espejo de un negocio que sigue en la
+   compartida. Ahora hacen falta las TRES pruebas, y si falta una (o no se pudo comprobar) NO se toca:
+     1. la guía apunta a una Firebase de verdad (https://*.firebaseio.com o *.firebasedatabase.app) distinta de la plataforma;
+     2. esa nube PROPIA responde (sesión anónima, como hace la web pública) y tiene el espejo `public/{id}/info` con el MISMO nombre de negocio
+        que el de la compartida: el atacante tendría que montar una nube y copiarle el espejo;
+     3. la compartida lleva más de 14 días sin recibir ninguna solicitud de ese negocio (una web que de verdad se mudó ya no escribe ahí).
+   Y antes de cada borrado se vuelve a comprobar. Es una función PURA (sin red) para poder probarla: test/plataforma-admin.mjs. */
+const PLAT_DB_URL_RE = /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)\/?$/;
+const PLAT_ID_RE = /^[A-Za-z0-9_-]{4,30}$/;
+const PLAT_DIAS_SIN_ACTIVIDAD = 14;
+const platNorm = v => String(v == null ? '' : v).trim().toLowerCase();
+function platVeredicto(x){
+  const guia = x.guia, plat = x.platURL;
+  if(!PLAT_ID_RE.test(String(x.id || ''))) return {migrado: false, estado: 'id no válido'};
+  if(!guia) return {migrado: false, estado: 'sin guía'};
+  if(typeof guia.databaseURL !== 'string' || typeof guia.apiKey !== 'string' || !guia.apiKey) return {migrado: false, estado: 'guía incompleta'};
+  if(guia.databaseURL === plat) return {migrado: false, estado: 'en la compartida'};
+  if(!PLAT_DB_URL_RE.test(guia.databaseURL)) return {migrado: false, estado: 'guía hacia algo que no es Firebase'};
+  if(!x.propio || !x.propio.existe) return {migrado: false, estado: 'nube propia sin comprobar'};
+  const nProp = platNorm(x.propio.nombre), nComp = platNorm(x.compartido && x.compartido.nombre);
+  if(!nProp) return {migrado: false, estado: 'espejo propio sin nombre'};
+  if(nComp && nProp !== nComp) return {migrado: false, estado: 'el espejo propio no coincide'};
+  if(x.ultimaSolicitudTs && (x.ahora || Date.now()) - x.ultimaSolicitudTs < PLAT_DIAS_SIN_ACTIVIDAD * 86400000) return {migrado: false, estado: 'aún recibe solicitudes en la compartida'};
+  return {migrado: true, estado: 'migrado (verificado en su nube)'};
+}
+// Lee el espejo en la nube PROPIA que dice la guía, con una sesión anónima propia y desechable. Nunca escribe.
+async function platLeerNubePropia(id, guia){
+  if(!guia || typeof guia.apiKey !== 'string' || !PLAT_DB_URL_RE.test(String(guia.databaseURL || ''))) return null;
+  let ap = null;
+  try{
+    ap = firebase.initializeApp({apiKey: guia.apiKey, databaseURL: guia.databaseURL}, 'plat-' + id + '-' + Date.now());
+    await ap.auth().signInAnonymously();
+    const v = (await Promise.race([ap.database().ref('gastrogoan/public/' + id + '/info').once('value'), new Promise((_, no) => setTimeout(() => no(new Error('tiempo')), 12000))])).val();
+    return {existe: !!(v && v.business), nombre: v && v.business ? v.business.name : ''};
+  }catch(e){ return null; }
+  finally{ try{ if(ap) await ap.delete(); }catch(e){} }
+}
+async function platVerificar(id, guia){
+  const eid = encodeURIComponent(id);
+  const [propio, compCfg, ultima] = await Promise.all([
+    platLeerNubePropia(id, guia),
+    platRest('gastrogoan/public/' + eid + '/info/business/name', false).catch(() => null),
+    platRest('gastrogoan/public/' + eid + '/requests?orderBy=%22$key%22&limitToLast=1', false).catch(() => null)]);
+  const ult = ultima && typeof ultima === 'object' ? Object.values(ultima)[0] : null;
+  return platVeredicto({id, guia, platURL: PLATFORM_FIREBASE_CONFIG.databaseURL, propio, compartido: {nombre: compCfg}, ultimaSolicitudTs: ult && Number(ult.createdAt) || 0, ahora: Date.now()});
+}
 async function platMedir(){
   const est = document.getElementById('plat-estado'), tabla = document.getElementById('plat-tabla');
   est.textContent = 'Midiendo… (solo lectura)'; tabla.innerHTML = '';
   ['plat-copia-btn', 'plat-borrar-btn'].forEach(id => document.getElementById(id).disabled = true);
   try{
     const ids = Object.keys((await platRest('gastrogoan/public', true)) || {});
-    const filas = await platEnParalelo(ids, 8, async id => {
+    const filas = await platEnParalelo(ids, 4, async id => {
       let guia = null, hijos = {}, nReq = 0;
       try{ guia = await platRest('gastrogoan/publicLookup/' + encodeURIComponent(id), false); }catch(e){}
       try{ hijos = (await platRest('gastrogoan/public/' + encodeURIComponent(id), true)) || {}; }catch(e){}
       try{ nReq = Object.keys((await platRest('gastrogoan/public/' + encodeURIComponent(id) + '/requests', true)) || {}).length; }catch(e){}
-      const propia = guia && guia.databaseURL && guia.databaseURL !== PLATFORM_FIREBASE_CONFIG.databaseURL;
-      return {id, estado: !guia ? 'sin guía' : (propia ? 'migrado (nube propia)' : 'en la compartida'), nodos: Object.keys(hijos).length, solicitudes: nReq, migrado: !!propia};
+      let v;
+      try{ v = await platVerificar(id, guia); }catch(e){ v = {migrado: false, estado: 'no se pudo comprobar'}; }
+      return {id, guia, estado: v.estado, nodos: Object.keys(hijos).length, solicitudes: nReq, migrado: v.migrado};
     });
     platDatos = filas;
     const mig = filas.filter(f => f.migrado);
-    est.textContent = `${filas.length} negocios en public/ · ${mig.length} migrados a su nube (borrables) · ${filas.length - mig.length} que NO se tocan · ${filas.reduce((s, f) => s + f.solicitudes, 0)} solicitudes en total.`;
+    est.textContent = `${filas.length} negocios en public/ · ${mig.length} migrados y VERIFICADOS en su nube (borrables) · ${filas.length - mig.length} que NO se tocan · ${filas.reduce((s, f) => s + f.solicitudes, 0)} solicitudes en total.`;
     tabla.innerHTML = '<table><thead><tr><th>publicId</th><th>Estado</th><th>Subnodos</th><th>Solicitudes</th></tr></thead><tbody>' + filas.sort((a, b) => b.solicitudes - a.solicitudes).map(f => `<tr><td>${esc(f.id)}</td><td>${esc(f.estado)}</td><td>${f.nodos}</td><td>${f.solicitudes}</td></tr>`).join('') + '</tbody></table>';
     document.getElementById('plat-copia-btn').disabled = !mig.length; document.getElementById('plat-borrar-btn').disabled = true;
   }catch(e){ console.error(e); est.textContent = '⚠️ No se pudo medir: ' + (e.message || e); }
@@ -405,14 +455,20 @@ async function platCopia(){
 }
 async function platBorrar(){
   if(!platDatos || !platDatos.copiaHecha){ alert('Primero descarga la copia.'); return; }
-  const mig = platDatos.filter(f => f.migrado);
-  if(prompt('Vas a BORRAR ' + mig.length + ' nodos de public/ de negocios migrados a su nube propia (ya tienes la copia). Escribe BORRAR para confirmar.') !== 'BORRAR') return;
-  const est = document.getElementById('plat-estado'); let hechos = 0, fallos = [];
+  const mig = platDatos.filter(f => f.migrado && PLAT_ID_RE.test(f.id));
+  if(!mig.length){ alert('No hay ningún negocio migrado y verificado.'); return; }
+  // Se escribe el NÚMERO de nodos (no una palabra fija): obliga a mirar cuántos son.
+  if(prompt('Vas a BORRAR ' + mig.length + ' nodos de public/ de negocios migrados y verificados en su nube propia (ya tienes la copia). Escribe el número ' + mig.length + ' para confirmar.') !== String(mig.length)) return;
+  const est = document.getElementById('plat-estado'); let hechos = 0; const fallos = [], omitidos = [];
   for(const f of mig){
-    try{ await getApp().database().ref('gastrogoan/public/' + f.id).remove(); hechos++; est.textContent = 'Borrando… ' + hechos + '/' + mig.length; }
-    catch(e){ fallos.push(f.id + ': ' + (e.code || e.message)); }
+    try{
+      // Se vuelve a comprobar JUSTO antes de borrar: pasó tiempo desde la medida y la guía la puede tocar cualquiera.
+      const v = await platVerificar(f.id, await platRest('gastrogoan/publicLookup/' + encodeURIComponent(f.id), false));
+      if(!v.migrado){ omitidos.push(f.id + ': ' + v.estado); continue; }
+      await getApp().database().ref('gastrogoan/public/' + f.id).remove(); hechos++; est.textContent = 'Borrando… ' + hechos + '/' + mig.length;
+    }catch(e){ fallos.push(f.id + ': ' + (e.code || e.message)); }
   }
-  est.textContent = `Borrados ${hechos} de ${mig.length}.` + (fallos.length ? ' Fallaron: ' + fallos.slice(0, 5).join(' | ') : ' Vuelve a medir para comprobarlo.');
+  est.textContent = `Borrados ${hechos} de ${mig.length}.` + (omitidos.length ? ' No se tocaron (ya no se verifican): ' + omitidos.slice(0, 5).join(' | ') + '.' : '') + (fallos.length ? ' Fallaron: ' + fallos.slice(0, 5).join(' | ') : ' Vuelve a medir para comprobarlo.');
 }
 function doLogout(){
   getApp().auth().signOut();
