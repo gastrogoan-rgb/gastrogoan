@@ -1213,6 +1213,39 @@ function escapeJsAttr(str){
   return escapeHtml(String(str==null?'':str).replace(/\\/g,'\\\\').replace(/'/g,"\\'"));
 }
 
+/* ⚠️ Todo lo que llega de `public/{id}/info` es entrada HOSTIL: cualquiera con el publicId (va en el QR) puede reescribirlo
+   (GG-029). Los id de platos, menús, opciones, extras y carpetas acababan en onclick="…" sin comillas (`dishTap(${p.id})`) y
+   en atributos, y un id con `"><img onerror=…>` ejecutaba código en el móvil de cada comensal (GG-075, 2.ª parte).
+   Dos defensas: (1) `idSeguro` al cargar el espejo: un id solo vale si es un número finito o `[A-Za-z0-9_-]{1,64}`; el
+   elemento con un id raro se DESCARTA; (2) `jsId` al pintar: número literal o cadena entre comillas ya escapada. */
+function idSeguro(v){
+  if(typeof v === 'number') return Number.isFinite(v) ? v : null;
+  if(typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v)) return v;
+  return null;
+}
+function jsId(v){
+  const n = idSeguro(v);
+  return typeof n === 'number' ? String(n) : "'" + escapeJsAttr(n == null ? '' : n) + "'";
+}
+function sanearListaConId(lista, hijos){
+  const arr = Array.isArray(lista) ? lista : (lista && typeof lista === 'object' ? Object.values(lista) : []);
+  const out = [];
+  arr.forEach(x => {
+    if(!x || typeof x !== 'object') return;
+    const id = idSeguro(x.id);
+    if(id == null && x.id != null) return;       // id con caracteres peligrosos: se descarta el elemento entero
+    const y = Object.assign({}, x);
+    if(x.id != null) y.id = id;
+    (hijos || []).forEach(([campo, sub]) => { if(y[campo] != null) y[campo] = sanearListaConId(y[campo], sub); });
+    out.push(y);
+  });
+  return out;
+}
+const ESPEJO_HIJOS_PLATO = [['modificadores', []]];
+function sanearCartasEspejo(c){ return sanearListaConId(c, [['secciones', [['platos', ESPEJO_HIJOS_PLATO]]]]); }
+function sanearMenusEspejo(m){ return sanearListaConId(m, [['grupos', [['opciones', []]]], ['extras', []]]); }
+function sanearIdsActivos(l){ return (Array.isArray(l) ? l : []).map(idSeguro).filter(x => x != null); }
+
 // Copia exacta de la de js/core.js (archivo aparte, sin acceso a ese código)
 // — tiene que dar la MISMA clave para los mismos datos, o "Accede a tu
 // reserva" nunca encontraría nada.
@@ -2276,10 +2309,10 @@ function loadBusinessInfo(){
 
     DB = {
       business: val.business || {},
-      cartas: val.cartas || [],
-      activeCartaIds: val.activeCartaIds || (val.activeCartaId ? [val.activeCartaId] : []),
-      menus: val.menus || [],
-      activeMenuIds: val.activeMenuIds || [],
+      cartas: sanearCartasEspejo(val.cartas),
+      activeCartaIds: sanearIdsActivos(val.activeCartaIds || (val.activeCartaId ? [val.activeCartaId] : [])),
+      menus: sanearMenusEspejo(val.menus),
+      activeMenuIds: sanearIdsActivos(val.activeMenuIds),
       reservasResumen: val.reservasResumen || {},
       // ⚠️ El negocio SÍ manda esto (syncPublicMirror, js/core.js) pero aquí
       // nunca se copiaba a DB — así que getOccupiedSlotsForTable() siempre
@@ -4908,7 +4941,7 @@ function menuResultadosHtml(cartas){
           const secName = trSection(sec) || t('label.dishes');
           const enCarrito = cart.filter(l => String(l.sectionId) === String(sec.id)).reduce((s, l) => s + l.qty, 0);
           return `
-          <button type="button" class="menu-folder-card cs-tile" onclick="openMenuFolder('${key}')">
+          <button type="button" class="menu-folder-card cs-tile" onclick="openMenuFolder('${escapeJsAttr(key)}')">
             ${enCarrito ? `<span class="cs-in" aria-label="${enCarrito}">${enCarrito}</span>` : ''}
             <span class="icon">${menuFolderIcon(sec, secName)}</span>
             <span><span class="name">${escapeHtml(secName)}</span><span class="cs-n">${escapeHtml(nPlatosTxt(n))}</span></span>
@@ -4977,16 +5010,16 @@ function renderMenuDishesHtml(sec){
     // El área que se toca para añadir es un botón que cubre la tarjeta (dc-main); lo demás se pinta ENCIMA con una rejilla propia:
     // nombre + «i» arriba, precio + control abajo. Así la cantidad nunca cae encima del plato de al lado ni del texto.
     return `
-    <div class="menu-item dish dc${q ? ' en' : ''}${evita.length ? ' dc-evita' : ''}" data-dish="${p.id}">
-      <button type="button" class="dc-main" onclick="dishTap(${p.id}, '${escapeJsAttr(sec.id)}')" aria-label="${escapeHtml(t('aria.addItem').replace('%s', nombre) + ' · ' + fmtMoney(final))}"></button>
-      <span class="dc-n name">${escapeHtml(nombre)}${promo ? ` <span class="promo-badge">-${promo.discountPct}%</span>` : ''}</span>
-      <button type="button" class="dc-i" onclick="dishInfo(${p.id})" aria-label="${escapeHtml(t('info.de').replace('%s', nombre))}"><span aria-hidden="true">i</span></button>
+    <div class="menu-item dish dc${q ? ' en' : ''}${evita.length ? ' dc-evita' : ''}" data-dish="${escapeHtml(p.id)}">
+      <button type="button" class="dc-main" onclick="dishTap(${jsId(p.id)}, '${escapeJsAttr(sec.id)}')" aria-label="${escapeHtml(t('aria.addItem').replace('%s', nombre) + ' · ' + fmtMoney(final))}"></button>
+      <span class="dc-n name">${escapeHtml(nombre)}${promo ? ` <span class="promo-badge">-${escapeHtml(Number(promo.discountPct) || 0)}%</span>` : ''}</span>
+      <button type="button" class="dc-i" onclick="dishInfo(${jsId(p.id)})" aria-label="${escapeHtml(t('info.de').replace('%s', nombre))}"><span aria-hidden="true">i</span></button>
       ${evita.length ? `<span class="dc-av">${escapeHtml(t('ent.sin.contiene').replace('%s', evita.map(allergenLabel).join(', ')))}</span>` : ''}
       ${desc ? `<span class="dc-d">${escapeHtml(desc)}</span>` : ''}
       <span class="dc-foot">
         <span class="dc-p price">${promo ? `<s>${fmtMoney(base)}</s> ` : ''}${fmtMoney(final)}${hasMods ? ` <span class="dc-m">${escapeHtml(t('modifiers.fromPrice'))}</span>` : ''}</span>
         <span class="dc-ctl">
-          <button type="button" class="dc-minus" ${q > 0 && !hasMods ? '' : 'hidden'} onclick="changeCartQty(${p.id}, '${escapeJsAttr(sec.id)}', -1)" aria-label="${escapeHtml(t('aria.removeItem').replace('%s', nombre))}">−</button>
+          <button type="button" class="dc-minus" ${q > 0 && !hasMods ? '' : 'hidden'} onclick="changeCartQty(${jsId(p.id)}, '${escapeJsAttr(sec.id)}', -1)" aria-label="${escapeHtml(t('aria.removeItem').replace('%s', nombre))}">−</button>
           <span class="dc-q" data-q="${q}" aria-live="polite">${q ? '×' + q : ''}</span>
         </span>
       </span>
@@ -5047,11 +5080,11 @@ function buildMenusHtml(){
     const infoTxt = t('wz.menu.info') !== 'wz.menu.info' ? t('wz.menu.info') : 'Qué lleva';
     return `
     <div class="mn-wrap">
-    <button type="button" class="menu-item mn-card" onclick="openMenuModal(${m.id})" aria-label="${escapeHtml(trItem(m) + ' · ' + fmtMoney(m.precio) + ' · ' + t('wz.o.view'))}">
+    <button type="button" class="menu-item mn-card" onclick="openMenuModal(${jsId(m.id)})" aria-label="${escapeHtml(trItem(m) + ' · ' + fmtMoney(m.precio) + ' · ' + t('wz.o.view'))}">
       <span class="mn-body"><span class="mn-n">${escapeHtml(trItem(m))}</span></span>
       <span class="mn-side">${total ? `<span class="mn-badge">${total}</span>` : ''}<span class="mn-p">${fmtMoney(m.precio)}</span><span class="mn-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></span>
     </button>
-    <button type="button" class="mn-info" onclick="menuInfo(${m.id})" aria-label="${escapeHtml(infoTxt + ': ' + trItem(m))}" title="${escapeHtml(infoTxt)}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>
+    <button type="button" class="mn-info" onclick="menuInfo(${jsId(m.id)})" aria-label="${escapeHtml(infoTxt + ': ' + trItem(m))}" title="${escapeHtml(infoTxt)}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>
     </div>`;
   }).join('')}</div>`;
 }
@@ -5086,13 +5119,13 @@ function openMenuModal(menuId){
           <legend><span class="k">${escapeHtml(t('wz.m.step').replace('%d', gi + 1).replace('%d', grupos.length))}</span>${escapeHtml(trItem(g))}</legend>
           ${(g.opciones || []).map(o => `
             <label class="opt${o.disponible === false ? ' off' : ''}">
-              <input type="radio" name="menu-grupo-${g.id}" value="${o.id}" ${libres.length === 1 && o.disponible !== false ? 'checked' : ''} ${o.disponible === false ? 'disabled' : ''} onchange="menuOpcionElegida(${gi})">
+              <input type="radio" name="menu-grupo-${escapeHtml(g.id)}" value="${escapeHtml(o.id)}" ${libres.length === 1 && o.disponible !== false ? 'checked' : ''} ${o.disponible === false ? 'disabled' : ''} onchange="menuOpcionElegida(${gi})">
               <span class="o-n">${escapeHtml(trItem(o))}</span>
               ${o.suplemento ? `<span class="o-p">+${fmtMoney(o.suplemento)}</span>` : ''}
               ${o.disponible === false ? `<span class="o-p" style="color:var(--red)">${t('common.unavailable')}</span>` : ''}
-              <button type="button" class="o-i" aria-expanded="false" aria-label="${escapeHtml(t('info.de').replace('%s', trItem(o)))}" onclick="event.preventDefault();event.stopPropagation();optInfo(this, ${o.id})"><span aria-hidden="true">i</span></button>
+              <button type="button" class="o-i" aria-expanded="false" aria-label="${escapeHtml(t('info.de').replace('%s', trItem(o)))}" onclick="event.preventDefault();event.stopPropagation();optInfo(this, ${jsId(o.id)})"><span aria-hidden="true">i</span></button>
             </label>
-            <div class="o-inf" id="oi-${o.id}" hidden></div>`).join('')}
+            <div class="o-inf" id="oi-${escapeHtml(o.id)}" hidden></div>`).join('')}
         </fieldset>`;
       }).join('')}
     </div>
@@ -5103,7 +5136,7 @@ function openMenuModal(menuId){
 function menuGrupoElegido(gi){
   const m = menuModalContext && (DB.menus || []).find(x => x.id === menuModalContext.menuId);
   const g = m && (m.grupos || [])[gi]; if(!g) return false;
-  return !!document.querySelector(`input[name="menu-grupo-${g.id}"]:checked`);
+  return !!document.querySelector(`input[name="menu-grupo-${CSS.escape(String(g.id))}"]:checked`);
 }
 function menuOpcionElegida(gi){
   menuSheetTotal();
@@ -5137,7 +5170,7 @@ function menuSheetTotal(){
   if(!m || !b) return;
   let extra = 0;
   (m.grupos || []).forEach(g => {
-    const id = parseInt(document.querySelector(`input[name="menu-grupo-${g.id}"]:checked`)?.value);
+    const id = parseInt(document.querySelector(`input[name="menu-grupo-${CSS.escape(String(g.id))}"]:checked`)?.value);
     const o = (g.opciones || []).find(x => x.id === id);
     if(o) extra += o.suplemento || 0;
   });
@@ -5169,7 +5202,7 @@ function openModifierModal(platoId){
     <div class="sh-b">
       ${(plato.modificadores || []).map(m => `
         <label class="opt">
-          <input type="checkbox" class="mod-check" value="${m.id}" onchange="modSheetTotal()">
+          <input type="checkbox" class="mod-check" value="${escapeHtml(m.id)}" onchange="modSheetTotal()">
           <span class="o-n">${escapeHtml(trItem(m))}</span>
           ${m.precio ? `<span class="o-p">+${fmtMoney(m.precio)}</span>` : ''}
         </label>`).join('')}
@@ -5568,7 +5601,7 @@ function confirmAddMenuFromModal(){
   if(!m){ closeInfoModal(); return; }
   let extra = 0;
   const selections = (m.grupos||[]).map(g => {
-    const selId = parseInt(document.querySelector(`input[name="menu-grupo-${g.id}"]:checked`)?.value);
+    const selId = parseInt(document.querySelector(`input[name="menu-grupo-${CSS.escape(String(g.id))}"]:checked`)?.value);
     const o = (g.opciones||[]).find(x=>x.id===selId) || (g.opciones||[]).find(x=>x.disponible!==false);
     if(!o) return null;
     extra += o.suplemento||0;

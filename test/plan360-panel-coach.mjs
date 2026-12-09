@@ -35,7 +35,7 @@ const biz1 = {name: 'Casa Uno', plan360: true, plan360StartDate: mas(-10), plan3
 // Cliente T2: mantenimiento al corriente (sin nada que alertar). T3: recién creado. T4: terminado, se archivará.
 const seed = {gastrogoan: {
   coaching360: {T1: {name: 'Casa Uno', lastActivityAt: Date.now() - 9 * 864e5}, T2: {name: 'Bar Dos', lastActivityAt: Date.now()}, T3: {name: 'Cafetería Nueva Era'}, T4: {name: 'Taberna Cuatro'}},
-  tenantLookup: {T1: {apiKey: 'k', databaseURL: 'u'}, T2: {apiKey: 'k', databaseURL: 'u'}, T3: {apiKey: 'k', databaseURL: 'u'}, T4: {apiKey: 'k', databaseURL: 'u'}},
+  tenantLookup: {T1: {apiKey: 'AIzaSyFAKEKEYFAKEKEY123456', databaseURL: 'https://fake-default-rtdb.firebaseio.com'}, T2: {apiKey: 'AIzaSyFAKEKEYFAKEKEY123456', databaseURL: 'https://fake-default-rtdb.firebaseio.com'}, T3: {apiKey: 'AIzaSyFAKEKEYFAKEKEY123456', databaseURL: 'https://fake-default-rtdb.firebaseio.com'}, T4: {apiKey: 'AIzaSyFAKEKEYFAKEKEY123456', databaseURL: 'https://fake-default-rtdb.firebaseio.com'}},
   tenants: {
     T1: {db: {business: biz1, plan360Pruebas: {3002: {data: PNG, nombre: 'escandallo.png', ts: Date.now()}, 3004: {data: 'javascript:alert(1)', nombre: 'malo', ts: 1}}}},
     T2: {db: {business: {name: 'Bar Dos', plan360: true, plan360StartDate: mas(-60), plan360StartDateConfirmed: true, plan360Servicio: {fase: 'mant', mantDesde: mesClave(0), cobros: {[mesClave(0)]: {ts: 1, importe: 75}}}, plan360Mant: {meses: {[mesClave(0)]: {semanas: {s1: {canal: 'whatsapp', items: {}}}}}}}}},

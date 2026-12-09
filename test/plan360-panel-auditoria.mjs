@@ -10,7 +10,7 @@ const caso = async (n, f) => { try{ await f(); console.log('✅ ' + n); ok++; }c
 const hoy = new Date(); const iso = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 const mas = n => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
 const seed = {gastrogoan:{coaching360:{T1:{name:'Casa Uno'}, T3:{name:'Cafetería Nueva Era'}},
-  tenantLookup:{T1:{apiKey:'k',databaseURL:'u'},T3:{apiKey:'k',databaseURL:'u'}},
+  tenantLookup:{T1:{apiKey:'AIzaSyFAKEKEYFAKEKEY123456',databaseURL:'https://fake-default-rtdb.firebaseio.com'},T3:{apiKey:'AIzaSyFAKEKEYFAKEKEY123456',databaseURL:'https://fake-default-rtdb.firebaseio.com'}},
   tenants:{T1:{db:{business:{name:'Casa Uno', plan360:true, plan360StartDate: mas(-2), plan360StartDateConfirmed:true}}},T3:{db:{business:{name:'Cafetería Nueva Era', plan360:true}}}}}};
 const FAKE = `(${function(seed){
   const store = seed; const L = []; const seg = p => p.split('/').filter(Boolean);

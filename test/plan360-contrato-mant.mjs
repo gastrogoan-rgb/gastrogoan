@@ -149,7 +149,7 @@ const bizMant = (extra) => Object.assign({name: 'X', plan360: true, plan360Start
 const firmado = {clienteNombre: 'Bar Dos SL', signedName: 'Luis', signedDNI: '11111111H', signedAt: 1760000000000, signedText: 'ACUERDO DE SERVICIO DE MANTENIMIENTO\n(texto exacto que firmó Luis)'};
 const seed = {gastrogoan: {
   coaching360: {T1: {name: 'Bar Uno'}, T2: {name: 'Bar Dos'}},
-  tenantLookup: {T1: {apiKey: 'k', databaseURL: 'u'}, T2: {apiKey: 'k', databaseURL: 'u'}},
+  tenantLookup: {T1: {apiKey: 'AIzaSyFAKEKEYFAKEKEY123456', databaseURL: 'https://fake-default-rtdb.firebaseio.com'}, T2: {apiKey: 'AIzaSyFAKEKEYFAKEKEY123456', databaseURL: 'https://fake-default-rtdb.firebaseio.com'}},
   tenants: {T1: {db: {business: bizMant()}}, T2: {db: {business: bizMant({plan360ContratoMant: firmado})}}},
 }};
 const {b, p, errs, esperar, abrir} = await lanzarPanel(seed);
