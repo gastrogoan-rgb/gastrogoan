@@ -6984,12 +6984,23 @@ function mergeValesRegalo(local, remote){
   return merged.map(v => {
     if(!v || v.id == null) return v;
     const a = l.get(v.id), b = r.get(v.id); if(!a || !b) return v;
-    const canjes = []; const vistos = new Set();
-    [a, b].forEach(x => (Array.isArray(x.canjes) ? x.canjes : []).forEach(k => { const c = clave(k); if(!vistos.has(c)){ vistos.add(c); canjes.push(k); } }));
+    const canjes = []; const vistos = new Map();
+    [a, b].forEach(x => (Array.isArray(x.canjes) ? x.canjes : []).forEach(k => {
+      const c = clave(k);
+      if(!vistos.has(c)){ const kk = Object.assign({}, k); vistos.set(c, kk); canjes.push(kk); }
+      else if(k && k.devuelto){ const kk = vistos.get(c); kk.devuelto = true; if(k.devueltoEn && !kk.devueltoEn) kk.devueltoEn = k.devueltoEn; }   // un canje devuelto en un aparato queda devuelto en todos
+    }));
     const out = Object.assign({}, v);
     if(canjes.length) out.canjes = canjes;
     if(a.anulado || b.anulado) out.anulado = true;
     if(a.redeemed || b.redeemed) out.redeemed = true;
+    // P2 (tanda 2, dinero): si algún canje está DEVUELTO (venta anulada), `redeemed` ya no puede ser un simple «o» de los dos lados (el aparato que aún no
+    // sabía de la devolución lo traía en true y el saldo volvía a 0): se deriva de los canjes vivos.
+    if(canjes.some(k => k && k.devuelto) && !out.anulado){
+      const vivos = canjes.filter(k => !(k && k.devuelto));
+      out.redeemed = v.tipo === 'experiencia' ? vivos.length > 0 : (vivos.length > 0 && vivos.reduce((s, k) => s + (parseFloat(k.importe) || 0), 0) >= (parseFloat(v.importe) || 0) - 0.005);
+      if(!out.redeemed) out.redeemedAt = null;
+    }
     return out;
   });
 }
@@ -9849,7 +9860,7 @@ function initPublicRequestsListener(){
         }
         avisarPreciosCorregidos(revisado.correcciones, revisado.sinVerificar, req.clienteNombre);
         // Código promocional: lo valida y lo calcula la APP con las reglas del negocio (no el navegador).
-        const promo = typeof entAplicarCodigo === 'function' ? entAplicarCodigo(req.codigo, subtotalRevisado) : null;
+        const promo = typeof entAplicarCodigo === 'function' ? entAplicarCodigo(req.codigo, subtotalRevisado, costeEnvioRevisado) : null;
         const newOrderId = genId();
         const matchedClientPedido = req.clienteTelefono ? findClientByPhone(req.clienteTelefono) : null;
         DB.tpvOrders.push({

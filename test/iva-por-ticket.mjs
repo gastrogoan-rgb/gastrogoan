@@ -5,7 +5,7 @@ const navegador = await puppeteer.launch({executablePath: '/opt/pw-browsers/chro
 const pag = await navegador.newPage();
 await pag.setRequestInterception(true);
 pag.on('request', r => /firebase|gstatic|googleapis|qrserver|nominatim|githubusercontent/.test(r.url()) ? r.abort() : r.continue());
-await pag.goto('http://127.0.0.1:8950/dist/index.html', {waitUntil: 'domcontentloaded'});
+await pag.goto(`http://127.0.0.1:${parseInt(process.env.GG_PUERTO) || 8950}/dist/index.html`, {waitUntil: 'domcontentloaded'});
 await new Promise(r => setTimeout(r, 3500));
 await pag.evaluate(async () => { await dbReadyPromise; window.isGestionLocked = () => false; });
 let fallos = 0;
@@ -46,6 +46,34 @@ await caso('Una venta anulada con rectificativa resta en su mes lo MISMO que sum
     return [mas.base + menos.base, mas.iva + menos.iva];
   });
   assert.deepEqual(r, [0, 0]);
+});
+await caso('Con descuento, base + cuota es EXACTAMENTE lo cobrado por la comida: 55,90 € al 15 % = 47,51 € (no 47,52 €)', async () => {
+  const r = await pag.evaluate(() => {
+    const v = {items: [{price: 55.9, qty: 1, ivaPct: 10}], descuentoPct: 15};
+    const g = ivaDeTicketPorTipo(v)[10]; const grupos = saleIvaGroupsForFiscal(v);
+    return {gross: g.gross, suma: Math.round((g.base + g.iva) * 100) / 100, g2: Math.round((grupos[0].base + grupos[0].cuota) * 100) / 100};
+  });
+  assert.equal(r.gross, 47.51); assert.equal(r.suma, 47.51); assert.equal(r.g2, 47.51, 'el ticket impreso / VeriFactu debe declarar lo mismo');
+});
+await caso('Barrido de 600 tickets con descuento (1-3 líneas, 1-2 tipos de IVA): la suma de base + cuota de todos los tipos es siempre subtotal − descuento redondeado, al céntimo', async () => {
+  const malos = await pag.evaluate(() => {
+    const malos = []; let sem = 11; const rnd = () => (sem = (sem * 16807) % 2147483647) / 2147483647;
+    for(let k = 0; k < 600; k++){
+      const nl = 1 + Math.floor(rnd() * 3), d = [5, 10, 12.5, 15, 20, 33, 7][Math.floor(rnd() * 7)];
+      const items = Array.from({length: nl}, () => ({price: Math.round((0.5 + rnd() * 40) * 100) / 100, qty: 1 + Math.floor(rnd() * 4), ivaPct: rnd() < 0.5 ? 10 : 21}));
+      const subtotal = roundMoney(items.reduce((a, i) => a + i.price * i.qty, 0)), descuentoImporte = roundMoney(subtotal * d / 100);
+      const esperado = Math.round((subtotal - descuentoImporte) * 100);
+      const porTipo = ivaDeTicketPorTipo({items, descuentoPct: d, subtotal, descuentoImporte});
+      const suma = Object.values(porTipo).reduce((a, g) => a + Math.round((g.base + g.iva) * 100), 0);
+      const sumaGross = Object.values(porTipo).reduce((a, g) => a + Math.round(g.gross * 100), 0);
+      // rectificativa: resta exactamente lo mismo
+      const neg = ivaDeTicketPorTipo({items, descuentoPct: d, subtotal, descuentoImporte}, -1);
+      const cero = Object.keys(porTipo).every(r => Math.round((porTipo[r].base + neg[r].base) * 100) === 0 && Math.round((porTipo[r].iva + neg[r].iva) * 100) === 0);
+      if(suma !== esperado || sumaGross !== esperado || !cero) malos.push({d, subtotal, esperado, suma, sumaGross, cero});
+    }
+    return malos;
+  });
+  assert.equal(malos.length, 0, malos.length + ' tickets no cuadran, p. ej. ' + JSON.stringify(malos.slice(0, 2)));
 });
 await navegador.close();
 console.log(fallos ? `\n❌ ${fallos} casos fallaron` : '\n✅ los casos del IVA por ticket pasaron');

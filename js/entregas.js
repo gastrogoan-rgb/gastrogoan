@@ -789,16 +789,40 @@ function entPreviewHtml(que, txt){
   });
   return `<ul class="mn-prev-lista">${items.join('')}</ul><small class="mn-prev-pie">${escapeHtml(gl({es:'Se guarda al salir del campo. Las líneas con ⚠ no se guardan.', ca:'Es desa en sortir del camp. Les línies amb ⚠ no es desen.', en:'Saved when you leave the field. Lines with ⚠ are not saved.'}))}</small>`;
 }
+// Importe en € de un código sobre (platos + envío). REGLA ÚNICA: la web pública (`descuentoDeCodigo`, reservagastrogoan.html) lleva la MISMA fórmula escrita igual
+// (un código en € es un importe fijo sobre platos + envío; en % es el % de ese mismo total). Antes la app convertía los € a % SOBRE LOS PLATOS y luego aplicaba
+// ese % al total con envío: platos 20 € + envío 3 € + código 5 € → la web cobraba 18,00 € y la app 17,25 €.
+function entImporteCodigo(c, subtotal, envio){
+  const base = (Number(subtotal) || 0) + (Number(envio) || 0);
+  const importe = Math.min(base, c.pct > 0 ? Math.round(base * c.pct) / 100 : (Number(c.eur) || 0));
+  return Math.round(importe * 100) / 100;
+}
+// Pedidos de la web con este código que aún no se han aceptado: cuentan para el tope de usos (si no, dos pedidos pendientes gastarían el mismo código de un solo uso).
+function entCodigoPendientes(codigo){
+  const cod = String(codigo || '').toUpperCase();
+  return (DB.tpvOrders || []).filter(o => o && o.codigoPromo && String(o.codigoPromo).toUpperCase() === cod && !o.codigoUsoContado).length;
+}
 // La app valida el código con SUS reglas al recibir el pedido (el navegador solo lo enseña). Devuelve {codigo, pct} o null.
-function entAplicarCodigo(codigo, subtotal){
+// NO cuenta el uso: un pedido que no se paga o se rechaza no debe quemar usos (compensaciones de un solo uso). El uso se anota al ACEPTAR (`entContarUsoCodigo`).
+function entAplicarCodigo(codigo, subtotal, envio){
   const p = (DB.business && DB.business.pedidos) || {}; const cod = String(codigo || '').trim().toUpperCase(); if(!cod) return null;
   const c = (p.codigos || []).find(x => x && String(x.codigo).toUpperCase() === cod); if(!c) return null;
   if(c.hasta && c.hasta < todayStr()) return null;
-  if(c.usosMax > 0 && (c.usados || 0) >= c.usosMax) return null;
+  if(c.usosMax > 0 && (c.usados || 0) + entCodigoPendientes(cod) >= c.usosMax) return null;
   if(c.minimo > 0 && subtotal + 0.001 < c.minimo) return null;
-  c.usados = (c.usados || 0) + 1;
-  const pct = c.pct > 0 ? c.pct : Math.min(100, Math.round(c.eur / Math.max(0.01, subtotal) * 10000) / 100);
-  return {codigo: c.codigo, pct};
+  const base = (Number(subtotal) || 0) + (Number(envio) || 0);
+  const importe = entImporteCodigo(c, subtotal, envio);
+  const pct = c.pct > 0 ? c.pct : (base > 0 ? Math.min(100, Math.round(importe / base * 100000000) / 1000000) : 0);
+  return {codigo: c.codigo, pct, importe};
+}
+// Anota el uso del código de un pedido cuando se ACEPTA (una sola vez por pedido).
+function entContarUsoCodigo(order){
+  try{
+    if(!order || !order.codigoPromo || order.codigoUsoContado) return;
+    const c = (((DB.business || {}).pedidos || {}).codigos || []).find(x => x && String(x.codigo).toUpperCase() === String(order.codigoPromo).toUpperCase());
+    order.codigoUsoContado = true;
+    if(c) c.usados = (c.usados || 0) + 1;
+  }catch(e){}
 }
 // Compensación por retraso: si llegó tarde (pasada la ventana por más de `compensarMin`), la app prepara un código de UN solo uso y lo deja
 // listo para mandarlo por WhatsApp. Nunca se manda solo (no hay API de mensajes): lo pulsa una persona.

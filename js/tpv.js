@@ -848,6 +848,7 @@ async function acceptOnlineOrder(orderId, auto){
     }
 
     order.status = 'abierta';
+    if(typeof entContarUsoCodigo === 'function') entContarUsoCodigo(order);   // el código solo gasta un uso cuando el pedido se acepta
     const ahora = new Date().toISOString();
     if(!order.aceptadoAt) order.aceptadoAt = ahora;
     if(order.tipo === 'delivery' && !order.pinEntrega) order.pinEntrega = String(Math.floor(1000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9000)));
@@ -1579,6 +1580,7 @@ function confirmAddMenuToOrder(orderId, menuId){
   const m = DB.menus.find(x=>x.id===menuId);
   if(!order || !m) return;
   if(esPedidoSoloLectura(order)) return;
+  if(edicionBloqueadaPorCuentaDividida(order)) return;
   let suplementoTotal = 0;
   let extrasTotal = 0;
   const selections = (m.grupos||[]).map(g => {
@@ -3642,10 +3644,29 @@ function platoPriceForOrder(p, order){
   if(order && order.tipo === 'delivery' && p.deliverySupplement) return roundMoney(p.precio + p.deliverySupplement);
   return p.precio;
 }
+// P1 (tanda 2, dinero): con una parte de la cuenta ya cobrada NO se tocan las líneas. Las partes se fijan al generarse y `finalizeSplitOrder`
+// cierra con el total de lo que haya en la comanda: añadir un plato dejaba una venta de 80 € con 60 € cobrados (y quitar uno cobraba de más)
+// sin ningún aviso. Devuelve true (y avisa) si la edición está bloqueada. Sin ninguna parte cobrada, el reparto generado queda obsoleto
+// con el cambio y se descarta (se vuelve a generar al dividir otra vez), como hace `cancelSplit`.
+function cuentaDivididaConPartesCobradas(order){
+  return !!(order && Array.isArray(order.splitPayments) && order.splitPayments.some(p => p && p.paid));
+}
+function edicionBloqueadaPorCuentaDividida(order){
+  if(!order) return false;
+  if(cuentaDivididaConPartesCobradas(order)){
+    try{ showToast(t('msg.splitPaidLocked')); }catch(e){}
+    return true;
+  }
+  if(order.splitPayments || order.splitMode){
+    delete order.splitMode; delete order.splitPayments; delete order.itemAssignments; delete order.splitItemsN;
+  }
+  return false;
+}
 function addOrderItem(orderId, secId, platoId){
   const order = DB.tpvOrders.find(o => o.id === orderId);
   const p = findCartaPlato(secId, platoId);
   if(!order || !p) return;
+  if(edicionBloqueadaPorCuentaDividida(order)) return;
   if((p.modificadores||[]).length){
     openAddItemModal(orderId, secId, platoId);
     return;
@@ -3727,6 +3748,7 @@ function confirmAddOrderItem(orderId, secId, platoId){
   const order = DB.tpvOrders.find(o => o.id === orderId);
   const p = findCartaPlato(secId, platoId);
   if(!order || !p) return;
+  if(edicionBloqueadaPorCuentaDividida(order)) return;
   const mods = p.modificadores || [];
   const selectedMods = [...document.querySelectorAll('.add-item-mod:checked')]
     .map(el => mods.find(m => m.id === parseInt(el.value)))
@@ -3769,6 +3791,7 @@ function changeOrderItemQty(orderId, idx, delta){
   const order = DB.tpvOrders.find(o => o.id === orderId);
   if(!order || !order.items[idx]) return;
   if(esPedidoSoloLectura(order)) return;   // defensa real: no solo el botón escondido
+  if(edicionBloqueadaPorCuentaDividida(order)) return;
   const line = order.items[idx];
   // Bajar la cantidad de un plato que ya se ha marchado a cocina (o servido)
   // exige PIN y motivo: si no, se podría reducir en silencio la venta de
@@ -3793,6 +3816,7 @@ function removeOrderItem(orderId, idx){
   const order = DB.tpvOrders.find(o => o.id === orderId);
   if(!order || !order.items[idx]) return;
   if(esPedidoSoloLectura(order)) return;
+  if(edicionBloqueadaPorCuentaDividida(order)) return;
   const line = order.items[idx];
   // Si el plato ya se ha marchado a cocina (incluido si ya se ha entregado),
   // o si ya lo pagó el cliente por su cuenta desde el móvil (confirmado o
@@ -3864,6 +3888,7 @@ function confirmVoidLine(){
   const order = DB.tpvOrders.find(o => o.id === orderId);
   const line = order && order.items[idx];
   if(!order || !line) return;
+  if(edicionBloqueadaPorCuentaDividida(order)){ voidPending = null; return; }
   const reasonSel = document.getElementById('void-reason-select').value;
   const reasonOther = document.getElementById('void-reason-other').value.trim();
   const motivo = reasonSel === 'otro' ? (reasonOther || t(VOID_REASON_KEYS.otro)) : t(VOID_REASON_KEYS[reasonSel]);
@@ -4463,6 +4488,8 @@ let discountPending = null; // {orderId, pct}
 function requestApplyDiscount(orderId){
   const order = DB.tpvOrders.find(o => o.id === orderId);
   if(!order) return;
+  // Un descuento nuevo con partes ya cobradas cambia el total que esas partes ya no recogen (mismo motivo que las líneas).
+  if(cuentaDivididaConPartesCobradas(order)){ showToast(t('msg.splitPaidLocked')); return; }
   const discPctEl = document.getElementById('payment-discount');
   const pct = Math.max(0, Math.min(100, parseFloat(discPctEl.value)||0));
   if(pct <= 0){
@@ -4520,6 +4547,7 @@ function confirmApplyDiscount(){
   const {orderId, pct} = discountPending;
   const order = DB.tpvOrders.find(o => o.id === orderId);
   if(!order) return;
+  if(cuentaDivididaConPartesCobradas(order)){ showToast(t('msg.splitPaidLocked')); return; }
   const reason = document.getElementById('discount-reason-input').value.trim();
   if(!reason){ showToast(t('msg.discountReasonRequired')); return; }
   const respSel = document.getElementById('discount-responsable-sel');
@@ -4628,15 +4656,23 @@ function ventaComplementoPosible(order, s1, c){
     if(q > qv + 1e-9){ nuevas.push(Object.assign({}, l, {qty: q - qv})); sub += p * (q - qv); }
   }
   if(Object.keys(vendidas).length) return null;                                 // algo vendido ya no está en el pedido
-  if(!nuevas.length) return null;                                               // no hay nada nuevo que facturar aparte
-  const desc = parseFloat(c.descuentoPct) || 0;
-  const subtotal = roundMoney(sub), descuentoImporte = roundMoney(subtotal * desc / 100);
   const propina = roundMoney(Math.max(0, (c.propinaCaja || 0) + (order.propinaPagadaOnline || 0) - (parseFloat(s1.propina) || 0)));
+  // P1 (tanda 2, dinero): el caso MÁS común al recoger un pedido pagado online es dejar propina en efectivo: no hay líneas nuevas, solo propina. Antes eso
+  // devolvía null y se BORRABA el ticket numerado para rehacerlo (hueco en la serie, venta movida de mes). Ahora la propina es un segundo ticket sin líneas.
+  // Un descuento distinto del que ya llevaba el ticket sí cambia lo ya facturado: ese caso no es complemento (se anula con rectificativa).
+  if(!nuevas.length){
+    if(!(propina > 0.001)) return null;                                         // nada nuevo que cobrar aparte
+    if(Math.abs((parseFloat(c.descuentoPct) || 0) - (parseFloat(s1.descuentoPct) || 0)) > 0.001) return null;
+  }
+  const desc = nuevas.length ? (parseFloat(c.descuentoPct) || 0) : 0;
+  const subtotal = roundMoney(sub), descuentoImporte = roundMoney(subtotal * desc / 100);
   const total = roundMoney(subtotal - descuentoImporte + propina);
   if(Math.abs(total - roundMoney((c.amountDue || 0) + (c.valeAplicado || 0))) > 0.02) return null;   // las cuentas no cuadran: camino de siempre
   return {lineas: nuevas, subtotal, descuentoPct: desc, descuentoImporte, propina, total};
 }
 // Id del segundo ticket: DETERMINISTA a partir del pedido (dos aparatos que lo cierren a la vez no lo duplican) y distinto del de la venta original.
+// Id de la venta REHECHA (tras anular con rectificativa el ticket original, que conserva el id del pedido): determinista, igual en todos los aparatos.
+function ventaRehechaId(order){ const n = Number(order.id); return Number.isFinite(n) ? n * 10 + 3 : String(order.id) + 'c3'; }
 function ventaComplementoId(order){ const n = Number(order.id); return Number.isFinite(n) ? n * 10 + 2 : String(order.id) + 'c2'; }
 function finalizeCharge(orderId, opts){
   const auto = !!(opts && opts.auto);
@@ -4653,7 +4689,7 @@ function finalizeCharge(orderId, opts){
   // La venta ya se apuntó al llegar el pago (apuntarVentaPagoOnline): cerrar
   // es solo cerrar. Si al recogerlo se añadió algo y queda dinero por cobrar,
   // se rehace la venta entera con lo nuevo (mismo id: no se duplica).
-  let modoCompl = null;
+  let modoCompl = null, ventaRehecha = false;
   if(order.ventaApuntada){
     const yaApuntada = (DB.sales || []).find(x => x && x.id === order.id);
     if(yaApuntada && amountDue <= 0.001){
@@ -4669,8 +4705,9 @@ function finalizeCharge(orderId, opts){
     }
     modoCompl = yaApuntada ? ventaComplementoPosible(order, yaApuntada, {descuentoPct, propinaCaja, amountDue, valeAplicado}) : null;
     if(!modoCompl){
-      DB.sales = (DB.sales || []).filter(x => !(x && x.id === order.id));
-      order.ventaApuntada = false;
+      // P1 (tanda 2, dinero): un ticket ya numerado NO se borra nunca. Se anula con su rectificativa más abajo, justo antes de apuntar la venta rehecha
+      // (si el cobro se aborta por una validación, el original queda intacto).
+      if(yaApuntada) ventaRehecha = yaApuntada; else order.ventaApuntada = false;
     }
   }
   // La propina que se registra en la venta es la de caja + la ya pagada
@@ -4717,8 +4754,19 @@ function finalizeCharge(orderId, opts){
     // ya pagado por móvil, para que quede claro en el ticket/informe de
     // dónde viene cada parte — orderAmountPaidOnline() ya la suma dentro
     // de amountPaidOnline, aquí solo se separa para mostrarla.
-    const depositPart = Math.min(order.depositAmount||0, amountPaidOnline);
-    const onlinePart = roundMoney(amountPaidOnline - depositPart);
+    let depositPart = Math.min(order.depositAmount||0, amountPaidOnline);
+    let onlinePart = roundMoney(amountPaidOnline - depositPart);
+    // N9 (tanda 2, dinero): si lo pagado online SUPERA la cuenta (se anuló un plato ya cobrado por QR, la señal era mayor que lo consumido…), la venta no puede
+    // llevar más patas de pago que total: el sobrante se anota en «Pagos sin pedido» para devolverlo, con su motivo, y la pata online se recorta.
+    const exceso = roundMoney(amountPaidOnline - total);
+    if(exceso > 0.02){   // (un céntimo de redondeo entre Stripe y la app no es un sobrante)
+      const deOnline = Math.min(onlinePart, exceso); onlinePart = roundMoney(onlinePart - deOnline);
+      depositPart = roundMoney(depositPart - Math.min(depositPart, roundMoney(exceso - deOnline)));
+      if(!DB.unmatchedOnlinePayments) DB.unmatchedOnlinePayments = [];
+      DB.unmatchedOnlinePayments.push({id: genId(), orderRef: order.clientRef || '', amount: exceso, createdAt: new Date().toISOString(), detectedAt: new Date().toISOString(),
+        motivo: 'sobrante-al-cobrar', mesa: order.tableId ? ((DB.tables.find(x => x.id === order.tableId) || {}).name || '') : togoOrderLabel(order)});
+      try{ showToast(gl({es:`Se pagó online ${fmtMoney(exceso)} más de lo que vale la cuenta: queda en «Pagos sin pedido» para devolverlo`, ca:`S'ha pagat en línia ${fmtMoney(exceso)} més del que val el compte: queda a «Pagaments sense comanda» per tornar-ho`, en:`${fmtMoney(exceso)} more than the bill was paid online: it is in “Payments without an order” to refund`})); }catch(e){}
+    }
     if(onlinePart > 0.001) pagos.push({label: t('label.paidOnlinePartialShort'), amount: onlinePart, metodoPago: 'Online'});
     if(depositPart > 0.001) pagos.push({label: t('label.depositAlreadyPaid'), amount: depositPart, metodoPago: 'Online'});
   }
@@ -4746,7 +4794,7 @@ function finalizeCharge(orderId, opts){
   // en UTC — la venta caía en el día (y el mes) anterior y no aparecía en
   // Ventas, mientras la comisión sí (1/10).
   const saleDate = (order.pagado && order.pagoFecha && amountDue <= 0.001) ? diaLocalDe(order.pagoFecha) : todayStr();
-  const sale = {id: order.id, date: saleDate, createdAt: new Date().toISOString(), total, subtotal, descuentoPct, descuentoImporte, descuentoMotivo: order.descuentoMotivo||'', descuentoResponsableNombre: order.descuentoResponsableNombre||'', propina, tableId: order.tableId, pax: order.pax||null, tipo: order.tipo||'mesa', express: order.express||false, clienteNombre: order.clienteNombre||'', clientId: order.clientId||null, camareroId: order.camareroId||null, metodoPago, pagos, items: buildSaleItemsForOrder(order), tiempos: (typeof entTiemposDeOrder === 'function' ? entTiemposDeOrder(order) : null) || undefined};
+  const sale = {id: ventaRehecha ? ventaRehechaId(order) : order.id, date: saleDate, createdAt: new Date().toISOString(), total, subtotal, descuentoPct, descuentoImporte, descuentoMotivo: order.descuentoMotivo||'', descuentoResponsableNombre: order.descuentoResponsableNombre||'', propina, tableId: order.tableId, pax: order.pax||null, tipo: order.tipo||'mesa', express: order.express||false, clienteNombre: order.clienteNombre||'', clientId: order.clientId||null, camareroId: order.camareroId||null, metodoPago, pagos, items: buildSaleItemsForOrder(order), tiempos: (typeof entTiemposDeOrder === 'function' ? entTiemposDeOrder(order) : null) || undefined};
   if(modoCompl){
     // Segundo ticket: solo lo añadido. El original (con su número, su IVA y su envío a VeriFactu) queda tal cual.
     const s1 = (DB.sales || []).find(x => x && x.id === order.id);
@@ -4757,6 +4805,17 @@ function finalizeCharge(orderId, opts){
   if(valeAplicado > 0){
     sale.valeId = order.valeRegalo.valeId; sale.valeImporte = valeAplicado;
     if(typeof canjearValeEnCobro === 'function') canjearValeEnCobro(order.valeRegalo.valeId, valeAplicado, sale);
+  }
+  if(ventaRehecha){
+    const yaApuntada = ventaRehecha;
+    if(yaApuntada.status !== 'anulada'){
+      yaApuntada.status = 'anulada';
+      yaApuntada.anuladaAt = new Date().toISOString();
+      yaApuntada.anuladaMotivo = gl({es:'Pedido modificado al recogerlo: se anula este ticket y se emite uno nuevo', ca:'Comanda modificada en recollir-la: s\'anul·la aquest tiquet i se n\'emet un de nou', en:'Order changed at pickup: this ticket is voided and a new one is issued'});
+      emitirRectificativa(yaApuntada, yaApuntada.anuladaMotivo);
+      if(yaApuntada.clientId){ const cl = (DB.clients || []).find(x => x.id === yaApuntada.clientId); if(cl) cl.points = Math.max(0, (cl.points || 0) - 1); }
+    }
+    order.ventaApuntada = false;
   }
   numerarTicket(sale);
   if(!modoCompl) applyDeliveryCommission(order, sale);
@@ -4829,7 +4888,9 @@ function generateEqualSplit(orderId){
   // más en vez de los 80€ que de verdad faltan (115€ de venta final − 35€ ya
   // pagados online). Mismo criterio que computeFinalTotal. Hallazgo de una
   // auditoría externa.
-  const total = roundMoney(orderTotal(order) * (1 - descuentoPct/100)) + (order.propina || 0) + (order.propinaPagadaOnline || 0);
+  // Misma fórmula que `finalizeSplitOrder` (subtotal − descuento redondeado): redondear `subtotal·(1−d)` daba 1 céntimo de más en 14 de 400 cuentas.
+  const baseDividir = orderTotal(order);
+  const total = roundMoney(roundMoney(baseDividir - roundMoney(baseDividir * descuentoPct / 100)) + (order.propina || 0) + (order.propinaPagadaOnline || 0));
   order.splitMode = 'equal';
   order.splitPayments = makeEqualParts(total, n).map((amount,i) => ({
     id: i+1, label: t('label.personN').replace('${n}', i+1), amount, paid:false, metodoPago:null
@@ -5187,6 +5248,40 @@ function finalizeSplitOrder(orderId){
   // comensales para que nadie pague dos veces lo ya cobrado online.
   const total = roundMoney(subtotal - descuentoImporte + propina);
   const collected = roundMoney(order.splitPayments.reduce((s,p)=>s+p.amount,0));
+  // P1 (tanda 2, dinero): lo cobrado en las partes + lo ya pagado online TIENE que ser el total de la venta. Antes `collected` se calculaba y no se
+  // comparaba con nada: una línea tocada tras repartir daba una venta de 80 € con 60 € cobrados. Si no cuadra al céntimo (±0,05), no se cierra.
+  // (Un pago online MAYOR que la cuenta, tras anular líneas, no se cobra en caja —collected 0— y no se bloquea: es el caso del «Pagos sin pedido».)
+  const difCobro = roundMoney(collected + amountPaidOnline - total);
+  if(Math.abs(difCobro) > 0.05 && !(difCobro > 0 && collected <= 0.05)){
+    showToast(gl({
+      es: `Lo cobrado en las partes (${fmtMoney(roundMoney(collected + amountPaidOnline))}) no coincide con el total de la cuenta (${fmtMoney(total)}). No se cierra para no registrar una venta que no cuadra: no cambies platos, descuento ni propina de esta cuenta; si ya se tocó algo, avisa al propietario.`,
+      ca: `El cobrat a les parts (${fmtMoney(roundMoney(collected + amountPaidOnline))}) no coincideix amb el total del compte (${fmtMoney(total)}). No es tanca per no registrar una venda que no quadra: no canviïs plats, descompte ni propina d'aquest compte; si ja s'ha tocat alguna cosa, avisa el propietari.`,
+      en: `What was charged in the parts (${fmtMoney(roundMoney(collected + amountPaidOnline))}) does not match the bill total (${fmtMoney(total)}). It is not closed so a sale that does not add up is not recorded: do not change dishes, discount or tip on this bill; if something was already changed, tell the owner.`
+    }));
+    return;
+  }
+  // P2 (tanda 2, dinero): el vale solo se gasta al cerrar la cuenta entera, así que entre «reservar» en una parte y este momento OTRA cuenta (o un canje a mano)
+  // ha podido gastarlo. Se revalida el saldo vivo AHORA, antes de apuntar nada: si no llega, no se cierra, se suelta el vale de las partes afectadas
+  // (que vuelven a quedar por cobrar) y se avisa. Así un mismo vale no se gasta dos veces.
+  {
+    const reservado = {};
+    order.splitPayments.forEach(p => { if(p.valeId && p.valeImporte > 0) reservado[p.valeId] = (reservado[p.valeId] || 0) + p.valeImporte; });
+    const malos = Object.keys(reservado).filter(id => {
+      const v = (typeof valesLista === 'function' ? valesLista() : []).find(x => String(x.id) === String(id));
+      return !v || valeErrorCobro(v) || reservado[id] > valeSaldo(v) + 0.005;
+    });
+    if(malos.length){
+      order.splitPayments.forEach(p => { if(p.valeId && malos.includes(String(p.valeId))){ delete p.valeId; delete p.valeImporte; p.paid = false; p.metodoPago = null; } });
+      saveDB();
+      showToast(gl({
+        es: 'Un vale regalo de esta cuenta ya no tiene saldo suficiente (se ha usado en otra cuenta o se ha canjeado a mano). Se ha quitado de las partes afectadas: vuelve a cobrarlas. La cuenta no se ha cerrado.',
+        ca: 'Un val regal d\'aquest compte ja no té prou saldo (s\'ha fet servir en un altre compte o s\'ha bescanviat a mà). S\'ha tret de les parts afectades: torna a cobrar-les. El compte no s\'ha tancat.',
+        en: 'A gift voucher on this bill no longer has enough balance (used on another bill or redeemed by hand). It was removed from the affected parts: charge them again. The bill was not closed.'
+      }));
+      try{ renderPaymentModal(orderId); }catch(e){}
+      return;
+    }
+  }
   discountStockForOrder(order);
   // Una parte pagada en parte con vale regalo se anota en DOS patas (lo de caja y lo del vale), igual que en la cuenta completa.
   const pagos = [];
@@ -5669,19 +5764,9 @@ function fiscalLineIvaPct(line){
 // vez de un único tipo para todo el ticket — imprescindible en cuanto se
 // mezclan platos con distinto IVA (ej. comida al 10% y un refresco para llevar al 21%; en sala, la copa también va al 10%).
 function saleIvaGroupsForFiscal(sale){
-  const descPct = parseFloat(sale.descuentoPct)||0;
-  const rates = {};
-  (sale.items||[]).forEach(line => {
-    const grossLine = (parseFloat(line.price)||0) * (parseFloat(line.qty)||0) * (1 - descPct/100);
-    if(grossLine <= 0) return;
-    const rate = fiscalLineIvaPct(line);
-    rates[rate] = (rates[rate]||0) + grossLine;
-  });
-  return Object.keys(rates).map(Number).sort((a,b)=>b-a).map(rate => {
-    const gross = rates[rate];
-    const base = gross / (1 + rate/100);
-    return {ivaPct: rate, base: Math.round(base*100)/100, cuota: Math.round((gross-base)*100)/100};
-  });
+  // Misma cuenta que el 303 y los libros (ivaDeTicketPorTipo): el ticket impreso y VeriFactu declaran lo mismo que se cobró, al céntimo.
+  const porTipo = ivaDeTicketPorTipo(sale);
+  return Object.keys(porTipo).map(Number).sort((a,b)=>b-a).map(rate => ({ivaPct: rate, base: porTipo[rate].base, cuota: porTipo[rate].iva}));
 }
 
 /* GG-025 (DT-020): UNA sola cuenta del IVA de un ticket para TODO lo fiscal (303, libros, Cuenta de Resultados, paquete del gestor). Se redondea POR TICKET y por tipo,
@@ -5690,16 +5775,28 @@ function saleIvaGroupsForFiscal(sale){
 function ivaDeTicketPorTipo(sale, signo){
   const k = signo == null ? 1 : signo;
   const descPct = parseFloat(sale.descuentoPct) || 0;
+  // Brutos por tipo SIN descuento, en céntimos enteros.
   const brutos = {};
   (sale.items || []).forEach(line => {
-    const g = (parseFloat(line.price) || 0) * (parseFloat(line.qty) || 0) * (1 - descPct / 100);
+    const g = (parseFloat(line.price) || 0) * (parseFloat(line.qty) || 0);
     if(!(g > 0)) return;   // como siempre: una línea a cero o negativa no cuenta
     const rate = line.ivaPct != null ? parseFloat(line.ivaPct) : parseFloat(ivaPorDefectoDe(line));
     brutos[rate] = (brutos[rate] || 0) + g;
   });
+  const tipos = Object.keys(brutos);
+  const cents = {}; let S = 0;
+  tipos.forEach(r => { cents[r] = Math.round(brutos[r] * 100 + 1e-9); S += cents[r]; });
+  // P3 (tanda 2, dinero): el ticket cobra `subtotal − round(subtotal·d)`. Antes cada tipo redondeaba `Σ·(1−d)` por su cuenta y base+cuota salía 1 céntimo
+  // por encima de lo cobrado (15 de 400 tickets con un solo tipo). Ahora el descuento YA redondeado de la venta se reparte entre tipos, proporcional
+  // y por mayor resto, así que la suma de brutos es EXACTAMENTE lo cobrado por la comida.
+  const D = descPct > 0 ? Math.round(roundMoney(S / 100 * descPct / 100) * 100) : 0;
+  const parte = {}; let usado = 0;
+  const resto = tipos.map(r => { const crudo = S > 0 ? D * cents[r] / S : 0; parte[r] = Math.floor(crudo + 1e-9); usado += parte[r]; return {r, f: crudo - Math.floor(crudo + 1e-9)}; })
+    .sort((a, b) => b.f - a.f);
+  for(let n = D - usado, q = 0; n > 0 && resto.length; n--, q = (q + 1) % resto.length) parte[resto[q].r]++;
   const out = {};
-  Object.keys(brutos).forEach(r => {
-    const rate = parseFloat(r), gross = Math.round(brutos[r] * 100) / 100 * k;
+  tipos.forEach(r => {
+    const rate = parseFloat(r), gross = (cents[r] - parte[r]) / 100 * k;
     const base = Math.round(gross / (1 + rate / 100) * 100) / 100;
     out[rate] = {base, iva: Math.round((gross - base) * 100) / 100, gross};
   });
@@ -5922,11 +6019,15 @@ async function processVerifactuQueue(){
   // GG-061: «finally» para que una excepción inesperada (guardar, un campo raro) NO deje la cola parada hasta recargar la página.
   try{
     for(const sale of pending){
+      // N10: la fusión con otro aparato pudo SUSTITUIR el objeto de la venta durante el await: se escribe en la viva y no se pisa un «enviada» ajeno.
+      const viva = () => (DB.sales || []).find(x => x && x.id === sale.id) || sale;
       try{
         const result = await submitSaleToVerifactuProvider(sale, cfg);
-        sale.verifactu = {status: 'sent', ...result, sentAt: new Date().toISOString()};
+        const v = viva(); if(v.verifactu && v.verifactu.status === 'sent') continue;
+        v.verifactu = {status: 'sent', ...result, sentAt: new Date().toISOString()};
       }catch(e){
-        sale.verifactu = {status: 'pending', lastError: e.message, lastAttemptAt: new Date().toISOString()};
+        const v = viva(); if(v.verifactu && v.verifactu.status === 'sent') continue;
+        v.verifactu = {status: 'pending', lastError: e.message, lastAttemptAt: new Date().toISOString()};
       }
     }
     saveDB();

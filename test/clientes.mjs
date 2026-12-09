@@ -236,7 +236,7 @@ await caso('Deshacer el último canje devuelve el saldo y la contabilidad; un va
     valeDeshacerCanje(v.id);
     const tras = {estado: valeEstado(v), saldo: valeSaldo(v), fecha: valeAsiento(v).canjeFecha, parcial: valeAsiento(v).canjeParcial};
     openCanjeVale(v.id); document.getElementById('canje-importe').value = '30'; confirmarCanjeVale(v.id); closeModal();
-    const otra = (() => { confirmarCanjeVale(v.id); return v.canjes.length; })();
+    const otra = (() => { confirmarCanjeVale(v.id); return valeCanjes(v).length; })();   // canjes VIVOS: el deshecho queda marcado `devuelto`, no se borra (tanda 2)
     return {tras, otra};
   });
   assert.deepEqual(r.tras, {estado: 'parcial', saldo: 30, fecha: null, parcial: 20}); assert.equal(r.otra, 2, 'dejó canjear un vale ya canjeado');
