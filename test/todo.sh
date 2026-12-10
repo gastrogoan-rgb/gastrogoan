@@ -163,6 +163,7 @@ lanzar; node test/datos-no-se-pierden.mjs > "$SALIDA/datos-no-se-pierden.txt" 2>
 lanzar; node test/cierre-mes-fecha.mjs > "$SALIDA/cierre-mes-fecha.txt" 2>&1 & PCMF=$!
 lanzar; node test/reclamar-propiedad.mjs > "$SALIDA/reclamar-propiedad.txt" 2>&1 & PRECP=$!
 lanzar; node test/identidad-negocio.mjs > "$SALIDA/identidad-negocio.txt" 2>&1 & PIDNEG=$!
+lanzar; node test/sin-escribir-en-plataforma.mjs > "$SALIDA/sin-plataforma.txt" 2>&1 & PIDSINPLAT=$!
 lanzar; node test/precio-escandallo-tpv.mjs > "$SALIDA/precio-escandallo-tpv.txt" 2>&1 & PPETPV=$!
 lanzar; node test/pago-dos-tablets.mjs > "$SALIDA/pago-dos-tablets.txt" 2>&1 & PPDT=$!
 lanzar; node test/vales-dos-aparatos.mjs > "$SALIDA/vales-dos-aparatos.txt" 2>&1 & PVDA=$!
@@ -185,6 +186,7 @@ lanzar; node test/sync-tanda3.mjs > "$SALIDA/sync-tanda3.txt" 2>&1 & PST3=$!
 lanzar; node test/descartes-sync.mjs > "$SALIDA/descartes-sync.txt" 2>&1 & PDESC=$!
 lanzar; node test/catalogo-sin-repetidos.mjs > "$SALIDA/catalogo-sin-repetidos.txt" 2>&1 & PCSR=$!
 lanzar; node test/recibo-domiciliado.mjs > "$SALIDA/recibo-domiciliado.txt" 2>&1 & PRDOM=$!
+lanzar; node test/failover-dns.mjs > "$SALIDA/failover-dns.txt" 2>&1 & PFOV=$!
 lanzar; node test/importes.mjs > "$SALIDA/importes.txt" 2>&1 & PIMPT=$!
 lanzar; node test/dos-cargas.mjs > "$SALIDA/dos-cargas.txt" 2>&1 & PDOSC=$!
 lanzar; node test/personal.mjs > "$SALIDA/personal.txt" 2>&1 & P135=$!
@@ -670,6 +672,7 @@ espera $PPDT "Pago con tarjeta en dos tablets (GG-037): la comisión no se dupli
 espera $PPETPV "Precio Escandallo → TPV (GG-031): cambiar el PVP llega al precio que cobra el TPV sin abrir la Oferta" "$SALIDA/precio-escandallo-tpv.txt" "los casos de precio Escandallo → TPV pasaron"
 espera $PRECP "Reclamar la propiedad del negocio sin correo (C1): capacidad derivada de usuario+PIN, tolerante a reglas antiguas" "$SALIDA/reclamar-propiedad.txt" "los casos de reclamar la propiedad pasaron"
 espera $PIDNEG "Identidad del negocio sin correo (C1): segundo aparato del dueño, sesión renovada, aviso discreto con reglas antiguas, reglas con el candado" "$SALIDA/identidad-negocio.txt" "los casos de identidad del negocio pasaron"
+espera $PIDSINPLAT "Las pruebas automáticas no abren la plataforma de producción (43.605 espejos de prueba el 10/12)" "$SALIDA/sin-plataforma.txt" "Sin escribir en la plataforma"
 espera $PCMF "Cierre de mes con fecha (A4, GG-024): hora de cierre, fusión entre aparatos y aviso de ventas posteriores" "$SALIDA/cierre-mes-fecha.txt" "los casos del cierre de mes con fecha pasaron"
 espera $PDNSP "Datos que no se pierden (A5): archivar solo ejercicios cerrados, jornada con autor, empleado sin acceso a la nube, sucursal sin identidad del padre" "$SALIDA/datos-no-se-pierden.txt" "los casos de datos que no se pierden pasaron"
 espera $PFLOC "Fechas locales a las 00:30 de Madrid (A4, GG-026): conciliación, motor fiscal e I+D" "$SALIDA/fechas-locales.txt" "los casos de fechas locales pasaron"
@@ -693,4 +696,5 @@ espera $PWCP "Web de reservas: caché de 10 min de la guía de la plataforma y d
 espera $PDESC "Cambios descartados en un conflicto de sincronización (T6, GG-080/081): una edición pisada por la nube o un borrado que gana a una edición se anota (campo, valor perdido, valor ganador) y sale en la campana, sin cambiar quién gana, sin ruido, sin bucle de subida y con tope de 50" "$SALIDA/descartes-sync.txt" "cambios descartados en un conflicto de sincronización: todo en orden"
 espera $PCSR "Catálogo de materia prima sin repetidos (GG-123): la siembra usa ids fijos (dos aparatos no duplican el catálogo) y Mega Lista avisa de posibles duplicados y los fusiona sin perder precios, stock ni recetas" "$SALIDA/catalogo-sin-repetidos.txt" "los casos del catálogo sin repetidos pasaron"
 espera $PRDOM "Recibo domiciliado de proveedores (GG-122): sin aviso de pago pendiente, fecha de cargo en gastos y previsión, datos antiguos como siempre" "$SALIDA/recibo-domiciliado.txt" "los casos del recibo domiciliado de proveedores pasaron"
+espera $PFOV "Segundo servidor con conmutación (GG-120): cloud-init de la fase 2 generado sin tocar la fase 1, cliente con dos direcciones, límites medidos, vigilante del DNS, Caddy del par y copia sin red" "$SALIDA/failover-dns.txt" "el segundo servidor con conmutación: generador"
 exit $FALLOS

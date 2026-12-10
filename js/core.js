@@ -8348,6 +8348,15 @@ function programarSoltarPlataforma(){
 
 function getPlatformFirebaseApp(){
   if(typeof firebase === 'undefined') return Promise.resolve(null);
+  /* Un navegador automatizado (pruebas, CI) NUNCA toca la plataforma de producción: a 10/12 había 43.605 espejos de «Restaurante de Prueba» en
+     gastrogoan/public, publicados por las pruebas que arrancan la app sin bloquear la red de Firebase. Un cliente real no es un navegador
+     automatizado (navigator.webdriver es false), así que esto no le afecta. Las pruebas con emulador usan otra URL y siguen como siempre. */
+  try{
+    if(typeof navigator !== 'undefined' && navigator.webdriver === true && /plataforma-gastrogoan-default-rtdb/.test(String(PLATFORM_FIREBASE_CONFIG.databaseURL))){
+      console.warn('Navegador automatizado: no se abre la plataforma de producción.');
+      return Promise.resolve(null);
+    }
+  }catch(e){}
   try{
     let app;
     try{
