@@ -42,6 +42,7 @@ globalThis.fetch = async (url, opts = {}) => {
     const acc = u.pathname.match(/^\/v2\/core\/accounts\/(acct_\w+)$/);
     if(acc) return new Response(JSON.stringify(cuentas[acc[1]]));
     if(u.pathname === '/v2/core/account_links') return new Response(JSON.stringify({url: 'https://connect.stripe.com/setup/' + cuerpo.account}));
+    if(u.pathname === '/v1/payment_intents/pi_tarde'){ globalThis.__intentosTarde = (globalThis.__intentosTarde || 0) + 1; return new Response(JSON.stringify({id: 'pi_tarde', latest_charge: {balance_transaction: globalThis.__intentosTarde >= 2 ? {fee: 27} : null}})); }
     if(u.pathname.startsWith('/v1/payment_intents/')){ assert.ok(opts.headers['Stripe-Account'], 'la comisión se lee fuera de la cuenta del restaurante'); return new Response(JSON.stringify({id: 'pi_1', latest_charge: {balance_transaction: {fee: 55}}})); }
     if(u.pathname === '/v1/checkout/sessions'){ const s = {id: 'cs_' + sesiones.length, url: 'https://checkout.stripe.com/c/pay/cs_' + sesiones.length}; sesiones.push({s, cuerpo, cuenta: opts.headers['Stripe-Account']}); return new Response(JSON.stringify(s)); }
     throw new Error('Stripe: ruta no simulada ' + u.pathname);
@@ -187,6 +188,10 @@ await caso('El aviso de pago solo vale con la firma de Stripe, de la cuenta corr
   assert.equal(pago.comision, 0.55, 'no se apunta la comisión real de Stripe');
   await llamar('POST', '/stripe/webhook', cuerpo, {'stripe-signature': firmar(cuerpo)});
   assert.equal(Object.keys(leer(`gastrogoan/pagos/${derivado}`)).length, 1, 'Stripe reintenta y se duplica');
+  // La comisión aún no disponible en el primer intento: se reintenta y se apunta la real (0,27 €), no una estimación
+  const tarde = JSON.stringify({type: 'checkout.session.completed', account: 'acct_1', data: {object: {id: 'cs_t', payment_status: 'paid', amount_total: 55, payment_intent: 'pi_tarde', metadata: {publicId: derivado, orderRef: 'REFtarde1234'}}}});
+  await llamar('POST', '/stripe/webhook', tarde, {'stripe-signature': firmar(tarde)});
+  assert.equal(leer(`gastrogoan/pagos/${derivado}/REFtarde1234`).comision, 0.27, 'no reintenta la comisión que Stripe aún no tenía');
   return 'firma falsa, vieja o de otra cuenta: no · buena: en /pagos, una vez';
 });
 
