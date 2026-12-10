@@ -5649,6 +5649,7 @@ function codigoPromoValido(subtotal){
   if(c.minimo > 0 && subtotal + 0.001 < c.minimo) return {error: 'ent.codigo.minimo', min: c.minimo};
   return {codigo: c.codigo, pct: c.pct || 0, eur: c.eur || 0};
 }
+// Regla ÚNICA con la app (`entImporteCodigo`, js/entregas.js): un código en € es un importe fijo sobre platos + envío; en %, el % de ese mismo total. Si se cambia aquí, cambiarlo allí.
 function descuentoDeCodigo(subtotal, envio){
   const v = codigoPromoValido(subtotal); if(!v || v.error) return {v, importe: 0};
   const base = subtotal + envio;
