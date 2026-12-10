@@ -11234,6 +11234,266 @@ function warnIfConcurrentEditLost(key, localArr, remoteArr){
     }
   }catch(e){ console.error('Error detectando conflicto de sincronización', e); }
 }
+/* ============================================================
+   CAMBIOS DESCARTADOS EN UN CONFLICTO (T6, 10/12, GG-080 y GG-081)
+
+   Decisión del dueño sobre C2: NO se reescribe la fusión por registro. Cuando dos aparatos editan el MISMO registro
+   (misma carta, mismo ingrediente…), mergeArraysById / fusion3 se quedan con la versión de la nube entera, y cuando uno
+   borra mientras el otro edita gana el borrado. Eso sigue igual. Lo que cambia es que YA NO es en silencio: aquí se
+   anota qué se descartó (campo, valor que se tenía, valor que ganó) y la campana lo enseña con su detalle.
+
+   · Solo se anota si había una edición LOCAL sin subir Y la nube cambió ese MISMO dato de otra forma (contra la foto
+     de lo último sincronizado). Dos ediciones idénticas, o diferencias solo de ruido (marcas de tiempo, contadores que
+     ya se funden aparte: stock, puntos…), no cuentan.
+   · El registro es LOCAL de cada aparato (localStorage, por negocio) y NO viaja a la nube: no cambia DB, así que no
+     puede crear un bucle de subida (ver test/emulador/bucle-sync.mjs) y cada aparato solo ve lo que perdió ÉL.
+   · Acotado: 50 entradas; el aviso se agrupa por bloque; el toast sale una vez por sesión (y, si es dinero, como mucho
+     uno por minuto). Todo va en try/catch: es un aviso, nunca puede romper la sincronización. */
+const DESCARTES_MAX = 50;
+const DESCARTES_LS = 'gastrogoan_descartes';
+const DESCARTES_LISTAS = new Set(['ingredients', 'recipes', 'fichas', 'providers', 'tables', 'employees', 'cartas', 'menus', 'clients', 'elaboraciones',
+  'promos', 'purchaseOrders', 'reservations', 'cashClosures', 'horariosFijos', 'menuItems', 'cleaningTasks', 'sales']);
+const DESCARTES_DINERO = new Set(['sales', 'cashClosures', 'purchaseOrders', 'ge.fijos', 'ge.variables', 'ge.capex']);
+/* Último tramo de la ruta de un dato que es RUIDO: marcas de tiempo y contadores/derivados que otras funciones ya funden por delta. */
+const DESCARTES_RUIDO_RE = /^(?:\w*(?:At|Ts)|ts|updated\w*|modified\w*|edited\w*|last\w*|ultim\w*|actualiz\w*|stock|qty|usedDates|points|noShows|lineasQuitadas|_\w*)$/;
+const DESCARTES_SIN_BASE = {};   // marca: no hay foto de lo último sincronizado (solo se comparan los dos lados)
+const DESCARTES_BORRADO = {};    // `descartesCampos` compara una edición contra «nada»: un objeto vacío
+let descartesToastSesion = false, descartesToastUltimo = 0;
+/* Registros que aquí estaban editados sin subir y que la nube ya no trae (otro aparato los borró): se guarda cómo eran en la última foto, porque al
+   llegar la lista de la nube esa foto se actualiza y, si la lápida llega DESPUÉS (el orden de los bloques no está garantizado), ya no habría con qué comparar. */
+const descartesHuerfanos = new Map();
+function descartesUltimoTramo(ruta){ return String(ruta).split('.').pop().replace(/\[\d+\]$/, ''); }
+function descartesEsRuido(ruta){ return DESCARTES_RUIDO_RE.test(descartesUltimoTramo(ruta)); }
+function descartesLeer(){
+  try{
+    const o = JSON.parse(localStorage.getItem(lsClaveDeNegocio(DESCARTES_LS)) || 'null');
+    if(o && Array.isArray(o.items)){ if(!o.porBloque || typeof o.porBloque !== 'object') o.porBloque = {}; return o; }
+  }catch(e){}
+  return {items: [], porBloque: {}};
+}
+function descartesGuardar(o){ try{ localStorage.setItem(lsClaveDeNegocio(DESCARTES_LS), JSON.stringify(o)); }catch(e){} }
+function descartesVal(v){
+  if(v === undefined || v === null || v === '') return '—';
+  let s;
+  if(typeof v === 'object'){ try{ s = JSON.stringify(v); }catch(e){ s = '[…]'; } } else s = String(v);
+  return s.length > 60 ? s.slice(0, 57) + '…' : s;
+}
+function descartesNombre(key, it, id){
+  const n = it && (it.name || it.nombre || it.title || it.titulo || it.clienteNombre || it.concepto || it.concept || it.proveedor || it.descripcion || it.description);
+  if(n && typeof n === 'string') return n.slice(0, 40);
+  return (key === 'sales' ? '#' : '') + String(id).slice(-8);
+}
+/* Los datos (hojas) de la copia LOCAL que NO sobreviven en la versión que gana (`rem`): aquí se cambiaron (loc ≠ base) y allí son otra cosa (loc ≠ rem).
+   Vale tanto si la nube tocó ese mismo dato como si tocó OTRO del mismo registro (GG-080, S3: precio aquí y unidad allí): gana el registro entero de la
+   nube y el cambio de aquí se pierde igual. Quien llama ya comprobó que el registro de la nube SÍ cambió respecto a la base (si no, manda lo local). */
+function descartesCampos(base, loc, rem){
+  const out = [];
+  const sinBase = base === DESCARTES_SIN_BASE;
+  const eq = (a, b) => a === b || sonIgualesRapido(a, b) || canonicalStringify(a) === canonicalStringify(b);
+  const esObj = x => x && typeof x === 'object' && !Array.isArray(x);
+  const conId = a => a.length > 0 && a.every(x => x && typeof x === 'object' && !Array.isArray(x) && x.id != null);
+  const rec = (b, l, r, ruta, prof) => {
+    if(out.length >= 12) return;
+    if(eq(l, r)) return;                                  // la misma edición en los dos lados: nada se pierde
+    if(!sinBase && eq(l, b)) return;                      // aquí no se tocó: no se pierde nada de este aparato
+    if(ruta && descartesEsRuido(ruta)) return;
+    if(prof < 8 && esObj(l) && esObj(r)){
+      new Set([...Object.keys(l), ...Object.keys(r)]).forEach(k => rec(esObj(b) ? b[k] : undefined, l[k], r[k], ruta ? ruta + '.' + k : k, prof + 1));
+      return;
+    }
+    if(prof < 8 && Array.isArray(l) && Array.isArray(r) && conId(l) && conId(r) && (sinBase || !Array.isArray(b) || b.length === 0 || conId(b))){
+      const de = a => { const m = new Map(); (Array.isArray(a) ? a : []).forEach(x => { if(x && x.id != null) m.set(String(x.id), x); }); return m; };
+      const ml = de(l), mr = de(r), mb = sinBase ? new Map() : de(b);
+      new Set([...ml.keys(), ...mr.keys()]).forEach(i => rec(mb.get(i), ml.get(i), mr.get(i), ruta + '.#' + i, prof + 1));
+      return;
+    }
+    out.push({c: ruta || '·', perdido: descartesVal(l), ganador: descartesVal(r)});
+  };
+  rec(sinBase ? undefined : base, loc, rem, '', 0);
+  return out;
+}
+function descartesRegistrarLote(lista){
+  try{
+    if(!lista || !lista.length) return 0;
+    const est = descartesLeer();
+    const vistas = new Set(est.items.slice(0, 30).map(e => e.huella));
+    const nuevas = [];
+    lista.slice(0, 20).forEach(e => {
+      e.huella = [e.bloque, e.ref, e.motivo, JSON.stringify(e.campos)].join('|');
+      if(vistas.has(e.huella)) return;
+      vistas.add(e.huella);
+      e.ts = Date.now();
+      e.dinero = DESCARTES_DINERO.has(e.bloque);
+      nuevas.push(e);
+    });
+    if(!nuevas.length) return 0;
+    nuevas.forEach(e => { est.porBloque[e.bloque] = (est.porBloque[e.bloque] || 0) + 1; });
+    est.items = nuevas.concat(est.items).slice(0, DESCARTES_MAX);
+    descartesGuardar(est);
+    descartesAvisarToast(nuevas);
+    if(typeof avisosProgramar === 'function') avisosProgramar(1200);
+    return nuevas.length;
+  }catch(err){ console.error('Error anotando un cambio descartado', err); return 0; }
+}
+function descartesBloqueEtiqueta(b){ const k = 'descartes.bloque.' + b; const x = t(k); return x === k ? b : x; }
+function descartesAvisarToast(nuevas){
+  try{
+    if(typeof showToast !== 'function') return;
+    const ahora = Date.now();
+    const hayDinero = nuevas.some(e => e.dinero);
+    if(hayDinero ? (ahora - descartesToastUltimo < 60000) : descartesToastSesion) return;
+    descartesToastSesion = true; if(hayDinero) descartesToastUltimo = ahora;
+    const e = nuevas.find(x => x.dinero) || nuevas[0];
+    const mismos = nuevas.filter(x => x.bloque === e.bloque);
+    const que = descartesBloqueEtiqueta(e.bloque) + (mismos.length === 1 && e.nombre ? ' «' + e.nombre + '»' : '');
+    showToast(t('descartes.toast').replace('${que}', que) + (hayDinero ? t('descartes.revisaDinero') : ''), 5000);
+  }catch(err){}
+}
+/* Antes de fusionar un bloque que es una lista por id: ¿qué ediciones locales sin subir van a perder contra la nube? */
+function descartesDeListas(key, local, remote, getBase){
+  try{
+    if(!Array.isArray(local) || !Array.isArray(remote) || !local.length || !remote.length) return;
+    const locMap = new Map();
+    for(let i = 0; i < local.length; i++){ const x = local[i]; if(x && x.id != null) locMap.set(String(x.id), x); }
+    let baseMap = null;
+    const baseDe = id => {
+      if(baseMap === null){
+        baseMap = new Map();
+        let b = null; try{ b = getBase(); }catch(e){}
+        if(Array.isArray(b)) b.forEach(x => { if(x && x.id != null) baseMap.set(String(x.id), x); });
+      }
+      return baseMap.get(id);
+    };
+    const nuevos = [];
+    for(let i = 0; i < remote.length; i++){
+      const r = remote[i];
+      if(!r || r.id == null) continue;
+      const id = String(r.id), l = locMap.get(id);
+      if(!l || l === r || sonIgualesRapido(l, r)) continue;
+      if(key === 'sales' && typeof ventasSonCobrosDistintos === 'function' && ventasSonCobrosDistintos(l, r)) continue;   // dos cobros: se conservan los dos
+      const b = baseDe(id);
+      if(!b) continue;                                    // sin foto anterior no se distingue «mi cambio» de «su cambio»
+      if(sonIgualesRapido(r, b) || canonicalStringify(r) === canonicalStringify(b)) continue;   // la nube no cambió este registro: manda lo local (preferLocalWhenRemoteStale)
+      const campos = descartesCampos(b, l, r);
+      if(campos.length) nuevos.push({bloque: key, ref: id, nombre: descartesNombre(key, l, id), motivo: 'edicion', campos});
+    }
+    /* Lo local que la nube ya no trae (y que estaba en la foto anterior: se subió alguna vez) y está editado: se recuerda cómo era hasta que llegue la lápida. */
+    if(key !== 'sales' && local.length){
+      const enRemoto = new Set(); for(let i = 0; i < remote.length; i++){ const x = remote[i]; if(x && x.id != null) enRemoto.add(String(x.id)); }
+      local.forEach(l => {
+        if(!l || l.id == null || enRemoto.has(String(l.id))) return;
+        const b = baseDe(String(l.id));
+        if(!b || sonIgualesRapido(l, b)) return;
+        if(descartesHuerfanos.size >= 100) descartesHuerfanos.delete(descartesHuerfanos.keys().next().value);
+        descartesHuerfanos.set(key + ':' + l.id, b);
+      });
+    }
+    descartesRegistrarLote(nuevos);
+  }catch(e){ console.error('Error detectando cambios descartados', e); }
+}
+/* Un borrado que gana a una edición (GG-081), en las dos direcciones. `antes` = la lista fusionada antes de quitar lo borrado; `despues`, ya sin ello. */
+function descartesDeBorrados(key, local, remote, antes, despues, getBase){
+  try{
+    if(!Array.isArray(antes) || !Array.isArray(despues) || antes.length === despues.length) return;
+    const siguen = new Set(despues.filter(x => x && x.id != null).map(x => String(x.id)));
+    const quitados = antes.filter(x => x && x.id != null && !siguen.has(String(x.id)));
+    if(!quitados.length) return;
+    const porId = a => { const m = new Map(); (Array.isArray(a) ? a : []).forEach(x => { if(x && x.id != null) m.set(String(x.id), x); }); return m; };
+    const ml = porId(local), mr = porId(remote);
+    let mb = null;
+    const baseDe = id => { if(mb === null){ let b = null; try{ b = getBase(); }catch(e){} mb = porId(b); } return mb.get(id) || descartesHuerfanos.get(key + ':' + id); };
+    const nuevos = [];
+    quitados.forEach(q => {
+      const id = String(q.id), l = ml.get(id), r = mr.get(id);
+      if(!!l === !!r) return;                              // en los dos lados (o en ninguno): no es un borrado frente a una edición
+      const b = baseDe(id);
+      if(!b) return;
+      const editado = l || r;
+      const campos = descartesCampos(b, editado, DESCARTES_BORRADO).map(c => ({c: c.c, perdido: c.perdido, ganador: '(borrado)'}));
+      if(campos.length) nuevos.push({bloque: key, ref: id, nombre: descartesNombre(key, editado, id), motivo: l ? 'borrado-otro' : 'borrado-propio', campos});
+    });
+    descartesRegistrarLote(nuevos);
+  }catch(e){ console.error('Error detectando borrados que ganan a una edición', e); }
+}
+/* Lo que quedó fuera al fusionar el negocio a tres bandas (fusion3 llena `ctx`). */
+function descartesDeNegocio(ctx){
+  try{
+    if(!ctx || !ctx.length) return;
+    const campos = [];
+    ctx.forEach(c => {
+      if(!c.ruta || descartesEsRuido(c.ruta) || /^plan360Kpis(\.|$)/.test(c.ruta)) return;
+      if(campos.length < 12) campos.push({c: c.ruta, perdido: descartesVal(c.tuyo), ganador: descartesVal(c.ganado)});
+    });
+    if(campos.length) descartesRegistrarLote([{bloque: 'business', ref: 'business', nombre: '', motivo: 'edicion', campos}]);
+  }catch(e){}
+}
+/* Para ventas-nube.js: una venta con el mismo id cambiada aquí Y en la nube. `baseTexto` = lo que la nube tenía (texto), o undefined. */
+function descartesDeRegistro(bloque, id, local, remota, baseTexto){
+  try{
+    let base = DESCARTES_SIN_BASE;
+    if(baseTexto){ try{ base = JSON.parse(baseTexto); }catch(e){ base = DESCARTES_SIN_BASE; } }
+    const campos = descartesCampos(base, local, remota);
+    if(campos.length) descartesRegistrarLote([{bloque, ref: String(id), nombre: descartesNombre(bloque, local, id), motivo: 'edicion', campos}]);
+  }catch(e){}
+}
+/* La campana (js/finance.js la suma en avisosDeLaApp). Un aviso por bloque; «Visto» guarda el contador del bloque y, si hay otro descarte, vuelve. */
+function avisoDescartes(){
+  try{
+    const est = descartesLeer();
+    if(!est.items.length) return [];
+    const vistos = (typeof avisosVistosLeer === 'function') ? avisosVistosLeer() : {};
+    const grupos = {};
+    est.items.forEach(e => { (grupos[e.bloque] = grupos[e.bloque] || []).push(e); });
+    const out = [];
+    Object.keys(grupos).forEach(b => {
+      const g = grupos[b], n = est.porBloque[b] || g.length, id = 'descartes:' + b;
+      if(vistos[id] === n) return;
+      const dinero = g.some(e => e.dinero);
+      const solo = g.length === 1 ? g[0] : null;
+      const que = descartesBloqueEtiqueta(b) + (solo && solo.nombre ? ' «' + solo.nombre + '»' : '');
+      const clave = !solo ? 'descartes.aviso.varios' : solo.motivo === 'borrado-propio' ? 'descartes.aviso.borradoPropio' : 'descartes.aviso.uno';
+      out.push({count: n, icon: 'ti-git-merge', id, campana: true, ocultable: true, warn: dinero, dinero,
+        label: t(clave).replace('${que}', que) + (dinero ? t('descartes.revisaDinero') : ''),
+        onclick: `descartesVerDetalle('${b}')`});
+    });
+    return out;
+  }catch(e){ return []; }
+}
+function descartesVerDetalle(bloque){
+  try{
+    const est = descartesLeer();
+    const g = est.items.filter(e => e.bloque === bloque);
+    const motivo = e => t(e.motivo === 'borrado-otro' ? 'descartes.motivo.borradoOtro' : e.motivo === 'borrado-propio' ? 'descartes.motivo.borradoPropio' : 'descartes.motivo.edicion');
+    const val = v => { const s = String(v == null ? '' : v); return s === '—' ? t('descartes.vacio') : s === '(borrado)' ? t('descartes.borrado') : s; };
+    const cuando = ts => { try{ return new Date(ts).toLocaleString(typeof localeActual === 'function' ? localeActual() : undefined, {dateStyle: 'short', timeStyle: 'short'}); }catch(e){ return ''; } };
+    openModal(`
+      <div class="modal-header">
+        <h3><i class="ti ti-git-merge"></i> ${escapeHtml(t('descartes.titulo'))} · ${escapeHtml(descartesBloqueEtiqueta(bloque))}</h3>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <p style="font-size:12.5px;color:var(--muted);margin-bottom:10px">${escapeHtml(t('descartes.intro'))}</p>
+      ${g.length ? g.map(e => `
+        <div class="descarte-item" style="border:1px solid var(--line);padding:10px;margin-bottom:8px">
+          <div style="font-weight:700">${escapeHtml(e.nombre || String(e.ref))}${e.dinero ? ' <i class="ti ti-coin"></i>' : ''} <span style="font-weight:400;color:var(--muted);font-size:12px">· ${escapeHtml(cuando(e.ts))}</span></div>
+          <div style="font-size:12.5px;margin:2px 0 6px">${escapeHtml(motivo(e))}</div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>${escapeHtml(t('descartes.col.campo'))}</th><th>${escapeHtml(t('descartes.col.perdido'))}</th><th>${escapeHtml(t('descartes.col.ganador'))}</th></tr></thead>
+            <tbody>${(e.campos || []).map(c => `<tr><td style="font-family:var(--mono)">${escapeHtml(c.c)}</td><td>${escapeHtml(val(c.perdido))}</td><td>${escapeHtml(val(c.ganador))}</td></tr>`).join('')}</tbody>
+          </table></div>
+        </div>`).join('') : `<div class="empty">${escapeHtml(t('descartes.sinDetalle'))}</div>`}
+      <div class="modal-footer">
+        <button class="btn" onclick="descartesMarcarVisto(${escapeHtml(JSON.stringify(bloque))})">${escapeHtml(t('descartes.visto'))}</button>
+        <button class="btn btn-primary" onclick="closeModal()">${escapeHtml(t('common.close'))}</button>
+      </div>`);
+  }catch(e){ console.error('No se pudo abrir el detalle de lo descartado', e); }
+}
+function descartesMarcarVisto(bloque){
+  try{
+    const est = descartesLeer();
+    if(typeof avisosMarcarVisto === 'function') avisosMarcarVisto('descartes:' + bloque, est.porBloque[bloque] || est.items.filter(e => e.bloque === bloque).length);
+  }catch(e){}
+  closeModal();
+}
 /* Dos camareros cobrando la MISMA mesa a la vez acaban creando dos ventas
    del mismo pedido. Es raro, pero pasa: cada dispositivo ve la mesa
    abierta porque la sincronización aún no le ha llegado, y la guarda de
@@ -11478,7 +11738,9 @@ function fusionarLinea(local, remota){
    nube entra; si los dos cambiaron el MISMO dato, gana la nube. Las listas
    se casan por posición (los días y las tareas del Plan 360 tienen orden
    fijo). */
-function fusion3(b, l, r){
+function fusion3(b, l, r, ctx, ruta){
+  /* T6 (GG-080): `ctx` (opcional) recoge los datos donde los DOS lados cambiaron y gana la nube, para poder avisar de lo descartado. No cambia el resultado. */
+  ruta = ruta || '';
   const igual = (x, y) => canonicalStringify(x) === canonicalStringify(y);
   if(igual(l, b)) return r;
   if(igual(r, b)) return l;
@@ -11487,7 +11749,7 @@ function fusion3(b, l, r){
   if(esObj(l) && esObj(r)){
     const out = {};
     new Set([...Object.keys(l), ...Object.keys(r)]).forEach(k => {
-      const v = fusion3(esObj(b) ? b[k] : undefined, l[k], r[k]);
+      const v = fusion3(esObj(b) ? b[k] : undefined, l[k], r[k], ctx, ruta ? ruta + '.' + k : k);
       if(v !== undefined) out[k] = v;
     });
     return out;
@@ -11503,16 +11765,17 @@ function fusion3(b, l, r){
       const ml = de(l), mr = de(r), mb = de(bb);
       const ids = [...r.map(x => String(x.id)), ...l.map(x => String(x.id)).filter(i => !mr.has(i))];
       const outId = [];
-      ids.forEach(i => { const v = fusion3(mb.get(i), ml.get(i), mr.get(i)); if(v !== undefined) outId.push(v); });
+      ids.forEach(i => { const v = fusion3(mb.get(i), ml.get(i), mr.get(i), ctx, ruta + '.#' + i); if(v !== undefined) outId.push(v); });
       return outId;
     }
     const out = [];
     for(let i = 0; i < Math.max(l.length, r.length); i++){
-      const v = fusion3(bb[i], l[i], r[i]);
+      const v = fusion3(bb[i], l[i], r[i], ctx, ruta + '[' + i + ']');
       if(v !== undefined) out.push(v);
     }
     return out;
   }
+  if(ctx) ctx.push({ruta, tuyo: l, ganado: r});   // los dos tocaron el MISMO dato y gana la nube
   return r;
 }
 /* Firebase no guarda listas ni objetos vacíos: un día de trabajo sin tareas
@@ -11552,6 +11815,8 @@ function applyRemoteBlock(key, remoteValue){
     merged = mergeListaTresBandas(DB[key], merged, lastSyncedSnapshot && lastSyncedSnapshot[key]);
   } else if(MERGEABLE_ARRAYS.has(key) && Array.isArray(DB[key]) && Array.isArray(merged)){
     warnIfConcurrentEditLost(key, DB[key], merged);
+    // T6: lo que esta fusión va a descartar (gana la nube) se anota ANTES de fusionar, con los datos intactos. No cambia quién gana.
+    if(DESCARTES_LISTAS.has(key)) descartesDeListas(key, DB[key], merged, () => { const j = lastSyncedSnapshot && lastSyncedSnapshot[key]; return j ? JSON.parse(j) : null; });
     const tokensAntes = key === 'tables' ? qrTokensDeMesas(DB[key]) : null;
     merged = key === 'sales' ? mergeVentas(DB[key], merged) : key === 'giftVouchers' ? mergeValesRegalo(DB[key], merged) : mergeArraysById(DB[key], merged);
     if(tokensAntes) conservarAliasQr(tokensAntes, merged);
@@ -11576,7 +11841,12 @@ function applyRemoteBlock(key, remoteValue){
   }
   /* Y lo que se borró, fuera otra vez. La fusión se queda con TODO lo de los
      dos lados, así que vuelve a meter lo que el otro aparato aún tenía. */
+  const antesDeQuitar = merged;
   merged = quitarResucitados(key, merged);
+  // T6 (GG-081): un borrado que gana a una edición, en cualquiera de las dos direcciones.
+  if(DESCARTES_LISTAS.has(key) && Array.isArray(merged) && Array.isArray(antesDeQuitar) && merged.length !== antesDeQuitar.length){
+    descartesDeBorrados(key, DB[key], remotaBase, antesDeQuitar, merged, () => { const j = lastSyncedSnapshot && lastSyncedSnapshot[key]; return j ? JSON.parse(j) : null; });
+  }
   /* Las lápidas del otro aparato se suman a las de aquí, y al llegar hay que
      repasar las listas: si no, lo que él borró se sigue viendo aquí hasta que
      cambie cualquier otra cosa. */
@@ -11586,13 +11856,22 @@ function applyRemoteBlock(key, remoteValue){
     ARRAYS_CON_LAPIDA.forEach(k => {
       if(!Array.isArray(DB[k])) return;
       const limpio = quitarResucitados(k, DB[k]);
-      if(limpio.length !== DB[k].length) DB[k] = limpio;
+      if(limpio.length !== DB[k].length){
+        // T6 (GG-081): lo que otro aparato borró y aquí estaba editado sin subir.
+        if(DESCARTES_LISTAS.has(k)) descartesDeBorrados(k, DB[k], [], DB[k], limpio, () => { const j = lastSyncedSnapshot && lastSyncedSnapshot[k]; return j ? JSON.parse(j) : null; });
+        DB[k] = limpio;
+      }
     });
   }
   if(key === 'stock' && DB[key] && typeof merged === 'object'){
     merged = mergeStockField(DB[key], merged, lastSyncedSnapshot && lastSyncedSnapshot[key]);
   }
   if(key === 'ge' && DB[key] && typeof merged === 'object'){
+    ['fijos', 'variables', 'capex'].forEach(k => {
+      // T6: gastos e inversiones (dinero) que esta fusión va a descartar, anotados antes de fusionar.
+      let baseGe; const getBase = () => { if(baseGe === undefined){ try{ baseGe = lastSyncedSnapshot && lastSyncedSnapshot.ge ? JSON.parse(lastSyncedSnapshot.ge) : null; }catch(e){ baseGe = null; } } return baseGe && baseGe[k]; };
+      descartesDeListas('ge.' + k, DB[key][k], merged[k], getBase);
+    });
     merged = mergeNestedArraysByKey(DB[key], merged, ['fijos','variables','capex']);
     if(Array.isArray(DB[key].cierres) && Array.isArray(merged.cierres)){
       merged.cierres = mergeGeCierres(DB[key].cierres, merged.cierres, lastSyncedSnapshot && lastSyncedSnapshot.ge);
@@ -11621,7 +11900,7 @@ function applyRemoteBlock(key, remoteValue){
   if(key === 'business' && DB.business && merged && typeof merged === 'object'){
     let base = null;
     try{ base = lastSyncedSnapshot && lastSyncedSnapshot.business ? JSON.parse(lastSyncedSnapshot.business) : null; }catch(e){ base = null; }
-    if(base) merged = fusion3(base, DB.business, merged);
+    if(base){ const ctxDescartes = []; merged = fusion3(base, DB.business, merged, ctxDescartes); descartesDeNegocio(ctxDescartes); }   // T6: lo que los dos tocaron y ganó la nube
     plan360RepararVacios(merged);
     // Una tablet con la versión antigua pudo subir las fotos de prueba DENTRO de la tarea: se mueven a su bloque (ver plan360MigrarPruebas).
     if(typeof plan360MigrarPruebas === 'function') plan360MigrarPruebas(merged);

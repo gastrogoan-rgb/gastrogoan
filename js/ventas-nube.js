@@ -244,7 +244,11 @@ async function vnProcesar(){
           if(dpos === undefined){ lista.push(derivada); idx.set(dsid, lista.length - 1); }
           nuevas++; huboCambio = true; apartadas = true; return;
         }
-        if((base !== undefined && jl !== base) || (huellaVieja !== undefined && vnHuella(jl) !== huellaVieja)) conflictos++;   // las dos cosas cambiaron: gana la nube, igual que siempre
+        if((base !== undefined && jl !== base) || (huellaVieja !== undefined && vnHuella(jl) !== huellaVieja)){
+          conflictos++;   // las dos cosas cambiaron: gana la nube, igual que siempre
+          /* T6 (GG-080): ya no en silencio. Se anota qué campo de ESTA venta se descarta (dinero: aviso destacado en la campana). No cambia quién gana. */
+          if(typeof descartesDeRegistro === 'function') descartesDeRegistro('sales', sid, local, remota, base);
+        }
         lista[pos] = remota; huboCambio = true;
       });
       if(i + VN_TROZO < entradas.length) await vnEspera(0);
