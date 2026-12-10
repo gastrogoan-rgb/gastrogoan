@@ -2174,6 +2174,34 @@ const PLATAFORMA_REST = FIREBASE_CONFIG.databaseURL.replace(/\/$/, '');
    FUNCIONA, y un cliente intentando reservar no puede quedarse mirando un
    error porque a nosotros nos falte publicar unas reglas. */
 let appPlataforma = null;
+/* Caché corta de lo que se lee de la plataforma (auditoría C, tanda 5): cada visita preguntaba `publicSlugs` + `publicLookup` y a 5.000 negocios eso
+   es descarga de la plataforma (cuota gratuita compartida). La guía de un negocio casi nunca cambia, así que se recuerda 10 minutos en el navegador del
+   cliente (localStorage; si no hay, sessionStorage; si tampoco, sin caché y todo sigue como antes).
+   ⚠️ SOLO se guarda una respuesta buena y con contenido: un fallo (HTTP, red, SDK) o un «no existe» (null) NUNCA se recuerda, o un negocio recién dado de alta
+   seguiría «sin existir» 10 minutos para quien lo hubiera mirado justo antes. */
+const PLAT_CACHE_TTL_MS = 10 * 60 * 1000;
+function platCacheAlmacenes(){ const a = []; try{ if(window.localStorage) a.push(window.localStorage); }catch(e){} try{ if(window.sessionStorage) a.push(window.sessionStorage); }catch(e){} return a; }
+function platCacheLeer(clave){
+  for(const st of platCacheAlmacenes()){
+    try{
+      const o = JSON.parse(st.getItem('gg_cache_plat:' + clave) || 'null'), edad = o ? Date.now() - o.t : NaN;
+      if(o && o.v !== null && o.v !== undefined && edad >= 0 && edad < PLAT_CACHE_TTL_MS) return o.v;
+    }catch(e){}
+  }
+  return null;
+}
+function platCacheGuardar(clave, v){
+  if(v === null || v === undefined) return;
+  const txt = JSON.stringify({t: Date.now(), v});
+  for(const st of platCacheAlmacenes()){ try{ st.setItem('gg_cache_plat:' + clave, txt); return; }catch(e){} }
+}
+async function consultarPlataformaConCache(ruta){
+  const guardada = platCacheLeer(ruta);
+  if(guardada !== null){ apuntarDetalle('caché ' + ruta + ' → ok'); return guardada; }
+  const v = await consultarPlataforma(ruta);
+  platCacheGuardar(ruta, v);
+  return v;
+}
 async function consultarPlataforma(ruta){
   try{
     const r = await fetch(`${PLATAFORMA_REST}/${ruta}.json`, {cache: 'no-store'});
@@ -2209,7 +2237,7 @@ async function arrancarConLaNubeDelNegocio(slug){
   try{
     // 1) El nombre corto (?n=...) se resuelve antes: da el publicId.
     if(slug && !publicId){
-      const resuelto = await consultarPlataforma('gastrogoan/publicSlugs/' + slug);
+      const resuelto = await consultarPlataformaConCache('gastrogoan/publicSlugs/' + slug);
       // Compatibilidad: antes se guardaba el publicId a pelo; ahora puede
       // venir como objeto con más datos dentro.
       publicId = (resuelto && typeof resuelto === 'object') ? resuelto.publicId : resuelto;
@@ -2218,7 +2246,7 @@ async function arrancarConLaNubeDelNegocio(slug){
     if(!publicId){ showError('error.enlace', 'el enlace no trae ni negocio ni nombre corto'); return; }
 
     // 2) ¿En qué nube está este negocio?
-    const donde = await consultarPlataforma('gastrogoan/publicLookup/' + publicId);
+    const donde = await consultarPlataformaConCache('gastrogoan/publicLookup/' + publicId);
     const config = (donde && donde.apiKey && donde.databaseURL)
       ? {apiKey: donde.apiKey, databaseURL: donde.databaseURL}
       : FIREBASE_CONFIG;   // negocio anterior a la migración
@@ -2447,8 +2475,14 @@ function renderBranchSelector(business, sucursales){
 // comprobación llega después del primer render, se vuelve a pintar el
 // formulario de pedido para mostrar la opción de pago.
 function comprobarPagoOnline(){
-  fetch(`${PAGOS_WORKER_URL}/stripe/estado?publicId=${encodeURIComponent(publicId)}`)
-    .then(r => r.json())
+  // Cada visita llamaba al Worker (límite gratuito de 100.000 peticiones/día entre TODOS los negocios) y este leía la plataforma. Se recuerda 10 min,
+  // pero SOLO «activo: true»: un «no» (o un fallo) se vuelve a preguntar, para que quien acaba de conectar Stripe vea la opción de pagar enseguida.
+  const claveEstado = 'stripe-estado:' + publicId;
+  const conocido = platCacheLeer(claveEstado);
+  const respuesta = conocido !== null ? Promise.resolve({activo: true}) : fetch(`${PAGOS_WORKER_URL}/stripe/estado?publicId=${encodeURIComponent(publicId)}`)
+    .then(r => r.ok ? r.json() : null)
+    .then(data => { if(data && data.activo === true) platCacheGuardar(claveEstado, true); return data; });
+  respuesta
     .then(data => {
       pagoOnlineActivo = !!(data && data.activo);
       // renderTabContentPreservingForm (no renderTabContent a secas): si el

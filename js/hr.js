@@ -136,11 +136,11 @@ const GE = (function(){
     } else {
       if(!(await confirmModal(t('hr.te.confirmCloseMonth')))) return;
       // El ajuste por bajas de ese mes se calcula ANTES de marcarlo cerrado y se congela (ver geBajasAjusteMes).
-      const ajusteBajas = geBajasAjusteMesVivo(teYear, activeMonth);
+      const ajusteBajas = geBajasAjusteMesVivo(teYear, activeMonth), ajusteIrpf = geBajasIrpfAjusteMesVivo(teYear, activeMonth);
       cierres().push(key);
       // GG-024: se anota CUÁNDO se cerró, para avisar si después entra una venta de ese mes.
       ge().cierresTs = ge().cierresTs || {}; ge().cierresTs[key] = new Date().toISOString();
-      ge().bajasCierre = ge().bajasCierre || {}; ge().bajasCierre[key] = {v: Math.round(ajusteBajas * 100) / 100, ts: ge().cierresTs[key]};
+      ge().bajasCierre = ge().bajasCierre || {}; ge().bajasCierre[key] = {v: Math.round(ajusteBajas * 100) / 100, i: Math.round(ajusteIrpf * 100) / 100, ts: ge().cierresTs[key]};
     }
     saveDB();
     renderTesoreria();
@@ -428,6 +428,10 @@ const GE = (function(){
       let cola = [];
       for(let y = primerAñoConDatos(); y < año; y++){
         cola = cola.filter(x => y - x.y <= limite);
+        // A4-H1: un año con ventas archivadas conserva sus gastos pero no sus ingresos: parecería
+        // una pérdida enorme y ficticia. Ese año no cuenta (ni para sumar ni para compensar).
+        const arch = (DB.business||{}).archivadoHasta;
+        if(arch && arch > y + '-01-01') continue;
         let base = baseMesesAño(y).reduce((s,v)=>s+v,0);
         if(base < 0){ cola.push({y, v:-base}); continue; }
         for(const x of cola){ const usa = Math.min(x.v, base); x.v -= usa; base -= usa; }
@@ -1436,6 +1440,12 @@ const GE = (function(){
     if(isAutoCalc && catVal==='PERSONAL' && !(fiscalPerfil().personaFisica && data.esTitular)){
       const {ym, ex} = gfExtrasLeerForm();
       const mapa = {...prevEx};
+      // A4-N2: las horas extra de un mes CERRADO no se tocan (cambiarían el coste y el 111 de un mes ya presentado).
+      const antes = prevEx[ym] || null, igual = (!antes && gfExtrasVacio(ex)) || (antes && ['horas','precioHora','plusCot','plusNoCot'].every(k => (parseFloat(antes[k])||0) === (parseFloat(ex[k])||0)));
+      if(ym && !igual && isDateClosed(ym + '-01')){
+        showToast(gl({es:'Ese mes está cerrado: sus horas extra y pluses no se pueden cambiar. Reabre el mes en Tesorería si hace falta.', ca:'Aquest mes està tancat: les seves hores extra i plusos no es poden canviar. Reobre el mes a Tesoreria si cal.', en:'That month is closed: its overtime and bonuses cannot be changed. Reopen the month in Treasury if needed.'}), 6000);
+        return;
+      }
       if(gfExtrasVacio(ex)) delete mapa[ym]; else mapa[ym] = {horas: parseFloat(ex.horas)||0, precioHora: parseFloat(ex.precioHora)||0, plusCot: parseFloat(ex.plusCot)||0, plusNoCot: parseFloat(ex.plusNoCot)||0};
       if(Object.keys(mapa).length) data.extrasMes = mapa;
     }else if(Object.keys(prevEx).length){
@@ -2998,7 +3008,18 @@ const GE = (function(){
     const actual = fiscalPrevision(y, q).filas.filter(f => f.estado !== 'pagado' && f.importe > 0);
     const py = q === 0 ? y - 1 : y, pq = q === 0 ? 3 : q - 1;
     const previo = fiscalPrevision(py, pq).filas.filter(f => { const d = venceDe(f); return f.estado !== 'pagado' && f.importe > 0 && d && d >= hoy; });
-    const lista = previo.concat(actual).map(f => ({...f, fecha: venceDe(f)}));
+    // A4-H2: el 202 se paga cada vez en una fecha concreta (20/04, 20/10, 20/12), no «el trimestre»: se saca de la lista general y se coloca pago a pago
+    // (los que aún no han pasado). Octubre y diciembre son dos pagos iguales (el importe de la fila los suma).
+    const lista = previo.concat(actual).filter(f => f.modelo !== '202').map(f => ({...f, fecha: venceDe(f)}));
+    [[y, 1], [y, 3], [y + 1, 1]].forEach(([yy, qq]) => {
+      const f2 = fiscalPrevision(yy, qq).filas.find(f => f.modelo === '202');
+      if(!f2 || f2.estado === 'pagado' || !(f2.importe > 0)) return;
+      fiscal202Pagos(qq, yy).forEach(pg => {
+        const m = /(\d{2})\/(\d{2})\/(\d{4})/.exec(pg.dia), d = new Date(+m[3], +m[2]-1, +m[1], 23, 59);
+        const mi = /(\d{2})\/(\d{2})\/(\d{4})/.exec(pg.ini), ini = new Date(+mi[3], +mi[2]-1, +mi[1]);
+        if(d >= hoy && ini <= new Date(hoy.getTime() + 90 * 864e5)) lista.push({...f2, importe: f2.importe / pg.partes, vence: pg.dia, fecha: d, dias: fiscalDiasHasta(pg.dia)});
+      });
+    });
     const anual = liquidacionAnualPendiente(hoy);
     if(anual) lista.push(anual);
     return lista;
@@ -3093,7 +3114,7 @@ const GE = (function(){
     // 3) Dinero disponible de verdad
     const saldo = ge().saldoBanco || null;
     const hoyQ = Math.floor(hoy.getMonth() / 3);
-    const debeHacienda = obligacionesPendientes(hoy).filter(f => !f.anual || f.fecha <= new Date(hoy.getTime() + 30 * 864e5)).reduce((a, f) => a + f.importe, 0);
+    const debeHacienda = obligacionesPendientes(hoy).filter(f => (!f.anual && f.modelo !== '202') || f.fecha <= new Date(hoy.getTime() + 30 * 864e5)).reduce((a, f) => a + f.importe, 0);
     const lumps = fijos().filter(g => (parseInt(g.periodicidadMeses)||1) > 1).map(g => ({g, d: gfNextDueDate(g, hoy.getFullYear(), hoy.getMonth())})).filter(x => x.d && ((new Date(x.d.date + 'T12:00:00') - hoy) / 864e5) <= 30 && ((new Date(x.d.date + 'T12:00:00') - hoy) / 864e5) >= -1);
     const lumpsTot = lumps.reduce((a, x) => a + (parseFloat(x.g.importe)||0) * (1 + (parseFloat(x.g.iva)||0)/100), 0);
     const cuotasMes = capexCuotaMes(hoy.getMonth(), hoy.getFullYear());
@@ -4552,10 +4573,19 @@ const GE = (function(){
       (geFijosItemsForMonth(y, m) || gfItemsActuales()).filter(g => g.c === 'PERSONAL').forEach(g => {
         const act = fijos().find(x => x.id === g.id) || {};
         const coste = gfMonthlyImporte(g);
-        filas.push([`${y}-${String(m+1).padStart(2,'0')}`, gfConceptLabel(g.nombre), g.titular ? (pf ? t('pg.titularNoGasto') : t('pg.titularNomina')) : '', act.sueldoBruto ? act.sueldoBruto * (act.pagas||12)/12 : '', act.ssEmpresa || '', act.irpfMensual || '', coste]);
+        // A4-B2: bruto, SS e IRPF salen de la MISMA foto que el coste (antes, del gasto de hoy: dos momentos en una fila).
+        let nom;
+        if(g.sueldoBruto != null) nom = {bruto: g.sueldoBruto * (g.pagas||12)/12 * ((g.mesesActivos >= 1 && g.mesesActivos < 12) ? g.mesesActivos/12 : 1), ss: g.ssEmpresa, irpf: g.irpfMensual};
+        else {
+          const b0 = act.sueldoBruto ? act.sueldoBruto * (act.pagas||12)/12 : 0, tot0 = b0 + (act.ssEmpresa||0), k = tot0 > 0 ? coste / tot0 : 1;
+          nom = {bruto: b0 * k, ss: (act.ssEmpresa||0) * k, irpf: (act.irpfMensual||0) * k};
+        }
+        filas.push([`${y}-${String(m+1).padStart(2,'0')}`, gfConceptLabel(g.nombre), g.titular ? (pf ? t('pg.titularNoGasto') : t('pg.titularNomina')) : '', nom.bruto || '', nom.ss || '', nom.irpf || '', coste]);
       });
       const exExtras = geExtrasPersonalMes(y, m);
       if(exExtras) filas.push([`${y}-${String(m+1).padStart(2,'0')}`, gl({es:'Horas extra y pluses', ca:'Hores extra i pluses', en:'Overtime and bonuses'}), '', '', '', geExtrasIrpfMes(y, m), exExtras]);
+      const ajBajas = geBajasAjusteMes(y, m), ajBajasIrpf = geBajasIrpfAjusteMes(y, m);
+      if(ajBajas || ajBajasIrpf) filas.push([`${y}-${String(m+1).padStart(2,'0')}`, gl({es:'Ajuste por bajas (excedencia, nacimiento, IT)', ca:'Ajust per baixes (excedència, naixement, IT)', en:'Leave adjustment (unpaid leave, birth, sick leave)'}), '', '', '', ajBajasIrpf || '', ajBajas || '']);
       filas.push([`${y}-${String(m+1).padStart(2,'0')}`, t('hr.cdr.irpfToDeposit'), '', '', '', geModelo111ForMonth(y, m), '']);
     });
     return {nombre: t('pg.h.personal'), cabecera: 2, filas: [[t('pg.h.personal')+' · '+p.nombre], [], [t('common.month'), t('hr.libro.concepto'), '', t('pg.c.brutoMes'), t('hr.gf.companySs'), t('hr.gf.irpfWithheld'), t('hr.gf.totalCompanyCost')], ...filas]};
@@ -6527,7 +6557,7 @@ function bajaFichaHtml(e){
         <p class="pr-ayuda" id="emp-baja-explica">${escapeHtml(bajaExplicacionTipo(f.tipo))}</p>
         <div class="field" id="emp-baja-compl-f" style="${['enfermedad','accidente'].includes(f.tipo) ? '' : 'display:none'}"><label for="emp-baja-compl">${gl({es:'Tu convenio completa hasta (% del sueldo, opcional)', ca:'El teu conveni completa fins a (% del sou, opcional)', en:'Your collective agreement tops up to (% of salary, optional)'})}</label><input type="number" id="emp-baja-compl" min="0" max="100" step="1" inputmode="decimal" placeholder="0" value="${f.complemento ? escapeHtml(String(f.complemento)) : ''}"></div>
         <div class="field"><label for="emp-baja-nota">${gl({es:'Nota interna (opcional)', ca:'Nota interna (opcional)', en:'Internal note (optional)'})}</label><input type="text" id="emp-baja-nota" maxlength="120" value="${escapeHtml(f.nota || '')}"></div>
-        <p class="pr-ayuda">${gl({es:'⚠️ No apuntes diagnósticos ni datos médicos: son datos de salud y no deben guardarse aquí. Los meses ya cerrados no cambian por una baja apuntada después del cierre. Sin fecha «hasta», la baja sigue abierta hasta que desmarques esta casilla. La app estima lo que paga la empresa (en la Cuenta de Resultados, con nómina automática), pero la nómina real de la baja la cierra tu gestoría.', ca:'⚠️ No apuntis diagnòstics ni dades mèdiques: són dades de salut i no s\'han de guardar aquí. Sense data «fins», la baixa continua oberta fins que desmarquis aquesta casella. L\'app estima el que paga l\'empresa (al Compte de Resultats, amb nòmina automàtica), però la nòmina real de la baixa la tanca la teva gestoria.', en:'⚠️ Do not write diagnoses or medical details: they are health data and must not be stored here. With no «until» date the leave stays open until you untick this box. The app estimates what the employer pays (in the Profit and Loss, with automatic payroll), but your accountant settles the real payroll for the leave.'})}</p>
+        <p class="pr-ayuda">${gl({es:'⚠️ No apuntes diagnósticos ni datos médicos: son datos de salud y no deben guardarse aquí. Los meses ya cerrados no cambian por una baja apuntada después del cierre. Sin fecha «hasta», la baja sigue abierta hasta que desmarques esta casilla. La app estima lo que paga la empresa (en la Cuenta de Resultados, con nómina automática), y ajusta también el Modelo 111 (excedencia y nacimiento: sin retención; baja por enfermedad: solo sobre lo que paga la empresa). No afina la cuota de IT ni las recaídas, y la nómina real de la baja la cierra tu gestoría.', ca:'⚠️ No apuntis diagnòstics ni dades mèdiques: són dades de salut i no s\'han de guardar aquí. Sense data «fins», la baixa continua oberta fins que desmarquis aquesta casella. L\'app estima el que paga l\'empresa (al Compte de Resultats, amb nòmina automàtica), i ajusta també el Model 111 (excedència i naixement: sense retenció; baixa per malaltia: només sobre el que paga l\'empresa). No afina la quota d\'IT ni les recaigudes, i la nòmina real de la baixa la tanca la teva gestoria.', en:'⚠️ Do not write diagnoses or medical details: they are health data and must not be stored here. With no «until» date the leave stays open until you untick this box. The app estimates what the employer pays (in the Profit and Loss, with automatic payroll), and also adjusts Form 111 (unpaid leave and birth: no withholding; sick leave: only on what the employer pays). It does not refine the sick-leave contribution or relapses, and your accountant settles the real payroll for the leave.'})}</p>
       </div>
       ${ant.length ? `<p class="pr-ayuda" style="margin:0 0 10px 30px"><b>${gl({es:'Bajas anteriores', ca:'Baixes anteriors', en:'Previous leaves'})}:</b> ${ant.map(b => escapeHtml(bajaTipoLabel(b.tipo)) + ' ' + escapeHtml(bajaRangoTexto(b))).join(' · ')}</p>` : ''}`;
 }

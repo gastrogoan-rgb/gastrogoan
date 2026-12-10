@@ -590,7 +590,8 @@ function entLatido(){
     /* N3: con el oyente de solicitudes sin enganchar (el SDK cargó tarde, o Firebase lo canceló) esta app NO está atendiendo la web: decir «estoy abierta» haría que la web diera por confirmado un pedido que nadie va a ver. */
     if(typeof publicRequestsListenerAttached !== 'undefined' && !publicRequestsListenerAttached) return;
     const id = typeof getPublicId === 'function' ? getPublicId() : null; if(!id) return;
-    getPublicMirrorApp().then(app => { if(app) app.database().ref('gastrogoan/public/' + id + '/info/appVistaTs').set(Date.now()).catch(() => {}); }).catch(() => {});
+    const ahora = Date.now(); espejoAppVistaTs = ahora;   // lo reescribe también syncPublicMirror (info.set borraría el sello)
+    getPublicMirrorApp().then(app => { if(app) app.database().ref('gastrogoan/public/' + id + '/info/appVistaTs').set(ahora).catch(() => {}); }).catch(() => {});
   }catch(e){}
 }
 setInterval(entLatido, 120000);

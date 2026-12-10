@@ -5,7 +5,7 @@ const navegador = await puppeteer.launch({executablePath: '/opt/pw-browsers/chro
 const pag = await navegador.newPage();
 await pag.setRequestInterception(true);
 pag.on('request', r => /firebase|gstatic|googleapis|qrserver|nominatim|githubusercontent/.test(r.url()) ? r.abort() : r.continue());
-await pag.goto('http://127.0.0.1:8950/dist/index.html', {waitUntil: 'domcontentloaded'});
+await pag.goto(`http://127.0.0.1:${process.env.PUERTO || 8950}/dist/index.html`, {waitUntil: 'domcontentloaded'});
 await new Promise(r => setTimeout(r, 3500));
 await pag.evaluate(async () => { await dbReadyPromise; });
 let fallos = 0;
@@ -70,6 +70,40 @@ await caso('En la nube COMPARTIDA de GastroGoan (sin Firebase propio) no copia n
     const n = Object.keys(window.__arbol).length; DB.business.ownFirebase = bak; return {antes, n};
   });
   assert.ok(r.n <= r.antes);
+});
+// Auditoría C (tanda 5): pasado el tope la copia se omitía con un console.warn; ahora nunca calla.
+const grande = async () => { await montar(); return pag.evaluate(async () => {
+  localStorage.removeItem('gastrogoan_copia_nube_' + ACTIVE_SLOT); delete window.__arbol['t/backupsIdx/' + todayStr()]; delete window.__arbol['t/backups/' + todayStr()];
+  // 8 MB de texto aleatorio base64: casi no comprime, así que la copia pasa de 7 MB.
+  const trozos = []; for(let i = 0; i < 128; i++){ const b = new Uint8Array(49152); for(let o = 0; o < b.length; o += 65536) crypto.getRandomValues(b.subarray(o, o + 65536)); trozos.push(btoa(String.fromCharCode.apply(null, b))); }
+  DB.__relleno = trozos.join('');
+  await ggCopiaNubeDelDia();
+  return {hay: !!window.__arbol['t/backups/' + todayStr()], omitida: ggCopiaNubeOmitida(), mb: DB.__relleno.length / 1048576};
+}); };
+await caso('Una base de 8 MB: la copia o se hace o AVISA, nunca calla (la omitida deja marca con tamaño)', async () => {
+  const r = await grande();
+  assert.ok(r.mb >= 7.9);
+  assert.ok(r.hay || (r.omitida && r.omitida.kb > 7000 && r.omitida.mb > 7 && r.omitida.fecha), 'ni copia ni aviso');
+  assert.equal(r.hay, false); assert.ok(r.omitida, 'esta base no cabe: debe quedar la marca de copia omitida');
+});
+await caso('El aviso sale en la campana (avisosDeLaApp), persistente y solo para el propietario; y en Mi Negocio → Datos', async () => {
+  const r = await pag.evaluate(async () => {
+    const a = avisosDeLaApp().find(x => x.id === 'copiaNubeOmitida');
+    document.body.insertAdjacentHTML('beforeend', '<div id="mn-copias-nube"></div>'); await ggCopiasNubeRellenar();
+    const txt = document.getElementById('mn-copias-nube').textContent;
+    document.body.classList.remove('owner-session'); const sinDueno = avisosDeLaApp().some(x => x.id === 'copiaNubeOmitida'); document.body.classList.add('owner-session');
+    return {a: a && {campana: a.campana, count: a.count, ocultable: !!a.ocultable, label: a.label}, txt, sinDueno};
+  });
+  assert.ok(r.a && r.a.campana && r.a.count > 0 && !r.a.ocultable, 'falta el aviso persistente en la campana');
+  assert.ok(/PARADA/.test(r.a.label) && /MB/.test(r.a.label)); assert.ok(/PARADA/.test(r.txt), 'falta en Mi Negocio → Datos');
+  assert.equal(r.sinDueno, false);
+});
+await caso('Cuando la base vuelve a caber, la copia se hace y el aviso se apaga solo', async () => {
+  const r = await pag.evaluate(async () => {
+    delete DB.__relleno; localStorage.removeItem('gastrogoan_copia_nube_' + ACTIVE_SLOT); await ggCopiaNubeDelDia();
+    return {hay: !!window.__arbol['t/backups/' + todayStr()], omitida: ggCopiaNubeOmitida(), aviso: avisosDeLaApp().some(x => x.id === 'copiaNubeOmitida')};
+  });
+  assert.equal(r.hay, true); assert.equal(r.omitida, null); assert.equal(r.aviso, false);
 });
 await navegador.close();
 console.log(fallos ? `\n❌ ${fallos} casos fallaron` : '\n✅ los casos de la copia diaria en la nube pasaron');

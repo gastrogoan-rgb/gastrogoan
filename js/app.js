@@ -9099,8 +9099,14 @@ function renderDataMaintenanceCard(){
 // Por defecto, sugiere archivar todo lo anterior a hace 1 año
 // GG-020: solo se puede archivar (BORRAR) lo de ejercicios ya cerrados. Hasta el 31 de julio aún no se ha presentado el Impuesto de Sociedades / la Renta del
 // año pasado, así que el tope es el 1 de enero del AÑO ANTERIOR; desde agosto, el 1 de enero del año en curso. La fecha por defecto nunca pasa del tope.
+/* A4-H1 (tanda 4): el archivo borra ventas pero se quedan los gastos, y el año archivado parecía
+   una pérdida enorme (anulaba el IS del año en curso y el 202). Las ventas del año N-1 hacen falta
+   TODO el año N (202 de octubre/diciembre, tipo del IS por facturación, minoración del 130) y las de
+   N-2 hasta la liquidación del IS en julio (tipo del IS de N-1, 202 de abril). Por eso el tope es el
+   1/1 del año N-1 desde agosto y el 1/1 del año N-2 antes. Y lo ya archivado se anota en
+   `DB.business.archivadoHasta`: un año con ventas archivadas no cuenta como pérdida compensable. */
 function dataMaintenanceMax(){
-  const h = new Date(); const y = h.getMonth() >= 7 ? h.getFullYear() : h.getFullYear() - 1;
+  const h = new Date(); const y = h.getMonth() >= 7 ? h.getFullYear() - 1 : h.getFullYear() - 2;
   return y + '-01-01';
 }
 function dataMaintenanceCutoff(){
@@ -9449,6 +9455,7 @@ async function archiveOldData(){
   DB.reservations = DB.reservations.filter(r => !reservationIds.has(r.id));
   DB.cashClosures = DB.cashClosures.filter(c => !cashClosureIds.has(c.id));
   DB.purchaseOrders = DB.purchaseOrders.filter(o => !purchaseOrderIds.has(o.id));
+  if(sales.length && (!DB.business.archivadoHasta || DB.business.archivadoHasta < before)) DB.business.archivadoHasta = before;
   saveDB();
   checkArchiveReminder();
   checkBackupReminder();

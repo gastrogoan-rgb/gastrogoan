@@ -364,7 +364,16 @@ function fiscalPct(v){ return (Math.round((parseFloat(v) || 0) * 10) / 10).toLoc
 function fiscalVence(q, año, modelo){
   if(modelo === '303' || modelo === '130' || modelo === '131') return q < 3 ? `20/${String((q+1)*3+1).padStart(2,'0')}/${año}` : `30/01/${año+1}`;
   if(modelo === '111' || modelo === '115' || modelo === '123') return q < 3 ? `20/${String((q+1)*3+1).padStart(2,'0')}/${año}` : `20/01/${año+1}`;
+  // A4-H2: el 202 (sociedades) se paga del 1 al 20 de abril, octubre y diciembre. En T2 es un pago (abril); en T4, dos (octubre y diciembre:
+  // la fecha de la fila es la ÚLTIMA, la de diciembre; `fiscal202Pagos` da cada pago con su día). T1 y T3 no llevan.
+  if(modelo === '202') return q === 1 ? `20/04/${año}` : q === 3 ? `20/12/${año}` : '';
   return '';
+}
+// Cada pago del 202 de un trimestre: [{dia:'dd/mm/aaaa', ini:'dd/mm/aaaa', partes:n}] (partes = cuántos pagos suma el importe de la fila).
+function fiscal202Pagos(q, año){
+  if(q === 1) return [{dia: `20/04/${año}`, ini: `01/04/${año}`, partes: 1}];
+  if(q === 3) return [{dia: `20/10/${año}`, ini: `01/10/${año}`, partes: 2}, {dia: `20/12/${año}`, ini: `01/12/${año}`, partes: 2}];
+  return [];
 }
 function fiscalDiasHasta(dmy){
   const m = /(\d{2})\/(\d{2})\/(\d{4})/.exec(dmy || ''); if(!m) return null;
@@ -471,6 +480,10 @@ function fiscalPrevision(año, q){
   const add = (modelo, concepto, importe, datos) => {
     const key = fiscalClave(año, q, modelo), mk = obl[key] || null, vence = fiscalVence(q, año, modelo), dias = fiscalDiasHasta(vence);
     let estado = hoy <= finQ ? 'estimado' : (dias != null && dias >= 0 ? 'devengado' : 'vencido');
+    if(modelo === '202'){   // su plazo cae DENTRO del trimestre (1-20 de abril / octubre / diciembre): se mira contra el primer día del plazo, no contra el fin del trimestre
+      const p0 = fiscal202Pagos(q, año)[0], m0 = p0 && /(\d{2})\/(\d{2})\/(\d{4})/.exec(p0.ini);
+      estado = m0 && hoy < new Date(+m0[3], +m0[2]-1, +m0[1]) ? 'estimado' : (dias != null && dias >= 0 ? 'devengado' : 'vencido');
+    }
     if(mk && mk.pagado) estado = 'pagado'; else if(mk && mk.presentado) estado = 'presentado';
     const nivel = fiscalNivelDe(traza.motivos.filter(m => m.nivel === 'baja').concat(hoy <= finQ ? [{nivel:'media'}] : []));
     filas.push({key, modelo, concepto, periodo:`T${q+1} ${año}`, importe, estado, vence, dias, nivel, datos, marca: mk,

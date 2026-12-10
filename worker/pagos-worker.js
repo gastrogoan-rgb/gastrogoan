@@ -153,6 +153,25 @@ async function fbPush(env, path, data){
   if(!res.ok) throw new Error('Firebase POST ' + path + ' failed: ' + res.status);
   return res.json();
 }
+/* ⚠️ ESTE FICHERO SE PEGA A MANO EN CLOUDFLARE (Workers → gastro → Editar código): tocarlo en el repositorio no cambia nada hasta entonces.
+   Limpieza de lo viejo (auditoría C, tanda 5): `pagos/{publicId}/{ref}` (pagos confirmados) y `private/{publicId}/pagosLog` (cada intento de pago, también los
+   abandonados) no los borraba nadie y la plataforma (1 GB gratuito, compartida por TODOS los negocios) se llenaría con las licencias. Se borra lo de más de 30 días
+   del MISMO negocio cuyo pago se está apuntando, así que no hace falta ningún trabajo programado ni leer todos los negocios: una lectura del nodo de ese negocio
+   (pequeño) y un solo PATCH con los nulos. La app solo pregunta por un pago mientras tenga el cobro a medias (comprobarPagosTarjeta, 48 h): 30 días sobra.
+   Tope de nodos por llamada y nunca rompe el cobro (cualquier fallo se traga). Sin `createdAt` válido no se toca nada. */
+const PAGOS_RETENCION_MS = 30 * 24 * 3600 * 1000, PAGOS_LIMPIEZA_TOPE = 25;
+async function limpiarPagosViejos(env, ruta, ahoraMs){
+  try {
+    const todo = await fbGet(env, ruta);
+    if(!todo || typeof todo !== 'object') return 0;
+    const corte = new Date((ahoraMs || Date.now()) - PAGOS_RETENCION_MS).toISOString();
+    const viejos = Object.keys(todo).filter(k => todo[k] && typeof todo[k] === 'object' && typeof todo[k].createdAt === 'string' && todo[k].createdAt < corte).slice(0, PAGOS_LIMPIEZA_TOPE);
+    if(!viejos.length) return 0;
+    const parche = {}; viejos.forEach(k => { parche[k] = null; });
+    await fbPatch(env, ruta, parche);
+    return viejos.length;
+  } catch(e){ return 0; }
+}
 const rutaStripe = publicId => `gastrogoan/private/${publicId}/stripe`;
 // Pruebas y real son dos mundos aparte en Stripe: una cuenta conectada en
 // modo pruebas NO existe con la clave real. Cada cuenta guardada lleva su
@@ -441,6 +460,7 @@ async function handlePagar(req, env){
   try {
     await fbPush(env, `gastrogoan/private/${publicId}/pagosLog`, { orderRef: ref, sesion: sesion.id, amount: amountNum, createdAt: new Date().toISOString() });
   } catch(e){ /* un rastro que falla no puede impedir cobrar */ }
+  await limpiarPagosViejos(env, `gastrogoan/private/${publicId}/pagosLog`);
   return json({ url: sesion.url });
 }
 
@@ -457,6 +477,7 @@ async function registrarPago(env, publicId, orderRef, amount, extra){
   }, extra || {});
   // Donde lo PREGUNTA la app (ver comprobarPagosTarjeta, js/core.js).
   await fbPut(env, rutaPago, pago);
+  await limpiarPagosViejos(env, `gastrogoan/pagos/${publicId}`);   // de más de 30 días; el que se acaba de apuntar nunca entra
   // Y en el buzón de la nube compartida, para los negocios que aún tienen
   // allí su espejo (reglas antiguas). A los demás no les llega, y no pasa
   // nada: lo recogen de arriba.
