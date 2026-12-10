@@ -8352,7 +8352,7 @@ function getPlatformFirebaseApp(){
      gastrogoan/public, publicados por las pruebas que arrancan la app sin bloquear la red de Firebase. Un cliente real no es un navegador
      automatizado (navigator.webdriver es false), así que esto no le afecta. Las pruebas con emulador usan otra URL y siguen como siempre. */
   try{
-    if(typeof navigator !== 'undefined' && navigator.webdriver === true && /plataforma-gastrogoan-default-rtdb/.test(String(PLATFORM_FIREBASE_CONFIG.databaseURL))){
+    if(typeof navigator !== 'undefined' && navigator.webdriver === true && !window.__ggPlataformaEsEmulador && /plataforma-gastrogoan-default-rtdb/.test(String(PLATFORM_FIREBASE_CONFIG.databaseURL))){
       console.warn('Navegador automatizado: no se abre la plataforma de producción.');
       return Promise.resolve(null);
     }
