@@ -44,15 +44,18 @@ await caso('Sin nada pendiente: sin número y el panel dice «Todo al día»', a
   //  · que el seed traiga ventas de HOY (demo/sembrar.js genera «el día de hoy a medias»). Un dist/ggburger.json de otro día no las trae.
   const ventasHoy = await page.evaluate(() => getSalesForClosure().length);
   assert.ok(ventasHoy > 0, 'el fixture dist/ggburger.json no tiene ventas de hoy (está viejo): regenerarlo con node demo/generar-ggburger-json.mjs');
+  // «Facturas vencidas» sale del seed con fechas = día de la compra (5, 9, 13…) limitadas a HOY: los días 1-5 de cada mes ninguna ha vencido todavía y
+  // la línea base era 2 en vez de 3 (así falló el 2/12). Se fija a mano una compra sin pagar con vencimiento de AYER: siempre hay una vencida.
+  await page.evaluate(() => { const v = gastosVariablesActivos().find(x => gvPagoPendiente(x)); const ay = new Date(); ay.setDate(ay.getDate() - 1); v.fechaPago = dateStr(ay); });
   await page.evaluate(() => { window.isPastTodayClosingTime = () => true; });
   await page.evaluate(() => avisosPintar()); await w(300);
   base = Number(await badge(page)) || 0; assert.equal(base, 3, 'la línea base cambió: ' + base);
 });
 await caso('Un empleado pide vacaciones: la campana se enciende y el aviso lo nombra, con Aceptar y Rechazar', async () => {
-  await page.evaluate(() => { const e = DB.employees[0]; DB.vacationRequests.push({id: 777001, employeeId: e.id, fromDate: '2026-12-10', toDate: '2026-12-14', notes: '', status: 'pending', createdAt: new Date().toISOString()}); saveDB(); });
+  await page.evaluate(() => { const e = DB.employees[0]; DB.vacationRequests.push({id: 777001, employeeId: e.id, fromDate: (n=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})(1), toDate: (n=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})(5), notes: '', status: 'pending', createdAt: new Date().toISOString()}); saveDB(); });
   await w(900);
   assert.equal(await badge(page), String(base + 1));
-  const f = await filas(page); assert.equal(f.length, base + 1); assert.match(f[0], /2026-12-10/); assert.match(f[0], /Aceptar/); assert.match(f[0], /Rechazar/);
+  const f = await filas(page); assert.equal(f.length, base + 1); assert.match(f[0], /\d{4}-\d{2}-\d{2}/); assert.match(f[0], /Aceptar/); assert.match(f[0], /Rechazar/);
   assert.equal(await page.evaluate(() => document.getElementById('avisos-fab').classList.contains('avisos-con')), true);
 });
 await caso('Aceptar desde la campana aprueba las vacaciones y el aviso desaparece', async () => {
@@ -89,7 +92,7 @@ await caso('Lo informativo (cumpleaños) se puede marcar como «Visto» y no vue
   await page.evaluate(() => { saveDB(); }); await w(900); assert.ok(!(await filas(page)).some(f => /Cumpleaños/.test(f)), 'vuelve a salir tras repintar');
 });
 await caso('Un empleado NO ve las aprobaciones ni lo que es del dueño', async () => {
-  await page.evaluate(() => { DB.vacationRequests.push({id: 777005, employeeId: DB.employees[0].id, fromDate: '2026-12-20', toDate: '2026-12-22', status: 'pending', createdAt: new Date().toISOString()}); DB.reservations.push({id: 777006, date: todayStr(), name: 'Eva', pax: 2, status: 'pendiente'}); window.isOwnerSession = () => false; window.getAccessSession = () => ({type: 'employee', area: 'sala', employeeId: 1, ts: Date.now()}); saveDB(); });
+  await page.evaluate(() => { DB.vacationRequests.push({id: 777005, employeeId: DB.employees[0].id, fromDate: (n=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})(11), toDate: (n=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})(13), status: 'pending', createdAt: new Date().toISOString()}); DB.reservations.push({id: 777006, date: todayStr(), name: 'Eva', pax: 2, status: 'pendiente'}); window.isOwnerSession = () => false; window.getAccessSession = () => ({type: 'employee', area: 'sala', employeeId: 1, ts: Date.now()}); saveDB(); });
   await w(900); await abrir(page); await page.evaluate(() => avisosRenderPanel());
   const f = await filas(page); assert.ok(f.some(x => /Reservas por confirmar/.test(x)), 'el empleado sí debe ver las reservas: ' + JSON.stringify(f)); assert.ok(!f.some(x => /Aceptar/.test(x) || /Cumpleaños/.test(x)), 'el empleado ve cosas del dueño: ' + JSON.stringify(f));
 });
@@ -123,7 +126,7 @@ await page.close();
 
 const mov = await arrancar(360);
 await caso('En móvil (360 px) el panel cabe entero, sin desbordar, con letra legible y botones de 36 px o más', async () => {
-  await mov.evaluate(() => { DB.vacationRequests.push({id: 777010, employeeId: DB.employees[0].id, fromDate: '2026-12-10', toDate: '2026-12-14', status: 'pending', createdAt: new Date().toISOString()}); DB.reservations.push({id: 777011, date: todayStr(), name: 'Eva', pax: 2, status: 'pendiente'}); saveDB(); });
+  await mov.evaluate(() => { DB.vacationRequests.push({id: 777010, employeeId: DB.employees[0].id, fromDate: (n=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})(1), toDate: (n=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})(5), status: 'pending', createdAt: new Date().toISOString()}); DB.reservations.push({id: 777011, date: todayStr(), name: 'Eva', pax: 2, status: 'pendiente'}); saveDB(); });
   await w(900); await abrir(mov);
   const r = await mov.evaluate(() => { const p = document.getElementById('avisos-panel').getBoundingClientRect(); const bs = [...document.querySelectorAll('#avisos-cuerpo button')].map(b => b.getBoundingClientRect()); return {izq: p.left, der: p.right, ancho: innerWidth, scrollX: document.documentElement.scrollWidth, minAlto: Math.min(...bs.map(b => b.height)), fuera: bs.filter(b => b.right > innerWidth + 1 || b.left < -1).length}; });
   assert.ok(r.izq >= 0 && r.der <= r.ancho, JSON.stringify(r)); assert.ok(r.scrollX <= r.ancho, 'scroll horizontal ' + JSON.stringify(r)); assert.equal(r.fuera, 0); assert.ok(r.minAlto >= 36, 'botón de ' + r.minAlto + ' px');

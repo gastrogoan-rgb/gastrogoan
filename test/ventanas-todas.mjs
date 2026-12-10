@@ -14,6 +14,8 @@ const ANCHO = parseInt(process.env.ANCHO || '360', 10);
 const SHOTS = process.env.SHOTS || '';
 const MOVIL = ANCHO < 700;
 const MAX_POR_VISTA = parseInt(process.env.MAX || '14', 10);
+// 18/11 (dueño: botones más pequeños en la comanda del TPV): ahí el mínimo táctil es 28 px, como en test/movil.mjs; en el resto de ventanas, 36.
+// Antes esta prueba exigía 36 también en la comanda y fallaba siempre por algo que el dueño pidió así.
 
 const VISTAS = [
   ['inicio', "navigate('home')"],
@@ -84,6 +86,7 @@ await page.evaluate(() => {
 await new Promise(r => setTimeout(r, 600));
 
 const MEDIR = (W, movil) => {
+  const mTq = el => el.closest('.tp-or-acciones-cab,.tp-linea,.tp-bj-l,.tp-tanda-cab') ? 28 : 36;
   const caja = document.getElementById('modal-box');
   const ov = document.getElementById('modal-overlay');
   if(!caja || !ov || !ov.classList.contains('active') || !caja.innerHTML.trim()) return null;
@@ -105,7 +108,7 @@ const MEDIR = (W, movil) => {
       if(lineasDe(el) > pal) out.partido.push(`«${texto(el)}» ${pal}pal→${lineasDe(el)}líneas [${quien(el)}]`);
       const fs = parseFloat(getComputedStyle(el).fontSize); if(fs && fs < 11) out.letra.push(`«${texto(el)}» ${fs}px [${quien(el)}]`);
     }
-    if((el.tagName === 'BUTTON' || (el.tagName === 'A' && String(el.className).includes('btn'))) && (r.height < 36 || r.width < 36) && !el.closest('[hidden]')) out.toque.push(`«${texto(el)}» ${Math.round(r.width)}×${Math.round(r.height)}`);
+    if((el.tagName === 'BUTTON' || (el.tagName === 'A' && String(el.className).includes('btn'))) && (r.height < mTq(el) || r.width < mTq(el)) && !el.closest('[hidden]')) out.toque.push(`«${texto(el)}» ${Math.round(r.width)}×${Math.round(r.height)}`);
     if(movil && ['INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName) && !['checkbox', 'radio', 'hidden', 'file', 'range', 'color'].includes(el.type)){
       const fs = parseFloat(getComputedStyle(el).fontSize); if(fs < 16) out.campo.push(`${el.tagName.toLowerCase()}#${el.id || el.name || ''} ${fs}px`);
     }

@@ -72,11 +72,14 @@ await caso('Ventas: cifras de hoy (tickets y ticket medio) y la gráfica pasa de
     const etiq1 = document.querySelector('#dp-ventas .dp-semetq').textContent.trim();
     dpSemana('ventas', -1); await esp(100);
     out.cambiaSemana = etiq1 !== document.querySelector('#dp-ventas .dp-semetq').textContent.trim();
+    // Se vuelve a la semana de hoy ANTES de pasar a Mes: Mes se abre en el mes de la semana que se mira, y en los 6 primeros días de cada mes
+    // «una semana atrás» cae en el mes anterior (sin ventas sembradas): la prueba solo pasaba del día 7 en adelante.
+    dpSemana('ventas', 1); await esp(100);
     dpModo('ventas', 'mes'); await esp(100);
     out.puntosMes = document.querySelectorAll('#dp-ventas .dt-punto').length;
     out.diasHastaHoy = hoy.getDate();
     out.selectorMes = !!document.querySelector('#dp-ventas .pe-sel .pe-actual');
-    panelMesCb_ventas(hoy.getFullYear(), hoy.getMonth() === 0 ? 11 : hoy.getMonth() - 1); await esp(100);
+    panelMesCb_ventas(hoy.getMonth() === 0 ? hoy.getFullYear() - 1 : hoy.getFullYear(), hoy.getMonth() === 0 ? 11 : hoy.getMonth() - 1); await esp(100);
     out.mesAnterior = document.querySelector('#dp-ventas .pe-actual span').textContent.trim();
     return out;
   });

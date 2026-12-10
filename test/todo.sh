@@ -359,8 +359,11 @@ lanzar; node test/preguntale.mjs > "$SALIDA/preguntale.txt" 2>&1 & P110=$!
 lanzar; node test/movil-nuevas.mjs > "$SALIDA/movil-nuevas.txt" 2>&1 & P112=$!
 lanzar; node test/video-movil-global.mjs > "$SALIDA/video-movil-global.txt" 2>&1 & PVM1=$!
 lanzar; node test/cocina-movil.mjs > "$SALIDA/cocina-movil.txt" 2>&1 & PVM4=$!
+lanzar; node test/teclado.mjs > "$SALIDA/teclado.txt" 2>&1 & PTECL=$!
+lanzar; ANCHO=360 node test/ventanas-todas.mjs > "$SALIDA/ventanas-todas-360.txt" 2>&1 & PVT360=$!
+lanzar; ANCHO=1280 node test/ventanas-todas.mjs > "$SALIDA/ventanas-todas-1280.txt" 2>&1 & PVT1280=$!
 
-echo "→ 49 pruebas, de $TANDA en $TANDA…"
+echo "→ pruebas, de $TANDA en $TANDA…"
 FALLOS=0
 espera(){ # pid, nombre, fichero, patrón de éxito
   # ⚠️ El patrón NO puede llevar el número de casos a pelo ("los 10 casos
@@ -705,4 +708,7 @@ espera $PFOV "Segundo servidor con conmutación (GG-120): cloud-init de la fase 
 espera $PARE "Aviso de recibos (GG-126): gasto fijo con «avisar N días antes» y compra con vencimiento avisan en la campana a su tiempo, respetan periodicidad y mes sin datos, caducan al pasar el día, el domiciliado avisa el día del cargo sin pedir pagar y los datos antiguos no cambian" "$SALIDA/aviso-recibos.txt" "Todo bien: aviso de recibos"
 espera $POBJ "Objetivos por periodo (GG-127): ventas, resultado, food cost y tickets por mes, trimestre y año con cuentas a mano, ritmo previsto, semáforo, Gestión Económica, Panel y móvil en 5 anchos" "$SALIDA/objetivos.txt" "Todo bien: objetivos por periodo"
 espera $PVACC "Ventanas accesibles: toda ventana es un diálogo (role, aria-modal, título), el foco entra y vuelve, Tab queda atrapado y Escape cierra por el camino de tocar fuera" "$SALIDA/ventanas-accesibles.txt" "Todas las ventanas son diálogos accesibles"
+espera $PTECL "Teclado del móvil abierto: la pantalla útil se queda en ~45 % y aun así se puede terminar (llegar al botón de guardar) cualquier formulario" "$SALIDA/teclado.txt" "con el teclado abierto se puede terminar cualquier formulario"
+espera $PVT360 "Todas las ventanas de la app (57, pulsando los botones de cada pantalla) a 360 px: nada cortado, palabras partidas, letra < 11 px, toque < 36 px (28 px en la comanda del TPV) ni campos < 16 px" "$SALIDA/ventanas-todas-360.txt" "ventanas sin hallazgos a 360px"
+espera $PVT1280 "Todas las ventanas de la app (59) a 1280 px, con los mismos criterios" "$SALIDA/ventanas-todas-1280.txt" "ventanas sin hallazgos a 1280px"
 exit $FALLOS
