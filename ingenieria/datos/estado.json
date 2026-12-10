@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-10T09:43:34",
+  "actualizado": "2026-12-10T15:06:08",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -472,8 +472,8 @@
    "solucionPrevista": "Recargar SIN borrar, dejar que suba, copia de seguridad; verificar conteo en la nube.",
    "solucionAplicada": "APARCADO por decisión del dueño (2/12): de momento se deja; el arreglo de sincronización (GG-049) evita que se repita, pero no recupera lo ya perdido.",
    "pruebas": "",
-   "estado": "BLOQUEADO POR DEPENDENCIA EXTERNA",
-   "actualizado": "2026-12-03T00:05:18"
+   "estado": "EN VALIDACIÓN",
+   "actualizado": "2026-12-10T15:06:08"
   },
   {
    "id": "GG-003",
@@ -2637,8 +2637,14 @@
    "tipo": "bloqueo",
    "titulo": "Cliente mikarmagastronomia: falta que recargue su PC sin borrar nada",
    "texto": "Sus 11 empleados que faltan solo existen en su ordenador. Necesito que recargue la app en ESE ordenador sin borrar datos y haga la copia de seguridad. Después compruebo su nube.",
-   "estado": "cerrado",
-   "actualizado": "2026-12-03T00:05:18"
+   "estado": "respondido",
+   "actualizado": "2026-12-03T00:05:18",
+   "respuestas": [
+    {
+     "fecha": "2026-12-10T15:06:08",
+     "texto": "10/12: el dueño da por resuelto el caso del cliente mikarmagastronomia."
+    }
+   ]
   },
   {
    "fase": "F09",
@@ -2695,7 +2701,13 @@
    "texto": "Dejé escrito el diseño en ingenieria/docs/DISENO_REGLAS_Y_IDENTIDAD.md. Resumen:\n\n1) Regla para cerrar la suplantación de dueño (GG-015): un nodo nuevo de cuenta solo se acepta si declara de qué nodo viene y ese nodo es del mismo usuario. Orden obligatorio: primero publico la app que lo escribe, una semana después usted pega la regla. No la aplico sin usted.\n\n2) Identidad real del dueño en la nube de SU negocio (correo, gratis), para que solo él pueda cambiar la ficha pública y la clave de cifrado de los clientes. Cierra GG-029, GG-076 y GG-015 de fondo.\n\n3) Los empleados siguen entrando como hoy (código + nombre + PIN, sin el dueño presente). Proteger los datos operativos de ellos sería una segunda fase.\n\nRecomiendo empezar por 1) y 2) sin tocar a los empleados. ¿Le parece bien? Si dice que sí, lo programo, lo pruebo con el emulador y le doy el texto exacto de las reglas para pegar.",
    "id": "M-010",
    "fecha": "2026-12-03T01:48:22",
-   "estado": "abierto"
+   "estado": "respondido",
+   "respuestas": [
+    {
+     "fecha": "2026-12-10T15:06:08",
+     "texto": "10/12: el dueño delega («lo que mejor creas, y explícamelo»). Decisión: terminar C1 por capacidad (sin correo, sin pasos nuevos para el dueño) con las reglas candidatas ya probadas; el dueño ya pegó reglas y las enviará para comprobarlas."
+    }
+   ]
   },
   {
    "id": "M-011",
@@ -2719,7 +2731,13 @@
    "tipo": "decision",
    "id": "M-013",
    "fecha": "2026-12-06T00:32:44",
-   "estado": "abierto"
+   "estado": "respondido",
+   "respuestas": [
+    {
+     "fecha": "2026-12-10T15:06:08",
+     "texto": "10/12: el dueño delega («haz lo mejor que creas»). Decisión: no reescribir la fusión; avisar de los cambios descartados (aviso + registro). En curso como tanda 6."
+    }
+   ]
   }
  ],
  "modulos": [
