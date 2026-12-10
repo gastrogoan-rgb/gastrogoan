@@ -1696,6 +1696,214 @@ function avisoVentasTrasCierre(){
       onclick: `navigate('economia'); GE.tab('tesoreria')`}];
   }catch(e){ return []; }
 }
+/* GG-126: AVISO DE RECIBOS. Antes «Día de pago» solo alimentaba la previsión de tesorería y nadie se enteraba de que venía el alquiler.
+   Un gasto fijo con día de pago y «Avisar N días antes» (g.avisoDias; por defecto 3 al crearlo, vacío = sin aviso; un gasto
+   anterior a este cambio no lo trae y NO avisa) sale en la campana desde N días antes hasta el propio día. Respeta la periodicidad
+   (gfPagaEnMes), no avisa en un negocio sin datos aún (geMesConActividad del mes en curso: antes del primer dato no hay nada que
+   pagar) y, como no existe «marca de pagado» para un gasto fijo, el aviso caduca solo al pasar el día. Una fila por recibo y
+   ocurrencia (id con la fecha): «Visto» apaga ESA vez y el del mes siguiente vuelve a salir.
+   Compras (gastos variables) con vencimiento a mano: lo mismo con v.fechaPago + v.avisoDias, mientras no estén pagadas (las ya
+   vencidas las cuenta «facturas vencidas», aquí no se duplican). Un recibo DOMICILIADO no pide pagar: avisa el día del cargo. */
+const RECIBOS_AVISO_DIAS_DEFECTO = 3;
+function reciboDiasHasta(fechaISO){
+  const p = String(fechaISO || '').split('-').map(Number); if(p.length < 3 || p.some(isNaN)) return null;
+  const h = new Date();
+  return Math.round((new Date(p[0], p[1]-1, p[2]) - new Date(h.getFullYear(), h.getMonth(), h.getDate())) / 864e5);
+}
+function reciboCuando(dias){
+  return dias === 0 ? gl({es:'vence hoy', ca:'venç avui', en:'due today'})
+    : dias === 1 ? gl({es:'vence mañana', ca:'venç demà', en:'due tomorrow'})
+    : gl({es:'vence en ' + dias + ' días', ca:'venç d\'aquí ' + dias + ' dies', en:'due in ' + dias + ' days'});
+}
+function avisoDiasValido(x){
+  if(x == null || x === '') return null;
+  const n = parseInt(x, 10); return (isNaN(n) || n < 0) ? null : Math.min(30, n);
+}
+function avisosRecibos(){
+  const out = [], h = new Date(), hy = h.getFullYear(), hm = h.getMonth();
+  const base = {count: 1, icon: 'ti-receipt-2', campana: true, soloDueno: true, ocultable: true};
+  if(geMesConActividad(hy, hm)){
+    (DB.ge.fijos || []).forEach(g => {
+      const n = avisoDiasValido(g.avisoDias), dia = parseInt(g.diaPago, 10);
+      if(n == null || !(dia >= 1)) return;
+      [0, 1].forEach(off => {
+        const tot = hy * 12 + hm + off, y = Math.floor(tot / 12), m = tot % 12;
+        if(!gfPagaEnMes(g, y, m)) return;
+        const iso = `${y}-${String(m+1).padStart(2,'0')}-${String(Math.min(dia, daysInMonth(y, m))).padStart(2,'0')}`;
+        const dias = reciboDiasHasta(iso);
+        if(dias == null || dias < 0 || dias > n) return;
+        const imp = (parseFloat(g.importe) || 0) * (g.categoria === 'PERSONAL' ? 1 : 1 + (parseFloat(g.iva) || 0) / 100);
+        out.push({...base, id: `recibo:${g.id}:${iso}`, warn: dias <= 1,
+          label: escapeHtml((t('hr.gfConceptLabels') || {})[g.nombre] || g.nombre || '—') + ' · ' + fmtMoney(imp) + ' · ' + reciboCuando(dias),
+          onclick: `navigate('economia'); GE.tab('fijos')`});
+      });
+    });
+  }
+  gastosVariablesActivos().forEach(v => {
+    if(!v.fechaPago || v.pagada) return;
+    const dias = reciboDiasHasta(v.fechaPago); if(dias == null) return;
+    const imp = (parseFloat(v.importe) || 0) * (1 + (parseFloat(v.iva) || 0) / 100);
+    if(v.formaPago === 'domiciliado'){
+      if(dias === 0) out.push({...base, id: `cargo:${v.id}:${v.fechaPago}`, warn: false,
+        label: gl({es:'Hoy se cobra el recibo de ', ca:'Avui es cobra el rebut de ', en:'Direct debit charged today: '}) + escapeHtml(v.proveedor || '—') + ' · ' + fmtMoney(imp) + gl({es:' (domiciliado, no hay que pagarlo)', ca:' (domiciliat, no cal pagar-lo)', en:' (no need to pay)'}),
+        onclick: `navigate('economia'); GE.tab('variables')`});
+      return;
+    }
+    const n = avisoDiasValido(v.avisoDias);
+    if(n == null || dias < 0 || dias > n) return;
+    out.push({...base, id: `venc:${v.id}:${v.fechaPago}`, warn: dias <= 1,
+      label: escapeHtml(v.proveedor || '—') + ' · ' + fmtMoney(imp) + ' · ' + reciboCuando(dias),
+      onclick: `navigate('economia'); GE.tab('variables'); openPendingInvoicesModal()`});
+  });
+  return out;
+}
+/* ================= GG-127: OBJETIVOS POR PERIODO =================
+   El propietario fija, por mes, trimestre o año, cuánto quiere vender (netas, sin IVA), de resultado (antes de impuestos, el de
+   la Cuenta de Resultados), de food cost (tope, %) y de tickets. Se guardan en DB.ge.objetivos[clave] = {ventas, resultado,
+   foodCost, tickets} con clave 'AAAA-MM', 'AAAA-T1'…'T4' o 'AAAA': OBJETOS con clave, nunca listas (Firebase no guarda []/{}), y
+   un periodo sin ningún objetivo no deja rastro. NO hay cifras nuevas: lo que se lleva sale de las mismas funciones que la
+   Cuenta de Resultados (geFacturacionNetaMes, geResultadoAntesImpMes, compras + existencias para el food cost, ventaNTickets).
+   Ritmo previsto: ventas y tickets, lineal por días del periodo. El RESULTADO no es lineal (los fijos del mes entran enteros desde
+   el día 1): el mes en curso se proyecta con geEquilibrioMes (ventas al ritmo, variable con su %, fijos enteros) y los meses que
+   faltan, al ritmo del mes en curso. Food cost: se compara el % real con el tope, sin proyección.
+   Semáforo: verde = el ritmo llega al objetivo; ámbar = llega al 90 %; rojo = menos. Food cost: verde ≤ tope, ámbar hasta +2 puntos.
+   Con menos de 3 días de periodo transcurridos no se juzga ('pocos'): un mal primer día no es una tendencia. */
+const OBJ_METRICAS = ['ventas', 'resultado', 'foodCost', 'tickets'];
+function objClave(gran, year, idx){
+  if(gran === 'a') return String(year);
+  if(gran === 't') return `${year}-T${idx + 1}`;
+  return `${year}-${String(idx + 1).padStart(2, '0')}`;
+}
+function objPeriodo(clave){
+  let m;
+  if((m = /^(\d{4})$/.exec(clave))) return {gran: 'a', year: +m[1], m0: 0, m1: 11};
+  if((m = /^(\d{4})-T([1-4])$/.exec(clave))) return {gran: 't', year: +m[1], m0: (+m[2] - 1) * 3, m1: (+m[2] - 1) * 3 + 2};
+  if((m = /^(\d{4})-(\d{2})$/.exec(clave)) && +m[2] >= 1 && +m[2] <= 12) return {gran: 'm', year: +m[1], m0: +m[2] - 1, m1: +m[2] - 1};
+  return null;
+}
+function objGuardados(clave){
+  const o = (((DB.ge || {}).objetivos) || {})[clave] || {}, out = {};
+  OBJ_METRICAS.forEach(k => { if(o[k] != null && o[k] !== '' && isFinite(parseFloat(o[k]))) out[k] = parseFloat(o[k]); });
+  return out;
+}
+// vals: {ventas, resultado, foodCost, tickets}; un valor vacío o no numérico BORRA ese objetivo; si no queda ninguno, desaparece la clave.
+function objFijar(clave, vals){
+  if(!objPeriodo(clave)) return;
+  if(!DB.ge.objetivos) DB.ge.objetivos = {};
+  const nuevo = {...(DB.ge.objetivos[clave] || {})};
+  OBJ_METRICAS.forEach(k => {
+    if(!(k in vals)) return;
+    const n = parseFloat(vals[k]);
+    if(vals[k] === '' || vals[k] == null || !isFinite(n)) delete nuevo[k]; else nuevo[k] = n;
+  });
+  if(Object.keys(nuevo).length) DB.ge.objetivos[clave] = nuevo; else delete DB.ge.objetivos[clave];
+}
+// Lo llevado hasta hoy en el periodo (los meses que aún no han llegado valen 0 con las mismas funciones).
+function objCifras(clave){
+  const p = objPeriodo(clave); if(!p) return null;
+  let ventas = 0, compras = 0, resultado = 0, tickets = 0;
+  const meses = new Set();
+  for(let m = p.m0; m <= p.m1; m++){
+    meses.add(`${p.year}-${String(m + 1).padStart(2, '0')}`);
+    ventas += geFacturacionNetaMes(p.year, m);
+    compras += geTotalVariablesNetoMes(p.year, m) + geVariacionExistenciasMes(p.year, m);
+    resultado += geResultadoAntesImpMes(p.year, m);
+  }
+  activeSales().forEach(v => { if(meses.has((v.date || '').slice(0, 7))) tickets += ventaNTickets(v); });
+  return {ventas, resultado, tickets, foodCost: ventas > 0 ? compras / ventas * 100 : null};
+}
+// Proyección del resultado del periodo (ver arriba). null si el periodo aún no ha empezado.
+function objProyResultado(p, h0){
+  const cur = h0.getFullYear() * 12 + h0.getMonth();
+  if(p.year * 12 + p.m0 > cur) return null;
+  let tot = 0, proyMes = null;
+  for(let m = p.m0; m <= p.m1; m++){
+    if(p.year * 12 + m < cur){ tot += geResultadoAntesImpMes(p.year, m); continue; }
+    if(proyMes == null){
+      const dia = h0.getDate(), e = geEquilibrioMes(h0.getFullYear(), h0.getMonth(), dia);
+      const fm = dia / daysInMonth(h0.getFullYear(), h0.getMonth());
+      proyMes = (e.S / fm) * (1 - e.v) - e.fijos;
+    }
+    tot += proyMes;
+  }
+  return tot;
+}
+function objEstadoAcumulado(proy, objetivo, pocos){
+  if(pocos) return 'pocos';
+  if(proy == null) return 'sd';
+  if(objetivo > 0){ const r = proy / objetivo; return r >= 1 ? 'ok' : r >= 0.9 ? 'amb' : 'rojo'; }
+  return proy >= objetivo ? 'ok' : 'rojo';
+}
+function objProgreso(clave, hoy){
+  const p = objPeriodo(clave); if(!p) return null;
+  const h = hoy || new Date(), h0 = new Date(h.getFullYear(), h.getMonth(), h.getDate());
+  const ini = new Date(p.year, p.m0, 1), fin = new Date(p.year, p.m1 + 1, 0);
+  const total = Math.round((fin - ini) / 864e5) + 1;
+  const trans = Math.max(0, Math.min(total, Math.round((h0 - ini) / 864e5) + 1));
+  const f = trans / total, cerrado = trans >= total, pocos = !cerrado && trans < 3;
+  const obj = objGuardados(clave), c = objCifras(clave), filas = [];
+  OBJ_METRICAS.forEach(k => {
+    if(!(k in obj)) return;
+    const objetivo = obj[k], valor = c[k];
+    if(k === 'foodCost'){
+      const estado = trans === 0 || valor == null ? 'sd' : pocos ? 'pocos' : valor <= objetivo ? 'ok' : valor <= objetivo + 2 ? 'amb' : 'rojo';
+      filas.push({k, objetivo, valor, proyeccion: null, pct: valor != null && objetivo > 0 ? valor / objetivo * 100 : null, estado});
+      return;
+    }
+    let proy = null;
+    if(trans > 0){
+      if(cerrado) proy = valor;
+      else if(k === 'resultado') proy = objProyResultado(p, h0);
+      else proy = valor / f;
+    }
+    filas.push({k, objetivo, valor, proyeccion: proy, pct: objetivo !== 0 ? valor / objetivo * 100 : null, estado: objEstadoAcumulado(proy, objetivo, pocos && trans > 0)});
+  });
+  return {clave, periodo: p, dias: {total, transcurridos: trans, f}, filas};
+}
+function objEtiquetaPeriodo(clave){
+  const p = objPeriodo(clave); if(!p) return clave;
+  if(p.gran === 'a') return String(p.year);
+  if(p.gran === 't') return gl({es: `${p.m0 / 3 + 1}.º trimestre ${p.year}`, ca: `${p.m0 / 3 + 1}r trimestre ${p.year}`, en: `Q${p.m0 / 3 + 1} ${p.year}`});
+  return `${monthFull(p.m0)} ${p.year}`;
+}
+const OBJ_ROTULOS = () => ({
+  ventas: gl({es: 'Ventas (sin IVA)', ca: 'Vendes (sense IVA)', en: 'Sales (excl. VAT)'}),
+  resultado: gl({es: 'Resultado antes de impuestos', ca: 'Resultat abans d\'impostos', en: 'Result before tax'}),
+  foodCost: gl({es: 'Food cost (máximo)', ca: 'Food cost (màxim)', en: 'Food cost (maximum)'}),
+  tickets: gl({es: 'Tickets', ca: 'Tiquets', en: 'Tickets'}),
+});
+const OBJ_ESTADOS = () => ({
+  ok: {cls: 'is-ok', icono: 'ti-circle-check', txt: gl({es: 'En camino', ca: 'En camí', en: 'On track'})},
+  amb: {cls: 'is-amber', icono: 'ti-alert-triangle', txt: gl({es: 'Justo', ca: 'Just', en: 'Close'})},
+  rojo: {cls: 'is-aviso', icono: 'ti-circle-x', txt: gl({es: 'Por debajo', ca: 'Per sota', en: 'Behind'})},
+  pocos: {cls: '', icono: 'ti-hourglass', txt: gl({es: 'Pocos días', ca: 'Pocs dies', en: 'Too early'})},
+  sd: {cls: '', icono: 'ti-minus', txt: gl({es: 'Sin datos', ca: 'Sense dades', en: 'No data'})},
+});
+// Cifra de una métrica ya formateada (dinero, %, o entero).
+function objFmt(k, v){
+  if(v == null) return '—';
+  if(k === 'foodCost') return (Math.round(v * 10) / 10).toLocaleString(localeActual(), {minimumFractionDigits: 0, maximumFractionDigits: 1}) + ' %';
+  if(k === 'tickets') return String(Math.round(v));
+  return fmtMoney(v);
+}
+// Una fila de objetivo, el HTML que comparten Gestión Económica y el Panel de Control. acciones = HTML del menú ⋯ (o '').
+function objFilaHtml(r, acciones){
+  const E = OBJ_ESTADOS()[r.estado], rot = OBJ_ROTULOS()[r.k];
+  const ancho = r.pct == null ? 0 : Math.max(0, Math.min(100, r.pct));
+  const lleva = r.k === 'foodCost'
+    ? (r.valor == null
+      ? gl({es: `Sin ventas aún · tope ${objFmt(r.k, r.objetivo)}`, ca: `Sense vendes encara · tope ${objFmt(r.k, r.objetivo)}`, en: `No sales yet · cap ${objFmt(r.k, r.objetivo)}`})
+      : gl({es: `Llevas ${objFmt(r.k, r.valor)} · tope ${objFmt(r.k, r.objetivo)}`, ca: `Portes ${objFmt(r.k, r.valor)} · tope ${objFmt(r.k, r.objetivo)}`, en: `You are at ${objFmt(r.k, r.valor)} · cap ${objFmt(r.k, r.objetivo)}`}))
+    : gl({es: `${objFmt(r.k, r.valor)} de ${objFmt(r.k, r.objetivo)}`, ca: `${objFmt(r.k, r.valor)} de ${objFmt(r.k, r.objetivo)}`, en: `${objFmt(r.k, r.valor)} of ${objFmt(r.k, r.objetivo)}`});
+  const ritmo = (r.k !== 'foodCost' && r.proyeccion != null && r.estado !== 'pocos')
+    ? gl({es: `Ritmo previsto: ${objFmt(r.k, r.proyeccion)}`, ca: `Ritme previst: ${objFmt(r.k, r.proyeccion)}`, en: `Projected: ${objFmt(r.k, r.proyeccion)}`}) : '';
+  return `<div class="ob-fila ob-${r.estado}" data-k="${r.k}">
+    <div class="ob-cab"><div class="ob-tit"><b class="ob-rot">${escapeHtml(rot)}</b><span class="gf-chip ${E.cls}"><i class="ti ${E.icono}" aria-hidden="true"></i> ${escapeHtml(E.txt)}</span></div>${acciones || ''}</div>
+    <div class="ob-cifras"><span class="ob-lleva">${escapeHtml(lleva)}</span>${r.pct != null && r.k !== 'foodCost' ? `<b class="ob-pct">${Math.round(r.pct)} %</b>` : ''}</div>
+    <div class="ob-barra" role="img" aria-label="${escapeHtml(rot + ' ' + (r.pct == null ? '' : Math.round(r.pct) + ' %'))}"><i style="width:${ancho.toFixed(1)}%"></i></div>
+    ${ritmo ? `<div class="ob-ritmo txt-xs">${escapeHtml(ritmo)}</div>` : ''}
+  </div>`;
+}
 function avisosDeLaApp(){
   const today = new Date();
   const todayDate = todayStr();
@@ -1777,6 +1985,8 @@ function avisosDeLaApp(){
     ...(avisoListasGrandes()),
     ...(avisoCopiaNubeOmitida()),
     ...(avisoVentasTrasCierre()),
+    // GG-126: recibos que vencen (gasto fijo con «Avisar N días antes», compra con vencimiento, cargo domiciliado de hoy).
+    ...(avisosRecibos()),
     // Auditoría 25/11: alguien intentó bloquear el aforo/pedidos/mesas desde la web pública y la app ya lo corrigió (core.js, repararHoldsAtacados).
     ...(typeof avisoAforoAtacado === 'function' ? avisoAforoAtacado() : []),
     // C1: la nube del negocio tiene reglas antiguas y no admite el candado de propietario (core.js, ggReclamarPropiedad). Discreto, no bloquea.

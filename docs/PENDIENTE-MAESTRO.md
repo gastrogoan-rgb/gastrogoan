@@ -4,6 +4,11 @@
 Quién: **Yo** = Claude · **Juntos** = hacen falta tus cuentas · **Tú** = solo tú puedes. Marca `[x]` al terminar y ponle la fecha.
 Los demás pendientes antiguos siguen en `docs/PENDIENTES.md`, `docs/PENDIENTE.md` y `reports/`; este manda cuando haya duda.
 
+## GG-126 y GG-127 (10/12, rama de trabajo, sin publicar)
+- **Aviso de recibos (GG-126)**: gasto fijo con «Avisar N días antes» (3 por defecto al crearlo; vacío = sin aviso; los anteriores no avisan) y compra con vencimiento opcional (`fechaPago` + `avisoDias`) salen en la campana y en «Hoy — Atención»; el recibo domiciliado avisa el día del cargo sin pedir pagar. Un gasto fijo no tiene «marca de pagado»: el aviso caduca al pasar el día y «Visto» lo apaga por aparato. Prueba `test/aviso-recibos.mjs`.
+- **Objetivos por periodo (GG-127)**: `DB.ge.objetivos['AAAA-MM'|'AAAA-T1'|'AAAA']`; tarjeta al principio de Gestión Económica › Ventas y resumen en el Panel (`js/finance.js` `objProgreso`). Prueba `test/objetivos.mjs`. Pendiente: capítulo del manual en los tres idiomas y pregunta de Ayuda.
+- [ ] **Yo** · Publicar con el resto de la tanda (`deploy/actualizar.sh`, commit y merge a `main`).
+
 ## Estado 27/11
 
 **Publicado hoy:** `app.gastrogoan.com/version.json` con sello **27/11/2026 07:15** (merge `8229c6cb` en `main`). Incluye:

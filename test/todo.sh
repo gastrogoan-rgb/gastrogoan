@@ -187,6 +187,8 @@ lanzar; node test/descartes-sync.mjs > "$SALIDA/descartes-sync.txt" 2>&1 & PDESC
 lanzar; node test/catalogo-sin-repetidos.mjs > "$SALIDA/catalogo-sin-repetidos.txt" 2>&1 & PCSR=$!
 lanzar; node test/recibo-domiciliado.mjs > "$SALIDA/recibo-domiciliado.txt" 2>&1 & PRDOM=$!
 lanzar; node test/failover-dns.mjs > "$SALIDA/failover-dns.txt" 2>&1 & PFOV=$!
+lanzar; node test/aviso-recibos.mjs > "$SALIDA/aviso-recibos.txt" 2>&1 & PARE=$!
+lanzar; node test/objetivos.mjs > "$SALIDA/objetivos.txt" 2>&1 & POBJ=$!
 lanzar; node test/importes.mjs > "$SALIDA/importes.txt" 2>&1 & PIMPT=$!
 lanzar; node test/dos-cargas.mjs > "$SALIDA/dos-cargas.txt" 2>&1 & PDOSC=$!
 lanzar; node test/personal.mjs > "$SALIDA/personal.txt" 2>&1 & P135=$!
@@ -697,4 +699,6 @@ espera $PDESC "Cambios descartados en un conflicto de sincronización (T6, GG-08
 espera $PCSR "Catálogo de materia prima sin repetidos (GG-123): la siembra usa ids fijos (dos aparatos no duplican el catálogo) y Mega Lista avisa de posibles duplicados y los fusiona sin perder precios, stock ni recetas" "$SALIDA/catalogo-sin-repetidos.txt" "los casos del catálogo sin repetidos pasaron"
 espera $PRDOM "Recibo domiciliado de proveedores (GG-122): sin aviso de pago pendiente, fecha de cargo en gastos y previsión, datos antiguos como siempre" "$SALIDA/recibo-domiciliado.txt" "los casos del recibo domiciliado de proveedores pasaron"
 espera $PFOV "Segundo servidor con conmutación (GG-120): cloud-init de la fase 2 generado sin tocar la fase 1, cliente con dos direcciones, límites medidos, vigilante del DNS, Caddy del par y copia sin red" "$SALIDA/failover-dns.txt" "el segundo servidor con conmutación: generador"
+espera $PARE "Aviso de recibos (GG-126): gasto fijo con «avisar N días antes» y compra con vencimiento avisan en la campana a su tiempo, respetan periodicidad y mes sin datos, caducan al pasar el día, el domiciliado avisa el día del cargo sin pedir pagar y los datos antiguos no cambian" "$SALIDA/aviso-recibos.txt" "Todo bien: aviso de recibos"
+espera $POBJ "Objetivos por periodo (GG-127): ventas, resultado, food cost y tickets por mes, trimestre y año con cuentas a mano, ritmo previsto, semáforo, Gestión Económica, Panel y móvil en 5 anchos" "$SALIDA/objetivos.txt" "Todo bien: objetivos por periodo"
 exit $FALLOS
