@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-10T17:18:10",
+  "actualizado": "2026-12-10T17:21:33",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -2300,6 +2300,20 @@
    "estado": "NO INICIADO",
    "id": "GG-126",
    "fecha": "2026-12-10T17:18:10"
+  },
+  {
+   "titulo": "Objetivos por mes, trimestre y año (ventas, resultado, food cost, tickets) con seguimiento: llevo X de Y, ritmo previsto y semáforo; en Gestión Económica y en el Panel de Control",
+   "gravedad": "P2",
+   "modulo": "Gestión Económica / Panel",
+   "archivos": [
+    "js/hr.js",
+    "js/panel.js",
+    "js/finance.js"
+   ],
+   "evidencia": "Idea del dueño 10/12. Reutilizar las cifras reales ya calculadas (ventas, resultado de la Cuenta de Resultados, food cost objetivo de Tesorería); el objetivo lo pone el dueño y sincroniza como el resto del negocio.",
+   "estado": "NO INICIADO",
+   "id": "GG-127",
+   "fecha": "2026-12-10T17:21:33"
   }
  ],
  "reparaciones": [
