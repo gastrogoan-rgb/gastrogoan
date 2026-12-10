@@ -144,6 +144,7 @@ lanzar; node test/guardado-fiable.mjs > "$SALIDA/guardado-fiable.txt" 2>&1 & PGU
 lanzar; node test/aviso-nube.mjs > "$SALIDA/aviso-nube.txt" 2>&1 & PAVNUB=$!
 lanzar; node test/cierre-dia-anterior.mjs > "$SALIDA/cierre-dia-anterior.txt" 2>&1 & PCDIA=$!
 lanzar; node test/cierre-cuenta-dividida.mjs > "$SALIDA/cierre-cuenta-dividida.txt" 2>&1 & PCSPL=$!
+lanzar; node test/dinero-tanda2.mjs > "$SALIDA/dinero-tanda2.txt" 2>&1 & PDT2=$!
 lanzar; node test/empleado-baja.mjs > "$SALIDA/empleado-baja.txt" 2>&1 & PCBAJA=$!
 lanzar; node test/negocios-sin-duplicar.mjs > "$SALIDA/negocios-sin-duplicar.txt" 2>&1 & PCDUP=$!
 lanzar; node test/pedidos-verifactu-robustez.mjs > "$SALIDA/pedidos-verifactu-robustez.txt" 2>&1 & PCROB=$!
@@ -661,6 +662,7 @@ espera $PFLOC "Fechas locales a las 00:30 de Madrid (A4, GG-026): conciliación,
 espera $PCPC "Cuenta por comensal con descuento (A4, GG-066): las partes suman el total al céntimo" "$SALIDA/cuenta-por-comensal.txt" "los casos de cuenta por comensal pasaron"
 espera $PCDIA "Cierre de caja con ventas de ayer sin arquear (A4, GG-022)" "$SALIDA/cierre-dia-anterior.txt" "los casos del cierre con ventas del día anterior pasaron"
 espera $PCSPL "Cierre de caja avisa de cuentas divididas a medias (GG-035)" "$SALIDA/cierre-cuenta-dividida.txt" "el aviso de cuentas divididas abiertas está"
+espera $PDT2 "Dinero, tanda 2: sobrante online a devolver y cola de VeriFactu sobre la venta viva (N9, N10)" "$SALIDA/dinero-tanda2.txt" "los casos de dinero de la tanda 2 pasaron"
 espera $PCBAJA "Empleado de baja: no ficha, sin turnos ni tareas ni reparto, y solo ve el aviso" "$SALIDA/empleado-baja.txt" "los casos del empleado de baja pasaron"
 espera $PCDUP "Negocios: la lista de la cuenta no crea duplicados y cada creación queda anotada" "$SALIDA/negocios-sin-duplicar.txt" "los casos de negocios sin duplicar pasaron"
 espera $PCROB "Pedidos y VeriFactu: no se deshace una recepción en mes cerrado y la cola no se queda parada (GG-039, GG-061)" "$SALIDA/pedidos-verifactu-robustez.txt" "los casos de robustez de pedidos y VeriFactu pasaron"

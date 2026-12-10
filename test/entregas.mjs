@@ -129,11 +129,50 @@ await caso('Códigos promocionales: la app los valida (caducidad, mínimo, usos)
   if(DB.business.pedidos.codigos.length !== 3) throw new Error('debían salir 3 códigos válidos: ' + DB.business.pedidos.codigos.length);
   if(entAplicarCodigo('bienvenida', 10)) throw new Error('bajo el mínimo no debe aplicarse');
   const a = entAplicarCodigo('bienvenida', 20); if(!a || a.pct !== 10) throw new Error('10 %: ' + JSON.stringify(a));
-  entAplicarCodigo('BIENVENIDA', 20); if(entAplicarCodigo('BIENVENIDA', 20)) throw new Error('agotado tras 2 usos');
+  // Tanda 2 (P2): aplicar un código NO gasta un uso; se gasta al ACEPTAR el pedido (`entContarUsoCodigo`, una vez por pedido).
+  const cb = DB.business.pedidos.codigos.find(x => x.codigo === 'BIENVENIDA');
+  if((cb.usados || 0) !== 0) throw new Error('aplicar el código no debe gastar un uso (usados=' + cb.usados + ')');
+  const o1 = {id: 1, codigoPromo: 'BIENVENIDA'}, o2 = {id: 2, codigoPromo: 'BIENVENIDA'};
+  entContarUsoCodigo(o1); entContarUsoCodigo(o1); if(cb.usados !== 1) throw new Error('un pedido cuenta UN uso: ' + cb.usados);
+  entContarUsoCodigo(o2); if(cb.usados !== 2) throw new Error('segundo pedido: ' + cb.usados);
+  if(entAplicarCodigo('BIENVENIDA', 20)) throw new Error('agotado tras 2 usos');
   if(entAplicarCodigo('VIEJO', 20)) throw new Error('caducado');
   const c = entAplicarCodigo('CINCO', 50); if(!c || c.pct !== 10) throw new Error('5 € de 50 € = 10 %: ' + JSON.stringify(c));
   DB.business.pedidos.codigos.push({codigo: 'LOAB12', pct: 10, usosMax: 1, usados: 0, compensacion: true});
   if(!entCodigosDeTexto('', DB.business.pedidos.codigos).some(x => x.codigo === 'LOAB12')) throw new Error('la compensación se debe conservar al guardar');
+  return null;
+}));
+
+await caso('Código en € con envío: la app descuenta LO MISMO que la web (platos 20 € + envío 3 € − 5 € = 18,00 €), y los pedidos sin aceptar no queman usos', () => app.evaluate(async () => {
+  DB.business.pedidos = {codigos: [{codigo: 'CINCO', eur: 5, pct: 0, usosMax: 1, usados: 0}, {codigo: 'DIEZ', pct: 10, eur: 0, usosMax: 0, usados: 0}]};
+  const promo = entAplicarCodigo('CINCO', 20, 3);
+  const order = {id: 1, items: [{price: 20, qty: 1}], costeEnvio: 3, descuentoPct: promo.pct, propina: 0};
+  const app = roundMoney(orderTotal(order) * (1 - promo.pct / 100));
+  if(app !== 18) throw new Error('la app cobra ' + app + ' y la web 18,00');
+  // El importe lo da una sola regla (entImporteCodigo): barrido contra el cálculo de la web sobre muchos importes
+  const malos = [];
+  for(let sub = 1; sub <= 80; sub += 0.7) for(const envio of [0, 2.5, 3, 4.95]) for(const eur of [1, 2.5, 5, 7.33, 100]){
+    sub = Math.round(sub * 100) / 100;
+    const c = {eur, pct: 0}; const web = Math.round(Math.min(sub + envio, eur) * 100) / 100;
+    if(entImporteCodigo(c, sub, envio) !== web) malos.push(['importe', sub, envio, eur]);
+    DB.business.pedidos.codigos = [{codigo: 'X', eur, pct: 0, usosMax: 0, usados: 0}];
+    const p = entAplicarCodigo('X', sub, envio);
+    const o = {id: 1, items: [{price: sub, qty: 1}], costeEnvio: envio, descuentoPct: p.pct, propina: 0};
+    const total = roundMoney(orderTotal(o) - roundMoney(orderTotal(o) * p.pct / 100));
+    if(Math.abs(total - roundMoney(sub + envio - web)) > 0.001) malos.push(['total', sub, envio, eur, total, roundMoney(sub + envio - web)]);
+  }
+  if(malos.length) throw new Error(malos.length + ' casos distintos de la web, p. ej. ' + JSON.stringify(malos.slice(0, 2)));
+  // Un pedido pendiente (sin aceptar) con código de un solo uso bloquea que otro lo use a la vez, pero no gasta el uso
+  DB.business.pedidos = {codigos: [{codigo: 'UNO', pct: 10, usosMax: 1, usados: 0}]};
+  DB.tpvOrders = [{id: 5, tipo: 'delivery', status: 'pendiente-online', codigoPromo: 'UNO', items: []}];
+  if(entAplicarCodigo('UNO', 20, 0)) throw new Error('un código de un solo uso con un pedido pendiente no debe darse a otro');
+  if(DB.business.pedidos.codigos[0].usados !== 0) throw new Error('el pedido pendiente no debe gastar el uso');
+  DB.tpvOrders = [];
+  if(!entAplicarCodigo('UNO', 20, 0)) throw new Error('rechazado el pedido pendiente, el código vuelve a estar libre');
+  // Aceptar el pedido (la app lo hace sola al llegar el pago) es lo que gasta el uso, una sola vez
+  DB.tpvOrders = [{id: 6, tipo: 'takeaway', status: 'pendiente-online', codigoPromo: 'UNO', items: [{name: 'Hamburguesa', price: 12, qty: 1}], tandas: []}];
+  await acceptOnlineOrder(6, true); await acceptOnlineOrder(6, true);
+  if(DB.business.pedidos.codigos[0].usados !== 1) throw new Error('aceptar el pedido gasta UN uso: ' + DB.business.pedidos.codigos[0].usados);
   return null;
 }));
 

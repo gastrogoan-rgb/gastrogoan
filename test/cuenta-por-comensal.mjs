@@ -5,7 +5,7 @@ const navegador = await puppeteer.launch({executablePath: '/opt/pw-browsers/chro
 const pag = await navegador.newPage();
 await pag.setRequestInterception(true);
 pag.on('request', r => /firebase|gstatic|googleapis|qrserver|nominatim|githubusercontent/.test(r.url()) ? r.abort() : r.continue());
-await pag.goto('http://127.0.0.1:8950/dist/index.html', {waitUntil: 'domcontentloaded'});
+await pag.goto(`http://127.0.0.1:${parseInt(process.env.GG_PUERTO) || 8950}/dist/index.html`, {waitUntil: 'domcontentloaded'});
 await new Promise(r => setTimeout(r, 1500));
 await pag.evaluate(async () => { await dbReadyPromise; });
 let fallos = 0;
@@ -54,6 +54,41 @@ await caso('Barrido: 200 combinaciones de precios, descuento y comensales cuadra
     return malos;
   });
   assert.equal(malos.length, 0, JSON.stringify(malos.slice(0, 3)));
+});
+await caso('A partes iguales con descuento: 55,90 € al 15 % entre 5 = 47,51 € en total (no 47,52 €)', async () => {
+  const r = await pag.evaluate(() => {
+    window.renderPaymentModal = () => {};
+    const o = {id: 'eq1', items: [{name: 'x', price: 55.9, qty: 1}], descuentoPct: 15, costeEnvio: 0, propina: 0, tipo: 'mesa'};
+    DB.tpvOrders = [o];
+    const el = document.getElementById('split-equal-n') || Object.assign(document.createElement('input'), {id: 'split-equal-n'}); el.value = '5'; document.body.appendChild(el);
+    generateEqualSplit('eq1');
+    return Math.round(o.splitPayments.reduce((a, p) => a + p.amount, 0) * 100);
+  });
+  assert.equal(r, 4751);
+});
+await caso('Barrido: 400 cuentas a partes iguales con descuento, envío y propina: las partes suman lo que cobra finalizeSplitOrder y la venta cierra con pagos = total', async () => {
+  const malos = await pag.evaluate(() => {
+    window.renderPaymentModal = () => {}; window.renderTPV = () => {}; window.openTicketDeliveryModal = () => {}; window.openCashDrawerOnSale = () => {}; window.showToast = () => {};
+    const malos = []; let sem = 5; const rnd = () => (sem = (sem * 16807) % 2147483647) / 2147483647;
+    const el = document.getElementById('split-equal-n') || Object.assign(document.createElement('input'), {id: 'split-equal-n'}); document.body.appendChild(el);
+    for(let k = 0; k < 400; k++){
+      const n = 2 + Math.floor(rnd() * 6), nl = 1 + Math.floor(rnd() * 4), d = [0, 5, 10, 12.5, 15, 20, 33][Math.floor(rnd() * 7)];
+      const items = Array.from({length: nl}, (_, i) => ({lineId: 'l' + i, name: 'x' + i, price: Math.round((0.5 + rnd() * 30) * 100) / 100, qty: 1 + Math.floor(rnd() * 4)}));
+      const envio = rnd() < 0.3 ? Math.round(rnd() * 500) / 100 : 0, prop = rnd() < 0.3 ? Math.round(rnd() * 300) / 100 : 0;
+      const o = {id: 'eqb' + k, items, descuentoPct: d, costeEnvio: envio, propina: prop, tipo: 'mesa', status: 'abierta'};
+      DB.tpvOrders = [o]; DB.sales = [];
+      el.value = String(n); generateEqualSplit(o.id);
+      const partes = Math.round(o.splitPayments.reduce((a, p) => a + p.amount, 0) * 100);
+      const base = orderTotal(o), esperado = Math.round((roundMoney(base - roundMoney(base * d / 100)) + prop) * 100);
+      o.splitPayments.forEach(p => { p.paid = true; p.metodoPago = 'Efectivo'; });
+      finalizeSplitOrder(o.id);
+      const v = DB.sales[0];
+      const pagos = v ? Math.round(v.pagos.reduce((a, p) => a + p.amount, 0) * 100) : null;
+      if(partes !== esperado || !v || Math.round(v.total * 100) !== partes || pagos !== partes) malos.push({n, d, partes, esperado, total: v && v.total, pagos});
+    }
+    return malos;
+  });
+  assert.equal(malos.length, 0, malos.length + ' cuentas no cuadran, p. ej. ' + JSON.stringify(malos.slice(0, 2)));
 });
 await navegador.close();
 console.log(fallos ? `\n❌ ${fallos} casos fallaron` : '\n✅ los casos de cuenta por comensal pasaron');

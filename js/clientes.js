@@ -305,7 +305,7 @@ function clienteLineaTiempo(c){
     .forEach(r => ev.push({tipo:'reserva', fecha: r.date, orden: r.date + ' ' + (r.time || ''), r}));
   valesDeCliente(c.id).forEach(v => {
     ev.push({tipo:'vale', fecha: (v.createdAt || '').slice(0, 10), orden: v.createdAt || '', v, que:'emitido'});
-    (v.canjes || []).forEach(k => ev.push({tipo:'vale', fecha: k.fecha, orden: k.fecha + 'T99', v, que:'canje', k}));
+    valeCanjes(v).forEach(k => ev.push({tipo:'vale', fecha: k.fecha, orden: k.fecha + 'T99', v, que:'canje', k}));
   });
   (c.rewardsHistory || []).forEach(r => ev.push({tipo:'premio', fecha: r.fecha, orden: r.fecha + 'T98', r}));
   return ev.sort((a, b) => String(b.orden).localeCompare(String(a.orden)));
@@ -375,8 +375,10 @@ function openClientHistoryModal(id){ clIr('historial', id); }
 let valesFiltro = 'todos';
 let valesBusca = '';
 
+// Un canje DEVUELTO (venta anulada, «deshacer») no se borra: se marca `devuelto:true`. Si se borrara, la fusión con otro aparato que aún lo tiene lo
+// resucitaba y el saldo devuelto volvía a 0 (mergeValesRegalo UNE los canjes de las dos versiones). Aquí solo cuentan los vivos.
 function valeCanjes(v){
-  if(Array.isArray(v.canjes)) return v.canjes;
+  if(Array.isArray(v.canjes)) return v.canjes.filter(k => !(k && k.devuelto));
   return v.redeemed ? [{fecha: (v.redeemedAt || v.createdAt || '').slice(0, 10), importe: v.importe || 0, nota: ''}] : [];
 }
 function valeSaldo(v){
@@ -685,8 +687,12 @@ function confirmarCanjeVale(id){
    venta se anula (`devolverValeDeVenta`): un vale gastado en una cuenta que luego se anula no puede quedarse «canjeado». */
 function canjearValeEnCobro(valeId, importe, sale){
   const v = valesLista().find(x => x.id === valeId); if(!v || !(importe > 0)) return false;
+  // P2 (tanda 2, dinero): el canje no puede pasar del saldo vivo (ni de un vale anulado o caducado). Antes un vale de 50 € se canjeaba 50 + 30 si dos
+  // cuentas lo usaban a la vez. El exceso se RECHAZA (devuelve false): quien llama decide qué hacer (la cuenta dividida lo revalida antes de cerrar).
+  if(v.anulado || (v.venceEn && v.venceEn < todayStr())) return false;
   if(!Array.isArray(v.canjes)) v.canjes = valeCanjes(v).slice();
   const saldo = valeSaldo(v);
+  if(importe > saldo + 0.005) return false;
   v.canjes.push({fecha: todayStr(), importe, nota: gl({es:'Cobro en el TPV', ca:'Cobrament al TPV', en:'Paid at the POS'}), venta: sale && sale.id, por: typeof currentActorName === 'function' ? currentActorName() : ''});
   v.redeemed = Math.round((saldo - importe) * 100) / 100 <= 0.005;
   v.redeemedAt = v.redeemed ? new Date().toISOString() : null;
@@ -698,7 +704,7 @@ function devolverValeDeVenta(sale){
   const ids = (sale.valesUsados && sale.valesUsados.length) ? sale.valesUsados.map(x => x.valeId) : [sale.valeId];
   ids.forEach(id => {
     const v = valesLista().find(x => x.id === id); if(!v || !Array.isArray(v.canjes)) return;
-    v.canjes = v.canjes.filter(k => k.venta !== sale.id);
+    v.canjes.forEach(k => { if(k && k.venta === sale.id && !k.devuelto){ k.devuelto = true; k.devueltoEn = new Date().toISOString(); } });
     v.redeemed = false; v.redeemedAt = null;
     valeAsientoCanje(v);
   });
@@ -706,8 +712,10 @@ function devolverValeDeVenta(sale){
 function valeDeshacerCanje(id){
   const v = valesLista().find(x => x.id === id); if(!v) return;
   if(!Array.isArray(v.canjes)) v.canjes = valeCanjes(v).slice();
-  if(!v.canjes.length) return;
-  v.canjes.pop(); v.redeemed = false; v.redeemedAt = null;
+  let i = v.canjes.length - 1; while(i >= 0 && v.canjes[i] && v.canjes[i].devuelto) i--;
+  if(i < 0) return;
+  v.canjes[i].devuelto = true; v.canjes[i].devueltoEn = new Date().toISOString();
+  v.redeemed = false; v.redeemedAt = null;
   valeAsientoCanje(v);
   saveDB(); renderClientes();
   showToast(gl({es:'Último canje deshecho.', ca:'Últim bescanvi desfet.', en:'Last redemption undone.'}));
