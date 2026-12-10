@@ -183,6 +183,8 @@ lanzar; node test/business-arranque-tres-bandas.mjs > "$SALIDA/business-arranque
 lanzar; node test/selector-sin-fantasma.mjs > "$SALIDA/selector-sin-fantasma.txt" 2>&1 & PSSF=$!
 lanzar; node test/sync-tanda3.mjs > "$SALIDA/sync-tanda3.txt" 2>&1 & PST3=$!
 lanzar; node test/descartes-sync.mjs > "$SALIDA/descartes-sync.txt" 2>&1 & PDESC=$!
+lanzar; node test/catalogo-sin-repetidos.mjs > "$SALIDA/catalogo-sin-repetidos.txt" 2>&1 & PCSR=$!
+lanzar; node test/recibo-domiciliado.mjs > "$SALIDA/recibo-domiciliado.txt" 2>&1 & PRDOM=$!
 lanzar; node test/importes.mjs > "$SALIDA/importes.txt" 2>&1 & PIMPT=$!
 lanzar; node test/dos-cargas.mjs > "$SALIDA/dos-cargas.txt" 2>&1 & PDOSC=$!
 lanzar; node test/personal.mjs > "$SALIDA/personal.txt" 2>&1 & P135=$!
@@ -689,4 +691,6 @@ espera $PST3 "Sincronización, tanda 3 (N1-N8): lo borrado sin nube no resucita,
 espera $PEAV "Espejo público: republicar la ficha no borra el latido «hay alguien mirando la app» (appVistaTs)" "$SALIDA/espejo-appvista.txt" "el espejo conserva el latido de la app"
 espera $PWCP "Web de reservas: caché de 10 min de la guía de la plataforma y del estado de Stripe; un fallo o un «no existe» nunca se cachea" "$SALIDA/web-cache-plataforma.txt" "la web de reservas cachea lo bueno y nunca un fallo"
 espera $PDESC "Cambios descartados en un conflicto de sincronización (T6, GG-080/081): una edición pisada por la nube o un borrado que gana a una edición se anota (campo, valor perdido, valor ganador) y sale en la campana, sin cambiar quién gana, sin ruido, sin bucle de subida y con tope de 50" "$SALIDA/descartes-sync.txt" "cambios descartados en un conflicto de sincronización: todo en orden"
+espera $PCSR "Catálogo de materia prima sin repetidos (GG-123): la siembra usa ids fijos (dos aparatos no duplican el catálogo) y Mega Lista avisa de posibles duplicados y los fusiona sin perder precios, stock ni recetas" "$SALIDA/catalogo-sin-repetidos.txt" "los casos del catálogo sin repetidos pasaron"
+espera $PRDOM "Recibo domiciliado de proveedores (GG-122): sin aviso de pago pendiente, fecha de cargo en gastos y previsión, datos antiguos como siempre" "$SALIDA/recibo-domiciliado.txt" "los casos del recibo domiciliado de proveedores pasaron"
 exit $FALLOS

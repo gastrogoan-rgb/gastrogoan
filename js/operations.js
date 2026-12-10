@@ -1211,10 +1211,14 @@ function openProviderModal(id){
     <div class="field-row">
       <div class="field"><label>${t('label.contactPerson')}</label><input type="text" id="prov-contacto" value="${escapeHtml(p.contacto)}"></div>
       <div class="field"><label>${t('label.paymentMethod')}</label>
-        <select id="prov-pago">
+        <select id="prov-pago" onchange="document.getElementById('prov-dias-cargo-field').style.display = this.value === '${PAGO_PROVEEDOR_DOMICILIADO}' ? 'block' : 'none'">
           ${[['Contado','pago.contado'],['Transferencia','pago.transferencia'],['Recibo domiciliado','pago.reciboDomiciliado'],['Otro','pago.otro']].map(([o,key])=>`<option value="${o}" ${p.pago===o?'selected':''}>${t(key)}</option>`).join('')}
         </select>
       </div>
+    </div>
+    <div class="field" id="prov-dias-cargo-field" style="display:${p.pago === PAGO_PROVEEDOR_DOMICILIADO ? 'block' : 'none'}">
+      <label for="prov-dias-cargo">${gl({es:'Días desde la factura hasta que pasan el recibo', ca:'Dies des de la factura fins que passen el rebut', en:'Days from the invoice until the debit is charged'})}</label>
+      <input type="number" id="prov-dias-cargo" min="0" max="365" step="1" inputmode="numeric" value="${p.diasCargo != null && p.diasCargo !== '' ? p.diasCargo : 30}">
     </div>
     <div class="field-row">
       <div class="field"><label>${t('common.phone')}</label><input type="text" id="prov-tel" value="${escapeHtml(p.tel)}" placeholder="${t('ph.egPhone')}"></div>
@@ -1293,6 +1297,7 @@ async function saveProvider(id){
     tipo,
     contacto: document.getElementById('prov-contacto').value.trim(),
     pago: document.getElementById('prov-pago').value,
+    diasCargo: (() => { const n = parseInt(document.getElementById('prov-dias-cargo').value, 10); return n >= 0 && n <= 365 ? n : 30; })(),
     tel: document.getElementById('prov-tel').value.trim(),
     email: document.getElementById('prov-email').value.trim(),
     dir: document.getElementById('prov-dir').value.trim(),
@@ -2011,6 +2016,8 @@ function renderPedidoDetail(){
           </div>
         </section>
 
+        ${pedidoPagoCardHtml(o)}
+
         ${showRecepcion ? `
         <section class="es-card">
           <h3 class="es-tit"><i class="ti ti-clipboard-check"></i> ${t('title.receptionAppcc')}</h3>
@@ -2501,6 +2508,84 @@ function openSubidasPrecioModal(){
   `, {xl:true});
 }
 
+/* ============================================================
+   FORMA DE PAGO DE UNA COMPRA A PROVEEDOR (GG-122)
+   Una compra se paga por transferencia (el aviso «facturas pendientes de pagar» tiene sentido: hay que acordarse de pagar) o con
+   RECIBO DOMICILIADO (el proveedor cobra solo en la cuenta: recordar «pagar» es ruido y enseña a ignorar los avisos buenos).
+   De dónde sale: el pedido manda (`o.formaPago` 'transferencia'|'domiciliado' y, si es domiciliado, `o.fechaCargo`) y, si no dice
+   nada, la ficha del proveedor (`pago` = «Recibo domiciliado», que ya existía pero no se usaba para nada; y `diasCargo`, los días
+   desde la factura hasta que pasan el recibo, 30 por defecto). Todo lo anterior (sin estos campos) se comporta EXACTAMENTE como
+   antes: recordatorio a 30 días. En el gasto queda `formaPago:'domiciliado'` y `fechaPago` = fecha del cargo; solo las
+   compras NO domiciliadas generan aviso (`gvPagoPendiente`, finance.js) y la previsión de tesorería ve los cargos por su fecha.
+   ============================================================ */
+const PAGO_PROVEEDOR_DOMICILIADO = 'Recibo domiciliado';   // valor que ya guardaba la ficha del proveedor (`pago`)
+const FECHA_ISO_RE = /^\d{4}-\d\d-\d\d$/;
+function formaPagoCompra(o, proveedor){
+  if(o && o.formaPago === 'domiciliado') return 'domiciliado';
+  if(o && o.formaPago === 'transferencia') return 'transferencia';
+  const p = getProviderByName((o && o.supplier) || proveedor);
+  return p && p.pago === PAGO_PROVEEDOR_DOMICILIADO ? 'domiciliado' : 'transferencia';
+}
+function diasCargoProveedor(p){
+  const n = p && p.diasCargo != null && p.diasCargo !== '' ? parseInt(p.diasCargo, 10) : 30;
+  return n >= 0 && n <= 365 ? n : 30;
+}
+// {fechaPago, formaPago?} para el gasto de una compra hecha en `fechaBase` (AAAA-MM-DD). Sin domiciliar: los 30 días de siempre.
+function pagoDeCompra(o, proveedor, fechaBase){
+  const domiciliado = formaPagoCompra(o, proveedor) === 'domiciliado';
+  const dias = domiciliado ? diasCargoProveedor(getProviderByName((o && o.supplier) || proveedor)) : 30;
+  let fechaPago = dateStr(new Date(new Date(fechaBase).getTime() + dias * 86400000));
+  if(domiciliado && o && FECHA_ISO_RE.test(o.fechaCargo || '')) fechaPago = o.fechaCargo;
+  return domiciliado ? {fechaPago, formaPago: 'domiciliado'} : {fechaPago};
+}
+// Cambiar cómo se paga un pedido ya recibido pone al día sus gastos todavía sin pagar (los pagados no se tocan).
+function pedidoAplicarPagoAGastos(o){
+  ((DB.ge && DB.ge.variables) || []).forEach(v => {
+    if(v.pedidoId !== o.id || v.pagada) return;
+    const pg = pagoDeCompra(o, o.supplier, v.fecha || todayStr());
+    v.fechaPago = pg.fechaPago;
+    if(pg.formaPago) v.formaPago = pg.formaPago; else delete v.formaPago;
+  });
+}
+function setPedidoPago(campo, valor){
+  const o = getPurchaseOrder(pedidoDetailId);
+  if(!o || !(isOwnerSession() || editUnlocked)) return;
+  if(campo === 'formaPago'){
+    if(valor === 'domiciliado' || valor === 'transferencia') o.formaPago = valor; else delete o.formaPago;   // '' = como el proveedor
+    if(formaPagoCompra(o) !== 'domiciliado') delete o.fechaCargo;
+  }else if(campo === 'fechaCargo'){
+    if(FECHA_ISO_RE.test(valor || '')) o.fechaCargo = valor; else delete o.fechaCargo;
+  }
+  pedidoAplicarPagoAGastos(o);
+  saveDB();
+  renderPedidoDetail();
+}
+function pedidoPagoCardHtml(o){
+  const prov = getProviderByName(o.supplier);
+  const heredada = prov && prov.pago === PAGO_PROVEEDOR_DOMICILIADO ? 'domiciliado' : 'transferencia';
+  const forma = formaPagoCompra(o);
+  const lbl = f => f === 'domiciliado' ? gl({es:'Recibo domiciliado', ca:'Rebut domiciliat', en:'Direct debit'}) : gl({es:'Transferencia', ca:'Transferència', en:'Bank transfer'});
+  const puede = isOwnerSession() || editUnlocked;
+  const base = (o.recepcion && o.recepcion.fecha) || todayStr();
+  const cargo = o.fechaCargo || pagoDeCompra(o, o.supplier, base).fechaPago;
+  return `<section class="es-card owner-only" id="pd-pago">
+    <h3 class="es-tit"><i class="ti ti-building-bank"></i> ${gl({es:'Pago de esta compra', ca:'Pagament d\'aquesta compra', en:'Payment for this purchase'})}</h3>
+    <div class="field-row">
+      <div class="field"><label for="pd-forma-pago">${gl({es:'Forma de pago', ca:'Forma de pagament', en:'Payment method'})}</label>
+        <select id="pd-forma-pago" ${puede ? '' : 'disabled'} onchange="setPedidoPago('formaPago', this.value)">
+          <option value="" ${!o.formaPago ? 'selected' : ''}>${gl({es:'Como el proveedor', ca:'Com el proveïdor', en:'Same as supplier'})} (${escapeHtml(lbl(heredada))})</option>
+          <option value="transferencia" ${o.formaPago === 'transferencia' ? 'selected' : ''}>${escapeHtml(lbl('transferencia'))}</option>
+          <option value="domiciliado" ${o.formaPago === 'domiciliado' ? 'selected' : ''}>${escapeHtml(lbl('domiciliado'))}</option>
+        </select></div>
+      ${forma === 'domiciliado' ? `<div class="field"><label for="pd-fecha-cargo">${gl({es:'Fecha en que lo pasan', ca:'Data en què el passen', en:'Date it is charged'})}</label>
+        <input type="date" id="pd-fecha-cargo" value="${escapeHtml(cargo)}" ${puede ? '' : 'disabled'} onchange="setPedidoPago('fechaCargo', this.value)"></div>` : ''}
+    </div>
+    ${ggNota(forma === 'domiciliado'
+      ? gl({es:'Se cobra solo en tu cuenta: no saldrá ningún aviso de «pago pendiente». La previsión de tesorería lo cuenta en la fecha del cargo.', ca:'Es cobra sol al teu compte: no sortirà cap avís de «pagament pendent». La previsió de tresoreria el compta a la data del càrrec.', en:'It is charged to your account automatically: no “payment due” reminder will appear. The cash forecast counts it on the charge date.'})
+      : gl({es:'Por transferencia: la app te recuerda pagar la factura cuando se acerca su fecha.', ca:'Per transferència: l\'app et recorda pagar la factura quan s\'acosta la data.', en:'By bank transfer: the app reminds you to pay the invoice as its due date approaches.'}), 'es-nota')}
+  </section>`;
+}
+
 // Al recibir un pedido, registra su coste en Gastos Variables (Gestión Económica), agrupado por categoría
 function registerPedidoComoGastoVariable(o){
   if(o.gvCreated) return;
@@ -2532,7 +2617,7 @@ function registerPedidoComoGastoVariable(o){
   // Fecha de pago por defecto: 30 días desde la recepción (el plazo más
   // habitual con proveedores), editable luego desde el aviso de facturas
   // pendientes — no es más que un recordatorio, no afecta a ningún cálculo.
-  const fechaPago = dateStr(new Date(d.getTime() + 30*86400000));
+  const pago = pagoDeCompra(o, o.supplier, fecha);   // GG-122: 30 días, o la fecha del cargo si es recibo domiciliado
   Object.values(byGroup).forEach(({cat, iva, base}) => {
     // El precio del ingrediente ya es la base sin IVA, y el importe del
     // gasto (como en el resto de Gestión Económica) también se guarda sin
@@ -2541,7 +2626,7 @@ function registerPedidoComoGastoVariable(o){
       id: genId(), mes: d.getMonth(), año: d.getFullYear(),
       categoria: cat, proveedor: o.supplier, importe: Math.round(base*100)/100,
       fecha, pedidoId: o.id, auto: true,
-      fechaPago, pagada: false, ...pfDatosFactura(o)
+      ...pago, pagada: false, ...pfDatosFactura(o)
     };
     if(iva != null) rec.iva = iva;
     DB.ge.variables.push(rec);
@@ -2555,7 +2640,7 @@ function registerPedidoComoGastoVariable(o){
       categoria: 'OTROS', proveedor: o.supplier, importe: Math.round(envio*100)/100,
       iva: providerShippingIvaPct(getProviderByName(o.supplier)), envio: true,
       fecha, pedidoId: o.id, auto: true,
-      fechaPago, pagada: false, ...pfDatosFactura(o)
+      ...pago, pagada: false, ...pfDatosFactura(o)
     });
   }
   o.gvCreated = true;
@@ -3671,13 +3756,13 @@ async function lfGuardar(){
     if(ing && l.qtyIng > 0) g.compras.push({ingredientId: ing.id, qty: l.qtyIng});
   });
   const [fy, fm] = f.fecha.split('-').map(Number);
-  const fechaPago = dateStr(new Date(new Date(f.fecha).getTime() + 30 * 86400000));
+  const pago = pagoDeCompra(null, proveedor, f.fecha);   // GG-122
   if(!Array.isArray(DB.ge.variables)) DB.ge.variables = [];
   Object.values(grupos).forEach(g => {
     DB.ge.variables.push({
       id: genId(), mes: fm - 1, año: fy, categoria: g.cat, proveedor, importe: lfR2(g.base), iva: g.iva,
       fecha: f.fecha, numFactura: f.numFactura || '', nifProveedor: f.nif || '',
-      facturaId: f.facturaId || null, fechaPago, pagada: false, origen: 'factura-foto',
+      facturaId: f.facturaId || null, ...pago, pagada: false, origen: 'factura-foto',
       ...(g.compras.length ? {compras: g.compras} : {}),
     });
   });
@@ -3769,7 +3854,8 @@ function pfGastoDesdeFactura(o, previos){
   const base = previos[0] || null;
   const fecha = base ? base.fecha : todayStr();
   const d = new Date(fecha);
-  const fechaPago = base && base.fechaPago ? base.fechaPago : dateStr(new Date(d.getTime() + 30 * 86400000));
+  // GG-122: si el gasto ya existía conserva su fecha y su forma de pago; si no, las de la compra.
+  const pago = base && base.fechaPago ? {fechaPago: base.fechaPago, ...(base.formaPago ? {formaPago: base.formaPago} : {})} : pagoDeCompra(o, o.supplier, fecha);
   const pagada = previos.length > 0 && previos.every(v => v.pagada);
   if(!Array.isArray(DB.ge.variables)) DB.ge.variables = [];
   DB.ge.variables = DB.ge.variables.filter(v => v.pedidoId !== o.id);
@@ -3777,7 +3863,7 @@ function pfGastoDesdeFactura(o, previos){
     DB.ge.variables.push({
       id: genId(), mes: base ? base.mes : d.getMonth(), año: base ? base.año : d.getFullYear(),
       categoria: g.cat, proveedor: o.supplier, importe: lfR2(g.base), iva: g.iva,
-      fecha, pedidoId: o.id, auto: true, fechaPago, pagada, origen: 'factura-pedido', ...pfDatosFactura(o),
+      fecha, pedidoId: o.id, auto: true, ...pago, pagada, origen: 'factura-pedido', ...pfDatosFactura(o),
     });
   });
 }

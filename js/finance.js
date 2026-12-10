@@ -1723,7 +1723,7 @@ function avisosDeLaApp(){
   // Facturas de proveedor (generadas automáticamente al recibir un pedido)
   // con fecha de pago ya vencida y todavía sin marcar como pagadas — para
   // no acumular sorpresas de tesorería por puro despiste.
-  const overdueInvoicesCount = gastosVariablesActivos().filter(v => v.fechaPago && !v.pagada && v.fechaPago < todayDate).length;
+  const overdueInvoicesCount = gastosVariablesActivos().filter(v => gvPagoPendiente(v) && v.fechaPago < todayDate).length;
   // Repartos propios en curso (aún sin entregar) — antes solo se veían
   // entrando a TPV → Para Llevar/Delivery → Control de repartos; con esto
   // se sabe de un vistazo si hay entregas activas sin salir de Gestión.
@@ -2043,8 +2043,9 @@ function megalistaResumenHtml(areaItems){
   const chips = chip('precio', gl({es:'Sin precio', ca:'Sense preu', en:'No price'}))
     + chip('iva', gl({es:'Sin IVA', ca:'Sense IVA', en:'No VAT'}))
     + chip('proveedor', gl({es:'Sin proveedor', ca:'Sense proveïdor', en:'No supplier'}));
-  if(!chips) return `<div class="ml-resumen is-ok"><i class="ti ti-circle-check"></i> ${gl({es:'Todo con precio, IVA y proveedor', ca:'Tot amb preu, IVA i proveïdor', en:'Everything has a price, VAT and a supplier'})}</div>`;
-  return `<div class="ml-resumen"><span class="ml-resumen-et">${gl({es:'Por revisar', ca:'Per revisar', en:'To review'})}</span>${chips}</div>`;
+  const dup = megalistaDuplicadosHtml(areaItems);   // GG-123: aviso de posibles repetidos, solo si los hay
+  if(!chips) return `<div class="ml-resumen is-ok"><i class="ti ti-circle-check"></i> ${gl({es:'Todo con precio, IVA y proveedor', ca:'Tot amb preu, IVA i proveïdor', en:'Everything has a price, VAT and a supplier'})}</div>` + dup;
+  return `<div class="ml-resumen"><span class="ml-resumen-et">${gl({es:'Por revisar', ca:'Per revisar', en:'To review'})}</span>${chips}</div>` + dup;
 }
 
 function renderMegalista(){
@@ -2148,6 +2149,134 @@ async function aplicarIvaCarpeta(){
   saveDB();
   renderMegalista();
   showToast(gl({es:'IVA actualizado', ca:'IVA actualitzat', en:'VAT updated'}));
+}
+
+/* ============================================================
+   POSIBLES DUPLICADOS en Mega Lista (GG-123)
+   El catálogo sembrado llegó repetido a negocios que abrieron la app en varios aparatos (ver
+   buildBaseIngredientsSeed: ids al azar + fusión que suma). Esto NO borra nada por su cuenta: detecta
+   grupos (mismo nombre sin acentos/mayúsculas/paréntesis/plural, misma unidad y misma área) y deja que
+   el propietario los fusione UNO A UNO, con confirmación. Al fusionar se conserva el que más datos tiene
+   (precio, proveedor, uso en recetas y pedidos) y se reenlazan recetas, pedidos, stock, historial de
+   precios, compras y mermas: ningún precio, existencia ni receta se pierde.
+   ============================================================ */
+function ingNombreClave(nombre, laxo){
+  let s = String(nombre == null ? '' : nombre).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  if(laxo) s = s.replace(/\([^)]*\)/g, ' ');                       // "(lata)", "(bote)"
+  s = s.replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if(laxo) s = s.split(' ').map(w => (w.length > 3 && w.endsWith('s')) ? w.slice(0, -1) : w).join(' ');   // plural simple
+  return s;
+}
+function megalistaUsosPorIngrediente(){
+  const usos = {};
+  const suma = id => { if(id != null) usos[id] = (usos[id] || 0) + 1; };
+  (DB.recipes || []).forEach(r => (r.ingredients || []).forEach(l => { if(l && l.type !== 'base') suma(l.ingredientId); }));
+  (DB.purchaseOrders || []).forEach(o => (o.items || []).forEach(l => { if(l) suma(l.ingredientId); }));
+  return usos;
+}
+function megalistaDuplicados(items){
+  const usos = megalistaUsosPorIngrediente();
+  const puntos = i => (usos[i.id] || 0) * 10 + ((i.packPrice > 0 || i.price > 0) ? 4 : 0) + (i.supplier ? 2 : 0) + (i.iva != null && i.iva !== '' ? 1 : 0);
+  const g = {};
+  (items || []).forEach(i => {
+    const k = ingNombreClave(i.name, true);
+    if(!k) return;
+    const clave = (i.area || 'cocina') + '|' + (i.unit || '') + '|' + k;
+    (g[clave] = g[clave] || []).push(i);
+  });
+  return Object.values(g).filter(a => a.length > 1)
+    .map(a => a.slice().sort((x, y) => (puntos(y) - puntos(x)) || (x.id - y.id)))   // el primero es el que se conserva
+    .sort((a, b) => ingNombreClave(a[0].name).localeCompare(ingNombreClave(b[0].name)));
+}
+// Reescribe, en todo DB salvo en lo que se trata aparte, las referencias a los ingredientes fusionados.
+function megalistaReenlazarReferencias(desde, aId){
+  const SALTAR = new Set(['ingredients', 'stock', 'sales', 'borrados', 'trash', 'tpvOrders', 'clients', 'reservations']);
+  const visto = new Set();
+  const recorre = (nodo, prof) => {
+    if(!nodo || typeof nodo !== 'object' || prof > 9 || visto.has(nodo)) return;
+    visto.add(nodo);
+    if(Array.isArray(nodo)){ nodo.forEach(x => recorre(x, prof + 1)); return; }
+    if(desde.has(nodo.ingredientId)) nodo.ingredientId = aId;
+    // registros de stock y mermas: {type|tipo:'ing', refId}
+    if((nodo.type === 'ing' || nodo.tipo === 'ing') && desde.has(nodo.refId)) nodo.refId = aId;
+    Object.keys(nodo).forEach(k => recorre(nodo[k], prof + 1));
+  };
+  Object.keys(DB).forEach(k => { if(!SALTAR.has(k)) recorre(DB[k], 0); });
+}
+function megalistaFusionarGrupo(keepId, dropIds){
+  const keep = getIngredient(keepId);
+  const drops = (dropIds || []).map(getIngredient).filter(x => x && x.id !== keepId);
+  if(!keep || !drops.length) return 0;
+  const tieneValor = v => v != null && v !== '' && v !== 0;
+  drops.forEach(d => {
+    // Lo que al conservado le falte, se lo da el repetido.
+    if(!(keep.packPrice > 0) && !(keep.price > 0) && (d.packPrice > 0 || d.price > 0)){
+      keep.price = d.price; keep.packPrice = d.packPrice; keep.packQty = d.packQty;
+    }
+    if(!keep.supplier && d.supplier) keep.supplier = d.supplier;
+    if(!tieneValor(keep.iva) && tieneValor(d.iva)) keep.iva = d.iva;
+    keep.allergens = [...new Set([...(keep.allergens || []), ...(d.allergens || [])])];
+    // Existencias: se suman; el mínimo, el mayor.
+    const sd = DB.stock[d.id];
+    if(sd){
+      const sk = getStockEntry(keep.id);
+      sk.qty = (Number(sk.qty) || 0) + (Number(sd.qty) || 0);
+      sk.min = Math.max(Number(sk.min) || 0, Number(sd.min) || 0);
+    }
+    delete DB.stock[d.id];
+    moveToTrash('ingredient', d);   // recuperable desde la papelera
+  });
+  const ids = new Set(drops.map(d => d.id));
+  megalistaReenlazarReferencias(ids, keep.id);
+  DB.ingredients = DB.ingredients.filter(i => !ids.has(i.id));
+  logAudit('edit', gl({es:'Fusionados productos repetidos en ', ca:'Fusionats productes repetits a ', en:'Merged duplicate products into '}) + keep.name, 'normal');
+  return drops.length;
+}
+function megalistaDuplicadosHtml(areaItems){
+  if(!megalistaPuedeEditar()) return '';
+  const grupos = megalistaDuplicados(areaItems);
+  if(!grupos.length) return '';
+  return `<div class="ml-resumen ml-duplicados"><span class="ml-resumen-et">${gl({es:'Posibles duplicados', ca:'Possibles duplicats', en:'Possible duplicates'})}</span>
+    <button type="button" class="btn btn-sm btn-fino is-lim" onclick="openMegalistaDuplicados()">${gl({es:'Revisar', ca:'Revisar', en:'Review'})} <span class="ml-n">${grupos.length}</span></button></div>`;
+}
+function openMegalistaDuplicados(){
+  if(!megalistaPuedeEditar()) return;
+  const grupos = megalistaDuplicados(DB.ingredients.filter(i => (i.area || 'cocina') === currentArea()));
+  const usos = megalistaUsosPorIngrediente();
+  const fila = (i, conserva) => `<div class="ml-uso-fila">${conserva ? '<strong>' : ''}${escapeHtml(i.name)}${conserva ? '</strong>' : ''}
+    · ${escapeHtml(i.category ? ingredientCategoryLabel(i.category) : '')} · ${(i.packPrice > 0 || i.price > 0) ? fmtMoney(i.packPrice || 0) : '—'}
+    · ${escapeHtml(i.supplier || '—')}${usos[i.id] ? ' · ' + gl({es:'en uso', ca:'en ús', en:'in use'}) + ' ×' + usos[i.id] : ''}</div>`;
+  openModal(`
+    <div class="modal-header">
+      <h3><i class="ti ti-copy"></i> ${gl({es:'Posibles duplicados', ca:'Possibles duplicats', en:'Possible duplicates'})}</h3>
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+    </div>
+    <p class="ml-intro">${gl({
+      es:'Mismo nombre y unidad. Al fusionar se conserva el primero (en negrita) y se le pasan las existencias, los precios que le falten y las recetas y pedidos que usaban los demás. Nada se pierde: los repetidos van a la papelera.',
+      ca:'Mateix nom i unitat. En fusionar es conserva el primer (en negreta) i se li passen les existències, els preus que li falten i les receptes i comandes que feien servir els altres. No es perd res: els repetits van a la paperera.',
+      en:'Same name and unit. Merging keeps the first one (in bold) and moves over the stock, any missing prices and the recipes and orders that used the others. Nothing is lost: the duplicates go to the bin.'})}</p>
+    ${grupos.length ? grupos.map(a => `<div class="ml-uso" data-dup="${a[0].id}">
+      ${a.map((i, n) => fila(i, n === 0)).join('')}
+      <button type="button" class="btn btn-sm btn-fino is-on" onclick="megalistaFusionarClick(${a[0].id}, '${a.slice(1).map(i => i.id).join(',')}')">${gl({es:'Fusionar', ca:'Fusionar', en:'Merge'})}</button>
+    </div>`).join('') : `<div class="empty">${gl({es:'No quedan duplicados', ca:'No queden duplicats', en:'No duplicates left'})}</div>`}
+    <div class="modal-footer"><button type="button" class="btn btn-fino" onclick="closeModal()">${t('common.close')}</button></div>
+  `);
+}
+async function megalistaFusionarClick(keepId, dropsCsv){
+  if(!megalistaPuedeEditar()) return;
+  const drops = String(dropsCsv).split(',').map(Number).filter(Boolean);
+  const keep = getIngredient(keepId);
+  if(!keep) return;
+  const msg = gl({
+    es:`Se fusionarán ${drops.length + 1} productos «${keep.name}» en uno solo. Las recetas, pedidos y existencias de los repetidos pasan a ese.`,
+    ca:`Es fusionaran ${drops.length + 1} productes «${keep.name}» en un de sol. Les receptes, comandes i existències dels repetits passen a aquest.`,
+    en:`${drops.length + 1} products named “${keep.name}” will be merged into one. Recipes, orders and stock of the duplicates move to it.`});
+  if(!(await confirmModal(msg))) return;
+  megalistaFusionarGrupo(keepId, drops);
+  saveDB();
+  renderMegalista();
+  openMegalistaDuplicados();
+  showToast(gl({es:'Productos fusionados', ca:'Productes fusionats', en:'Products merged'}));
 }
 
 // Catálogo de materia prima básica de cocina, para no obligar a un negocio
@@ -2314,12 +2443,23 @@ const BASE_INGREDIENTS_CATALOG_SALA = {
 // arranque ya con Mega Lista poblada, sin que nadie tenga que pulsar nada.
 // idStart evita colisiones de id: se llama antes de que DB (y por tanto
 // genId()) exista todavía, en el arranque en frío de un negocio nuevo.
+const SEED_ING_ID_BASE = 700000000000000;
+const SEED_ING_ID_SALA = 100000;
 function buildBaseIngredientsSeed(area, idStart){
   const catalog = area === 'sala' ? BASE_INGREDIENTS_CATALOG_SALA : BASE_INGREDIENTS_CATALOG;
   const ingredients = [];
   const stock = {};
   const categoryIcons = {};
-  let nextId = idStart;
+  // GG-123: los ids de la siembra son DETERMINISTAS (ya no `Date.now()*1000`).
+  // Antes cada aparato que abría el negocio por primera vez sembraba su propio
+  // catálogo con ids al azar, y `mergeArraysById` (que se queda con TODO lo de
+  // los dos lados) sumaba los 269 artículos de cada aparato nuevo a los de la
+  // nube: el mismo catálogo repetido una vez por dispositivo. Con ids fijos por
+  // área y posición, dos aparatos que siembran por separado generan los MISMOS
+  // ids y la fusión los junta en uno. Rango propio, por debajo de los ids de
+  // genId() (~1,7e15) para que nunca choquen con lo que crea el usuario.
+  // `idStart` se conserva en la firma por compatibilidad y ya no se usa.
+  let nextId = SEED_ING_ID_BASE + (area === 'sala' ? SEED_ING_ID_SALA : 0);
   // Los 275 artículos del catálogo están escritos en castellano. Un negocio
   // catalán o inglés se los encontraba así, y no había forma de traducirlos:
   // no pasan por t(), son datos que se guardan en su base.
@@ -2332,12 +2472,18 @@ function buildBaseIngredientsSeed(area, idStart){
   // es la clave estable con la que se agrupa y ordena, y ya se traduce al
   // mostrarla (ingredientCategoryLabel).
   const nombres = t('ingredientNames.map') || {};
+  const vistos = new Set();
   Object.keys(catalog).forEach(cat => {
     const {icon, items} = catalog[cat];
     categoryIcons[cat] = icon;
     items.forEach(([nombreEs, unit, allergens]) => {
-      const id = nextId++;
+      const id = nextId++;   // el id se consume aunque se omita: así cada artículo conserva SIEMPRE el suyo
       const name = nombres[nombreEs] || nombreEs;
+      // Red de seguridad: un nombre ya sembrado (igual sin acentos ni
+      // mayúsculas, en el idioma de la siembra) no se repite; manda el primero.
+      const clave = ingNombreClave(name);
+      if(vistos.has(clave)) return;
+      vistos.add(clave);
       ingredients.push({
         id, name, category: cat, unit, supplier: '', price: 0, packQty: 1, packPrice: 0,
         allergens: [...allergens], area, activo: true,
@@ -3209,11 +3355,14 @@ function dismissUnmatchedPayment(id){
   if(typeof renderDashboard === 'function') renderDashboard();
 }
 
+// GG-122: solo una compra por transferencia (o sin forma de pago, como todo lo anterior) genera el aviso de «pagar». Un recibo
+// domiciliado lo cobra el proveedor solo en la cuenta: recordar «pagar» es ruido. Ver pagoDeCompra (js/operations.js).
+function gvPagoPendiente(v){ return !!(v && v.fechaPago && !v.pagada && v.formaPago !== 'domiciliado'); }
 function openPendingInvoicesModal(){
   const today = todayStr();
   const in7 = dateStr(new Date(Date.now() + 7*86400000));
   const pending = gastosVariablesActivos()
-    .filter(v => v.fechaPago && !v.pagada && v.fechaPago <= in7)
+    .filter(v => gvPagoPendiente(v) && v.fechaPago <= in7)
     .sort((a,b) => a.fechaPago.localeCompare(b.fechaPago));
   openModal(`
     <div class="modal-header">
