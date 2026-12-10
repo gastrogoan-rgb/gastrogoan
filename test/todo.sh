@@ -155,6 +155,8 @@ lanzar; node test/copia-nube-diaria.mjs > "$SALIDA/copia-nube-diaria.txt" 2>&1 &
 lanzar; node test/ticket-complemento.mjs > "$SALIDA/ticket-complemento.txt" 2>&1 & PCTCO=$!
 lanzar; node test/plataforma-admin.mjs > "$SALIDA/plataforma-admin.txt" 2>&1 & PCPLA=$!
 lanzar; node test/plan360-xss.mjs > "$SALIDA/plan360-xss.txt" 2>&1 & PCP3XSS=$!
+lanzar; node test/espejo-appvista.mjs > "$SALIDA/espejo-appvista.txt" 2>&1 & PEAV=$!
+lanzar; node test/web-cache-plataforma.mjs > "$SALIDA/web-cache-plataforma.txt" 2>&1 & PWCP=$!
 lanzar; node test/cuenta-por-comensal.mjs > "$SALIDA/cuenta-por-comensal.txt" 2>&1 & PCPC=$!
 lanzar; node test/fechas-locales.mjs > "$SALIDA/fechas-locales.txt" 2>&1 & PFLOC=$!
 lanzar; node test/datos-no-se-pierden.mjs > "$SALIDA/datos-no-se-pierden.txt" 2>&1 & PDNSP=$!
@@ -284,6 +286,7 @@ lanzar; node test/inicio-acceso.mjs > "$SALIDA/inicac.txt" 2>&1 & PINICAC=$!
 lanzar; node test/solicitudes-cifradas.mjs > "$SALIDA/solcif.txt" 2>&1 & PSOLCIF=$!
 lanzar; node test/fiscal-pendientes.mjs > "$SALIDA/fiscalpend.txt" 2>&1 & PFISPEN=$!
 lanzar; node test/fiscal-nomina-extras.mjs > "$SALIDA/fiscal-nomina-extras.txt" 2>&1 & PFNEX=$!
+lanzar; node test/fiscal-tanda4.mjs > "$SALIDA/fiscal-tanda4.txt" 2>&1 & PFT4=$!
 lanzar; node test/fiscal-349-347.mjs > "$SALIDA/fiscal-349-347.txt" 2>&1 & PF349=$!
 lanzar; node test/movil-oferta-cocina.mjs > "$SALIDA/movilofco.txt" 2>&1 & PMOFC=$!
 lanzar; node test/cambio-contrasena.mjs > "$SALIDA/cambiocontra.txt" 2>&1 & PCAMPIN=$!
@@ -624,6 +627,7 @@ espera $PINICAC "Entrada: frase sin comillas dobles y título de Puesta a punto 
 espera $PSOLCIF "Solicitudes públicas cifradas: la web cifra los datos personales y solo la app los abre" "$SALIDA/solcif.txt" "en orden"
 espera $PFISPEN "Motor fiscal, pendientes cerrados: 5 % en el 130, mínimos autonómicos, IVA que no aplica y ejercicio 2024, con cuentas a mano" "$SALIDA/fiscalpend.txt" "todos los casos pasaron"
 espera $PFNEX "Fiscal, horas extra y pluses: base de cotización con tope, solidaridad, pluses que no cotizan, 111 y titular, con cuentas a mano" "$SALIDA/fiscal-nomina-extras.txt" "los [0-9]+ casos pasaron"
+espera $PFT4 "Fiscal tanda 4: archivar sin pérdida ficticia, bajas con la foto del mes, hoja Personal, 111 por bajas, vencimiento del 202 y extras de mes cerrado, con cuentas a mano" "$SALIDA/fiscal-tanda4.txt" "los [0-9]+ casos pasaron"
 espera $PF349 "Fiscal, 349 intracomunitarias, comisiones de delivery en el 347 (con NIF, ISP y umbral) y avisos de módulos, con cuentas a mano" "$SALIDA/fiscal-349-347.txt" "los [0-9]+ casos pasaron"
 espera $PMOFC "Vista móvil 18/11: campana por delante del chat, botones de Comandas Cocina que caben (Deshacer compacto), ⋯ de cada carta junto al nombre, horas de los días legibles y cabecera de sección compacta (320-430 y tablet)" "$SALIDA/movilofco.txt" "en orden"
 espera $PCAMPIN "Cambio de contraseña: la antigua deja de valer en todos los aparatos (dueño) y el PIN del trabajador sale de la nube" "$SALIDA/cambiocontra.txt" "todos los casos pasaron"
@@ -675,4 +679,6 @@ espera $PCTCO "Pedido pagado online al que se añade algo: ticket original intac
 espera $PCPLA "Admin: mantenimiento de la plataforma con copia previa y confirmación (GG-042)" "$SALIDA/plataforma-admin.txt" "las barandillas del mantenimiento de la plataforma están"
 espera $PCP3XSS "Panel del coach: lo que llega de la nube de un negocio no ejecuta nada (día, id de objetivo, imagen, criterios) y solo se conecta a una Firebase real (N1)" "$SALIDA/plan360-xss.txt" "los casos de XSS del panel del coach pasaron"
 espera $PST3 "Sincronización, tanda 3 (N1-N8): lo borrado sin nube no resucita, ventas con cierre sin subir se conservan, línea de comanda anulada no vuelve, oyente de la web tras SDK tardío, negocio quitado con cambios sin subir, hora del negocio, candado del cierre" "$SALIDA/sync-tanda3.txt" "los casos de la tanda 3 de sincronización pasaron"
+espera $PEAV "Espejo público: republicar la ficha no borra el latido «hay alguien mirando la app» (appVistaTs)" "$SALIDA/espejo-appvista.txt" "el espejo conserva el latido de la app"
+espera $PWCP "Web de reservas: caché de 10 min de la guía de la plataforma y del estado de Stripe; un fallo o un «no existe» nunca se cachea" "$SALIDA/web-cache-plataforma.txt" "la web de reservas cachea lo bueno y nunca un fallo"
 exit $FALLOS

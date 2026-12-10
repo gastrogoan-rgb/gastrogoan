@@ -51,7 +51,7 @@ globalThis.fetch = async (url, opts = {}) => {
   const ruta = decodeURIComponent(u.pathname.replace(/\.json$/, ''));
   if(m === 'GET') return new Response(JSON.stringify(leer(ruta) ?? null));
   if(m === 'PUT'){ escribir(ruta, JSON.parse(opts.body)); return new Response(opts.body); }
-  if(m === 'PATCH'){ const actual = leer(ruta) || {}; escribir(ruta, Object.assign({}, actual, JSON.parse(opts.body))); return new Response(opts.body); }
+  if(m === 'PATCH'){ const actual = leer(ruta) || {}, nuevo = Object.assign({}, actual, JSON.parse(opts.body)); Object.keys(nuevo).forEach(k => { if(nuevo[k] === null) delete nuevo[k]; }); escribir(ruta, nuevo); return new Response(opts.body); }   // como Firebase: un null borra
   if(m === 'POST'){ const k = 'p' + (++pushN); escribir(ruta + '/' + k, JSON.parse(opts.body)); return new Response(JSON.stringify({name: k})); }
   throw new Error('método ' + m);
 };
@@ -188,6 +188,41 @@ await caso('El aviso de pago solo vale con la firma de Stripe, de la cuenta corr
   await llamar('POST', '/stripe/webhook', cuerpo, {'stripe-signature': firmar(cuerpo)});
   assert.equal(Object.keys(leer(`gastrogoan/pagos/${derivado}`)).length, 1, 'Stripe reintenta y se duplica');
   return 'firma falsa, vieja o de otra cuenta: no · buena: en /pagos, una vez';
+});
+
+await caso('Los pagos y los intentos de pago de más de 30 días se borran (con tope por llamada); lo reciente y lo sin fecha, no', async () => {
+  const dias = d => new Date(Date.now() - d * 86400000).toISOString();
+  const rutaPagos = `gastrogoan/pagos/${derivado}`, rutaLog = `gastrogoan/private/${derivado}/pagosLog`;
+  for(let i = 0; i < 30; i++) escribir(`${rutaPagos}/VIEJO${i}`, {type: 'pago_confirmado', amount: 5, createdAt: dias(40 + i)});
+  escribir(`${rutaPagos}/RECIENTE`, {type: 'pago_confirmado', amount: 5, createdAt: dias(5)});
+  escribir(`${rutaPagos}/SINFECHA`, {type: 'pago_confirmado', amount: 5});
+  const evento = JSON.stringify({type: 'checkout.session.completed', account: 'acct_1', data: {object: {id: 'cs_0', payment_status: 'paid', amount_total: 500, payment_intent: 'pi_1', metadata: {publicId: derivado, orderRef: 'REFlimpia0001'}}}});
+  assert.equal((await llamar('POST', '/stripe/webhook', evento, {'stripe-signature': firmar(evento)})).status, 200);
+  const quedan = () => Object.keys(leer(rutaPagos) || {});
+  assert.equal(quedan().filter(k => k.startsWith('VIEJO')).length, 5, 'tope: 25 por llamada, quedan 5 de los 30');
+  for(const k of ['RECIENTE', 'SINFECHA', 'REFlimpia0001']) assert.ok(quedan().includes(k), k + ' no debía borrarse');
+  const evento2 = evento.replace('REFlimpia0001', 'REFlimpia0002');
+  await llamar('POST', '/stripe/webhook', evento2, {'stripe-signature': firmar(evento2)});
+  assert.equal(quedan().filter(k => k.startsWith('VIEJO')).length, 0, 'la siguiente llamada termina la limpieza');
+  // Los intentos de pago (pagosLog) también caducan, al empujar uno nuevo.
+  for(let i = 0; i < 3; i++) escribir(`${rutaLog}/VIEJO${i}`, {orderRef: 'x', createdAt: dias(31 + i)});
+  const ok = 'https://reservas.gastrogoan.com/?neg=x&pago=ok', ko = 'https://reservas.gastrogoan.com/?neg=x&pago=ko';
+  const r = await llamar('POST', '/stripe/pagar', {publicId: derivado, orderRef: 'REFlimpia0003', amount: 12.4, urlOk: ok, urlKo: ko});
+  assert.equal(r.status, 200);
+  const log = Object.keys(leer(rutaLog) || {});
+  assert.equal(log.filter(k => k.startsWith('VIEJO')).length, 0, 'los intentos viejos siguen ahí');
+  assert.ok(log.length >= 1, 'el intento nuevo se perdió');
+  return '25 por llamada · 30 días · lo reciente y lo sin fecha intactos';
+});
+
+await caso('Si falla la limpieza (Firebase caído al listar) el pago se apunta igual', async () => {
+  const orig = globalThis.fetch;
+  globalThis.fetch = (url, opts = {}) => { const m = (opts.method || 'GET').toUpperCase(); if(m === 'GET' && /\/pagos\/[^/]+\.json/.test(String(url)) && !/\/pagos\/[^/]+\/[^/]+\.json/.test(String(url))) return Promise.resolve(new Response('x', {status: 500})); return orig(url, opts); };
+  try{
+    const evento = JSON.stringify({type: 'checkout.session.completed', account: 'acct_1', data: {object: {id: 'cs_0', payment_status: 'paid', amount_total: 700, payment_intent: 'pi_1', metadata: {publicId: derivado, orderRef: 'REFlimpia0009'}}}});
+    assert.equal((await llamar('POST', '/stripe/webhook', evento, {'stripe-signature': firmar(evento)})).status, 200);
+    assert.ok(leer(`gastrogoan/pagos/${derivado}/REFlimpia0009`), 'el pago no se apuntó porque falló la limpieza');
+  } finally { globalThis.fetch = orig; }
 });
 
 await caso('Al pasar a modo real, la cuenta de pruebas se olvida: «Conectar» crea una nueva', async () => {

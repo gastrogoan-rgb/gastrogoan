@@ -161,11 +161,12 @@ function bajaDiasEntre(a, b){ return Math.round((Date.parse(b + 'T00:00:00Z') - 
 // y 31 días (se añaden o se quitan días con la fracción del último día), así el coste de un mes entero no depende de cuántos días tenga. En excedencia,
 // además, no hay cotización: la SS de la empresa se reduce igual que el sueldo. Un contrato fijo discontinuo guarda ssEmpresa y importe ya prorrateados
 // (n/12): el bruto se prorratea igual. Una baja de tipo «otra» no ajusta nada.
-function geBajaAjusteItemMes(g, emp, year, month){
-  if(!g || !emp || g.categoria !== 'PERSONAL' || !g.autoCalc) return 0;
-  if(fiscalPerfil().personaFisica && gfEsRetribucionTitular(g)) return 0;
+function geBajaDetalleItemMes(g, emp, year, month){
+  const cero = {ajuste: 0, sueldoMenos: 0, bruto: 0};
+  if(!g || !emp || g.categoria !== 'PERSONAL' || !g.autoCalc) return cero;
+  if(fiscalPerfil().personaFisica && gfEsRetribucionTitular(g)) return cero;
   const bajas = (typeof empBajasLista === 'function') ? empBajasLista(emp) : [];
-  if(!bajas.length) return 0;
+  if(!bajas.length) return cero;
   const clave = `${year}-${String(month + 1).padStart(2, '0')}`;
   const dim = new Date(year, month + 1, 0).getDate();
   const pagas = parseInt(g.pagas) || 12;
@@ -182,7 +183,7 @@ function geBajaAjusteItemMes(g, emp, year, month){
     fracUltimo = bajaFraccionEmpresa(b.tipo, bajaDiasEntre(b.desde, f) + 1, b.complemento);
     pagadoEmpresa += fracUltimo * bruto / 30;
   }
-  if(!diasBaja) return 0;
+  if(!diasBaja) return cero;
   const entero = diasBaja >= dim;
   if(entero){
     if(dim > 30) pagadoEmpresa -= fracUltimo * bruto / 30 * (dim - 30);
@@ -190,7 +191,44 @@ function geBajaAjusteItemMes(g, emp, year, month){
   }
   const sinCobrar = entero ? bruto : Math.min(diasBaja, 30) * bruto / 30;
   const sinSS = diasExc ? (diasExc >= dim ? ss : Math.min(diasExc, 30) * ss / 30) : 0;
-  return (-Math.max(0, Math.min(sinCobrar + sinSS, bruto + ss) - pagadoEmpresa)) || 0;   // «|| 0»: que nunca salga -0
+  return {
+    ajuste: (-Math.max(0, Math.min(sinCobrar + sinSS, bruto + ss) - pagadoEmpresa)) || 0,   // «|| 0»: que nunca salga -0
+    // Lo que la empresa deja de pagar EN NÓMINA (sin la SS): es lo que deja de llevar retención (Modelo 111).
+    sueldoMenos: Math.max(0, Math.min(sinCobrar, bruto) - pagadoEmpresa),
+    bruto,
+  };
+}
+function geBajaAjusteItemMes(g, emp, year, month){ return geBajaDetalleItemMes(g, emp, year, month).ajuste; }
+/* A4-B1 (tanda 4): en un mes SIN cerrar el ajuste se calculaba con el sueldo de HOY mientras la base salía de la foto del histórico de ESE mes
+   (coste de personal negativo al subir el sueldo; y el ajuste se esfumaba al borrar la nómina). Ahora se calcula con la nómina de la FOTO de ese mes
+   (`items` del histórico guardan bruto, pagas, SS, IRPF y empleado). Una foto antigua sin esos campos escala la nómina de hoy a lo que valía el
+   importe de aquel mes; si además la nómina ya no existe, no hay de dónde sacar el sueldo y no se puede ajustar (solo ocurre con fotos anteriores). */
+function geBajasItemsDelMes(year, month){
+  const log = DB.ge.fijosLog || [];
+  let items = log.length ? geFijosItemsForMonth(year, month) : gfItemsActuales();
+  if(!Array.isArray(items)) items = gfItemsActuales();
+  const res = [];
+  items.forEach(it => {
+    if(!it || it.c !== 'PERSONAL') return;
+    const gAct = (DB.ge.fijos || []).find(x => x.id === it.id);
+    const empId = it.employeeId != null ? it.employeeId : (gAct && gAct.employeeId);
+    if(empId == null) return;
+    const emp = (DB.employees || []).find(e => e.id === empId);
+    if(!emp) return;
+    let g, irpf;
+    if(it.sueldoBruto != null){
+      g = {categoria: 'PERSONAL', autoCalc: it.autoCalc !== false, sueldoBruto: it.sueldoBruto, pagas: it.pagas, ssEmpresa: it.ssEmpresa, mesesActivos: it.mesesActivos, nombre: it.nombre, esTitular: it.titular ? 1 : (gAct ? gAct.esTitular : undefined)};
+      irpf = parseFloat(it.irpfMensual) || 0;
+    } else if(gAct){
+      const pg = parseInt(gAct.pagas) || 12, fd = (gAct.mesesActivos >= 1 && gAct.mesesActivos < 12) ? gAct.mesesActivos / 12 : 1;
+      const tot = (parseFloat(gAct.sueldoBruto) || 0) * pg / 12 * fd + (parseFloat(gAct.ssEmpresa) || 0);
+      const k = tot > 0 && it.importe != null ? (parseFloat(it.importe) || 0) / tot : 1;
+      g = Object.assign({}, gAct, {sueldoBruto: (parseFloat(gAct.sueldoBruto) || 0) * k, ssEmpresa: (parseFloat(gAct.ssEmpresa) || 0) * k});
+      irpf = (parseFloat(gAct.irpfMensual) || 0) * k;
+    } else return;
+    res.push({g, emp, irpf});
+  });
+  return res;
 }
 /* ⚠️ Un mes CERRADO no se mueve (como una venta anulada: no se reescribe un mes ya presentado). Al cerrar un mes se guarda el ajuste de ese momento
    (DB.ge.bajasCierre[mes] = {v, ts}, ts = la fecha de cierre) y a partir de ahí se usa ESE número, aunque después cambie la nómina, se edite la baja o se
@@ -204,11 +242,23 @@ function geBajasAjusteMes(year, month){
   return geBajasAjusteMesVivo(year, month);
 }
 function geBajasAjusteMesVivo(year, month){
-  return (DB.ge.fijos || []).reduce((s, g) => {
-    if(g.employeeId == null) return s;
-    const emp = (DB.employees || []).find(e => e.id === g.employeeId);
-    return s + geBajaAjusteItemMes(g, emp, year, month);
+  return geBajasItemsDelMes(year, month).reduce((s, x) => s + geBajaDetalleItemMes(x.g, x.emp, year, month).ajuste, 0);
+}
+/* A4-B3: el Modelo 111 se ajusta por las bajas. Excedencia y nacimiento: sin retención (la empresa no paga sueldo; la prestación del INSS está
+   exenta). IT con pago delegado: retención solo sobre lo que paga la empresa. Se congela al cerrar el mes junto al ajuste de coste (bajasCierre.i). */
+function geBajasIrpfAjusteMesVivo(year, month){
+  return geBajasItemsDelMes(year, month).reduce((s, x) => {
+    const d = geBajaDetalleItemMes(x.g, x.emp, year, month);
+    return s - (d.bruto > 0 ? Math.min(1, d.sueldoMenos / d.bruto) * x.irpf : 0);
   }, 0);
+}
+function geBajasIrpfAjusteMes(year, month){
+  const clave = `${year}-${String(month + 1).padStart(2, '0')}`;
+  if((DB.ge.cierres || []).includes(clave)){
+    const c = (DB.ge.bajasCierre || {})[clave];
+    return c && Number.isFinite(parseFloat(c.i)) ? parseFloat(c.i) : 0;
+  }
+  return geBajasIrpfAjusteMesVivo(year, month);
 }
 function geTotalFijosNetoForMonth(year, month){
   if(!geMesConActividad(year, month)) return 0;
@@ -268,6 +318,8 @@ function gfItemsActuales(){
     retencion: g.retencion || null, titular: gfEsRetribucionTitular(g) ? 1 : 0,
     proveedor: g.proveedor || '', nifProveedor: g.nifProveedor || '',
     deducPct: deducPct(g),
+    // A4-B1: la nómina de ese momento, para calcular las bajas de un mes con la foto de ESE mes y no con el sueldo de hoy.
+    ...(g.categoria === 'PERSONAL' && g.employeeId != null ? {employeeId: g.employeeId, autoCalc: !!g.autoCalc, sueldoBruto: parseFloat(g.sueldoBruto)||0, pagas: parseInt(g.pagas)||12, ssEmpresa: parseFloat(g.ssEmpresa)||0, mesesActivos: g.mesesActivos || null, irpfMensual: parseFloat(g.irpfMensual)||0} : {}),
   }));
 }
 // null = hay histórico pero ese punto es anterior a las fotos (usar lo viejo).
@@ -333,7 +385,7 @@ function geTotalGFNetoForMonth(year, month){
 function geIrpfMensualForMonth(year, month){
   if(!geMesConActividad(year, month)) return 0;
   const v = geFijosLogValueForMonth(year, month, 'irpfMensual');
-  return (v==null ? geTotalIrpfMensual() : v) + geExtrasIrpfMes(year, month);
+  return Math.max(0, (v==null ? geTotalIrpfMensual() : v) + geExtrasIrpfMes(year, month) + geBajasIrpfAjusteMes(year, month));
 }
 // Mismo criterio de histórico para las retenciones de los gastos fijos. Un
 // punto del histórico anterior a esta función no tiene el campo: entonces
@@ -1574,6 +1626,15 @@ function avisoListasGrandes(){
       onclick: `ggCopiarDiagnostico()`}];
   }catch(e){ return []; }
 }
+// Auditoría C (tanda 5): la copia diaria en la nube se omite sola al pasar de 7 MB; antes era un console.warn. Persistente (sin «Visto»): se apaga cuando la copia vuelve a caber.
+function avisoCopiaNubeOmitida(){
+  try{
+    if(typeof isOwnerSession !== 'function' || !isOwnerSession() || typeof ggCopiaNubeOmitida !== 'function') return [];
+    const o = ggCopiaNubeOmitida(); if(!o) return [];
+    return [{count: 1, icon:'ti-cloud-off', id:'copiaNubeOmitida', campana:true, soloDueno:true, warn:true, label: ggCopiaOmitidaTexto(o),
+      onclick: `currentFolder='gestion'; navigate('minegocio')`}];
+  }catch(e){ return []; }
+}
 function avisoPinCorto(){
   try{
     if(typeof isOwnerSession !== 'function' || !isOwnerSession()) return [];
@@ -1684,6 +1745,7 @@ function avisosDeLaApp(){
     // la longitud solo se sabe al teclearlo: `ownerPinEsCorto`). Cambiar la contraseña a una larga lo borra solo.
     ...(avisoPinCorto()),
     ...(avisoListasGrandes()),
+    ...(avisoCopiaNubeOmitida()),
     ...(avisoVentasTrasCierre()),
     // Auditoría 25/11: alguien intentó bloquear el aforo/pedidos/mesas desde la web pública y la app ya lo corrigió (core.js, repararHoldsAtacados).
     ...(typeof avisoAforoAtacado === 'function' ? avisoAforoAtacado() : []),

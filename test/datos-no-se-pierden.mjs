@@ -1,5 +1,5 @@
 // A5 (GG-020, GG-023): archivar solo borra ejercicios CERRADOS; una corrección de jornada anota quién la hizo. ✅ = la defensa funciona.
-process.env.TZ = 'Europe/Madrid'; process.env.GG_FECHA = '2026-12-03T10:00:00'; // diciembre: el tope es el 1/1 del año en curso
+process.env.TZ = 'Europe/Madrid'; process.env.GG_FECHA = '2026-12-03T10:00:00'; // diciembre: el tope es el 1/1 del año ANTERIOR (tanda 4: el año N-1 hace falta para el 202 y el tipo del IS)
 await import('./_reloj.mjs');
 const {default: puppeteer} = await import('puppeteer-core');
 const assert = (await import('node:assert/strict')).default;
@@ -12,13 +12,13 @@ await new Promise(r => setTimeout(r, 1500));
 await pag.evaluate(async () => { await dbReadyPromise; });
 let fallos = 0;
 async function caso(n, fn){ try{ await fn(); console.log('✅ ' + n); } catch(e){ fallos++; console.log('❌ ' + n + '\n   ⤷ ' + (e && e.message || e)); } }
-await caso('El tope de archivado en diciembre de 2026 es el 1/1/2026 y la fecha por defecto no lo pasa', async () => {
+await caso('El tope de archivado en diciembre de 2026 es el 1/1/2025 y la fecha por defecto no lo pasa', async () => {
   const r = await pag.evaluate(() => [dataMaintenanceMax(), dataMaintenanceCutoff() <= dataMaintenanceMax()]);
-  assert.deepEqual(r, ['2026-01-01', true]);
+  assert.deepEqual(r, ['2025-01-01', true]);
 });
-await caso('Antes del 31 de julio el tope es el 1/1 del año ANTERIOR (el ejercicio pasado aún no está presentado)', async () => {
+await caso('Antes de agosto el tope es el 1/1 de hace DOS años (el IS del año pasado aún no se ha liquidado y necesita la facturación del anterior)', async () => {
   const r = await pag.evaluate(() => { const R = Date; let f = new R(2026, 4, 10); const Fake = class extends R { constructor(...a){ if(a.length) super(...a); else super(f.getTime()); } static now(){ return f.getTime(); } }; window.Date = Fake; try{ return dataMaintenanceMax(); } finally { window.Date = R; } });
-  assert.equal(r, '2025-01-01');
+  assert.equal(r, '2024-01-01');
 });
 await caso('Archivar con una fecha dentro del ejercicio en curso se rechaza y NO borra nada', async () => {
   const r = await pag.evaluate(async () => {
@@ -28,7 +28,7 @@ await caso('Archivar con una fecha dentro del ejercicio en curso se rechaza y NO
     try{ await archiveOldData(); } finally { window.showToast = orig; inp.remove(); }
     return {ventas: DB.sales.map(s => s.id), avisos};
   });
-  assert.deepEqual(r.ventas, ['v1', 'v0']); assert.ok(r.avisos.some(a => /2026-01-01/.test(a)), JSON.stringify(r.avisos));
+  assert.deepEqual(r.ventas, ['v1', 'v0']); assert.ok(r.avisos.some(a => /2025-01-01/.test(a)), JSON.stringify(r.avisos));
 });
 await caso('GG-023: la corrección de una jornada anota al empleado de la sesión (no «owner»)', async () => {
   const r = await pag.evaluate(() => {

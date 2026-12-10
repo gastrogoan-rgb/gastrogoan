@@ -56,7 +56,9 @@ await caso('dataMaintenanceCutoff devuelve un día calendario real de hace un a�
     const hoy = new Date();
     const esperado = new Date(hoy); esperado.setFullYear(hoy.getFullYear()-1);
     const esperadoStr = `${esperado.getFullYear()}-${String(esperado.getMonth()+1).padStart(2,'0')}-${String(esperado.getDate()).padStart(2,'0')}`;
-    return {real: dataMaintenanceCutoff(), esperado: esperadoStr};
+    // Tanda 4: la fecha propuesta nunca pasa del tope fiscal (dataMaintenanceMax); dentro del tope sigue siendo exactamente hace un año.
+    const tope = dataMaintenanceMax();
+    return {real: dataMaintenanceCutoff(), esperado: esperadoStr > tope ? tope : esperadoStr};
   });
   assert.equal(r.real, r.esperado, 'debe ser exactamente hace un año en fecha local, no un día antes: ' + JSON.stringify(r));
 });

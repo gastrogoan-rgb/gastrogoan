@@ -10572,6 +10572,9 @@ function programarReparacionHolds(app, publicId){
 }
 
 let espejoUltimoEnvio = {huella: '', ts: 0};
+/* Último latido «hay alguien mirando la app» (entLatido, js/entregas.js). El espejo se reescribe con `info.set()`, que BORRA lo que no lleve: sin esto cada
+   publicación quitaba `info/appVistaTs` y la web, que trata «sin sello» como «app a la vista», daba los pedidos por vistos con la tablet cerrada. */
+let espejoAppVistaTs = 0;
 const ESPEJO_REPASO_MS = 10 * 60 * 1000;
 function syncPublicMirror(){
   if(typeof firebase === 'undefined') return;
@@ -10623,7 +10626,9 @@ function syncPublicMirror(){
       const sinNovedad = huella === espejoUltimoEnvio.huella && ahoraMs - espejoUltimoEnvio.ts < ESPEJO_REPASO_MS;
       if(!sinNovedad){
         espejoUltimoEnvio = {huella, ts: ahoraMs};
-        app.database().ref('gastrogoan/public/' + publicId + '/info').set(datosPublicos).then(() => { espejoDenegadosSeguidos = 0; }).catch(e => {
+        // El sello va en la MISMA escritura (fuera de la huella: cambia cada 2 min y no debe forzar republicar la carta). Si la app aún no ha latido, nace ahora: la app está abierta.
+        const aEscribir = Object.assign({}, datosPublicos, {appVistaTs: espejoAppVistaTs || ahoraMs});
+        app.database().ref('gastrogoan/public/' + publicId + '/info').set(aEscribir).then(() => { espejoDenegadosSeguidos = 0; }).catch(e => {
           espejoUltimoEnvio = {huella: '', ts: 0};   // que el próximo guardado lo reintente
           // Sin sesión iniciada todavía (arranque, mala cobertura) la nube del negocio rechaza TODA escritura: eso no es un fallo
           // de publicación ni merece un error rojo ni un aviso al hostelero; el próximo guardado lo reintenta con sesión (17/11).
@@ -14382,6 +14387,14 @@ async function ggGunzipB64(b64){
   const ds = new DecompressionStream('gzip'), w = ds.writable.getWriter(); w.write(buf); w.close();
   return await new Response(ds.readable).text();
 }
+function ggCopiaOmitidaKey(){ return 'gastrogoan_copia_nube_omitida_' + ACTIVE_SLOT; }
+/* {fecha, kb, maxKb, mb} si la última copia diaria se omitió por tamaño en este aparato; null si no. Solo lee localStorage (la campana la llama a menudo). */
+function ggCopiaNubeOmitida(){ try{ return JSON.parse(localStorage.getItem(ggCopiaOmitidaKey()) || 'null') || null; }catch(e){ return null; } }
+function ggCopiaOmitidaTexto(o){
+  return gl({es:`La copia diaria de tu nube está PARADA: tus datos (${o.mb} MB; ${Math.round(o.kb / 1024 * 10) / 10} MB comprimidos) pasan del máximo de ${Math.round(o.maxKb / 1024)} MB. Desde el ${o.fecha} no se hacen copias nuevas en la nube. Descarga una copia a archivo en Mi Negocio → Datos y avísanos.`,
+    ca:`La còpia diària del teu núvol està ATURADA: les teves dades (${o.mb} MB; ${Math.round(o.kb / 1024 * 10) / 10} MB comprimides) passen del màxim de ${Math.round(o.maxKb / 1024)} MB. Des del ${o.fecha} no es fan còpies noves al núvol. Descarrega una còpia a arxiu a Mi Negocio → Datos i avisa'ns.`,
+    en:`The daily copy in your cloud is STOPPED: your data (${o.mb} MB; ${Math.round(o.kb / 1024 * 10) / 10} MB compressed) exceeds the ${Math.round(o.maxKb / 1024)} MB limit. No new cloud copies since ${o.fecha}. Download a file backup in Mi Negocio → Datos and let us know.`});
+}
 function ggCopiasRefs(){ return (cloudRef && cloudRef.parent) ? {datos: cloudRef.parent.child('backups'), idx: cloudRef.parent.child('backupsIdx')} : null; }
 async function ggCopiaNubeDelDia(){
   try{
@@ -14393,7 +14406,14 @@ async function ggCopiaNubeDelDia(){
     if(localStorage.getItem(marca) === hoy) return;
     localStorage.setItem(marca, hoy);   // un solo intento al día por aparato
     const json = JSON.stringify(DB), b64 = await ggGzipB64(json);
-    if(b64.length > COPIAS_NUBE_MAX_B64){ console.warn('Copia en la nube omitida: demasiado grande (' + b64.length + ')'); return; }
+    if(b64.length > COPIAS_NUBE_MAX_B64){
+      // Antes solo salía un console.warn: pasado el tope la copia dejaba de hacerse SIN que el dueño lo supiera (un negocio con fotos de facturas lo cruza en meses).
+      // Ahora se apunta en este aparato y lo cuentan la campana (avisosDeLaApp) y Mi Negocio → Datos. No se parte la copia en nodos: cambiaría el formato que lee la descarga.
+      console.warn('Copia en la nube omitida: demasiado grande (' + b64.length + ')');
+      try{ localStorage.setItem(ggCopiaOmitidaKey(), JSON.stringify({fecha: hoy, kb: Math.round(b64.length / 1024), maxKb: Math.round(COPIAS_NUBE_MAX_B64 / 1024), mb: Math.round(json.length / 104857.6) / 10})); }catch(e){}
+      return;
+    }
+    try{ localStorage.removeItem(ggCopiaOmitidaKey()); }catch(e){}   // ya cabe: el aviso se apaga solo
     const ya = await withTimeout(refs.idx.child(hoy).once('value'), 15000);
     if(ya && ya.exists && ya.exists()) return;   // otro aparato ya hizo la de hoy
     await withTimeout(refs.datos.child(hoy).set({ts: Date.now(), bytes: json.length, gz: b64, v: (typeof GG_BUILD !== 'undefined' ? GG_BUILD : '')}), 60000);
@@ -14420,8 +14440,10 @@ async function ggCopiaNubeDescargar(fecha){
 async function ggCopiasNubeRellenar(){
   const box = document.getElementById('mn-copias-nube'); if(!box) return;
   const l = await ggCopiasNubeListar();
-  box.innerHTML = l.length ? l.map(c => `<button class="btn btn-sm" style="margin:2px 4px 2px 0" onclick="ggCopiaNubeDescargar('${escapeHtml(c.fecha)}')"><i class="ti ti-cloud-download"></i> ${escapeHtml(c.fecha)} · ${c.kb || '?'} KB</button>`).join('')
-    : `<span style="font-size:12px;color:var(--muted)">${gl({es:'Aún no hay copias en tu nube (se hace una al día mientras trabajas con internet).', ca:'Encara no hi ha còpies al teu núvol (se\'n fa una al dia mentre treballes amb internet).', en:'No copies in your cloud yet (one is made each day while you work online).'})}</span>`;
+  const om = ggCopiaNubeOmitida();
+  const aviso = om ? `<div class="mn-aviso-copia" style="font-size:12px;font-weight:700;color:var(--red);margin:0 0 6px"><i class="ti ti-alert-triangle"></i> ${escapeHtml(ggCopiaOmitidaTexto(om))}</div>` : '';
+  box.innerHTML = aviso + (l.length ? l.map(c => `<button class="btn btn-sm" style="margin:2px 4px 2px 0" onclick="ggCopiaNubeDescargar('${escapeHtml(c.fecha)}')"><i class="ti ti-cloud-download"></i> ${escapeHtml(c.fecha)} · ${c.kb || '?'} KB</button>`).join('')
+    : `<span style="font-size:12px;color:var(--muted)">${gl({es:'Aún no hay copias en tu nube (se hace una al día mientras trabajas con internet).', ca:'Encara no hi ha còpies al teu núvol (se\'n fa una al dia mentre treballes amb internet).', en:'No copies in your cloud yet (one is made each day while you work online).'})}</span>`);
 }
 function marcarNubeAlDia(opciones){
   if(!socketConnected) return;
