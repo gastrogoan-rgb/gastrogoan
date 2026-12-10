@@ -483,10 +483,14 @@ async function acquireCashClosureLock(){
     // segundos se considera abandonado y cualquiera puede reclamarlo.
     const STALE_MS = 20000;
     const myId = getOrCreateDeviceId();
-    const result = await lockRef.transaction(current => {
+    /* N7: la promesa de una transacción de Realtime Database NO se resuelve hasta que el servidor confirma. Con `cloudRef` puesto y la red caída,
+       el cierre de caja se quedaba esperando para siempre y «Cerrar caja» no hacía nada. Pasados 4 s sin respuesta se procede sin candado (es una
+       mejora «si hay internet», como dice arriba): el arqueo tiene que poder hacerse sin conexión. */
+    const result = await withTimeout(lockRef.transaction(current => {
       if(current === null || (Date.now() - (current.ts||0)) > STALE_MS) return {ts: Date.now(), by: myId};
       return; // no tocar: aborta la transacción, no se compromete el cambio
-    });
+    }), 4000);
+    if(!result) return {ok: true};
     if(result.committed && result.snapshot.val() && result.snapshot.val().by === myId) return {ok: true, lockRef};
     return {ok: false};
   }catch(e){

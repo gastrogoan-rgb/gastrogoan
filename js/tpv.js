@@ -355,6 +355,34 @@ function getActiveCartas(){
 }
 
 
+/* N6: la hora con la que se decide qué carta está activa es la DEL NEGOCIO, no la del aparato. El móvil del dueño en Londres o Dubái calculaba otra lista
+   de cartas activas que la tablet del local y, como `activeCartaIds` se sincroniza, se la reescribían cada minuto (y la web pública cambiaba de carta sola).
+   La zona se apunta sola en el aparato que COBRA (numerarTicket), que es el que está en el local; sin ella, la del aparato como siempre. */
+function zonaHorariaDelNegocio(){
+  const z = DB.business && DB.business.zonaHoraria;
+  if(!z || typeof z !== 'string') return '';
+  try{ new Intl.DateTimeFormat('en-GB', {timeZone: z}); return z; }catch(e){ return ''; }
+}
+function ahoraDelNegocio(){
+  const ahora = new Date();
+  const zona = zonaHorariaDelNegocio();
+  if(!zona) return ahora;
+  try{
+    const p = {};
+    new Intl.DateTimeFormat('en-GB', {timeZone: zona, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'})
+      .formatToParts(ahora).forEach(x => { p[x.type] = x.value; });
+    // Un Date LOCAL con la hora de pared del negocio: getDay/getHours/getMinutes dan lo que marca el reloj del local.
+    return new Date(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, 0, 0);
+  }catch(e){ return ahora; }
+}
+function anotarZonaHorariaDelNegocio(){
+  try{
+    if(!DB.business || DB.business.zonaHoraria) return;
+    const z = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if(z) DB.business.zonaHoraria = z;
+  }catch(e){}
+}
+
 // Comprueba si una carta debería estar activa ahora mismo, según el horario
 // semanal propio configurado en su editor (días + franjas horarias opcionales).
 function cartaIsActiveNow(c, now){
@@ -378,7 +406,7 @@ function cartaIsActiveNow(c, now){
 // configurado en cada carta.
 function computeAutoActiveCartaIds(){
   if(!DB.cartas || !DB.cartas.length) return [];
-  const now = new Date();
+  const now = ahoraDelNegocio();
   return DB.cartas.filter(c => cartaIsActiveNow(c, now)).map(c=>c.id);
 }
 
@@ -6327,6 +6355,7 @@ function siguienteNumeroFactura(tipo, fecha){
   return serie + '-' + String(n).padStart(6, '0');
 }
 function numerarTicket(sale){
+  anotarZonaHorariaDelNegocio();   // N6: el aparato que cobra está en el local
   if(sale && !sale.ticketNum) sale.ticketNum = siguienteNumeroFactura('T', sale.date);
 }
 // Anular una venta YA cobrada no borra su factura: se emite una

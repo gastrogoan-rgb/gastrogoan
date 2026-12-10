@@ -543,6 +543,83 @@ async function S9(){
   chk('S9a', 'CONTROL', 'GG-034', 'los dos canjes (30 € y 20 €) se conservan en AMBOS aparatos y en la nube: saldo 50 €', a.n === 2 && b.n === 2 && nn === 2 && a.saldo === 50 && b.saldo === 50, `A=${canon(a)} B=${canon(b)} nube=${nn} canjes`);
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   T3 · TANDA 3 DE REPARACIÓN (sincronización): tres escenarios con dos aparatos REALES. Son CONTROLES que deben salir ✅ y, a diferencia del resto del
+   banco, si fallan el proceso sale con código 1 (la reparación ya está hecha: un ❌ aquí es una regresión). `SE_SOLO=T3` los corre solos.
+   ═══════════════════════════════════════════════════════════════ */
+const t3Fallos = [];
+const chkT3 = (id, esperaba, cond, paso) => { chk(id, 'CONTROL', 'T3', esperaba, cond, paso); if(!cond) t3Fallos.push(id); };
+
+/* N1: lo BORRADO en un aparato que arrancó SIN nube no resucita al volver la red (las lápidas se anotaban solo al subir, y sin foto de lo sincronizado no se subía nada). */
+async function T3N1(){
+  escActual = 'T3-N1';
+  console.log('\n══ T3-N1 · A arranca SIN nube, borra un ingrediente y una reserva, vuelve la red ══');
+  const {A, B} = await pareja('SYNCT301');
+  const tid = A.tid;
+  await A.page.evaluate(() => { DB.reservations.push(__mk.reserva('rBorrar')); saveDB(); });
+  await esperar(async () => (await foto(B)).res.includes('rBorrar'), 15000);
+  await w(1500);
+  await reabrir(A);   // la pestaña nueva arranca con la red cortada: ni foto de lo sincronizado ni nube
+  const sinNube = await A.page.evaluate(() => ({snap: !!lastSyncedSnapshot, ing: !!(DB.ingredients || []).find(x => x.id === 'i7'), res: (DB.reservations || []).some(r => r.id === 'rBorrar')}));
+  await A.page.evaluate(() => { DB.ingredients = DB.ingredients.filter(x => x.id !== 'i7'); DB.reservations = DB.reservations.filter(r => r.id !== 'rBorrar'); saveDB(); });
+  await w(1500);
+  abrirRed(A); await esperar(() => conectado(A), 30000, 500);
+  await esperar(() => mismoEstado(A, B), 25000, 600); await w(4000);
+  const fa = await foto(A), fb = await foto(B), nI = lista(await nube(tid, 'db/ingredients')).map(i => i.id), nR = lista(await nube(tid, 'db/reservations')).map(r => String(r.id));
+  info(`A arrancó sin foto de lo sincronizado=${!sinNube.snap} (tenía i7=${sinNube.ing}, rBorrar=${sinNube.res}); final A ing i7=${!!fa.ings.i7} res=${fa.res.includes('rBorrar')} · B i7=${!!fb.ings.i7} res=${fb.res.includes('rBorrar')} · nube i7=${nI.includes('i7')} res=${nR.includes('rBorrar')}`);
+  chkT3('T3-N1a', 'el ingrediente borrado sin nube NO resucita ni en A, ni en B, ni en la nube', !fa.ings.i7 && !fb.ings.i7 && !nI.includes('i7'), `A=${!!fa.ings.i7} B=${!!fb.ings.i7} nube=${nI.includes('i7')}`);
+  chkT3('T3-N1b', 'la reserva borrada sin nube tampoco', !fa.res.includes('rBorrar') && !fb.res.includes('rBorrar') && !nR.includes('rBorrar'), `A=${fa.res.includes('rBorrar')} B=${fb.res.includes('rBorrar')} nube=${nR.includes('rBorrar')}`);
+  chkT3('T3-N1c', 'A y B terminan idénticos', await mismoEstado(A, B), 'ver arriba');
+}
+
+/* N2: con las ventas una a una, una venta MODIFICADA sin subir (cierreId de un cierre de caja hecho sin red) sobrevive a reabrir la app y llega a la nube y al otro aparato. */
+async function T3N2(){
+  escActual = 'T3-N2';
+  console.log('\n══ T3-N2 · ventas una a una: cierre de caja SIN red, la pestaña se reabre, vuelve la red ══');
+  const {A, B} = await pareja('SYNCT302', {vn: true});
+  const tid = A.tid;
+  await A.page.evaluate(() => { DB.sales.push(__mk.venta('V1')); DB.sales.push(__mk.venta('V2')); saveDB(); });
+  await esperar(async () => { const f = await foto(B); return f.sales.includes('V1') && f.sales.includes('V2'); }, 20000);
+  await w(5000);   // la huella de lo que la nube tiene se guarda en disco a los 3 s
+  await cortar(A);
+  await A.page.evaluate(() => { DB.sales.forEach(s => { s.cierreId = 555; }); saveDB(); });   // lo que hace performCashClosure
+  await w(1500);
+  await reabrir(A);
+  const trasReabrir = await A.page.evaluate(() => (DB.sales || []).map(s => [s.id, s.cierreId]));
+  abrirRed(A); await esperar(() => conectado(A), 30000, 500);
+  const llego = await esperar(async () => { const v = await nube(tid, 'ventas/V1'); return v && v.cierreId === 555; }, 25000, 600); await w(3000);
+  const leer = d => d.page.evaluate(() => (DB.sales || []).map(s => [String(s.id), s.cierreId]).sort());
+  const la = await leer(A), lb = await leer(B), nv = await nube(tid, 'ventas');
+  info(`A tras reabrir sin red=${canon(trasReabrir)}; final A=${canon(la)} B=${canon(lb)} nube=${canon(Object.values(nv || {}).map(s => [s.id, s.cierreId]))}`);
+  chkT3('T3-N2a', 'A conserva el cierreId de las dos ventas tras volver la red', canon(la) === canon([['V1', 555], ['V2', 555]]), canon(la));
+  chkT3('T3-N2b', 'el cierreId llega a la nube (ventas/V1 y V2)', llego && nv && nv.V2 && nv.V2.cierreId === 555, canon(Object.values(nv || {}).map(s => [s.id, s.cierreId])));
+  chkT3('T3-N2c', 'y al otro aparato B (no habrá un segundo cierre con esas ventas)', canon(lb) === canon([['V1', 555], ['V2', 555]]), canon(lb));
+}
+
+/* N5: una línea de comanda ANULADA en un aparato no reaparece cuando el otro (que tenía la copia vieja y cambió otra cosa) sube el bloque entero. */
+async function T3N5(){
+  escActual = 'T3-N5';
+  console.log('\n══ T3-N5 · sala anula una línea; cocina, que aún la tenía, sube su copia con otro cambio ══');
+  const {A, B} = await pareja('SYNCT305');
+  const tid = A.tid;
+  await A.page.evaluate(() => { DB.tpvOrders.push({id: 7001, tableId: 4, tipo: 'mesa', status: 'abierta', tandas: [], createdAt: new Date().toISOString(), items: [
+    {lineId: 111, name: 'Croquetas', qty: 1, price: 8, estado: 'cocina', marchada: 1}, {lineId: 222, name: 'Chuletón', qty: 2, price: 30, estado: 'cocina', marchada: 2}]}); saveDB(); });
+  await esperar(async () => (await foto(B)).orders.includes('7001'), 15000);
+  await cortar(B);                                   // cocina (B) se queda con la comanda de dos líneas…
+  await A.page.evaluate(() => { const o = DB.tpvOrders.find(x => x.id === 7001); o.items = o.items.filter(l => l.lineId !== 222); saveDB(); });   // …y sala anula el chuletón
+  await esperar(async () => { const o = lista(await nube(tid, 'db/tpvOrders')).find(x => x.id === 7001); return o && lista(o.items).length === 1; }, 15000);
+  await B.page.evaluate(() => { const o = DB.tpvOrders.find(x => x.id === 7001); o.items.find(l => l.lineId === 111).estado = 'listo'; saveDB(); });   // cocina marca otro plato
+  await w(1500);
+  abrirRed(B); await esperar(() => conectado(B), 30000, 500);
+  await w(8000);
+  const lineas = d => d.page.evaluate(() => { const o = (DB.tpvOrders || []).find(x => x.id === 7001); return o ? o.items.map(l => [l.lineId, l.estado]) : null; });
+  const la = await lineas(A), lb = await lineas(B), on = lista(await nube(tid, 'db/tpvOrders')).find(x => x.id === 7001);
+  const ln = on ? lista(on.items).map(l => [l.lineId, l.estado]) : null;
+  info(`A=${canon(la)} B=${canon(lb)} nube=${canon(ln)}`);
+  chkT3('T3-N5a', 'la línea anulada (222) NO reaparece en A, B ni en la nube', [la, lb, ln].every(x => x && x.length === 1 && x[0][0] === 111), `A=${canon(la)} B=${canon(lb)} nube=${canon(ln)}`);
+  chkT3('T3-N5b', 'y lo que sí cambió cocina (la línea 111 en «listo») llega a todos', [la, lb, ln].every(x => x && x[0][1] === 'listo'), `A=${canon(la)} B=${canon(lb)} nube=${canon(ln)}`);
+}
+
 /* ─── ejecución ─── */
 const SOLO = (process.env.SE_SOLO || '').split(',').filter(Boolean);
 const corre = async (nombre, fn) => {
@@ -564,6 +641,9 @@ await corre('S6', S6);
 await corre('S7', S7);
 await corre('S8', S8);
 await corre('S9', S9);
+await corre('T3-N1', T3N1);
+await corre('T3-N2', T3N2);
+await corre('T3-N5', T3N5);
 console.log('\n' + '═'.repeat(100));
 console.log('RESUMEN (✅ = lo observado coincide con lo esperado; RIESGO ✅ = incidencia CONFIRMADA, RIESGO ❌ = DESCARTADA; CONTROL ❌ = la protección falla)');
 for(const r of res) console.log(`${r.ok ? '✅' : '❌'} ${r.id.padEnd(14)} ${r.tipo.padEnd(8)} ${(r.ref || '').padEnd(7)} ${r.veredicto}`);
@@ -571,4 +651,5 @@ const confirmadas = res.filter(r => r.tipo === 'RIESGO' && r.ok).length, descart
 const controlesOk = res.filter(r => r.tipo === 'CONTROL' && r.ok).length, controlesMal = res.filter(r => r.tipo === 'CONTROL' && !r.ok).length;
 console.log(`\nRiesgos confirmados: ${confirmadas} · descartados: ${descartadas} · controles que funcionan: ${controlesOk} · controles que FALLAN: ${controlesMal}`);
 if(fallosBanco.length){ console.log('\nEscenarios que el banco no pudo montar:'); fallosBanco.forEach(f => console.log('  - ' + f)); }
-process.exit(fallosBanco.length ? 1 : 0);
+if(t3Fallos.length){ console.log('\n❌ Controles de la tanda 3 que FALLAN: ' + t3Fallos.join(', ')); }
+process.exit(fallosBanco.length || t3Fallos.length ? 1 : 0);

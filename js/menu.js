@@ -1433,7 +1433,7 @@ function getActiveMenus(){
 }
 function computeAutoActiveMenuIds(){
   if(!DB.menus || !DB.menus.length) return [];
-  const now = new Date();
+  const now = (typeof ahoraDelNegocio === 'function') ? ahoraDelNegocio() : new Date();   // N6: la hora del negocio, no la del aparato
   return DB.menus.filter(m => cartaIsActiveNow(m, now)).map(m=>m.id);
 }
 function updateAutoActiveMenu(force){
