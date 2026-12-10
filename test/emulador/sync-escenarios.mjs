@@ -159,7 +159,8 @@ const FOTO = () => ({
 });
 const foto = d => d.page.evaluate(FOTO);
 const mismoEstado = async (...ds) => { const f = await Promise.all(ds.map(foto)); return f.every(x => canon(x) === canon(f[0])); };
-const conflictos = d => d.page.evaluate(() => ({auditoria: (DB.auditLog || []).filter(a => a.action === 'sync_conflict').length, toasts: (window.__toasts || []).filter(m => /conflic|sobrescri|overwr|pisad/i.test(m)).length}));
+// T6 (10/12): desde que la app ANOTA lo descartado (registro local `descartes`, campana y toast «Se descartó un cambio tuyo…»), eso también cuenta como aviso.
+const conflictos = d => d.page.evaluate(() => ({auditoria: (DB.auditLog || []).filter(a => a.action === 'sync_conflict').length + (typeof descartesLeer === 'function' ? descartesLeer().items.length : 0), toasts: (window.__toasts || []).filter(m => /conflic|sobrescri|overwr|pisad|descart|discard/i.test(m)).length}));
 
 /* Pareja de aparatos con un negocio base ya convergido. */
 async function pareja(code, opts = {}){
@@ -620,6 +621,52 @@ async function T3N5(){
   chkT3('T3-N5b', 'y lo que sí cambió cocina (la línea 111 en «listo») llega a todos', [la, lb, ln].every(x => x && x[0][1] === 'listo'), `A=${canon(la)} B=${canon(lb)} nube=${canon(ln)}`);
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   T6 · CAMBIOS DESCARTADOS (GG-080 / GG-081): la fusión sigue igual (gana la nube / gana el borrado), pero el aparato que PIERDE lo anota y lo avisa.
+   Controles que deben salir ✅ (si fallan, el proceso sale con 1). `SE_SOLO=T6` los corre solos.
+   ═══════════════════════════════════════════════════════════════ */
+const t6Estado = d => d.page.evaluate(() => ({reg: descartesLeer().items.map(e => [e.bloque, e.ref, e.motivo, e.campos.map(c => c.c)]), avisos: avisoDescartes().map(a => a.id), pendiente: canonicalStringify(DB.ingredients) !== lastSyncedSnapshot.ingredients}));
+async function T6S3(){
+  escActual = 'T6-S3';
+  console.log('\n══ T6-S3 · B tiene una edición SIN subir (la ventana de 0,8 s) cuando llega la de A sobre el MISMO ingrediente ══');
+  // Con la red cortada no se puede montar: el SDK de Firebase deja en cola la escritura entera de cada aparato y gana la última en llegar al servidor, sin que
+  // ninguna fusión de la app llegue a verlo. El conflicto que la app SÍ ve es este: edición local aún sin subir + cambio ajeno que llega.
+  const {A, B} = await pareja('SYNCT601');
+  const tid = A.tid;
+  await B.page.evaluate(() => { DB.ingredients.find(x => x.id === 'i3').unit = 'ud'; });   // sin saveDB: aún no ha subido nada
+  await editarIng(A, 'i3', {price: 7.5});
+  await esperar(async () => (await B.page.evaluate(() => DB.ingredients.find(x => x.id === 'i3').price)) === 7.5, 20000, 300);
+  await esperar(() => mismoEstado(A, B), 20000, 600); await w(4000);
+  const ea = await t6Estado(A), eb = await t6Estado(B);
+  const n = lista(await nube(tid, 'db/ingredients')).find(i => i.id === 'i3');
+  const fa = (await foto(A)).ings.i3, fb = (await foto(B)).ings.i3;
+  info(`A=${canon(ea)} B=${canon(eb)} · A=${canon(fa)} B=${canon(fb)} nube=${canon([n.price, n.unit])}`);
+  chkT6('T6-S3a', 'la fusión no cambió: gana el registro de la nube (precio de A) y los dos aparatos y la nube quedan IGUALES', canon(fa) === canon(fb) && fb[1] === 7.5 && n.price === 7.5, `A=${canon(fa)} B=${canon(fb)} nube=${canon([n.price, n.unit])}`);
+  chkT6('T6-S3b', 'B (que perdió su cambio de unidad) lo tiene anotado y en la campana', eb.reg.some(e => e[0] === 'ingredients' && e[1] === 'i3' && e[2] === 'edicion' && e[3].includes('unit')) && eb.avisos.includes('descartes:ingredients'), canon(eb));
+  chkT6('T6-S3c', 'sin bucle: ni A ni B se quedan con algo pendiente de subir pasados unos segundos', !ea.pendiente && !eb.pendiente, `A pendiente=${ea.pendiente} B pendiente=${eb.pendiente}`);
+  chkT6('T6-S3d', 'A, que no perdió nada, no recibe ningún aviso', ea.reg.length === 0 && ea.avisos.length === 0, canon(ea));
+}
+async function T6S4(){
+  escActual = 'T6-S4';
+  console.log('\n══ T6-S4 · A borra un ingrediente que B (sin red) está editando; B recupera la red y avisa de que ganó el borrado ══');
+  const {A, B} = await pareja('SYNCT602');
+  await cortar(B);
+  await A.page.evaluate(() => { DB.ingredients = DB.ingredients.filter(x => x.id !== 'i5'); saveDB(); });
+  await w(2500);
+  await editarIng(B, 'i5', {price: 9.99});
+  await w(1500);
+  abrirRed(B); await esperar(() => conectado(B), 25000, 400);
+  await esperar(() => mismoEstado(A, B), 20000, 600); await w(4000);
+  const ea = await t6Estado(A), eb = await t6Estado(B);
+  const fa = await foto(A), fb = await foto(B);
+  info(`A=${canon(ea)} B=${canon(eb)} · i5 en A=${!!fa.ings.i5} en B=${!!fb.ings.i5}`);
+  chkT6('T6-S4a', 'el borrado sigue ganando (i5 no está ni en A ni en B)', !fa.ings.i5 && !fb.ings.i5, `A=${!!fa.ings.i5} B=${!!fb.ings.i5}`);
+  chkT6('T6-S4b', 'B anota que su edición (precio) se descartó por un borrado y lo muestra en la campana', eb.reg.some(e => e[0] === 'ingredients' && e[1] === 'i5' && e[2] === 'borrado-otro') && eb.avisos.includes('descartes:ingredients'), canon(eb));
+  chkT6('T6-S4c', 'A, que borró, no recibe aviso de lo suyo', ea.reg.length === 0, canon(ea));
+}
+const t6Fallos = [];
+const chkT6 = (id, esperaba, cond, paso) => { chk(id, 'CONTROL', 'T6', esperaba, cond, paso); if(!cond) t6Fallos.push(id); };
+
 /* ─── ejecución ─── */
 const SOLO = (process.env.SE_SOLO || '').split(',').filter(Boolean);
 const corre = async (nombre, fn) => {
@@ -644,6 +691,8 @@ await corre('S9', S9);
 await corre('T3-N1', T3N1);
 await corre('T3-N2', T3N2);
 await corre('T3-N5', T3N5);
+await corre('T6-S3', T6S3);
+await corre('T6-S4', T6S4);
 console.log('\n' + '═'.repeat(100));
 console.log('RESUMEN (✅ = lo observado coincide con lo esperado; RIESGO ✅ = incidencia CONFIRMADA, RIESGO ❌ = DESCARTADA; CONTROL ❌ = la protección falla)');
 for(const r of res) console.log(`${r.ok ? '✅' : '❌'} ${r.id.padEnd(14)} ${r.tipo.padEnd(8)} ${(r.ref || '').padEnd(7)} ${r.veredicto}`);
@@ -652,4 +701,5 @@ const controlesOk = res.filter(r => r.tipo === 'CONTROL' && r.ok).length, contro
 console.log(`\nRiesgos confirmados: ${confirmadas} · descartados: ${descartadas} · controles que funcionan: ${controlesOk} · controles que FALLAN: ${controlesMal}`);
 if(fallosBanco.length){ console.log('\nEscenarios que el banco no pudo montar:'); fallosBanco.forEach(f => console.log('  - ' + f)); }
 if(t3Fallos.length){ console.log('\n❌ Controles de la tanda 3 que FALLAN: ' + t3Fallos.join(', ')); }
-process.exit(fallosBanco.length || t3Fallos.length ? 1 : 0);
+if(t6Fallos.length){ console.log('\n❌ Controles de la T6 (cambios descartados) que FALLAN: ' + t6Fallos.join(', ')); }
+process.exit(fallosBanco.length || t3Fallos.length || t6Fallos.length ? 1 : 0);

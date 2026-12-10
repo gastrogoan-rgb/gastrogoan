@@ -181,6 +181,7 @@ lanzar; node test/historiales-fusion.mjs > "$SALIDA/historiales-fusion.txt" 2>&1
 lanzar; node test/business-arranque-tres-bandas.mjs > "$SALIDA/business-arranque-tres-bandas.txt" 2>&1 & PBAT=$!
 lanzar; node test/selector-sin-fantasma.mjs > "$SALIDA/selector-sin-fantasma.txt" 2>&1 & PSSF=$!
 lanzar; node test/sync-tanda3.mjs > "$SALIDA/sync-tanda3.txt" 2>&1 & PST3=$!
+lanzar; node test/descartes-sync.mjs > "$SALIDA/descartes-sync.txt" 2>&1 & PDESC=$!
 lanzar; node test/importes.mjs > "$SALIDA/importes.txt" 2>&1 & PIMPT=$!
 lanzar; node test/dos-cargas.mjs > "$SALIDA/dos-cargas.txt" 2>&1 & PDOSC=$!
 lanzar; node test/personal.mjs > "$SALIDA/personal.txt" 2>&1 & P135=$!
@@ -681,4 +682,5 @@ espera $PCP3XSS "Panel del coach: lo que llega de la nube de un negocio no ejecu
 espera $PST3 "Sincronización, tanda 3 (N1-N8): lo borrado sin nube no resucita, ventas con cierre sin subir se conservan, línea de comanda anulada no vuelve, oyente de la web tras SDK tardío, negocio quitado con cambios sin subir, hora del negocio, candado del cierre" "$SALIDA/sync-tanda3.txt" "los casos de la tanda 3 de sincronización pasaron"
 espera $PEAV "Espejo público: republicar la ficha no borra el latido «hay alguien mirando la app» (appVistaTs)" "$SALIDA/espejo-appvista.txt" "el espejo conserva el latido de la app"
 espera $PWCP "Web de reservas: caché de 10 min de la guía de la plataforma y del estado de Stripe; un fallo o un «no existe» nunca se cachea" "$SALIDA/web-cache-plataforma.txt" "la web de reservas cachea lo bueno y nunca un fallo"
+espera $PDESC "Cambios descartados en un conflicto de sincronización (T6, GG-080/081): una edición pisada por la nube o un borrado que gana a una edición se anota (campo, valor perdido, valor ganador) y sale en la campana, sin cambiar quién gana, sin ruido, sin bucle de subida y con tope de 50" "$SALIDA/descartes-sync.txt" "cambios descartados en un conflicto de sincronización: todo en orden"
 exit $FALLOS
