@@ -399,7 +399,9 @@ function platVeredicto(x){
   return {migrado: true, estado: 'migrado (verificado en su nube)'};
 }
 // Lee el espejo en la nube PROPIA que dice la guía, con una sesión anónima propia y desechable. Nunca escribe.
-async function platLeerNubePropia(id, guia){
+function platConTope(p, ms){ return Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]); }
+async function platLeerNubePropia(id, guia){ return platConTope(platLeerNubePropiaSinTope(id, guia), 20000); }
+async function platLeerNubePropiaSinTope(id, guia){
   if(!guia || typeof guia.apiKey !== 'string' || !PLAT_DB_URL_RE.test(String(guia.databaseURL || ''))) return null;
   let ap = null;
   try{
@@ -425,6 +427,7 @@ async function platMedir(){
   ['plat-copia-btn', 'plat-borrar-btn'].forEach(id => document.getElementById(id).disabled = true);
   try{
     const ids = Object.keys((await platRest('gastrogoan/public', true)) || {});
+    let hechos = 0; est.textContent = 'Midiendo… 0/' + ids.length + ' (solo lectura)';
     const filas = await platEnParalelo(ids, 4, async id => {
       let guia = null, hijos = {}, nReq = 0;
       try{ guia = await platRest('gastrogoan/publicLookup/' + encodeURIComponent(id), false); }catch(e){}
@@ -432,6 +435,7 @@ async function platMedir(){
       try{ nReq = Object.keys((await platRest('gastrogoan/public/' + encodeURIComponent(id) + '/requests', true)) || {}).length; }catch(e){}
       let v;
       try{ v = await platVerificar(id, guia); }catch(e){ v = {migrado: false, estado: 'no se pudo comprobar'}; }
+      est.textContent = 'Midiendo… ' + (++hechos) + '/' + ids.length + ' (solo lectura)';
       return {id, guia, estado: v.estado, nodos: Object.keys(hijos).length, solicitudes: nReq, migrado: v.migrado};
     });
     platDatos = filas;
