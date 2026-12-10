@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-10T15:48:27",
+  "actualizado": "2026-12-10T16:36:27",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -2275,6 +2275,18 @@
    "estado": "NO INICIADO",
    "id": "GG-124",
    "fecha": "2026-12-10T15:48:27"
+  },
+  {
+   "titulo": "Plataforma: 43.605 nodos en gastrogoan/public (solo 4 migrados verificados, 9 solicitudes en total): probable basura o ataque; las reglas dejan a cualquier sesión anónima crear public/{id}/info solo con longitud de id",
+   "gravedad": "P1",
+   "modulo": "Plataforma / Reglas",
+   "archivos": [
+    "reglas/reglas-de-la-plataforma.json"
+   ],
+   "evidencia": "Medir del dueño 10/12 16:00. Pendiente: muestra de ids y subnodos para saber el origen; limpieza solo de nodos sin info/business ni solicitudes; regla que exija publicLookup previo.",
+   "estado": "EN ANÁLISIS",
+   "id": "GG-125",
+   "fecha": "2026-12-10T16:36:27"
   }
  ],
  "reparaciones": [
