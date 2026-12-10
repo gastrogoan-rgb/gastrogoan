@@ -12,7 +12,7 @@ const page = await browser.newPage();
 await page.setRequestInterception(true);
 page.on('request', r => /^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(r.url()) ? r.continue() : r.abort());
 page.on('pageerror', () => {});
-await page.goto(`http://localhost:${PUERTO}/admin-panel/plan360.html`, {waitUntil: 'domcontentloaded'});
+await page.goto(`http://localhost:${PUERTO}/${process.env.PAGINA || 'admin-panel/plan360.html'}`, {waitUntil: 'domcontentloaded'});
 await new Promise(r => setTimeout(r, 900));
 let fallos = 0;
 async function caso(n, fn){ try{ await fn(); console.log('✅ ' + n); } catch(e){ fallos++; console.log('❌ ' + n + '\n   ⤷ ' + e.message); } }
@@ -113,6 +113,51 @@ await caso('Barrido: todo texto de la nube con payload, todas las pantallas del 
   assert.ok(r.nOn > 100, 'el barrido apenas pintó nada (' + r.nOn + ')');
   assert.equal(r.pwn, 0, 'se ejecutó código ' + r.pwn + ' veces');
   assert.equal(r.img, 0, 'se inyectaron ' + r.img + ' <img>');
+  assert.equal(r.nRoto, 0, 'atributos on* con el payload fuera de una cadena: ' + JSON.stringify(r.roto));
+});
+
+await caso('Ronda 2 (10/12): `day` y ids de la nube dentro de onclick (renderDayDetail(${day}), mantMarcar(\'${it.id}\'), actaImprimir, tbBanco…) quedan escapados', async () => {
+  const r = await page.evaluate(async () => {
+    window.__pwn = 0;
+    const PAY = `x');window.__pwn=(window.__pwn||0)+1;//"><img src=x onerror="window.__pwn=(window.__pwn||0)+1">`;
+    const PAYN = `3);window.__pwn=(window.__pwn||0)+1;//`;
+    const biz = {name: 'Fake'}; remoteBiz = biz; ensureRemotePlan360();
+    remoteBiz = plan360SanearRemoto(biz);
+    document.getElementById('view-client').classList.remove('hidden');
+    const roto = []; let nOn = 0, nImg = 0;
+    const revisa = () => {
+      nImg += document.querySelectorAll('img[src="x"]').length;
+      document.querySelectorAll('*').forEach(el => [...el.attributes].forEach(a => {
+        if(!/^on/i.test(a.name)) return; nOn++;
+        // El payload no puede quedar fuera de una cadena (comilla sin barra delante) ni como código suelto tras un número.
+        if(/(^|[^\\])'\);window\.__pwn/.test(a.value) || /\d\);window\.__pwn/.test(a.value) || /\(3\);window/.test(a.value) ) roto.push(a.name + '=' + a.value.slice(0, 90));
+      }));
+    };
+    const prueba = f => { try{ f(); }catch(e){} revisa(); };
+    // 1) Mantenimiento: la CLAVE de cada tarea la pone la nube (`Object.keys(items)`).
+    const mes = mantMes(mantMesClave(new Date()), true);
+    const sem = mantSemana(mes, 's1'); sem.items[PAY] = {titulo: 't', tipo: 'tarea', orden: 1};
+    prueba(() => renderMantPage(mantMesClave(new Date())));
+    // 2) Actas: el id lo trae la nube.
+    remoteBiz.plan360Actas = {a1: {id: PAY, fecha: '2026-01-01', enviadoEn: 1, decisiones: [{tipo: 'nota', texto: 'x'}]}};
+    prueba(() => renderActaPage());
+    // 3) Equipo / sonidos: sen.id es constante, pero el banco guarda `url` que viene de la nube.
+    prueba(() => { const tb = tbGet(2); tb.banco = tb.banco || {}; Object.keys(PLAN360_TB_BANCO_HINT || {}).forEach(k => { tb.banco[k] = {items: [{url: PAY, nombre: 'n'}]}; }); tbIr(2, 'banco'); });
+    // 4) `day` hostil llamado directamente a las pantallas que lo pintan en un onclick (un onclick antiguo en memoria, o un caller futuro).
+    const fns = ['renderObjetivosPage', 'renderInversionesPage', 'renderPlanAccionPage', 'renderTeamBuildingPage', 'renderMasterclassPage', 'renderReunionPage',
+      'renderReunionPersonalPage', 'renderMisteryHub', 'renderNegocioHub', 'renderOrdenDiaPage', 'renderNegocioExport', 'renderDayDetail'];
+    fns.forEach(fn => {
+      if(typeof window[fn] !== 'function') return;
+      // Con un `day` hostil algunas pantallas no encuentran el día y salen sin pintar: se les da un día que coincida por igualdad flexible.
+      const d = remoteBiz.plan360Program[2]; const orig = d.day;
+      d.day = {toString(){ return PAYN; }, valueOf(){ return PAYN; }};
+      prueba(() => window[fn](d.day)); d.day = orig;
+    });
+    await new Promise(r => setTimeout(r, 300));
+    return {pwn: window.__pwn, img: nImg, roto: roto.slice(0, 5), nRoto: roto.length, nOn};
+  });
+  assert.ok(r.nOn > 20, 'apenas se pintó nada (' + r.nOn + ')');
+  assert.equal(r.pwn, 0, 'se ejecutó código ' + r.pwn + ' veces'); assert.equal(r.img, 0, 'se inyectó <img>');
   assert.equal(r.nRoto, 0, 'atributos on* con el payload fuera de una cadena: ' + JSON.stringify(r.roto));
 });
 

@@ -313,6 +313,7 @@ lanzar; node test/qr-mesa-stripe.mjs > "$SALIDA/qrmesastripe.txt" 2>&1 & P193=$!
 lanzar; node test/ventanas-visibles.mjs > "$SALIDA/ventanasvis.txt" 2>&1 & P194=$!
 lanzar; node test/panel-equilibrio.mjs > "$SALIDA/panelequil.txt" 2>&1 & P195=$!
 lanzar; node test/sin-guardar.mjs > "$SALIDA/singuardar.txt" 2>&1 & P196=$!
+lanzar; node test/ventanas-accesibles.mjs > "$SALIDA/ventanas-accesibles.txt" 2>&1 & PVACC=$!
 lanzar; node test/web-salida.mjs > "$SALIDA/websalida.txt" 2>&1 & P197=$!
 lanzar; node test/entregas.mjs > "$SALIDA/entregas.txt" 2>&1 & P198=$!
 lanzar; node test/entregas-veracidad.mjs > "$SALIDA/entregasver.txt" 2>&1 & P199=$!
@@ -703,4 +704,5 @@ espera $PRDOM "Recibo domiciliado de proveedores (GG-122): sin aviso de pago pen
 espera $PFOV "Segundo servidor con conmutación (GG-120): cloud-init de la fase 2 generado sin tocar la fase 1, cliente con dos direcciones, límites medidos, vigilante del DNS, Caddy del par y copia sin red" "$SALIDA/failover-dns.txt" "el segundo servidor con conmutación: generador"
 espera $PARE "Aviso de recibos (GG-126): gasto fijo con «avisar N días antes» y compra con vencimiento avisan en la campana a su tiempo, respetan periodicidad y mes sin datos, caducan al pasar el día, el domiciliado avisa el día del cargo sin pedir pagar y los datos antiguos no cambian" "$SALIDA/aviso-recibos.txt" "Todo bien: aviso de recibos"
 espera $POBJ "Objetivos por periodo (GG-127): ventas, resultado, food cost y tickets por mes, trimestre y año con cuentas a mano, ritmo previsto, semáforo, Gestión Económica, Panel y móvil en 5 anchos" "$SALIDA/objetivos.txt" "Todo bien: objetivos por periodo"
+espera $PVACC "Ventanas accesibles: toda ventana es un diálogo (role, aria-modal, título), el foco entra y vuelve, Tab queda atrapado y Escape cierra por el camino de tocar fuera" "$SALIDA/ventanas-accesibles.txt" "Todas las ventanas son diálogos accesibles"
 exit $FALLOS

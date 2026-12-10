@@ -2595,12 +2595,13 @@ function ggPreguntarSalidaSobre(nombre){
   return new Promise(resolve => {
     ggSalidaResolve = resolve; ggSalidaSobre = true;
     const d = document.createElement('div');
-    d.id = 'gg-salida-sobre'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+    d.id = 'gg-salida-sobre'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'gg-salida-titulo');
     d.innerHTML = `<div class="gg-salida-caja">
-      <h3><i class="ti ti-device-floppy"></i> ${gl({es:'Hay cambios sin guardar', ca:'Hi ha canvis sense desar', en:'You have unsaved changes'})}</h3>
+      <h3 id="gg-salida-titulo"><i class="ti ti-device-floppy"></i> ${gl({es:'Hay cambios sin guardar', ca:'Hi ha canvis sense desar', en:'You have unsaved changes'})}</h3>
       ${nombre ? `<p class="gg-salida-nombre">${escapeHtml(nombre)}</p>` : ''}
       <p class="gg-salida-txt">${gl({es:'Si sales ahora, se perderán. ¿Qué quieres hacer?', ca:'Si surts ara, es perdran. Què vols fer?', en:'If you leave now, they will be lost. What would you like to do?'})}</p>
       <div class="gg-salida-pie">${ggSalidaHtmlBotones()}</div></div>`;
+    d._previo = document.activeElement;
     document.body.appendChild(d);
     const seguir = d.querySelector('.btn'); if(seguir) seguir.focus();
   });
@@ -2630,7 +2631,11 @@ function ggRespondeSalida(r){
   // ventana normal ya no se cerraba nunca.
   const d = document.getElementById('gg-salida-sobre');
   ggSalidaSobre = false;
-  if(d) d.remove(); else closeModal();
+  if(d){
+    const previo = d._previo; d.remove();
+    // El foco vuelve a donde estaba dentro de la ventana que sigue abierta.
+    if(previo && previo.isConnected){ try{ previo.focus({preventScroll: true}); }catch(_){ } }
+  } else closeModal();
   if(f) f(r);
 }
 async function ggGuardarSiHaceFalta(accion){
@@ -3149,7 +3154,14 @@ function openModal(html, opts){
   box.classList.toggle('modal-xl', !!(opts && opts.xl));
   box.classList.toggle('modal-order', !!(opts && opts.order));
   wrapModalBody(box);
-  document.getElementById('modal-overlay').classList.add('active');
+  const ovA = document.getElementById('modal-overlay');
+  // Quién la abrió: solo si no había ya una ventana (si se sustituye una por otra, el que cuenta es el primero).
+  if(!ovA.classList.contains('active')){
+    const a = document.activeElement;
+    ggModalOpener = (a && a !== document.body && a.focus) ? a : null;
+  }
+  ovA.classList.add('active');
+  ggModalAccesible(box);
 }
 
 // Envuelve automáticamente todo lo que no sea el header ni el pie de un
@@ -3177,11 +3189,66 @@ function wrapModalBody(box){
   else box.prepend(body);
 }
 function closeModal(){
+  const habiaAbierta = document.getElementById('modal-overlay').classList.contains('active');
   document.getElementById('modal-overlay').classList.remove('active');
-  document.getElementById('modal-box').innerHTML = '';
-  document.getElementById('modal-box').classList.remove('modal-xl');
-  document.getElementById('modal-box').classList.remove('modal-order');
+  const box = document.getElementById('modal-box');
+  box.innerHTML = '';
+  box.classList.remove('modal-xl');
+  box.classList.remove('modal-order');
+  ['aria-labelledby', 'aria-label'].forEach(a => box.removeAttribute(a));
+  // El foco vuelve a quien abrió la ventana (si sigue en pantalla).
+  const o = ggModalOpener; ggModalOpener = null;
+  if(habiaAbierta && o && o.isConnected && !o.disabled){ try{ o.focus({preventScroll: true}); }catch(_){ } }
 }
+
+/* VENTANAS COMO DIÁLOGO ACCESIBLE (10/12). `role=dialog`, `aria-modal`, nombre = su título, el foco entra al abrir y vuelve a quien la abrió
+   al cerrar, Tab no se sale mientras está abierta y Escape cierra por el mismo camino que tocar fuera (que ya pregunta si hay cambios sin guardar).
+   Se hace aquí, en openModal/closeModal, para que ninguna de las ~170 ventanas tenga que acordarse. No cambia el aspecto.
+   · La capa `#gg-salida-sobre` (cambios sin guardar) tiene prioridad: es lo que atrapa Tab y responde a Escape («Seguir editando»).
+   · Los menús flotantes (`.mn-menu`) y el tour llevan su propio teclado: aquí no se tocan. */
+let ggModalOpener = null;
+const GG_FOCABLES = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+function ggFocables(cont){
+  return [...cont.querySelectorAll(GG_FOCABLES)].filter(el => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden');
+}
+function ggModalAccesible(box){
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-modal', 'true');
+  box.setAttribute('tabindex', '-1');
+  const tit = box.querySelector('.modal-header h1, .modal-header h2, .modal-header h3, .modal-header h4') || box.querySelector('h1, h2, h3, h4');
+  if(tit){
+    if(!tit.id) tit.id = 'modal-titulo';
+    box.setAttribute('aria-labelledby', tit.id);
+    box.removeAttribute('aria-label');
+  } else {
+    box.removeAttribute('aria-labelledby');
+    box.setAttribute('aria-label', gl({es:'Ventana', ca:'Finestra', en:'Dialog'}));
+  }
+  // El foco entra: si el contenido ya puso el suyo (autofocus), se respeta; si no, a la propia ventana (sin abrir el teclado del móvil).
+  if(!box.contains(document.activeElement)){ try{ box.focus({preventScroll: true}); }catch(_){ } }
+}
+document.addEventListener('keydown', e => {
+  if(e.defaultPrevented) return;
+  const sobre = document.getElementById('gg-salida-sobre');
+  const ov = document.getElementById('modal-overlay');
+  const abierta = !!(ov && ov.classList.contains('active'));
+  if(!sobre && !abierta) return;
+  if(document.querySelector('.mn-menu, .tour-bubble')) return;
+  if(e.key === 'Escape'){
+    e.preventDefault();
+    if(sobre || ggSalidaResolve) return ggRespondeSalida('seguir');
+    ov.click(); // mismo camino que tocar fuera: confirmaciones pendientes y «cambios sin guardar»
+    return;
+  }
+  if(e.key !== 'Tab') return;
+  const cont = sobre || document.getElementById('modal-box');
+  const fs = ggFocables(cont);
+  if(!fs.length){ e.preventDefault(); try{ cont.focus({preventScroll: true}); }catch(_){ } return; }
+  const primero = fs[0], ultimo = fs[fs.length - 1], act = document.activeElement;
+  if(!cont.contains(act) || act === cont){ e.preventDefault(); (e.shiftKey ? ultimo : primero).focus(); return; }
+  if(e.shiftKey && act === primero){ e.preventDefault(); ultimo.focus(); }
+  else if(!e.shiftKey && act === ultimo){ e.preventDefault(); primero.focus(); }
+});
 document.getElementById('modal-overlay').addEventListener('click', (e)=>{
   if(e.target.id !== 'modal-overlay') return;
   // Tocar fuera del cuadro (gesto habitual, sobre todo en móvil) antes
