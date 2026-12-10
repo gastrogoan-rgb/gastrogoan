@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-10T16:36:27",
+  "actualizado": "2026-12-10T17:18:10",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -2287,6 +2287,19 @@
    "estado": "EN ANÁLISIS",
    "id": "GG-125",
    "fecha": "2026-12-10T16:36:27"
+  },
+  {
+   "titulo": "Gastos fijos: avisar en la campana el día que llega el recibo (usar el día de pago ya existente, con aviso N días antes); Gastos variables: fecha de vencimiento por compra con el mismo aviso",
+   "gravedad": "P2",
+   "modulo": "Gestión Económica",
+   "archivos": [
+    "js/hr.js",
+    "js/finance.js"
+   ],
+   "evidencia": "Pregunta del dueño 10/12. Hoy el gasto fijo tiene Día de pago (diaPago) que solo alimenta la previsión; la campana solo avisa de facturas de pedidos pendientes.",
+   "estado": "NO INICIADO",
+   "id": "GG-126",
+   "fecha": "2026-12-10T17:18:10"
   }
  ],
  "reparaciones": [
