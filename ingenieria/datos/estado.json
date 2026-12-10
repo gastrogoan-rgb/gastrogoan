@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-10T15:06:08",
+  "actualizado": "2026-12-10T15:26:35",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -2205,6 +2205,66 @@
    "estado": "CON INCIDENCIAS",
    "id": "GG-118",
    "fecha": "2026-12-10T09:43:34"
+  },
+  {
+   "titulo": "Plataforma › Medir daba HTTP 401: las reglas no dejaban al administrador listar gastrogoan/public. Regla añadida; el dueño debe pegar las reglas nuevas",
+   "gravedad": "P2",
+   "modulo": "Plataforma",
+   "archivos": [
+    "reglas/reglas-de-la-plataforma.json"
+   ],
+   "evidencia": "10/12 captura del dueño.",
+   "estado": "EN VALIDACIÓN",
+   "id": "GG-119",
+   "fecha": "2026-12-10T15:26:29"
+  },
+  {
+   "titulo": "Segundo servidor de reservas con failover automático (dos registros A): pendiente URGENTE. Hoy si cae Hetzner el cambio a Cloudflare es manual",
+   "gravedad": "P1",
+   "modulo": "Infraestructura",
+   "archivos": [
+    "servidor/fase1/"
+   ],
+   "evidencia": "Decisión del dueño 10/12: urgente.",
+   "estado": "NO INICIADO",
+   "id": "GG-120",
+   "fecha": "2026-12-10T15:26:34"
+  },
+  {
+   "titulo": "Prueba de carga bruta: 3.000 licencias x 15 usuarios activos (sincronización, conexiones Firebase, reservas, cobros) sin problemas",
+   "gravedad": "P1",
+   "modulo": "Rendimiento",
+   "archivos": [
+    "test/emulador/"
+   ],
+   "evidencia": "Pedido del dueño 10/12.",
+   "estado": "NO INICIADO",
+   "id": "GG-121",
+   "fecha": "2026-12-10T15:26:34"
+  },
+  {
+   "titulo": "Recibo domiciliado de proveedores: indicar cuándo se pasa el cargo; el aviso de pago solo si es transferencia",
+   "gravedad": "P2",
+   "modulo": "Pedidos / Gastos",
+   "archivos": [
+    "js/finance.js"
+   ],
+   "evidencia": "Pedido del dueño 10/12.",
+   "estado": "NO INICIADO",
+   "id": "GG-122",
+   "fecha": "2026-12-10T15:26:34"
+  },
+  {
+   "titulo": "Catálogo de ingredientes predefinido con muchos artículos repetidos (revisar y depurar buildBaseIngredientsSeed)",
+   "gravedad": "P2",
+   "modulo": "Mega Lista",
+   "archivos": [
+    "js/core.js"
+   ],
+   "evidencia": "Pedido del dueño 10/12.",
+   "estado": "NO INICIADO",
+   "id": "GG-123",
+   "fecha": "2026-12-10T15:26:35"
   }
  ],
  "reparaciones": [
