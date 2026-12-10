@@ -162,6 +162,8 @@ lanzar; node test/fechas-locales.mjs > "$SALIDA/fechas-locales.txt" 2>&1 & PFLOC
 lanzar; node test/datos-no-se-pierden.mjs > "$SALIDA/datos-no-se-pierden.txt" 2>&1 & PDNSP=$!
 lanzar; node test/cierre-mes-fecha.mjs > "$SALIDA/cierre-mes-fecha.txt" 2>&1 & PCMF=$!
 lanzar; node test/reclamar-propiedad.mjs > "$SALIDA/reclamar-propiedad.txt" 2>&1 & PRECP=$!
+lanzar; node test/identidad-negocio.mjs > "$SALIDA/identidad-negocio.txt" 2>&1 & PIDNEG=$!
+lanzar; node test/sin-escribir-en-plataforma.mjs > "$SALIDA/sin-plataforma.txt" 2>&1 & PIDSINPLAT=$!
 lanzar; node test/precio-escandallo-tpv.mjs > "$SALIDA/precio-escandallo-tpv.txt" 2>&1 & PPETPV=$!
 lanzar; node test/pago-dos-tablets.mjs > "$SALIDA/pago-dos-tablets.txt" 2>&1 & PPDT=$!
 lanzar; node test/vales-dos-aparatos.mjs > "$SALIDA/vales-dos-aparatos.txt" 2>&1 & PVDA=$!
@@ -182,6 +184,9 @@ lanzar; node test/business-arranque-tres-bandas.mjs > "$SALIDA/business-arranque
 lanzar; node test/selector-sin-fantasma.mjs > "$SALIDA/selector-sin-fantasma.txt" 2>&1 & PSSF=$!
 lanzar; node test/sync-tanda3.mjs > "$SALIDA/sync-tanda3.txt" 2>&1 & PST3=$!
 lanzar; node test/descartes-sync.mjs > "$SALIDA/descartes-sync.txt" 2>&1 & PDESC=$!
+lanzar; node test/catalogo-sin-repetidos.mjs > "$SALIDA/catalogo-sin-repetidos.txt" 2>&1 & PCSR=$!
+lanzar; node test/recibo-domiciliado.mjs > "$SALIDA/recibo-domiciliado.txt" 2>&1 & PRDOM=$!
+lanzar; node test/failover-dns.mjs > "$SALIDA/failover-dns.txt" 2>&1 & PFOV=$!
 lanzar; node test/importes.mjs > "$SALIDA/importes.txt" 2>&1 & PIMPT=$!
 lanzar; node test/dos-cargas.mjs > "$SALIDA/dos-cargas.txt" 2>&1 & PDOSC=$!
 lanzar; node test/personal.mjs > "$SALIDA/personal.txt" 2>&1 & P135=$!
@@ -287,6 +292,8 @@ lanzar; node test/inicio-acceso.mjs > "$SALIDA/inicac.txt" 2>&1 & PINICAC=$!
 lanzar; node test/solicitudes-cifradas.mjs > "$SALIDA/solcif.txt" 2>&1 & PSOLCIF=$!
 lanzar; node test/fiscal-pendientes.mjs > "$SALIDA/fiscalpend.txt" 2>&1 & PFISPEN=$!
 lanzar; node test/fiscal-nomina-extras.mjs > "$SALIDA/fiscal-nomina-extras.txt" 2>&1 & PFNEX=$!
+lanzar; node test/fiscal-111-14pagas.mjs > "$SALIDA/fiscal-111-14pagas.txt" 2>&1 & PF111=$!
+lanzar; node test/premios-dos-aparatos.mjs > "$SALIDA/premios-dos-aparatos.txt" 2>&1 & PPREM=$!
 lanzar; node test/fiscal-tanda4.mjs > "$SALIDA/fiscal-tanda4.txt" 2>&1 & PFT4=$!
 lanzar; node test/fiscal-349-347.mjs > "$SALIDA/fiscal-349-347.txt" 2>&1 & PF349=$!
 lanzar; node test/movil-oferta-cocina.mjs > "$SALIDA/movilofco.txt" 2>&1 & PMOFC=$!
@@ -628,6 +635,8 @@ espera $PINICAC "Entrada: frase sin comillas dobles y título de Puesta a punto 
 espera $PSOLCIF "Solicitudes públicas cifradas: la web cifra los datos personales y solo la app los abre" "$SALIDA/solcif.txt" "en orden"
 espera $PFISPEN "Motor fiscal, pendientes cerrados: 5 % en el 130, mínimos autonómicos, IVA que no aplica y ejercicio 2024, con cuentas a mano" "$SALIDA/fiscalpend.txt" "todos los casos pasaron"
 espera $PFNEX "Fiscal, horas extra y pluses: base de cotización con tope, solidaridad, pluses que no cotizan, 111 y titular, con cuentas a mano" "$SALIDA/fiscal-nomina-extras.txt" "los [0-9]+ casos pasaron"
+espera $PF111 "Fiscal, 111 con 14 pagas: retención al pagar (150 al mes, 300 en junio y diciembre; 450/600/450/600), cuentas a mano" "$SALIDA/fiscal-111-14pagas.txt" "[0-9]+ casos del 111 con 14 pagas pasaron"
+espera $PPREM "Premios de fidelidad en dos aparatos: se conservan los dos, sin foto se unen y lo descartado en cartas activas se anota" "$SALIDA/premios-dos-aparatos.txt" "los casos de premios en dos aparatos pasaron"
 espera $PFT4 "Fiscal tanda 4: archivar sin pérdida ficticia, bajas con la foto del mes, hoja Personal, 111 por bajas, vencimiento del 202 y extras de mes cerrado, con cuentas a mano" "$SALIDA/fiscal-tanda4.txt" "los [0-9]+ casos pasaron"
 espera $PF349 "Fiscal, 349 intracomunitarias, comisiones de delivery en el 347 (con NIF, ISP y umbral) y avisos de módulos, con cuentas a mano" "$SALIDA/fiscal-349-347.txt" "los [0-9]+ casos pasaron"
 espera $PMOFC "Vista móvil 18/11: campana por delante del chat, botones de Comandas Cocina que caben (Deshacer compacto), ⋯ de cada carta junto al nombre, horas de los días legibles y cabecera de sección compacta (320-430 y tablet)" "$SALIDA/movilofco.txt" "en orden"
@@ -662,6 +671,8 @@ espera $PVDA "Vales regalo en dos aparatos (GG-034): los canjes se unen y el sal
 espera $PPDT "Pago con tarjeta en dos tablets (GG-037): la comisión no se duplica al sincronizar" "$SALIDA/pago-dos-tablets.txt" "los casos de pago con dos tablets pasaron"
 espera $PPETPV "Precio Escandallo → TPV (GG-031): cambiar el PVP llega al precio que cobra el TPV sin abrir la Oferta" "$SALIDA/precio-escandallo-tpv.txt" "los casos de precio Escandallo → TPV pasaron"
 espera $PRECP "Reclamar la propiedad del negocio sin correo (C1): capacidad derivada de usuario+PIN, tolerante a reglas antiguas" "$SALIDA/reclamar-propiedad.txt" "los casos de reclamar la propiedad pasaron"
+espera $PIDNEG "Identidad del negocio sin correo (C1): segundo aparato del dueño, sesión renovada, aviso discreto con reglas antiguas, reglas con el candado" "$SALIDA/identidad-negocio.txt" "los casos de identidad del negocio pasaron"
+espera $PIDSINPLAT "Las pruebas automáticas no abren la plataforma de producción (43.605 espejos de prueba el 10/12)" "$SALIDA/sin-plataforma.txt" "Sin escribir en la plataforma"
 espera $PCMF "Cierre de mes con fecha (A4, GG-024): hora de cierre, fusión entre aparatos y aviso de ventas posteriores" "$SALIDA/cierre-mes-fecha.txt" "los casos del cierre de mes con fecha pasaron"
 espera $PDNSP "Datos que no se pierden (A5): archivar solo ejercicios cerrados, jornada con autor, empleado sin acceso a la nube, sucursal sin identidad del padre" "$SALIDA/datos-no-se-pierden.txt" "los casos de datos que no se pierden pasaron"
 espera $PFLOC "Fechas locales a las 00:30 de Madrid (A4, GG-026): conciliación, motor fiscal e I+D" "$SALIDA/fechas-locales.txt" "los casos de fechas locales pasaron"
@@ -683,4 +694,7 @@ espera $PST3 "Sincronización, tanda 3 (N1-N8): lo borrado sin nube no resucita,
 espera $PEAV "Espejo público: republicar la ficha no borra el latido «hay alguien mirando la app» (appVistaTs)" "$SALIDA/espejo-appvista.txt" "el espejo conserva el latido de la app"
 espera $PWCP "Web de reservas: caché de 10 min de la guía de la plataforma y del estado de Stripe; un fallo o un «no existe» nunca se cachea" "$SALIDA/web-cache-plataforma.txt" "la web de reservas cachea lo bueno y nunca un fallo"
 espera $PDESC "Cambios descartados en un conflicto de sincronización (T6, GG-080/081): una edición pisada por la nube o un borrado que gana a una edición se anota (campo, valor perdido, valor ganador) y sale en la campana, sin cambiar quién gana, sin ruido, sin bucle de subida y con tope de 50" "$SALIDA/descartes-sync.txt" "cambios descartados en un conflicto de sincronización: todo en orden"
+espera $PCSR "Catálogo de materia prima sin repetidos (GG-123): la siembra usa ids fijos (dos aparatos no duplican el catálogo) y Mega Lista avisa de posibles duplicados y los fusiona sin perder precios, stock ni recetas" "$SALIDA/catalogo-sin-repetidos.txt" "los casos del catálogo sin repetidos pasaron"
+espera $PRDOM "Recibo domiciliado de proveedores (GG-122): sin aviso de pago pendiente, fecha de cargo en gastos y previsión, datos antiguos como siempre" "$SALIDA/recibo-domiciliado.txt" "los casos del recibo domiciliado de proveedores pasaron"
+espera $PFOV "Segundo servidor con conmutación (GG-120): cloud-init de la fase 2 generado sin tocar la fase 1, cliente con dos direcciones, límites medidos, vigilante del DNS, Caddy del par y copia sin red" "$SALIDA/failover-dns.txt" "el segundo servidor con conmutación: generador"
 exit $FALLOS

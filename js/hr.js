@@ -1696,9 +1696,10 @@ const GE = (function(){
           const totalBase = vs.reduce((s,v)=>s+parseFloat(v.importe||0),0);
           const totalIva = vs.reduce((s,v)=>s+parseFloat(v.importe||0)*ivaDeGastoVariable(v)/100,0);
           const ids = vs.map(v=>v.id).join(',');
+          const chipDom = gvPagoChip(vs.find(v => v.formaPago === 'domiciliado'));
           return gvFila({
             clave: 'p-' + cat + '-' + prov, nombre: prov, total: totalBase + totalIva,
-            chips: [`<span class="gf-chip is-auto"><i class="ti ti-truck-delivery"></i> ${t('hr.lbl.receivedOrders')}</span>`,
+            chips: [`<span class="gf-chip is-auto"><i class="ti ti-truck-delivery"></i> ${t('hr.lbl.receivedOrders')}</span>`, ...(chipDom ? [chipDom] : []),
                     `<span class="gf-chip" data-tip="${escapeHtml(t('hr.gv.receivedLocked'))}" tabindex="0"><i class="ti ti-lock"></i> ${gl({es:'Bloqueado', ca:'Bloquejat', en:'Locked'})}</span>`],
             detalle: `${t('hr.lbl.base')} ${fmtMoney(totalBase)} + ${t('common.vat')} ${fmtMoney(totalIva)}`,
             acciones: [{icono:'ti-ban', texto:t('hr.gv.voidTitle'), fn:`GE.anularGVGroup('${ids}')`, peligro:true}]
@@ -1723,6 +1724,7 @@ const GE = (function(){
           if(pct > 0) chips.push(`<span class="gf-chip">${t('common.vat')} ${pct}%</span>`);
           if(deducChip(v)) chips.push(deducChip(v));
           if(f) chips.push(`<span class="gf-chip"><i class="ti ti-paperclip"></i> ${gl({es:'Factura', ca:'Factura', en:'Invoice'})}</span>`);
+          if(gvPagoChip(v)) chips.push(gvPagoChip(v));
           const det = [`${t('hr.lbl.base')} ${fmtMoney(base)} + ${t('common.vat')} ${pct}% (${fmtMoney(ivaAmt)})`];
           if(v.numFactura) det.push(`${t('hr.gv.numFactura')}: ${escapeHtml(v.numFactura)}`);
           if(v.nifProveedor) det.push(escapeHtml(v.nifProveedor));
@@ -1741,6 +1743,12 @@ const GE = (function(){
   }
   // Una compra = una fila, igual que en Gastos Fijos: nombre y total a la vista, el resto
   // (base + IVA, nº de factura, NIF) cuelga de un toque en móvil y la anulación va en el ⋯.
+  // GG-122: «Domiciliado · cargo 12 ene»: el recibo se cobra solo, no hay que acordarse de pagarlo.
+  function gvPagoChip(v){
+    if(!v || v.formaPago !== 'domiciliado' || !v.fechaPago) return '';
+    const f = new Date(v.fechaPago + 'T12:00:00').toLocaleDateString(localeActual(), {day:'numeric', month:'short'});
+    return `<span class="gf-chip is-auto"><i class="ti ti-building-bank"></i> ${gl({es:'Domiciliado · cargo ', ca:'Domiciliat · càrrec ', en:'Direct debit · charged '})}${escapeHtml(f)}</span>`;
+  }
   function gvFila(o){
     const clave = 'gv-' + String(o.clave).replace(/[^\w-]/g, '_');
     const abierta = ggPlegableAbierta(clave);
@@ -3059,15 +3067,22 @@ const GE = (function(){
     const ritmoBruto = hist.reduce((a, d) => a + d.caja, 0) / hist.length;
     const ritmo = ritmoBruto + devolver;
     const pend = obligacionesPendientes(hoy);
+    // GG-122: recibos domiciliados de proveedores aún por cargar, por su FECHA DE CARGO. Solo informativo: los gastos de proveedor ya van
+    // dentro del ritmo medio de caja (estimado), así que sumarlos a «Confirmado» los descontaría dos veces y rompería las cuentas.
+    const hoyStr = dateStr(hoy);
+    const recibos = variables().filter(v => v && !v.anulado && v.formaPago === 'domiciliado' && !v.pagada && v.fechaPago && v.fechaPago >= hoyStr)
+      .map(v => ({fecha: v.fechaPago, importe: (parseFloat(v.importe)||0) * (1 + ivaDeGastoVariable(v)/100), proveedor: v.proveedor || ''}));
     const filas = [30, 60, 90].map(n => {
       const lim = new Date(hoy.getTime() + n * 864e5);
       let conf = 0;
       pend.forEach(f => { if(f.fecha && f.fecha <= lim) conf += f.importe; });
       periodicos.forEach(g => { const nx = gfNextDueDate(g, hoy.getFullYear(), hoy.getMonth()); if(!nx) return; const d = new Date(nx.date + 'T12:00:00'); if(d <= lim && d >= hoy) conf += (parseFloat(g.importe)||0) * (1 + (parseFloat(g.iva)||0)/100); });
       const estim = ritmo * n / 30;
-      return {n, conf, estim, variacion: estim - conf, total: saldoImp == null ? null : saldoImp - conf + estim};
+      const limStr = dateStr(lim);
+      const rc = recibos.filter(r => r.fecha <= limStr);
+      return {n, conf, estim, variacion: estim - conf, total: saldoImp == null ? null : saldoImp - conf + estim, recibos: rc.reduce((a, r) => a + r.importe, 0), recibosN: rc.length};
     });
-    return {filas, ritmo, ritmoBruto, devolver, meses: hist.length};
+    return {filas, ritmo, ritmoBruto, devolver, meses: hist.length, recibos};
   }
   function bcPeriodo(a, m){ bcYear = a; bcMes = m; renderBC(); }
   function setBcTab(k){ bcTab = k; renderBC(); }
@@ -3857,6 +3872,7 @@ const GE = (function(){
         <p class="te-nota">${saldo ? L({es:'Parte del saldo que anotaste en Beneficio y caja.', ca:'Parteix del saldo que vas anotar a Benefici i caixa.', en:'Starts from the balance you entered in Profit and cash.'}) : L({es:'Sin saldo anotado se ve cuánto SUBE o BAJA el dinero (anota tu saldo en Beneficio y caja para ver el saldo previsto).', ca:'Sense saldo anotat es veu quant PUJA o BAIXA el diner (anota el teu saldo a Benefici i caixa per veure el saldo previst).', en:'With no balance entered you see how much the money RISES or FALLS (enter your balance in Profit and cash to see the projected balance).'})}
           ${t('hr.forecast.desc')}</p>
         <div class="ge-kpi-grid te-prev-k">${pc.filas.map(kp).join('')}</div>
+        ${pc.recibos && pc.recibos.length ? `<p class="te-nota te-recibos"><i class="ti ti-building-bank"></i> ${L({es:`Recibos domiciliados de proveedores por pasar: ${pc.filas.map(f => `${f.n} días ${fmtMoney(f.recibos)}`).join(' · ')}. Se cuentan en su fecha de cargo y ya están dentro de la estimación de arriba, no se suman otra vez.`, ca:`Rebuts domiciliats de proveïdors per passar: ${pc.filas.map(f => `${f.n} dies ${fmtMoney(f.recibos)}`).join(' · ')}. Es compten a la data del càrrec i ja són dins l'estimació de dalt, no se sumen una altra vegada.`, en:`Supplier direct debits still to be charged: ${pc.filas.map(f => `${f.n} days ${fmtMoney(f.recibos)}`).join(' · ')}. Counted on their charge date and already inside the estimate above, not added twice.`})}</p>` : ''}
         <p class="te-nota">${L({es:'Incluye la liquidación anual (Sociedades hasta el 25/07, Renta hasta el 30/06) cuando cae dentro de esos días: es una estimación y tu gestor fija la cifra exacta.', ca:'Inclou la liquidació anual (Societats fins al 25/07, Renda fins al 30/06) quan cau dins d\'aquests dies: és una estimació i el teu gestor fixa la xifra exacta.', en:'Includes the annual settlement (Corporate tax by 25/07, Income tax by 30/06) when it falls inside those days: an estimate; your adviser sets the exact figure.'})}</p>
       </div>`;
   }

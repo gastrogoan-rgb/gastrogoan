@@ -527,13 +527,18 @@ async function handleWebhook(req, env){
   // para que la app la apunte sola como gasto (y el banco cuadre con las
   // ventas). Si no se puede leer, la app pone una estimación y lo marca.
   let comision = null;
-  try {
-    if(s.payment_intent){
-      const pi = await stripe(env, 'GET', `/payment_intents/${s.payment_intent}?expand[]=latest_charge.balance_transaction`, null, evento.account);
-      const bt = pi && pi.latest_charge && pi.latest_charge.balance_transaction;
-      if(bt && typeof bt.fee === 'number') comision = bt.fee / 100;
-    }
-  } catch(e){ /* sin la comisión exacta, el pago se apunta igual */ }
+  // Justo tras cobrar, Stripe a veces aún no ha creado la transacción de saldo: se reintenta un par de veces (2 s y 5 s) antes de rendirse.
+  for(const espera of [0, 2000, 3000]){
+    if(espera) await new Promise(r => setTimeout(r, espera));
+    try {
+      if(s.payment_intent){
+        const pi = await stripe(env, 'GET', `/payment_intents/${s.payment_intent}?expand[]=latest_charge.balance_transaction`, null, evento.account);
+        const bt = pi && pi.latest_charge && pi.latest_charge.balance_transaction;
+        if(bt && typeof bt.fee === 'number'){ comision = bt.fee / 100; break; }
+      }
+    } catch(e){ /* sin la comisión exacta, el pago se apunta igual */ }
+    if(!s.payment_intent) break;
+  }
   await registrarPago(env, md.publicId, md.orderRef, Number(s.amount_total) / 100, { pasarela: 'stripe', sesion: String(s.id || ''), comision });
   return json({ received: true });
 }

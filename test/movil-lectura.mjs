@@ -112,7 +112,10 @@ MODALES.push(
   ['destinatarios de novedades', "navigate('promocion'); nvDestinatariosModal()"],
   ['papelera', "currentFolder='gestion'; navigate('minegocio'); openTrashModal()"]);
 
-const ANCHOS =[[320,568],[360,800],[390,844],[412,915],[430,932],[568,320],[667,375]];   // los dos últimos: móvil en HORIZONTAL (iPhone SE e iPhone 8)
+const ANCHOS_TODOS =[[320,568],[360,800],[390,844],[412,915],[430,932],[568,320],[667,375]];
+// GG_ANCHOS=0,1 corre solo esos tamaños (para trocear la prueba cuando el aparato se reinicia antes de que acabe entera).
+const _SEL = (process.env.GG_ANCHOS || '').split(',').filter(Boolean).map(Number);
+const ANCHOS = ANCHOS_TODOS.filter((_, i) => !_SEL.length || _SEL.includes(i));   // los dos últimos: móvil en HORIZONTAL (iPhone SE e iPhone 8)
 const browser = await puppeteer.launch({executablePath:'/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args:['--no-sandbox']});
 const w = ms => new Promise(r => setTimeout(r, ms));
 const hall = [];

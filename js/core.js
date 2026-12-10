@@ -7078,12 +7078,25 @@ function mergeListaDeNombres(local, remote, lastSyncedJson){
    último sincronizado: lo que se quitó AQUÍ sigue quitado, lo que se añadió AQUÍ se conserva, y en todo lo demás manda la nube (incluidas sus bajas).
    Sin foto anterior no se puede distinguir nada y manda la nube, como siempre. */
 const LISTAS_TRES_BANDAS = new Set(['loyaltyRewards', 'activeCartaIds', 'activeMenuIds']);
-function mergeListaTresBandas(local, remote, lastSyncedJson){
+function mergeListaTresBandas(local, remote, lastSyncedJson, key){
   if(!Array.isArray(local) || !Array.isArray(remote)) return remote;
   let base = null;
   if(lastSyncedJson){ try{ base = JSON.parse(lastSyncedJson); }catch(e){} }
-  if(!Array.isArray(base)) return remote;
   const k = x => (x && typeof x === 'object') ? canonicalStringify(x) : String(x);
+  if(!Array.isArray(base)){
+    /* Sin foto (primer bloque tras arrancar sin ella, recarga con la nube caída…) no se sabe qué se quitó y qué se añadió aquí. Se decide por lo que
+       cuesta equivocarse: un premio es un texto que se vuelve a quitar en un toque, así que se UNEN (uno añadido sin red no se pierde en silencio);
+       cartas y menús activos NO se unen (una carta desactivada volvería a servirse) y lo que aquí se pierda se ANOTA en el aviso de descartes. */
+    if(key === 'loyaltyRewards'){
+      const enR = new Set(remote.map(k));
+      return remote.concat(local.filter(x => !enR.has(k(x))));
+    }
+    const enR = new Set(remote.map(k));
+    const perdidos = local.filter(x => !enR.has(k(x)));
+    if(perdidos.length) descartesRegistrarLote([{bloque: key, ref: '-', nombre: '', motivo: 'edicion',
+      campos: perdidos.slice(0, 12).map(x => ({c: 'elemento', perdido: descartesVal(x), ganador: '—'}))}]);
+    return remote;
+  }
   const enBase = new Set(base.map(k)), enLocal = new Set(local.map(k)), enRemoto = new Set(remote.map(k));
   const quitadoAqui = new Set([...enBase].filter(x => !enLocal.has(x)));
   const out = remote.filter(x => !quitadoAqui.has(k(x)));
@@ -8335,6 +8348,15 @@ function programarSoltarPlataforma(){
 
 function getPlatformFirebaseApp(){
   if(typeof firebase === 'undefined') return Promise.resolve(null);
+  /* Un navegador automatizado (pruebas, CI) NUNCA toca la plataforma de producción: a 10/12 había 43.605 espejos de «Restaurante de Prueba» en
+     gastrogoan/public, publicados por las pruebas que arrancan la app sin bloquear la red de Firebase. Un cliente real no es un navegador
+     automatizado (navigator.webdriver es false), así que esto no le afecta. Las pruebas con emulador usan otra URL y siguen como siempre. */
+  try{
+    if(typeof navigator !== 'undefined' && navigator.webdriver === true && !window.__ggPlataformaEsEmulador && /plataforma-gastrogoan-default-rtdb/.test(String(PLATFORM_FIREBASE_CONFIG.databaseURL))){
+      console.warn('Navegador automatizado: no se abre la plataforma de producción.');
+      return Promise.resolve(null);
+    }
+  }catch(e){}
   try{
     let app;
     try{
@@ -11812,7 +11834,7 @@ function applyRemoteBlock(key, remoteValue){
   if(LISTAS_DE_NOMBRES.has(key) && Array.isArray(DB[key]) && Array.isArray(merged)){
     merged = mergeListaDeNombres(DB[key], merged, lastSyncedSnapshot && lastSyncedSnapshot[key]);
   } else if(LISTAS_TRES_BANDAS.has(key) && Array.isArray(DB[key]) && Array.isArray(merged)){
-    merged = mergeListaTresBandas(DB[key], merged, lastSyncedSnapshot && lastSyncedSnapshot[key]);
+    merged = mergeListaTresBandas(DB[key], merged, lastSyncedSnapshot && lastSyncedSnapshot[key], key);
   } else if(MERGEABLE_ARRAYS.has(key) && Array.isArray(DB[key]) && Array.isArray(merged)){
     warnIfConcurrentEditLost(key, DB[key], merged);
     // T6: lo que esta fusión va a descartar (gana la nube) se anota ANTES de fusionar, con los datos intactos. No cambia quién gana.
@@ -12226,7 +12248,7 @@ function mergeRemoteIntoLocal(val){
         });
       }
     }
-    if(LISTAS_TRES_BANDAS.has(key) && Array.isArray(DB[key]) && Array.isArray(value)) value = mergeListaTresBandas(DB[key], value, lastSyncedSnapshot && lastSyncedSnapshot[key]);
+    if(LISTAS_TRES_BANDAS.has(key) && Array.isArray(DB[key]) && Array.isArray(value)) value = mergeListaTresBandas(DB[key], value, lastSyncedSnapshot && lastSyncedSnapshot[key], key);
     if(key === 'borrados') value = mergeLapidas(DB.borrados, value);
     // Lo mismo que en applyRemoteBlock: lo borrado no vuelve por la puerta de
     // atrás del arranque, que es justo cuando llega la nube entera de golpe.
@@ -14636,17 +14658,42 @@ async function ggReclamarPropiedad(){
     if(!pid || !S) return;
     const marcaLS = 'gastrogoan_propiedad_' + pid;
     let marca = null; try{ marca = JSON.parse(localStorage.getItem(marcaLS)); }catch(e){}
-    if(marca && marca.s === S.slice(0, 12) && marca.ok) return;                               // ya reclamado desde este aparato
-    if(marca && marca.t && Date.now() - marca.t < PROPIEDAD_REINTENTO_MS) return;             // se intentó hace poco (reglas antiguas)
+    if(marca && marca.t && !marca.ok && Date.now() - marca.t < PROPIEDAD_REINTENTO_MS) return;   // se intentó hace poco (reglas antiguas): no se insiste
     const app = await getPublicMirrorApp(); if(!app) return;
     const au = app.auth && app.auth(); const uid = au && au.currentUser && au.currentUser.uid; if(!uid) return;
+    // La marca recuerda TAMBIÉN la sesión anónima con la que se reclamó: si esa sesión se renueva (otro uid), el aparato ya no figura en `owners/` y, con el candado
+    // puesto, no podría volver a escribir `cifrado`. Sin comprobar el uid se daba por reclamado para siempre.
+    if(marca && marca.ok && marca.s === S.slice(0, 12) && marca.u === uid) return;            // ya reclamado desde este aparato y esta sesión
     const base = app.database().ref('gastrogoan/public/' + pid);
-    let ok = false;
+    let ok = false, denegado = false;
     try{ await base.child('ownerKeys/' + S).set(true); }catch(e){ /* reglas antiguas, o ya hay propietario: se prueba igualmente darse de alta */ }
-    try{ await base.child('owners/' + uid).set({k: S}); ok = true; }catch(e){ ok = false; }
-    try{ localStorage.setItem(marcaLS, JSON.stringify({s: S.slice(0, 12), ok, t: Date.now()})); }catch(e){}
+    try{ await base.child('owners/' + uid).set({k: S}); ok = true; }catch(e){ ok = false; denegado = true; }
+    // Con reglas antiguas la nube rechaza `ownerKeys`/`owners`: no se rompe nada (el negocio sigue como hoy), solo se deja constancia para un aviso discreto.
+    if(!ok) console.warn('ownerKeys no admitido: reglas antiguas (o la capacidad es de otra cuenta); el negocio sigue sin candado');
+    try{ localStorage.setItem(marcaLS, JSON.stringify({s: S.slice(0, 12), u: uid, ok, t: Date.now(), den: denegado})); }catch(e){}
   }catch(e){ /* nunca rompe nada: es una mejora de seguridad opcional hasta que haya reglas nuevas */ }
   finally{ reclamandoPropiedad = false; }
+}
+/* Estado del candado de ESTE negocio visto desde este aparato: 'reclamado' | 'reglas-antiguas' | 'pendiente' (aún no se intentó, o no es sesión de propietario). */
+function ggPropiedadEstado(){
+  try{
+    const pid = getPublicId(); if(!pid) return 'pendiente';
+    const m = JSON.parse(localStorage.getItem('gastrogoan_propiedad_' + pid) || 'null');
+    if(!m) return 'pendiente';
+    return m.ok ? 'reclamado' : 'reglas-antiguas';
+  }catch(e){ return 'pendiente'; }
+}
+/* Aviso discreto de la campana (informativo, «Visto» lo apaga): la nube del negocio aún no admite el candado de propietario. No bloquea nada. */
+function avisoPropiedadReglas(){
+  try{
+    if(typeof isOwnerSession !== 'function' || !isOwnerSession()) return [];
+    if(ggPropiedadEstado() !== 'reglas-antiguas') return [];
+    const vistos = (typeof avisosVistosLeer === 'function') ? avisosVistosLeer() : {};
+    if(vistos.propiedadReglas === 1) return [];
+    return [{count: 1, icon:'ti-shield-lock', id:'propiedadReglas', campana:true, soloDueno:true, ocultable:true,
+      label: gl({es:'Tu nube aún no protege la ficha pública con tu identidad (ownerKeys no admitido: reglas antiguas). Todo funciona igual; actualiza las reglas cuando puedas', ca:'El teu núvol encara no protegeix la fitxa pública amb la teva identitat (ownerKeys no admès: regles antigues). Tot funciona igual; actualitza les regles quan puguis', en:'Your cloud does not yet protect the public listing with your identity (ownerKeys not accepted: old rules). Everything works the same; update the rules when you can'}),
+      onclick: `cerrarAvisos()`}];
+  }catch(e){ return []; }
 }
 /* ===== Copia diaria en la nube DEL PROPIO NEGOCIO (T-026, DT-026) =====
    Cada negocio guarda, en SU Firebase (no en el de GastroGoan: coste cero para la plataforma), una copia comprimida de sus datos una vez al día, y conserva las

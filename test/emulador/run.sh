@@ -54,6 +54,8 @@ cat >> "$RAIZ/__sdk/firebase-auth-compat.js" <<'PATCH'
     w.__envuelto = true;
     obj[prop] = w;
   }
+  /* Este parche solo existe en las pruebas con emulador: la plataforma se redirige al emulador, así que la app puede abrirla aunque el navegador sea automatizado. */
+  try{ window.__ggPlataformaEsEmulador = true; }catch(e){}
   try{
     var ns = (typeof firebase !== 'undefined') ? firebase : window.firebase;
     if(!ns) return;
