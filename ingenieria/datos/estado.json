@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-06T00:32:44",
+  "actualizado": "2026-12-10T09:43:34",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -1939,6 +1939,272 @@
    "estado": "REPARADO",
    "fecha": "2026-12-04T00:59:58",
    "actualizado": "2026-12-04T16:10:10"
+  },
+  {
+   "titulo": "XSS en el panel del coach con la sesión de administrador: día, imágenes e ids de objetivos que vienen de la nube del negocio se pintaban sin escapar",
+   "gravedad": "P0",
+   "modulo": "Panel de administración",
+   "archivos": [
+    "admin-panel/plan360.html"
+   ],
+   "evidencia": "Auditoría 9/12 (A3 + verificación B, probado en Chromium). Tanda 1: escapado/validación de remoteBiz, imagen solo data:image base64, databaseURL solo Firebase real; test/plan360-xss.mjs (rojo antes, verde después). Publicado sello 09/12 22:59.",
+   "estado": "EN VALIDACIÓN",
+   "id": "GG-098",
+   "fecha": "2026-12-10T09:43:09"
+  },
+  {
+   "titulo": "Web de reservas ejecuta código desde la carta pública: ids de platos, menús, opciones, extras y carpetas sin escapar (GG-075 no estaba cerrada)",
+   "gravedad": "P0",
+   "modulo": "Web pública",
+   "archivos": [
+    "reservagastrogoan.html"
+   ],
+   "evidencia": "Auditoría 9/12 (A1-A4, C y verificación B). Tanda 1: idSeguro + escapado en cada interpolación; test/web-publica-saneada.mjs ampliada. Publicado 09/12 22:59.",
+   "estado": "EN VALIDACIÓN",
+   "id": "GG-099",
+   "fecha": "2026-12-10T09:43:32"
+  },
+  {
+   "titulo": "Plataforma → «Borrar los migrados»: criterio de «migrado» débil, podía borrar el espejo de un negocio no migrado",
+   "gravedad": "P2",
+   "modulo": "Panel de administración",
+   "archivos": [
+    "generador-licencias.html"
+   ],
+   "evidencia": "Auditoría 9/12 (A1-A4, C y verificación B). Tanda 1: migrado exige guía a una Firebase real, espejo en la nube propia y 14 días sin solicitudes; reconfirmación y confirmación escribiendo el nº de nodos; test/plataforma-admin.mjs. Publicado 09/12 22:59.",
+   "estado": "EN VALIDACIÓN",
+   "id": "GG-100",
+   "fecha": "2026-12-10T09:43:32"
+  },
+  {
+   "titulo": "Cuenta dividida: se pueden añadir o quitar platos con partes ya cobradas y la venta queda mayor que lo cobrado",
+   "gravedad": "P1",
+   "modulo": "TPV",
+   "archivos": [
+    "js/tpv.js"
+   ],
+   "evidencia": "Auditoría 9/12 (A1-A4, C y verificación B). Tanda 2: bloqueo con aviso y comprobación al cerrar (|cobrado+online−total|≤0,05); test/cierre-cuenta-dividida.mjs. Publicado 10/12 01:36.",
+   "estado": "EN VALIDACIÓN",
+   "id": "GG-101",
+   "fecha": "2026-12-10T09:43:33"
+  },
+  {
+   "titulo": "Venta online ya numerada recogida con propina en efectivo: se borraba el ticket original y nacía otro con fecha de hoy (hueco de numeración, cambio de mes)",
+   "gravedad": "P1",
+   "modulo": "TPV / facturación",
+   "archivos": [
+    "js/tpv.js"
+   ],
+   "evidencia": "Auditoría 9/12 (A1-A4, C y verificación B). Tanda 2: la propina va en un segundo ticket; en otros casos rectificativa. test/ticket-complemento.mjs. Publicado 10/12 01:36.",
+   "estado": "EN VALIDACIÓN",
+   "id": "GG-102",
+   "fecha": "2026-12-10T09:43:33"
+  },
+  {
+   "titulo": "Vales regalo: canje sin tope de saldo en cuentas divididas y devolución que se deshace al sincronizar entre aparatos",
+   "gravedad": "P2",
+   "modulo": "Clientes / vales",
+   "archivos": [
+    "js/clientes.js",
+    "js/core.js"
+   ],
+   "evidencia": "Auditoría 9/12 (A1-A4, C y verificación B). Tanda 2: tope al saldo, revalidación al cerrar, canje marcado devuelto y respetado por mergeValesRegalo. test/vales-dos-aparatos.mjs. Publicado 10/12 01:36.",
+   "estado": "EN VALIDACIÓN",
+   "id": "GG-103",
+   "fecha": "2026-12-10T09:43:33"
+  },
+  {
+   "titulo": "Código promocional en € con envío: la web cobra 18,00 € y la app calcula 17,25 €; el uso se contaba al recibir el pedido",
+   "gravedad": "P2",
+   "modulo": "Delivery",
+   "archivos": [
+    "js/entregas.js",
+    "reservagastrogoan.html"
+   ],
+   "evidencia": "Auditoría 9/12 (A1-A4, C y verificación B). Tanda 2: regla única (entImporteCodigo) y uso contado al aceptar. test/entregas.mjs. Publicado 10/12 01:36.",
+   "estado": "EN VALIDACIÓN",
+   "id": "GG-104",
+   "fecha": "2026-12-10T09:43:33"
+  },
+  {
+   "titulo": "Redondeos: reparto a partes iguales con descuento (1 cént. en 14 de 400) e IVA con descuento (15 de 600) no cuadraban",
+   "gravedad": "P3",
+   "modulo": "TPV / IVA",
+   "archivos": [
+    "js/tpv.js"
+   ],
+   "evidencia": "Auditoría 9/12 (A1-A4, C y verificación B). Tanda 2: misma fórmula en reparto e IVA por ticket; barridos en test/cuenta-por-comensal.mjs y test/iva-por-ticket.mjs. Publicado 10/12 01:36.",
+   "estado": "EN VALIDACIÓN",
+   "id": "GG-105",
+   "fecha": "2026-12-10T09:43:33"
+  },
+  {
+   "titulo": "Una venta modificada sin subir (cierreId, anulación, factura) vuelve a la versión de la nube al abrir (vnProcesar)",
+   "gravedad": "P1",
+   "modulo": "Sincronización",
+   "archivos": [
+    "js/ventas-nube.js"
+   ],
+   "evidencia": "Auditoría 9/12 (A1-A4, C y verificación B). Tanda 3: huella en disco de lo que la nube tenía de cada venta; test/sync-tanda3.mjs y escenario T3-N2 del emulador. Publicado 10/12 09:39.",
+   "estado": "EN VALIDACIÓN",
+   "id": "GG-106",
+   "fecha": "2026-12-10T09:43:33"
+  },
+  {
+   "titulo": "Lo borrado sin conexión reaparece al conectar: no se anotaban lápidas al arrancar sin nube",
+   "gravedad": "P1",
+   "modulo": "Sincronización",
+   "archivos": [
+    "js/core.js"
+   ],
+   "evidencia": "Auditoría 9/12 (A1-A4, C y verificación B). Tanda 3: anotarLapidas antes de fundir y lápidas en disco; escenario T3-N1 del emulador. Publicado 10/12 09:39.",
+   "estado": "EN VALIDACIÓN",
+   "id": "GG-107",
+   "fecha": "2026-12-10T09:43:33"
+  },
+  {
+   "titulo": "Una línea de comanda anulada reaparece cuando cocina sube el bloque tpvOrders",
+   "gravedad": "P1",
+   "modulo": "Sincronización / comandas",
+   "archivos": [
+    "js/core.js",
+    "js/tpv.js"
+   ],
+   "evidencia": "Auditoría 9/12 (A1-A4, C y verificación B). Tanda 3: lápida por línea (lineasQuitadas) respetada por mergeOrderLines; escenario T3-N5. Publicado 10/12 09:39.",
+   "estado": "EN VALIDACIÓN",
+   "id": "GG-108",
+   "fecha": "2026-12-10T09:43:33"
+  },
+  {
+   "titulo": "La tablet no engancha el oyente de solicitudes web si el SDK de Firebase carga tarde y sigue diciendo «estoy abierta»",
+   "gravedad": "P1",
+   "modulo": "Web pública / sincronización",
+   "archivos": [
+    "js/app.js",
+    "js/core.js",
+    "js/entregas.js"
+   ],
+   "evidencia": "Auditoría 9/12 (A1-A4, C y verificación B). Tanda 3: oyente tras los dos initCloud tardíos y latido condicionado al oyente. Publicado 10/12 09:39.",
+   "estado": "EN VALIDACIÓN",
+   "id": "GG-109",
+   "fecha": "2026-12-10T09:43:33"
+  },
+  {
+   "titulo": "«Quitar negocio de este dispositivo» borra la copia local en otros aparatos sin comprobar lo no subido, y el texto decía lo contrario",
+   "gravedad": "P2",
+   "modulo": "Sincronización / cuentas",
+   "archivos": [
+    "js/core.js",
+    "js/i18n.js"
+   ],
+   "evidencia": "Auditoría 9/12 (A1-A4, C y verificación B). Tanda 3: marca de cambios sin subir, no se borra si los hay, texto corregido. Publicado 10/12 09:39.",
+   "estado": "EN VALIDACIÓN",
+   "id": "GG-110",
+   "fecha": "2026-12-10T09:43:33"
+  },
+  {
+   "titulo": "Archivar datos antiguos con la fecha propuesta deja gastos sin ventas: pérdida ficticia que anula el IS del año en curso y el 202",
+   "gravedad": "P1",
+   "modulo": "Gestión económica / fiscal",
+   "archivos": [
+    "js/app.js",
+    "js/hr.js"
+   ],
+   "evidencia": "Auditoría 9/12 (A1-A4, C y verificación B). Tanda 4 (cuentas a mano, test/fiscal-tanda4.mjs): el tope de archivado respeta N−1 y N−2 y perdidasCompensables ignora años archivados.",
+   "estado": "EN REPARACIÓN",
+   "id": "GG-111",
+   "fecha": "2026-12-10T09:43:33"
+  },
+  {
+   "titulo": "Baja de empleado en mes abierto calculada con el sueldo de hoy (personal negativo); hoja Personal y 111 sin ajuste por bajas; 202 sin vencimiento; extras editables en mes cerrado",
+   "gravedad": "P1",
+   "modulo": "Gestión económica / personal",
+   "archivos": [
+    "js/finance.js",
+    "js/hr.js",
+    "js/motor-fiscal.js"
+   ],
+   "evidencia": "Auditoría 9/12 (A1-A4, C y verificación B). Tanda 4: foto del histórico del mes, ajuste en hoja Personal y 111, vencimientos del 202, extras bloqueadas en mes cerrado.",
+   "estado": "EN REPARACIÓN",
+   "id": "GG-112",
+   "fecha": "2026-12-10T09:43:33"
+  },
+  {
+   "titulo": "Copia diaria en la nube omitida en silencio por encima de 7 MB; marca appVistaTs borrada al republicar la ficha; web de reservas sin caché de la plataforma; pagos confirmados que nunca se borran (Worker)",
+   "gravedad": "P2",
+   "modulo": "Escala / costes",
+   "archivos": [
+    "js/core.js",
+    "js/finance.js",
+    "js/entregas.js",
+    "reservagastrogoan.html",
+    "worker/pagos-worker.js"
+   ],
+   "evidencia": "Auditoría 9/12 (A1-A4, C y verificación B). Tanda 5: aviso persistente, latido en la misma escritura de info, caché de 10 min, limpiarPagosViejos (el Worker se pega a mano).",
+   "estado": "EN REPARACIÓN",
+   "id": "GG-113",
+   "fecha": "2026-12-10T09:43:33"
+  },
+  {
+   "titulo": "111 trimestral lineal con 14 pagas (T2 y T4 más altos que lo calculado)",
+   "gravedad": "P2",
+   "modulo": "Gestión económica",
+   "archivos": [
+    "js/hr.js"
+   ],
+   "evidencia": "Auditoría 9/12 (A1-A4, C y verificación B). Pendiente: exige modelar el mes real de cada paga extra; no se hizo.",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-114",
+   "fecha": "2026-12-10T09:43:33"
+  },
+  {
+   "titulo": "loyaltyRewards: dos aparatos sin red que añaden premios distintos a la vez se pisan en el servidor",
+   "gravedad": "P2",
+   "modulo": "Sincronización",
+   "archivos": [
+    "js/core.js"
+   ],
+   "evidencia": "Auditoría 9/12 (A1-A4, C y verificación B). Tanda 3 lo deja sin cubrir en el caso de dos aparatos simultáneos sin red; las altas con red sí se fusionan.",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-115",
+   "fecha": "2026-12-10T09:43:33"
+  },
+  {
+   "titulo": "CSP con 'unsafe-inline', coaching360 escribible por cualquier sesión anónima y tenantLookup de primer escritor: el XSS sigue sin barrera de defensa en profundidad",
+   "gravedad": "P2",
+   "modulo": "Seguridad / reglas",
+   "archivos": [
+    "reglas/reglas-de-la-plataforma.json",
+    "deploy/admin/public/_headers"
+   ],
+   "evidencia": "Auditoría 9/12 (A1-A4, C y verificación B). Requiere reglas nuevas (las pega el dueño) y/o partir el HTML; no tocado.",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-116",
+   "fecha": "2026-12-10T09:43:34"
+  },
+  {
+   "titulo": "Entrada de emergencia de 24 h renovable sin tope y GGGG como toma de cuenta sin PIN en un aparato donde el dueño ya entró",
+   "gravedad": "P2",
+   "modulo": "Acceso",
+   "archivos": [
+    "js/core.js"
+   ],
+   "evidencia": "Auditoría 9/12 (A1-A4, C y verificación B). Decisión del dueño pendiente: se mantiene el diseño acordado.",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-117",
+   "fecha": "2026-12-10T09:43:34"
+  },
+  {
+   "titulo": "VeriFactu: número de ticket consumido por el aparato que pierde la fusión y envío duplicado entre aparatos",
+   "gravedad": "P2",
+   "modulo": "TPV / VeriFactu",
+   "archivos": [
+    "js/tpv.js"
+   ],
+   "evidencia": "Auditoría 9/12 (A1-A4, C y verificación B). No arreglado: pide decidir qué hacer con el número de ticket; pendiente de la empresa de VeriFactu (diciembre).",
+   "estado": "CON INCIDENCIAS",
+   "id": "GG-118",
+   "fecha": "2026-12-10T09:43:34"
   }
  ],
  "reparaciones": [
