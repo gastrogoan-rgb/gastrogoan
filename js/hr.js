@@ -913,6 +913,18 @@ const GE = (function(){
     }).join('')
     : `<div class="empty gf-vacio"><i class="ti ti-receipt-2"></i><span>${t('hr.gf.emptyList')}</span></div>`;
   }
+  // GG-126: «Avisar N días antes». Un gasto NUEVO nace con 3; uno que ya existía sin el campo se abre vacío (guardarlo no
+  // enciende un aviso que nadie pidió); vacío = sin aviso. null (no '') es lo que se guarda al vaciarlo.
+  function gfAvisoDiasInicial(g){
+    if(g && g.avisoDias != null && g.avisoDias !== '') return g.avisoDias;
+    if(g && 'avisoDias' in g) return '';
+    return editingGF ? '' : RECIBOS_AVISO_DIAS_DEFECTO;
+  }
+  function avisoDiasLeer(id){
+    const el = document.getElementById(id); if(!el || el.value === '') return null;
+    const n = parseInt(el.value, 10);
+    return isNaN(n) ? null : Math.max(0, Math.min(30, n));
+  }
   function dupGF(id){
     const g = fijos().find(x=>x.id===id); if(!g) return;
     editingGF = null;
@@ -1084,6 +1096,7 @@ const GE = (function(){
         <div class="field"><label>${g.categoria==='PERSONAL'?t('hr.lbl.amountEur'):t('hr.lbl.amountNoVat')} ${autoCalc?'<span class="ge-auto">AUTO</span>':''}</label><input type="number" id="gf-f-importe" min="0" step="0.01" value="${g.importe}" ${autoCalc?'readonly':''}></div>
         <div class="field"><label>${t('hr.gf.payDayLabel')}</label><input type="number" id="gf-f-dia" min="1" max="31" placeholder="25" value="${g.diaPago||''}"></div>
       </div>
+      <div class="field"><label>${gl({es:'Avisar N días antes del pago', ca:'Avisar N dies abans del pagament', en:'Remind me N days before payment'})}</label><input type="number" id="gf-f-aviso" min="0" max="30" step="1" inputmode="numeric" placeholder="3" value="${gfAvisoDiasInicial(g)}"><div class="txt-xs" style="color:var(--muted);margin-top:4px">${gl({es:'Necesita el día de pago. Sale en la campana. Vacío = sin aviso.', ca:'Necessita el dia de pagament. Surt a la campana. Buit = sense avís.', en:'Needs the payment day. Shows in the bell. Empty = no reminder.'})}</div></div>
       <div class="field">
         <label>${t('hr.gf.payPeriodicity')}</label>
         <select id="gf-f-periodo" ${autoCalc?'disabled':''}>
@@ -1387,6 +1400,7 @@ const GE = (function(){
     const isAutoCalc = !!(autocalcEl && autocalcEl.checked);
     const data = {
       nombre:nombre.toUpperCase(), importe, diaPago:parseInt(document.getElementById('gf-f-dia').value)||null,
+      avisoDias: avisoDiasLeer('gf-f-aviso'),
       categoria: catVal,
       // El sueldo neto del auto-cálculo es siempre MENSUAL — con otra
       // periodicidad, gfMonthlyImporte() lo dividiría otra vez entre los
@@ -1545,7 +1559,77 @@ const GE = (function(){
      canales y los otros ingresos, y parecía que el filtro no filtraba. Ya no hay «Vales regalo» aquí: se emiten y se cobran
      desde Clientes y TPV, y su asiento contable sigue creándose solo (DB.ge.vales). */
   function setVentasPeriodo(anio, mes){ ventasYear = anio; ventasMonth = mes == null ? ventasMonth : mes; renderVentas(); }
+
+  /* ── GG-127 OBJETIVOS POR PERIODO (tarjeta al principio de Ventas). Las cuentas están en js/finance.js (objProgreso…): aquí solo se
+     elige el periodo (mes, trimestre o año), se fijan los cuatro objetivos y se pintan las filas. ── */
+  const objEst = {gran: 'm', year: new Date().getFullYear(), mes: new Date().getMonth(), q: Math.floor(new Date().getMonth() / 3)};
+  function objClaveActual(){ return objClave(objEst.gran, objEst.year, objEst.gran === 't' ? objEst.q : objEst.mes); }
+  function objSetGran(g){ objEst.gran = g; renderObjetivos(); }
+  function objPeriodoCb(anio, mes){ objEst.year = anio; if(mes != null) objEst.mes = mes; renderObjetivos(); }
+  function objTrimestrePaso(d){
+    let q = objEst.q + d, y = objEst.year;
+    if(q < 0){ q = 3; y--; } else if(q > 3){ q = 0; y++; }
+    objEst.q = q; objEst.year = y; renderObjetivos();
+  }
+  function renderObjetivos(){
+    const box = document.getElementById('ge-objetivos'); if(!box) return;
+    const clave = objClaveActual(), pr = objProgreso(clave);
+    const grans = [['m', gl({es:'Mes', ca:'Mes', en:'Month'})], ['t', gl({es:'Trimestre', ca:'Trimestre', en:'Quarter'})], ['a', gl({es:'Año', ca:'Any', en:'Year'})]];
+    const granHtml = `<div class="ob-gran" role="group" aria-label="${escapeHtml(gl({es:'Tipo de periodo', ca:'Tipus de període', en:'Period type'}))}">${grans.map(([k, l]) => `<button type="button" class="btn btn-sm btn-fino${objEst.gran === k ? ' is-on' : ''}" aria-pressed="${objEst.gran === k}" onclick="GE.objSetGran('${k}')">${escapeHtml(l)}</button>`).join('')}</div>`;
+    const datos = {};
+    Object.keys(ge().objetivos || {}).forEach(k => { const p = objPeriodo(k); if(p && p.gran === 'm' && Object.keys(objGuardados(k)).length) datos[k] = Object.keys(objGuardados(k)).length; });
+    let sel;
+    if(objEst.gran === 't') sel = `<div class="pe-sel ob-trim">
+      <button type="button" class="btn btn-fino pe-flecha" aria-label="${escapeHtml(gl({es:'Trimestre anterior', ca:'Trimestre anterior', en:'Previous quarter'}))}" onclick="GE.objTrimestrePaso(-1)"><i class="ti ti-chevron-left"></i></button>
+      <span class="ob-etq">${escapeHtml(objEtiquetaPeriodo(clave))}</span>
+      <button type="button" class="btn btn-fino pe-flecha" aria-label="${escapeHtml(gl({es:'Trimestre siguiente', ca:'Trimestre següent', en:'Next quarter'}))}" onclick="GE.objTrimestrePaso(1)"><i class="ti ti-chevron-right"></i></button></div>`;
+    else sel = ggPeriodoHtml({anio: objEst.year, mes: objEst.gran === 'a' ? null : objEst.mes, cb: 'geObjPeriodo', datos, anual: objEst.gran === 'a'});
+    let cuerpo;
+    if(pr && pr.filas.length){
+      cuerpo = `<div class="ob-dias txt-xs">${escapeHtml(gl({es:`Día ${pr.dias.transcurridos} de ${pr.dias.total} del periodo`, ca:`Dia ${pr.dias.transcurridos} de ${pr.dias.total} del període`, en:`Day ${pr.dias.transcurridos} of ${pr.dias.total} of the period`}))}</div>
+        <div class="ob-lista">${pr.filas.map(r => objFilaHtml(r, ggMenuAcciones([
+          {icono:'ti-edit', texto:t('common.edit'), fn:`GE.objEditar('${r.k}')`},
+          {icono:'ti-trash', texto:gl({es:'Quitar objetivo', ca:'Treure objectiu', en:'Remove target'}), fn:`GE.objQuitar('${r.k}')`, peligro:true}
+        ]))).join('')}</div>
+        <p class="txt-xs ob-nota">${escapeHtml(gl({es:'Ventas y resultado, como la Cuenta de Resultados (sin IVA y antes de impuestos). El ritmo previsto sigue el avance del periodo; el food cost se compara con el máximo que pongas.', ca:'Vendes i resultat, com el Compte de Resultats (sense IVA i abans d\'impostos). El ritme previst segueix l\'avanç del període; el food cost es compara amb el màxim que posis.', en:'Sales and result as in the P&L (excl. VAT, before tax). The projection follows how far into the period you are; food cost is compared with the cap you set.'}))}</p>`;
+    } else {
+      cuerpo = `<div class="empty gf-vacio"><i class="ti ti-target"></i><span>${escapeHtml(gl({es:`Sin objetivos para ${objEtiquetaPeriodo(clave)}. Fíjalos y verás aquí cómo vas.`, ca:`Sense objectius per a ${objEtiquetaPeriodo(clave)}. Fixa'ls i veuràs aquí com vas.`, en:`No targets for ${objEtiquetaPeriodo(clave)}. Set them and see how you are doing here.`}))}</span></div>`;
+    }
+    box.innerHTML = `<div class="ge-section ob-card gg-plegable" data-acc-abierto="1">
+      <div class="ge-sec-head"><h4><i class="ti ti-target"></i> ${escapeHtml(gl({es:'Objetivos', ca:'Objectius', en:'Targets'}))}</h4>
+        <button type="button" class="btn btn-sm" onclick="GE.objEditar()"><i class="ti ti-edit"></i> ${escapeHtml(gl({es:'Fijar objetivos', ca:'Fixar objectius', en:'Set targets'}))}</button></div>
+      <div class="ob-cuerpo"><div class="ob-barra-sup">${granHtml}${sel}</div>
+      ${cuerpo}</div>
+    </div>`;
+  }
+  function objEditar(foco){
+    const clave = objClaveActual(), o = objGuardados(clave);
+    const campo = (k, lbl, suf, ph) => `<div class="field"><label for="ob-f-${k}">${escapeHtml(lbl)} <small>${escapeHtml(suf)}</small></label><input type="number" id="ob-f-${k}" step="any" inputmode="decimal" ${k === 'foodCost' ? 'min="0" max="100"' : k === 'resultado' ? '' : 'min="0"'} placeholder="${escapeHtml(ph || '')}" value="${o[k] != null ? o[k] : ''}"></div>`;
+    const R = OBJ_ROTULOS();
+    openModal(`
+      <div class="modal-header"><h3>${escapeHtml(gl({es:'Objetivos de ', ca:'Objectius de ', en:'Targets for '}))}${escapeHtml(objEtiquetaPeriodo(clave))}</h3><button class="modal-close" onclick="closeModal()">&times;</button></div>
+      <p class="txt-xs" style="color:var(--muted);margin:0 0 10px">${escapeHtml(gl({es:'Deja vacío lo que no quieras fijar.', ca:'Deixa buit el que no vulguis fixar.', en:'Leave empty what you do not want to set.'}))}</p>
+      ${campo('ventas', R.ventas, '€', '')}
+      ${campo('resultado', R.resultado, '€', '')}
+      ${campo('foodCost', R.foodCost, '%', String(geFoodCostObjPct()))}
+      <div class="txt-xs" style="color:var(--muted);margin:-4px 0 10px">${escapeHtml(gl({es:`El objetivo de Tesorería es ${geFoodCostObjPct()} %.`, ca:`L'objectiu de Tresoreria és ${geFoodCostObjPct()} %.`, en:`The Treasury target is ${geFoodCostObjPct()} %.`}))}</div>
+      ${campo('tickets', R.tickets, '', '')}
+      <div class="modal-footer"><button class="btn" onclick="closeModal()">${t('common.cancel')}</button><button class="btn btn-primary" onclick="GE.objGuardar()">${t('common.save')}</button></div>`);
+    if(foco){ const el = document.getElementById('ob-f-' + foco); if(el) el.focus(); }
+  }
+  function objGuardar(){
+    const vals = {};
+    OBJ_METRICAS.forEach(k => { vals[k] = (document.getElementById('ob-f-' + k) || {}).value; });
+    if(vals.foodCost !== '' && !(parseFloat(vals.foodCost) > 0 && parseFloat(vals.foodCost) <= 100)){ showToast(t('msg.enterAmount')); return; }
+    if(['ventas', 'tickets'].some(k => vals[k] !== '' && !(parseFloat(vals[k]) >= 0))){ showToast(t('msg.enterAmount')); return; }
+    if(vals.resultado !== '' && !isFinite(parseFloat(vals.resultado))){ showToast(t('msg.enterAmount')); return; }
+    objFijar(objClaveActual(), vals);
+    saveDB(); closeModal(); renderObjetivos();
+    showToast(gl({es:'Objetivos guardados', ca:'Objectius desats', en:'Targets saved'}));
+  }
+  function objQuitar(k){ objFijar(objClaveActual(), {[k]: ''}); saveDB(); renderObjetivos(); }
   function renderVentas(){
+    renderObjetivos();
     const tiposActivos = tiposServicioActivos();
     // Con un solo tipo activo no hay nada entre lo que elegir; y un filtro guardado de un tipo ya desactivado se descarta.
     if(tiposActivos.length < 2 || (ventasTipoFiltro && !tiposActivos.includes(ventasTipoFiltro))) ventasTipoFiltro = '';
@@ -1725,12 +1809,14 @@ const GE = (function(){
           if(deducChip(v)) chips.push(deducChip(v));
           if(f) chips.push(`<span class="gf-chip"><i class="ti ti-paperclip"></i> ${gl({es:'Factura', ca:'Factura', en:'Invoice'})}</span>`);
           if(gvPagoChip(v)) chips.push(gvPagoChip(v));
+          if(gvVencChip(v)) chips.push(gvVencChip(v));
           const det = [`${t('hr.lbl.base')} ${fmtMoney(base)} + ${t('common.vat')} ${pct}% (${fmtMoney(ivaAmt)})`];
           if(v.numFactura) det.push(`${t('hr.gv.numFactura')}: ${escapeHtml(v.numFactura)}`);
           if(v.nifProveedor) det.push(escapeHtml(v.nifProveedor));
           if(v.concepto) det.push(escapeHtml(v.concepto));
           return gvFila({clave: 'm-' + v.id, nombre: v.proveedor||'—', total, chips, detalle: det.join(' · '),
             acciones: [f ? {icono:'ti-paperclip', texto:t('factura.viewTitle'), fn:`GE.verFacturaGV(${v.id})`} : null,
+                       gvPagoPendiente(v) ? {icono:'ti-circle-check', texto:t('invoices.markPaid'), fn:`GE.marcarPagadaGV(${v.id})`} : null,
                        {icono:'ti-ban', texto:t('hr.gv.voidTitle'), fn:`GE.anularGV(${v.id})`, peligro:true}].filter(Boolean)});
         }).join('');
         return `<div class="gv-cat"><span>${escapeHtml(variableCategoryLabel(cat))} <small>${its.filter(v=>!v.anulado).length}</small></span><b>${fmtMoney(subtotal)}</b></div>${autoHtml}${manualHtml}`;
@@ -1748,6 +1834,18 @@ const GE = (function(){
     if(!v || v.formaPago !== 'domiciliado' || !v.fechaPago) return '';
     const f = new Date(v.fechaPago + 'T12:00:00').toLocaleDateString(localeActual(), {day:'numeric', month:'short'});
     return `<span class="gf-chip is-auto"><i class="ti ti-building-bank"></i> ${gl({es:'Domiciliado · cargo ', ca:'Domiciliat · càrrec ', en:'Direct debit · charged '})}${escapeHtml(f)}</span>`;
+  }
+  // GG-126: «Vence 12 ene» / «Pagada» en una compra con vencimiento puesto a mano (el domiciliado ya tiene su chip).
+  function gvVencChip(v){
+    if(!v || !v.fechaPago || v.formaPago === 'domiciliado') return '';
+    const f = new Date(v.fechaPago + 'T12:00:00').toLocaleDateString(localeActual(), {day:'numeric', month:'short'});
+    if(v.pagada) return `<span class="gf-chip is-auto"><i class="ti ti-circle-check"></i> ${gl({es:'Pagada', ca:'Pagada', en:'Paid'})}</span>`;
+    return `<span class="gf-chip${v.fechaPago < todayStr() ? ' is-aviso' : ''}"><i class="ti ti-calendar-due"></i> ${gl({es:'Vence ', ca:'Venç ', en:'Due '})}${escapeHtml(f)}</span>`;
+  }
+  function marcarPagadaGV(id){
+    const v = variables().find(x => x.id === id); if(!v) return;
+    v.pagada = true; saveDB(); renderVariables();
+    if(typeof renderDashboard === 'function') renderDashboard();
   }
   function gvFila(o){
     const clave = 'gv-' + String(o.clave).replace(/[^\w-]/g, '_');
@@ -1954,6 +2052,11 @@ const GE = (function(){
       <div class="field">
         <label>${t('common.date')}</label><input type="date" id="gv-f-fecha" value="${v.fecha||''}">
       </div>
+      <div class="field-row">
+        <div class="field"><label>${gl({es:'Vencimiento (opcional)', ca:'Venciment (opcional)', en:'Due date (optional)'})}</label><input type="date" id="gv-f-venc" value="${escapeHtml(v.fechaPago||'')}"></div>
+        <div class="field"><label>${gl({es:'Avisar N días antes', ca:'Avisar N dies abans', en:'Remind me N days before'})}</label><input type="number" id="gv-f-aviso" min="0" max="30" step="1" inputmode="numeric" placeholder="3" value="${(v.avisoDias != null && v.avisoDias !== '') ? v.avisoDias : (('avisoDias' in v) || editingGV ? '' : RECIBOS_AVISO_DIAS_DEFECTO)}"></div>
+      </div>
+      <label class="gf-check" style="display:flex;align-items:center;gap:8px;min-height:44px;margin-bottom:8px"><input type="checkbox" id="gv-f-domic" ${v.formaPago==='domiciliado'?'checked':''}> <span>${gl({es:'Recibo domiciliado (se cobra solo: avisa el día del cargo, sin pedir pagar)', ca:'Rebut domiciliat (es cobra sol: avisa el dia del càrrec, sense demanar pagar)', en:'Direct debit (charged automatically: reminds on the charge day, no need to pay)'})}</span></label>
       ${deducSelectHtml('gv', v)}
       ${!editingGV ? `<div class="field">
         <label>${t('factura.attachLabel')}</label>
@@ -2241,15 +2344,21 @@ const GE = (function(){
       nifProveedor: (document.getElementById('gv-f-nif').value||'').trim().toUpperCase(),
       ...deducLeer('gv'),
     };
+    // GG-126: vencimiento opcional, con su aviso y la marca de recibo domiciliado. Sin vencimiento no se guarda nada de esto.
+    const venc = (document.getElementById('gv-f-venc') || {}).value || '';
+    const domic = !!(document.getElementById('gv-f-domic') || {}).checked;
     if(editingGV){
       const existing = variables().find(x=>x.id===editingGV);
       if(existing){
         if(isDateClosed(existing.fecha) || isDateClosed(data.fecha)){ showToast(t('hr.te.monthClosedError')); return; }
         Object.assign(existing, data);
+        if(venc){ existing.fechaPago = venc; existing.avisoDias = avisoDiasLeer('gv-f-aviso'); if(domic) existing.formaPago = 'domiciliado'; else delete existing.formaPago; if(existing.pagada === undefined) existing.pagada = false; }
+        else{ delete existing.fechaPago; delete existing.avisoDias; delete existing.formaPago; delete existing.pagada; }
       }
     }else{
       if(isDateClosed(data.fecha)){ showToast(t('hr.te.monthClosedError')); return; }
       data.facturaId = gvPendingFacturaId || null;
+      if(venc){ data.fechaPago = venc; data.avisoDias = avisoDiasLeer('gv-f-aviso'); data.pagada = false; if(domic) data.formaPago = 'domiciliado'; }
       variables().push({id: genId(), ...data});
     }
     if(data.nifProveedor && data.proveedor !== 'SIN PROVEEDOR'){
@@ -5234,7 +5343,7 @@ const GE = (function(){
   // isDateClosed, nifDeProveedor y renderVariables los usa también la
   // lectura de facturas con foto (js/operations.js), que guarda la compra
   // con las mismas reglas que el formulario a mano.
-  const api = {bcPrevisionCaja, obligacionesPendientes, isDateClosed, nifDeProveedor, renderVariables, init, tab, renderVentas, setGVPeriodo, setTePeriodo, setVentasYear, setVentasMonth, setVentasPeriodo, setVentasTipoFiltro, irPrimeroSinMesPago, newGF, newGFFromEmployee, editGF, dupGF, gfAvisoPrestamo, saveGF, deleteGF, toggleGFAutoCalc, recalcGFAuto, gfContratoCambia, gvRellenarNif, descargarLibroGestor, ocultarChecklist, gfExtrasCargarMes, gfExtrasRecalc, nominaExtrasMes, ssEmpresaDeBrutoMes, nifPrefijoUE, hoja349, nuevoSueldoTitular, sinSueldoTitular, descargarPaqueteGestor, compartirPaqueteGestor, pgTipoCambia, construirPaqueteGestor, hojaEmitidas, hojaRecibidas, hojaResultados, hojaImpuestos, hojaIvaPorTipo, hojaAvisos, hojaPersonal, hojaJornada, editarExistencias, nuevoDividendo, nuevoVale, guardarVale, canjearVale, nuevoOtroIngreso, guardarOtroIngreso, borrarOtroIngreso, setMonth, setGVSearch, setGVYear, newGV, editGV, saveGV, anularGV, anularGVGroup, editFoodCostObj, calcPE, peUseRealData, peFoodCostCambia, peUsarFoodCostReal, peSaveScenario, peLoadScenario, peDeleteScenario, newCapex, editCapex, dupCapex, setCxFiltro, saveCapex, deleteCapex, toggleCapexFinanciado, setMonthTe, setTeYear, setTePeriodo, toggleCierreTe, adjustDistPct, setPctImpuesto, renderTesoreria, setCDRYear, setCDRGranularidad, setCdrGrafTab, cdrAyuda, cdrComoSeCalcula, setCDRPeriodo, renderPlatos, setPlatosPeriod, setPlatosCustom, openExportModal, exportMonth, emailMonth, copyMonthSummary, renderModulos, saveModulosField, calcModulos: calcularModulos, modulosEpigrafes: () => MODULOS_EPIGRAFES, pctEfectivo: pctImpuestoEfectivoMes, sugerenciaSociedad: sugerenciaImpuestoSociedad, gfAttachFactura, gfRemoveFactura, gvAttachFactura, gvRemoveFactura, sueltaAttach, verFacturaGV, sueltaUpload, sueltaDelete, sueltaUsar, downloadMonthInvoices, ivaVentasMes, ivaLiquidarMes, comisionesMes, libroIngresos, libroGastos, libroBienesInversion, resumenAño, registroJornada, impuestoMes, resultadoAntesImpMes, resultadoMes, pagoACuentaTrimestre, calcNomina, retencionIrpfTrabajador, renderBC, setBcTab, bcGuardarSaldo, bcMesDatos, bcAgregar, bcPeriodo, facturacionNetaMes, ivaVentasMes, ivaLiquidarQTD, iva303TrimestreAPagar, perdidasCompensables, baseAnualEstimada, optsImpuesto, tipoImpuestoAño, totalVariablesNetoMes, retDividendosMes, comisionesMes, capexCuotaMes, variablesMes};
+  const api = {bcPrevisionCaja, obligacionesPendientes, isDateClosed, nifDeProveedor, renderVariables, init, tab, renderVentas, setGVPeriodo, setTePeriodo, setVentasYear, setVentasMonth, setVentasPeriodo, setVentasTipoFiltro, irPrimeroSinMesPago, newGF, newGFFromEmployee, editGF, dupGF, gfAvisoPrestamo, saveGF, deleteGF, toggleGFAutoCalc, recalcGFAuto, gfContratoCambia, gvRellenarNif, descargarLibroGestor, ocultarChecklist, gfExtrasCargarMes, gfExtrasRecalc, nominaExtrasMes, ssEmpresaDeBrutoMes, nifPrefijoUE, hoja349, nuevoSueldoTitular, sinSueldoTitular, descargarPaqueteGestor, compartirPaqueteGestor, pgTipoCambia, construirPaqueteGestor, hojaEmitidas, hojaRecibidas, hojaResultados, hojaImpuestos, hojaIvaPorTipo, hojaAvisos, hojaPersonal, hojaJornada, editarExistencias, nuevoDividendo, nuevoVale, guardarVale, canjearVale, nuevoOtroIngreso, guardarOtroIngreso, borrarOtroIngreso, setMonth, setGVSearch, setGVYear, newGV, editGV, saveGV, marcarPagadaGV, renderObjetivos, objSetGran, objPeriodoCb, objTrimestrePaso, objEditar, objGuardar, objQuitar, anularGV, anularGVGroup, editFoodCostObj, calcPE, peUseRealData, peFoodCostCambia, peUsarFoodCostReal, peSaveScenario, peLoadScenario, peDeleteScenario, newCapex, editCapex, dupCapex, setCxFiltro, saveCapex, deleteCapex, toggleCapexFinanciado, setMonthTe, setTeYear, setTePeriodo, toggleCierreTe, adjustDistPct, setPctImpuesto, renderTesoreria, setCDRYear, setCDRGranularidad, setCdrGrafTab, cdrAyuda, cdrComoSeCalcula, setCDRPeriodo, renderPlatos, setPlatosPeriod, setPlatosCustom, openExportModal, exportMonth, emailMonth, copyMonthSummary, renderModulos, saveModulosField, calcModulos: calcularModulos, modulosEpigrafes: () => MODULOS_EPIGRAFES, pctEfectivo: pctImpuestoEfectivoMes, sugerenciaSociedad: sugerenciaImpuestoSociedad, gfAttachFactura, gfRemoveFactura, gvAttachFactura, gvRemoveFactura, sueltaAttach, verFacturaGV, sueltaUpload, sueltaDelete, sueltaUsar, downloadMonthInvoices, ivaVentasMes, ivaLiquidarMes, comisionesMes, libroIngresos, libroGastos, libroBienesInversion, resumenAño, registroJornada, impuestoMes, resultadoAntesImpMes, resultadoMes, pagoACuentaTrimestre, calcNomina, retencionIrpfTrabajador, renderBC, setBcTab, bcGuardarSaldo, bcMesDatos, bcAgregar, bcPeriodo, facturacionNetaMes, ivaVentasMes, ivaLiquidarQTD, iva303TrimestreAPagar, perdidasCompensables, baseAnualEstimada, optsImpuesto, tipoImpuestoAño, totalVariablesNetoMes, retDividendosMes, comisionesMes, capexCuotaMes, variablesMes};
   // GE se expone como objeto global (window.GE) para que los onclick="GE.x()"
   // del HTML funcionen — pero eso también significa que cualquiera con la
   // consola del navegador puede llamar GE.saveGF()/GE.deleteCapex()/etc.
@@ -7694,6 +7803,7 @@ function doFichaje(employeeId, action){
   if(action === 'entrada') showShiftBriefing(employeeId);
 }
 function gePeriodoVentas(anio, mes){ GE.setVentasPeriodo(anio, mes); }
+function geObjPeriodo(anio, mes){ GE.objPeriodoCb(anio, mes); }
 function gePeriodoVariables(anio, mes){ GE.setGVPeriodo(anio, mes); }
 function gePeriodoTes(anio, mes){ GE.setTePeriodo(anio, mes); }
 

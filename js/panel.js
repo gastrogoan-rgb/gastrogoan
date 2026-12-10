@@ -559,10 +559,29 @@ window.panelClientelaCb = (a, m) => { dpInicializar(); DP.clientela = {anio: a, 
 function dpTarjeta(id, icono, titulo, abierta){
   return `<div class="card dp-card gg-plegable"${abierta ? ' data-acc-abierto="1"' : ''}><h3><i class="ti ${icono}"></i> ${escapeHtml(titulo)}</h3><div id="${id}"></div></div>`;
 }
+/* GG-127: resumen de objetivos (mes, trimestre y año en curso, solo los que tienen alguno fijado). Las cuentas son las de
+   objProgreso (js/finance.js), las mismas que Gestión Económica › Ventas; aquí solo se pintan. Sin ningún objetivo fijado, el
+   propietario ve una línea con el acceso para fijarlos; los demás, nada. */
+function dpObjetivosHtml(){
+  const h = new Date(), y = h.getFullYear(), m = h.getMonth();
+  const claves = [objClave('m', y, m), objClave('t', y, Math.floor(m / 3)), objClave('a', y, 0)];
+  const prs = claves.map(c => objProgreso(c, h)).filter(pr => pr && pr.filas.length);
+  const ir = `navigate('economia'); GE.tab('ventas')`;
+  if(!prs.length){
+    if(!isOwnerSession()) return '';
+    return `<div class="card dp-card"><h3><i class="ti ti-target"></i> ${escapeHtml(gl({es:'Objetivos', ca:'Objectius', en:'Targets'}))}</h3>
+      <p class="txt-xs" style="color:var(--muted);margin:0 0 10px">${escapeHtml(gl({es:'Fija cuánto quieres vender, ganar y tirar de food cost este mes, trimestre o año, y aquí verás cómo vas.', ca:'Fixa quant vols vendre, guanyar i tirar de food cost aquest mes, trimestre o any, i aquí veuràs com vas.', en:'Set how much you want to sell, earn and spend on food cost this month, quarter or year, and see how you are doing here.'}))}</p>
+      <button type="button" class="btn btn-sm" onclick="${ir}"><i class="ti ti-target"></i> ${escapeHtml(gl({es:'Fijar objetivos', ca:'Fixar objectius', en:'Set targets'}))}</button></div>`;
+  }
+  return `<div class="card dp-card gg-plegable" data-acc-abierto="1"><h3><i class="ti ti-target"></i> ${escapeHtml(gl({es:'Objetivos', ca:'Objectius', en:'Targets'}))}</h3>
+    <div id="dp-objetivos-c">${prs.map(pr => `<div class="ob-grupo"><div class="ob-grupo-t"><b>${escapeHtml(objEtiquetaPeriodo(pr.clave))}</b><span class="txt-xs">${escapeHtml(gl({es:`día ${pr.dias.transcurridos} de ${pr.dias.total}`, ca:`dia ${pr.dias.transcurridos} de ${pr.dias.total}`, en:`day ${pr.dias.transcurridos} of ${pr.dias.total}`}))}</span></div><div class="ob-lista">${pr.filas.map(r => objFilaHtml(r, '')).join('')}</div></div>`).join('')}</div>
+    <button type="button" class="btn btn-sm" style="margin-top:10px" onclick="${ir}"><i class="ti ti-edit"></i> ${escapeHtml(gl({es:'Cambiar objetivos', ca:'Canviar objectius', en:'Change targets'}))}</button></div>`;
+}
 // Punto de entrada: lo llama renderDashboard.
 function panelRender(){
   dpInicializar();
   const eq = document.getElementById('dp-equilibrio'); if(eq) eq.innerHTML = dpEquilibrioHtml();
+  const ob = document.getElementById('dp-objetivos'); if(ob) ob.innerHTML = dpObjetivosHtml();
   const a = document.getElementById('dp-root-a');
   if(a) a.innerHTML = DP_BLOQUES.map((k, i) => dpTarjeta('dp-' + k, DP_DEF[k].icono, DP_DEF[k].tit(), i < 2)).join('');
   const b = document.getElementById('dp-root-b');
