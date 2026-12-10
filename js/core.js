@@ -7078,12 +7078,25 @@ function mergeListaDeNombres(local, remote, lastSyncedJson){
    último sincronizado: lo que se quitó AQUÍ sigue quitado, lo que se añadió AQUÍ se conserva, y en todo lo demás manda la nube (incluidas sus bajas).
    Sin foto anterior no se puede distinguir nada y manda la nube, como siempre. */
 const LISTAS_TRES_BANDAS = new Set(['loyaltyRewards', 'activeCartaIds', 'activeMenuIds']);
-function mergeListaTresBandas(local, remote, lastSyncedJson){
+function mergeListaTresBandas(local, remote, lastSyncedJson, key){
   if(!Array.isArray(local) || !Array.isArray(remote)) return remote;
   let base = null;
   if(lastSyncedJson){ try{ base = JSON.parse(lastSyncedJson); }catch(e){} }
-  if(!Array.isArray(base)) return remote;
   const k = x => (x && typeof x === 'object') ? canonicalStringify(x) : String(x);
+  if(!Array.isArray(base)){
+    /* Sin foto (primer bloque tras arrancar sin ella, recarga con la nube caída…) no se sabe qué se quitó y qué se añadió aquí. Se decide por lo que
+       cuesta equivocarse: un premio es un texto que se vuelve a quitar en un toque, así que se UNEN (uno añadido sin red no se pierde en silencio);
+       cartas y menús activos NO se unen (una carta desactivada volvería a servirse) y lo que aquí se pierda se ANOTA en el aviso de descartes. */
+    if(key === 'loyaltyRewards'){
+      const enR = new Set(remote.map(k));
+      return remote.concat(local.filter(x => !enR.has(k(x))));
+    }
+    const enR = new Set(remote.map(k));
+    const perdidos = local.filter(x => !enR.has(k(x)));
+    if(perdidos.length) descartesRegistrarLote([{bloque: key, ref: '-', nombre: '', motivo: 'edicion',
+      campos: perdidos.slice(0, 12).map(x => ({c: 'elemento', perdido: descartesVal(x), ganador: '—'}))}]);
+    return remote;
+  }
   const enBase = new Set(base.map(k)), enLocal = new Set(local.map(k)), enRemoto = new Set(remote.map(k));
   const quitadoAqui = new Set([...enBase].filter(x => !enLocal.has(x)));
   const out = remote.filter(x => !quitadoAqui.has(k(x)));
@@ -11812,7 +11825,7 @@ function applyRemoteBlock(key, remoteValue){
   if(LISTAS_DE_NOMBRES.has(key) && Array.isArray(DB[key]) && Array.isArray(merged)){
     merged = mergeListaDeNombres(DB[key], merged, lastSyncedSnapshot && lastSyncedSnapshot[key]);
   } else if(LISTAS_TRES_BANDAS.has(key) && Array.isArray(DB[key]) && Array.isArray(merged)){
-    merged = mergeListaTresBandas(DB[key], merged, lastSyncedSnapshot && lastSyncedSnapshot[key]);
+    merged = mergeListaTresBandas(DB[key], merged, lastSyncedSnapshot && lastSyncedSnapshot[key], key);
   } else if(MERGEABLE_ARRAYS.has(key) && Array.isArray(DB[key]) && Array.isArray(merged)){
     warnIfConcurrentEditLost(key, DB[key], merged);
     // T6: lo que esta fusión va a descartar (gana la nube) se anota ANTES de fusionar, con los datos intactos. No cambia quién gana.
@@ -12226,7 +12239,7 @@ function mergeRemoteIntoLocal(val){
         });
       }
     }
-    if(LISTAS_TRES_BANDAS.has(key) && Array.isArray(DB[key]) && Array.isArray(value)) value = mergeListaTresBandas(DB[key], value, lastSyncedSnapshot && lastSyncedSnapshot[key]);
+    if(LISTAS_TRES_BANDAS.has(key) && Array.isArray(DB[key]) && Array.isArray(value)) value = mergeListaTresBandas(DB[key], value, lastSyncedSnapshot && lastSyncedSnapshot[key], key);
     if(key === 'borrados') value = mergeLapidas(DB.borrados, value);
     // Lo mismo que en applyRemoteBlock: lo borrado no vuelve por la puerta de
     // atrás del arranque, que es justo cuando llega la nube entera de golpe.

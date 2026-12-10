@@ -287,6 +287,8 @@ lanzar; node test/inicio-acceso.mjs > "$SALIDA/inicac.txt" 2>&1 & PINICAC=$!
 lanzar; node test/solicitudes-cifradas.mjs > "$SALIDA/solcif.txt" 2>&1 & PSOLCIF=$!
 lanzar; node test/fiscal-pendientes.mjs > "$SALIDA/fiscalpend.txt" 2>&1 & PFISPEN=$!
 lanzar; node test/fiscal-nomina-extras.mjs > "$SALIDA/fiscal-nomina-extras.txt" 2>&1 & PFNEX=$!
+lanzar; node test/fiscal-111-14pagas.mjs > "$SALIDA/fiscal-111-14pagas.txt" 2>&1 & PF111=$!
+lanzar; node test/premios-dos-aparatos.mjs > "$SALIDA/premios-dos-aparatos.txt" 2>&1 & PPREM=$!
 lanzar; node test/fiscal-tanda4.mjs > "$SALIDA/fiscal-tanda4.txt" 2>&1 & PFT4=$!
 lanzar; node test/fiscal-349-347.mjs > "$SALIDA/fiscal-349-347.txt" 2>&1 & PF349=$!
 lanzar; node test/movil-oferta-cocina.mjs > "$SALIDA/movilofco.txt" 2>&1 & PMOFC=$!
@@ -628,6 +630,8 @@ espera $PINICAC "Entrada: frase sin comillas dobles y título de Puesta a punto 
 espera $PSOLCIF "Solicitudes públicas cifradas: la web cifra los datos personales y solo la app los abre" "$SALIDA/solcif.txt" "en orden"
 espera $PFISPEN "Motor fiscal, pendientes cerrados: 5 % en el 130, mínimos autonómicos, IVA que no aplica y ejercicio 2024, con cuentas a mano" "$SALIDA/fiscalpend.txt" "todos los casos pasaron"
 espera $PFNEX "Fiscal, horas extra y pluses: base de cotización con tope, solidaridad, pluses que no cotizan, 111 y titular, con cuentas a mano" "$SALIDA/fiscal-nomina-extras.txt" "los [0-9]+ casos pasaron"
+espera $PF111 "Fiscal, 111 con 14 pagas: retención al pagar (150 al mes, 300 en junio y diciembre; 450/600/450/600), cuentas a mano" "$SALIDA/fiscal-111-14pagas.txt" "los [0-9]+ casos del 111 con 14 pagas pasaron"
+espera $PPREM "Premios de fidelidad en dos aparatos: se conservan los dos, sin foto se unen y lo descartado en cartas activas se anota" "$SALIDA/premios-dos-aparatos.txt" "los casos de premios en dos aparatos pasaron"
 espera $PFT4 "Fiscal tanda 4: archivar sin pérdida ficticia, bajas con la foto del mes, hoja Personal, 111 por bajas, vencimiento del 202 y extras de mes cerrado, con cuentas a mano" "$SALIDA/fiscal-tanda4.txt" "los [0-9]+ casos pasaron"
 espera $PF349 "Fiscal, 349 intracomunitarias, comisiones de delivery en el 347 (con NIF, ISP y umbral) y avisos de módulos, con cuentas a mano" "$SALIDA/fiscal-349-347.txt" "los [0-9]+ casos pasaron"
 espera $PMOFC "Vista móvil 18/11: campana por delante del chat, botones de Comandas Cocina que caben (Deshacer compacto), ⋯ de cada carta junto al nombre, horas de los días legibles y cabecera de sección compacta (320-430 y tablet)" "$SALIDA/movilofco.txt" "en orden"

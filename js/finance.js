@@ -385,7 +385,37 @@ function geTotalGFNetoForMonth(year, month){
 function geIrpfMensualForMonth(year, month){
   if(!geMesConActividad(year, month)) return 0;
   const v = geFijosLogValueForMonth(year, month, 'irpfMensual');
-  return Math.max(0, (v==null ? geTotalIrpfMensual() : v) + geExtrasIrpfMes(year, month) + geBajasIrpfAjusteMes(year, month));
+  return Math.max(0, (v==null ? geTotalIrpfMensual() : v) + geIrpfPagasAjusteMes(year, month) + geExtrasIrpfMes(year, month) + geBajasIrpfAjusteMes(year, month));
+}
+/* A4-N1: con 14 pagas, `irpfMensual` es el DEVENGO (bruto de la paga × 14/12 × %), pero el 111 se declara por lo que se RETIENE cuando se PAGA: cada
+   mes la retención de una paga (devengo × 12/14) y en junio y diciembre, además, la de la paga extra (el reparto lineal daba 525 cada trimestre cuando
+   lo real es 450 / 600 / 450 / 600). Esto devuelve la diferencia entre lo retenido y lo devengado de ese mes (suma 0 en el año). Las pagas extra se
+   suponen en junio y diciembre (lo habitual en el convenio de hostelería); si el negocio las paga en otros meses, el 111 del trimestre saldrá
+   desplazado y lo corrige el gestor. La Cuenta de Resultados NO lo usa: el coste de personal sigue devengándose ×14/12. */
+function geIrpfPagasAjusteMes(year, month){
+  const items = geFijosItemsForMonth(year, month) || gfItemsActuales();
+  const pf = fiscalPerfil().personaFisica;
+  const factor = (month === 5 || month === 11) ? 24/14 : 12/14;
+  let aj = 0;
+  items.forEach(it => {
+    if(!it || it.c !== 'PERSONAL') return;
+    let pagas, irpf, titular = !!it.titular, auto = it.autoCalc !== false;
+    if(it.sueldoBruto != null){ pagas = parseInt(it.pagas) || 12; irpf = parseFloat(it.irpfMensual) || 0; }
+    else {
+      const gAct = (DB.ge.fijos || []).find(x => x.id === it.id);
+      if(!gAct) return;
+      pagas = parseInt(gAct.pagas) || 12; auto = !!gAct.autoCalc;
+      // foto antigua: se escala la nómina de hoy a lo que valía el importe de aquel mes (mismo criterio que las bajas)
+      const fd = (gAct.mesesActivos >= 1 && gAct.mesesActivos < 12) ? gAct.mesesActivos / 12 : 1;
+      const tot = (parseFloat(gAct.sueldoBruto) || 0) * pagas / 12 * fd + (parseFloat(gAct.ssEmpresa) || 0);
+      const k = tot > 0 && it.importe != null ? (parseFloat(it.importe) || 0) / tot : 1;
+      irpf = (parseFloat(gAct.irpfMensual) || 0) * k;
+      titular = titular || gfEsRetribucionTitular(gAct);
+    }
+    if(pagas !== 14 || !auto || (pf && titular)) return;
+    aj += irpf * (factor - 1);
+  });
+  return aj;
 }
 // Mismo criterio de histórico para las retenciones de los gastos fijos. Un
 // punto del histórico anterior a esta función no tiene el campo: entonces
