@@ -152,3 +152,11 @@ Con importes pequeños, los 0,25 € fijos pesan mucho: una tarjeta española en
 8. **Stripe deja crear un PaymentIntent de 0,40 €** (por debajo de su mínimo de 0,50 €) sin error al crearlo; el fallo llegaría al confirmar. No afecta al Worker, que ya corta por debajo de 0,50 €, pero confirma que ese filtro del Worker es necesario.
 9. **Versiones de API distintas**: el webhook está en `2026-05-27.dahlia`, el Worker llama a v2 con `2026-06-24.preview` y a v1 sin fijar versión (usa la de la cuenta). Hoy todo funciona, pero un cambio de versión por defecto en la cuenta podría cambiar la forma de la respuesta de v1 (por ejemplo, el expand de `latest_charge.balance_transaction`) sin tocar el código. Valorar fijar `Stripe-Version` también en las llamadas v1.
 10. En los cargos aparece `application = ca_VMD6…` (la plataforma) aunque no haya ninguna comisión de aplicación: es lo normal por crear el cobro con la clave de la plataforma, no implica coste. Lo apunto porque a primera vista parece lo contrario.
+
+## Acciones posteriores (10/12, con el visto bueno del dueño)
+
+Todo en modo de pruebas (`livemode=false` comprobado antes).
+
+- **Cuenta `acct_1ULUhqCaxIEKKhWV` cerrada** (la de comisiones a cargo de la plataforma, panel Express). `DELETE /v1/accounts` no vale para una cuenta v2: hay que usar `POST /v2/core/accounts/{id}/close` indicando sus configuraciones (`applied_configurations: ["customer","merchant"]`). Ya no aparece en la lista; quedan tres cuentas, todas con `fees.payer = account`.
+- **Webhook de pruebas** (`we_1ULUrPCaxIGl5FP4ydnhfOsp`, `https://gastro.gastrogoan.workers.dev/stripe/webhook`): añadido `checkout.session.async_payment_succeeded` junto a `checkout.session.completed`. El Worker ya trataba ese evento (`worker/pagos-worker.js`, línea 518); solo faltaba la suscripción en Stripe. El Worker no se ha tocado.
+- **Pendiente en modo REAL:** el webhook de modo real no se puede ver ni cambiar con la clave de pruebas. Hay que comprobar en Stripe (modo real → Desarrolladores → Webhooks) que también escucha `checkout.session.async_payment_succeeded`, y no hay que olvidar que en modo real puede haber otra cuenta conectada con la comisión a cargo de la plataforma.
