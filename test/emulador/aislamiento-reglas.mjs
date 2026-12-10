@@ -87,6 +87,9 @@ await caso('ownerLinked: el primero que escribe gana; quien llega después (el d
   assert.equal(await put(PLAT, `gastrogoan/ownerLinked/${K}`, A, 'uid-del-atacante-0123456789'), 200);
   const s = await put(PLAT, `gastrogoan/ownerLinked/${K}`, B, 'uid-del-dueno-real-0123456789'); assert.ok(s === 401 || s === 403, 'status ' + s);
 });
+await caso('CONTROL: una sesión anónima NO puede listar los negocios (gastrogoan/public): solo el administrador, para «Medir» de Plataforma', async () => {
+  const r = await get(PLAT, 'gastrogoan/public?shallow=true', A); assert.ok(r.st === 401 || r.st === 403, 'status ' + r.st);
+});
 await caso('CONTROL: no se puede escribir en las listas de licencias (issuedCodes) sin ser el administrador', async () => {
   const s = await put(PLAT, 'gastrogoan/issuedCodes/ABCD2345', A, {x: 1}); assert.ok(s === 401 || s === 403, 'status ' + s);
 });
