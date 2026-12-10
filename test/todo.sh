@@ -162,6 +162,7 @@ lanzar; node test/fechas-locales.mjs > "$SALIDA/fechas-locales.txt" 2>&1 & PFLOC
 lanzar; node test/datos-no-se-pierden.mjs > "$SALIDA/datos-no-se-pierden.txt" 2>&1 & PDNSP=$!
 lanzar; node test/cierre-mes-fecha.mjs > "$SALIDA/cierre-mes-fecha.txt" 2>&1 & PCMF=$!
 lanzar; node test/reclamar-propiedad.mjs > "$SALIDA/reclamar-propiedad.txt" 2>&1 & PRECP=$!
+lanzar; node test/identidad-negocio.mjs > "$SALIDA/identidad-negocio.txt" 2>&1 & PIDNEG=$!
 lanzar; node test/precio-escandallo-tpv.mjs > "$SALIDA/precio-escandallo-tpv.txt" 2>&1 & PPETPV=$!
 lanzar; node test/pago-dos-tablets.mjs > "$SALIDA/pago-dos-tablets.txt" 2>&1 & PPDT=$!
 lanzar; node test/vales-dos-aparatos.mjs > "$SALIDA/vales-dos-aparatos.txt" 2>&1 & PVDA=$!
@@ -666,6 +667,7 @@ espera $PVDA "Vales regalo en dos aparatos (GG-034): los canjes se unen y el sal
 espera $PPDT "Pago con tarjeta en dos tablets (GG-037): la comisión no se duplica al sincronizar" "$SALIDA/pago-dos-tablets.txt" "los casos de pago con dos tablets pasaron"
 espera $PPETPV "Precio Escandallo → TPV (GG-031): cambiar el PVP llega al precio que cobra el TPV sin abrir la Oferta" "$SALIDA/precio-escandallo-tpv.txt" "los casos de precio Escandallo → TPV pasaron"
 espera $PRECP "Reclamar la propiedad del negocio sin correo (C1): capacidad derivada de usuario+PIN, tolerante a reglas antiguas" "$SALIDA/reclamar-propiedad.txt" "los casos de reclamar la propiedad pasaron"
+espera $PIDNEG "Identidad del negocio sin correo (C1): segundo aparato del dueño, sesión renovada, aviso discreto con reglas antiguas, reglas con el candado" "$SALIDA/identidad-negocio.txt" "los casos de identidad del negocio pasaron"
 espera $PCMF "Cierre de mes con fecha (A4, GG-024): hora de cierre, fusión entre aparatos y aviso de ventas posteriores" "$SALIDA/cierre-mes-fecha.txt" "los casos del cierre de mes con fecha pasaron"
 espera $PDNSP "Datos que no se pierden (A5): archivar solo ejercicios cerrados, jornada con autor, empleado sin acceso a la nube, sucursal sin identidad del padre" "$SALIDA/datos-no-se-pierden.txt" "los casos de datos que no se pierden pasaron"
 espera $PFLOC "Fechas locales a las 00:30 de Madrid (A4, GG-026): conciliación, motor fiscal e I+D" "$SALIDA/fechas-locales.txt" "los casos de fechas locales pasaron"

@@ -14649,17 +14649,42 @@ async function ggReclamarPropiedad(){
     if(!pid || !S) return;
     const marcaLS = 'gastrogoan_propiedad_' + pid;
     let marca = null; try{ marca = JSON.parse(localStorage.getItem(marcaLS)); }catch(e){}
-    if(marca && marca.s === S.slice(0, 12) && marca.ok) return;                               // ya reclamado desde este aparato
-    if(marca && marca.t && Date.now() - marca.t < PROPIEDAD_REINTENTO_MS) return;             // se intentó hace poco (reglas antiguas)
+    if(marca && marca.t && !marca.ok && Date.now() - marca.t < PROPIEDAD_REINTENTO_MS) return;   // se intentó hace poco (reglas antiguas): no se insiste
     const app = await getPublicMirrorApp(); if(!app) return;
     const au = app.auth && app.auth(); const uid = au && au.currentUser && au.currentUser.uid; if(!uid) return;
+    // La marca recuerda TAMBIÉN la sesión anónima con la que se reclamó: si esa sesión se renueva (otro uid), el aparato ya no figura en `owners/` y, con el candado
+    // puesto, no podría volver a escribir `cifrado`. Sin comprobar el uid se daba por reclamado para siempre.
+    if(marca && marca.ok && marca.s === S.slice(0, 12) && marca.u === uid) return;            // ya reclamado desde este aparato y esta sesión
     const base = app.database().ref('gastrogoan/public/' + pid);
-    let ok = false;
+    let ok = false, denegado = false;
     try{ await base.child('ownerKeys/' + S).set(true); }catch(e){ /* reglas antiguas, o ya hay propietario: se prueba igualmente darse de alta */ }
-    try{ await base.child('owners/' + uid).set({k: S}); ok = true; }catch(e){ ok = false; }
-    try{ localStorage.setItem(marcaLS, JSON.stringify({s: S.slice(0, 12), ok, t: Date.now()})); }catch(e){}
+    try{ await base.child('owners/' + uid).set({k: S}); ok = true; }catch(e){ ok = false; denegado = true; }
+    // Con reglas antiguas la nube rechaza `ownerKeys`/`owners`: no se rompe nada (el negocio sigue como hoy), solo se deja constancia para un aviso discreto.
+    if(!ok) console.warn('ownerKeys no admitido: reglas antiguas (o la capacidad es de otra cuenta); el negocio sigue sin candado');
+    try{ localStorage.setItem(marcaLS, JSON.stringify({s: S.slice(0, 12), u: uid, ok, t: Date.now(), den: denegado})); }catch(e){}
   }catch(e){ /* nunca rompe nada: es una mejora de seguridad opcional hasta que haya reglas nuevas */ }
   finally{ reclamandoPropiedad = false; }
+}
+/* Estado del candado de ESTE negocio visto desde este aparato: 'reclamado' | 'reglas-antiguas' | 'pendiente' (aún no se intentó, o no es sesión de propietario). */
+function ggPropiedadEstado(){
+  try{
+    const pid = getPublicId(); if(!pid) return 'pendiente';
+    const m = JSON.parse(localStorage.getItem('gastrogoan_propiedad_' + pid) || 'null');
+    if(!m) return 'pendiente';
+    return m.ok ? 'reclamado' : 'reglas-antiguas';
+  }catch(e){ return 'pendiente'; }
+}
+/* Aviso discreto de la campana (informativo, «Visto» lo apaga): la nube del negocio aún no admite el candado de propietario. No bloquea nada. */
+function avisoPropiedadReglas(){
+  try{
+    if(typeof isOwnerSession !== 'function' || !isOwnerSession()) return [];
+    if(ggPropiedadEstado() !== 'reglas-antiguas') return [];
+    const vistos = (typeof avisosVistosLeer === 'function') ? avisosVistosLeer() : {};
+    if(vistos.propiedadReglas === 1) return [];
+    return [{count: 1, icon:'ti-shield-lock', id:'propiedadReglas', campana:true, soloDueno:true, ocultable:true,
+      label: gl({es:'Tu nube aún no protege la ficha pública con tu identidad (ownerKeys no admitido: reglas antiguas). Todo funciona igual; actualiza las reglas cuando puedas', ca:'El teu núvol encara no protegeix la fitxa pública amb la teva identitat (ownerKeys no admès: regles antigues). Tot funciona igual; actualitza les regles quan puguis', en:'Your cloud does not yet protect the public listing with your identity (ownerKeys not accepted: old rules). Everything works the same; update the rules when you can'}),
+      onclick: `cerrarAvisos()`}];
+  }catch(e){ return []; }
 }
 /* ===== Copia diaria en la nube DEL PROPIO NEGOCIO (T-026, DT-026) =====
    Cada negocio guarda, en SU Firebase (no en el de GastroGoan: coste cero para la plataforma), una copia comprimida de sus datos una vez al día, y conserva las
