@@ -587,6 +587,8 @@ function entAvisoDelCliente(req){
 function entLatido(){
   try{
     if(typeof DB === 'undefined' || !DB || !DB.business || typeof firebase === 'undefined' || document.visibilityState === 'hidden') return;
+    /* N3: con el oyente de solicitudes sin enganchar (el SDK cargó tarde, o Firebase lo canceló) esta app NO está atendiendo la web: decir «estoy abierta» haría que la web diera por confirmado un pedido que nadie va a ver. */
+    if(typeof publicRequestsListenerAttached !== 'undefined' && !publicRequestsListenerAttached) return;
     const id = typeof getPublicId === 'function' ? getPublicId() : null; if(!id) return;
     getPublicMirrorApp().then(app => { if(app) app.database().ref('gastrogoan/public/' + id + '/info/appVistaTs').set(Date.now()).catch(() => {}); }).catch(() => {});
   }catch(e){}

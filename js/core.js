@@ -1766,10 +1766,18 @@ function cerrarIdb(){
   if(!p) return Promise.resolve();
   return p.then(db => { try{ db.close(); }catch(e){} }).catch(() => {});
 }
-function reallyRemoveBusinessSlot(slotId){
+function reallyRemoveBusinessSlot(slotId, yaEsperado){
   const slots = getBusinessSlots();
   const slot = slots.find(s => s.id === slotId);
   if(!slot) return;
+  /* N4: quitar el negocio ABIERTO borraba su base sin esperar a lo que aún estaba por subir (hasta 6 s). Lo último tecleado llega a la nube antes. */
+  if(!yaEsperado && slotId === ACTIVE_SLOT && cloudRef && slotTieneCambiosSinSubir(slotId)){
+    try{ flushCloudSync(); }catch(e){}
+    if(typeof showToast === 'function') showToast(gl({es:'Subiendo los últimos cambios antes de quitarlo…', ca:'Pujant els últims canvis abans de treure\'l…', en:'Uploading the latest changes before removing it…'}), 3000);
+    const t0 = Date.now();
+    const iv = setInterval(() => { if(!slotTieneCambiosSinSubir(slotId) || Date.now() - t0 > 6000){ clearInterval(iv); reallyRemoveBusinessSlot(slotId, true); } }, 300);
+    return;
+  }
   const borrarBase = () => {
     const req = indexedDB.deleteDatabase(slotIdbName(slotId));
     req.onblocked = () => console.warn('Borrado de datos bloqueado: queda alguna pestaña abierta con este negocio', slotId);
@@ -2620,6 +2628,7 @@ async function cargarBaseSync(tenantId){
 function olvidarBaseSync(){
   syncBasePend.clear();
   try{ Object.keys(DB).forEach(k => { idbSet('syncbase:' + k, null).catch(() => {}); }); }catch(e){}
+  if(typeof vnOlvidarBaseDisco === 'function') vnOlvidarBaseDisco();
 }
 let cloudSyncTimer = null;
 let publicMirrorSyncTimer = null;
@@ -7064,6 +7073,24 @@ function mergeListaDeNombres(local, remote, lastSyncedJson){
   return out;
 }
 
+/* GG-053 (a medias, N-A1): listas SIMPLES sin id que dos aparatos editan: premios de fidelidad (`loyaltyRewards`) y cartas/menús activos en el TPV.
+   La nube sustituía la lista entera, así que un premio añadido aquí mientras otro aparato añadía el suyo se perdía. A tres bandas contra la foto de lo
+   último sincronizado: lo que se quitó AQUÍ sigue quitado, lo que se añadió AQUÍ se conserva, y en todo lo demás manda la nube (incluidas sus bajas).
+   Sin foto anterior no se puede distinguir nada y manda la nube, como siempre. */
+const LISTAS_TRES_BANDAS = new Set(['loyaltyRewards', 'activeCartaIds', 'activeMenuIds']);
+function mergeListaTresBandas(local, remote, lastSyncedJson){
+  if(!Array.isArray(local) || !Array.isArray(remote)) return remote;
+  let base = null;
+  if(lastSyncedJson){ try{ base = JSON.parse(lastSyncedJson); }catch(e){} }
+  if(!Array.isArray(base)) return remote;
+  const k = x => (x && typeof x === 'object') ? canonicalStringify(x) : String(x);
+  const enBase = new Set(base.map(k)), enLocal = new Set(local.map(k)), enRemoto = new Set(remote.map(k));
+  const quitadoAqui = new Set([...enBase].filter(x => !enLocal.has(x)));
+  const out = remote.filter(x => !quitadoAqui.has(k(x)));
+  local.forEach(x => { if(!enBase.has(k(x)) && !enRemoto.has(k(x))) out.push(x); });
+  return out;
+}
+
 // DB.stock no es un array (es un mapa {ingredientId: {qty, min}}), así que
 // no lo cubre mergeArraysById/MERGEABLE_ARRAYS: sin esto, dos dispositivos
 // offline ajustando stock de DOS ingredientes distintos a la vez (uno
@@ -7631,6 +7658,7 @@ function anotarLapidas(){
       });
     });
   });
+  if(anotarLineasQuitadas()) cambio = true;
   // Las caducadas se van solas, para que el mapa no crezca sin fin.
   const limite = Date.now() - LAPIDA_DIAS * 86400000;
   Object.keys(mapa).forEach(k => { if(!(mapa[k] > limite)){ delete mapa[k]; cambio = true; } });
@@ -8053,7 +8081,7 @@ function programarReintentoSdk(){
   const ms = esperas[Math.min(sdkReintentos, esperas.length - 1)]; sdkReintentos++;
   sdkReintentoTimer = setTimeout(() => {
     sdkReintentoTimer = null;
-    recargarSdkFirebase().then(ok => { if(ok){ sdkReintentos = 0; initCloud(); } else programarReintentoSdk(); });
+    recargarSdkFirebase().then(ok => { if(ok){ sdkReintentos = 0; initCloud(); initPublicRequestsListener(); } else programarReintentoSdk(); });   // N3: el oyente de la web también, o se quedaba sordo hasta recargar
   }, ms);
 }
 
@@ -10947,6 +10975,7 @@ function syncOwnerBusinessList(){
   ownerListSyncEnCurso = syncOwnerBusinessListInterno().finally(() => { ownerListSyncEnCurso = null; });
   return ownerListSyncEnCurso;
 }
+const conservadosAvisados = new Set();
 async function syncOwnerBusinessListInterno(){
   const authKey = getOwnerAuthKey();
   if(!authKey) return false;
@@ -10962,7 +10991,7 @@ async function syncOwnerBusinessListInterno(){
     const me = currentOwnerId();
     // Lo que he borrado/añadido aquí y aún no ha llegado a la nube manda sobre lo que se lea.
     const pendientes = new Map(ownerListOutboxLeer().filter(x => x.authKey === authKey).map(x => [x.tenantId, x.op]));
-    const quitados = [];
+    const quitados = [], conservados = [];
     Object.entries(businesses).forEach(([tId, info]) => {
       if(!info || !info.code) return;
       const op = pendientes.get(tId);
@@ -10971,7 +11000,10 @@ async function syncOwnerBusinessListInterno(){
         const local = slotDeNegocio(slots, info.code, tId);
         if(local && me && local.ownerId && local.ownerId !== me) return;   // es de otra cuenta de este aparato
         // El negocio abierto ahora mismo no se quita bajo los pies de nadie: se quita cuando deje de estar activo.
-        if(local && local.id !== ACTIVE_SLOT) quitados.push(local);
+        if(local && local.id !== ACTIVE_SLOT){
+          /* N4: si aquí hay cambios de ese negocio que NO han llegado a la nube, borrar la copia local los perdería para siempre: se conserva (y se avisa) hasta que se suban. */
+          if(slotTieneCambiosSinSubir(local.id)) conservados.push(local); else quitados.push(local);
+        }
         return;
       }
       if(op === 'unlink') return;   // lo borré aquí y la nube aún no lo sabe: no se vuelve a traer
@@ -11014,6 +11046,10 @@ async function syncOwnerBusinessListInterno(){
       slots = slots.filter(x => !ids.has(x.id));
       changed = true;
       if(typeof showToast === 'function') showToast(gl({es: quitados.length === 1 ? 'Se quitó «' + quitados[0].name + '»: lo borraste desde otro dispositivo.' : 'Se quitaron ' + quitados.length + ' negocios que borraste desde otro dispositivo.', ca: quitados.length === 1 ? 'S\'ha tret «' + quitados[0].name + '»: el vas esborrar des d\'un altre dispositiu.' : 'S\'han tret ' + quitados.length + ' negocis que vas esborrar des d\'un altre dispositiu.', en: quitados.length === 1 ? '“' + quitados[0].name + '” was removed: you deleted it from another device.' : quitados.length + ' businesses you deleted from another device were removed.'}), 6000);
+    }
+    if(conservados.length && typeof showToast === 'function' && !conservadosAvisados.has(conservados.map(c => c.id).join())){
+      conservadosAvisados.add(conservados.map(c => c.id).join());
+      showToast(gl({es: 'Quitaste «' + conservados[0].name + '» desde otro dispositivo, pero aquí tiene cambios sin subir a la nube: se conserva hasta que se suban (ábrelo con internet).', ca: 'Vas treure «' + conservados[0].name + '» des d\'un altre dispositiu, però aquí té canvis sense pujar al núvol: es conserva fins que es pugin (obre\'l amb internet).', en: 'You removed “' + conservados[0].name + '” from another device, but here it has changes not yet uploaded to the cloud: it is kept until they are uploaded (open it online).'}), 9000);
     }
     if(changed) saveBusinessSlots(slots.length ? slots : [{id:'default', name:'Mi negocio'}]);
     return changed;
@@ -11307,6 +11343,54 @@ function avisarSiFacturaDuplicada(ventas){
   }catch(e){ console.error('Error detectando factura duplicada', e); }
 }
 
+/* Suma las lápidas de línea de dos versiones de una comanda (gana la más reciente). null si ninguna tiene. */
+function unirLineasQuitadas(a, b){
+  const ok = x => x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).length;
+  if(!ok(a) && !ok(b)) return null;
+  const out = {};
+  [a, b].forEach(m => { if(ok(m)) Object.keys(m).forEach(k => { const t = Number(m[k]) || 1; if(!out[k] || t > out[k]) out[k] = t; }); });
+  return out;
+}
+/* ¿Qué líneas tenía cada comanda en la última foto sincronizada? Se parsea UNA vez por foto. */
+const lineasPreviasCache = {s: null, mapa: null};
+function lineasPreviasDeComandas(snapStr){
+  if(lineasPreviasCache.s === snapStr) return lineasPreviasCache.mapa;
+  let mapa = null;
+  try{
+    const arr = JSON.parse(snapStr);
+    if(Array.isArray(arr)){
+      mapa = new Map();
+      arr.forEach(o => { if(o && o.id != null && Array.isArray(o.items)) mapa.set(String(o.id), o.items.filter(l => l && l.lineId != null).map(l => String(l.lineId))); });
+    }
+  }catch(e){ mapa = null; }
+  lineasPreviasCache.s = snapStr; lineasPreviasCache.mapa = mapa;
+  return mapa;
+}
+/* N5: se anota SOLA, igual que anotarLapidas (decenas de sitios quitan una línea con splice y bastaría olvidar uno): la línea que estaba en la
+   última foto subida y ya no está en su comanda recibe lápida; una línea que vuelve a estar (se movió de mesa y regresó) la pierde. */
+function anotarLineasQuitadas(){
+  if(!lastSyncedSnapshot || !lastSyncedSnapshot.tpvOrders || !Array.isArray(DB.tpvOrders)) return false;
+  const previas = lineasPreviasDeComandas(lastSyncedSnapshot.tpvOrders);
+  if(!previas) return false;
+  let cambio = false;
+  DB.tpvOrders.forEach(o => {
+    if(!o || o.id == null || !Array.isArray(o.items)) return;
+    const ahora = new Set(o.items.filter(l => l && l.lineId != null).map(l => String(l.lineId)));
+    if(o.lineasQuitadas && typeof o.lineasQuitadas === 'object'){
+      ahora.forEach(id => { const k = claveSeguraFirebase(id); if(o.lineasQuitadas[k] != null){ delete o.lineasQuitadas[k]; cambio = true; } });
+    }
+    const antes = previas.get(String(o.id));
+    if(antes) antes.forEach(id => {
+      if(ahora.has(id)) return;
+      const k = claveSeguraFirebase(id);
+      if(!o.lineasQuitadas || typeof o.lineasQuitadas !== 'object') o.lineasQuitadas = {};
+      if(o.lineasQuitadas[k] == null){ o.lineasQuitadas[k] = Date.now(); cambio = true; }
+    });
+    if(o.lineasQuitadas && !Object.keys(o.lineasQuitadas).length) delete o.lineasQuitadas;
+  });
+  return cambio;
+}
+
 /* Une las líneas de una misma comanda tomadas en dos dispositivos.
    Cada línea lleva su propio `lineId` desde que se crea; las comandas
    abiertas ANTES de esa versión no lo tienen, y ahí no hay forma fiable de
@@ -11317,11 +11401,17 @@ function avisarSiFacturaDuplicada(ventas){
    unidad del mismo plato), se queda la de la nube: no se inventan
    cantidades sumando, que sería peor error que perder una unidad. */
 function mergeOrderLines(localOrder, remoteOrder){
-  const locales = Array.isArray(localOrder.items) ? localOrder.items : [];
-  const remotas = Array.isArray(remoteOrder.items) ? remoteOrder.items : [];
-  if(!locales.length) return remoteOrder;
+  /* N5: las líneas quitadas de una comanda (anular un plato marchado, quitar uno de más) llevan lápida POR LÍNEA en `lineasQuitadas`
+     ({lineId: cuándo}); las de los dos aparatos se suman. Sin ella, la unión de abajo volvía a meter la línea en cuanto la otra tablet
+     (cocina) subía el bloque entero con su copia antigua: se cobraba un plato anulado con el stock ya repuesto. */
+  const lapidasLinea = unirLineasQuitadas(localOrder.lineasQuitadas, remoteOrder.lineasQuitadas);
+  const quitada = l => !!(lapidasLinea && l && l.lineId != null && lapidasLinea[claveSeguraFirebase(l.lineId)] != null);
+  const locales = (Array.isArray(localOrder.items) ? localOrder.items : []).filter(l => !quitada(l));
+  const remotas = (Array.isArray(remoteOrder.items) ? remoteOrder.items : []).filter(l => !quitada(l));
+  const conLapidas = o => lapidasLinea ? Object.assign({}, o, {lineasQuitadas: lapidasLinea}) : o;
+  if(!locales.length) return lapidasLinea ? conLapidas(Object.assign({}, remoteOrder, {items: remotas})) : remoteOrder;
   const todasConId = arr => arr.every(l => l && l.lineId != null);
-  if(!todasConId(locales) || !todasConId(remotas)) return remoteOrder;
+  if(!todasConId(locales) || !todasConId(remotas)) return lapidasLinea ? conLapidas(Object.assign({}, remoteOrder, {items: remotas})) : remoteOrder;
   const remotasPorId = new Map();
   remotas.forEach(l => remotasPorId.set(l.lineId, l));
   const unidas = [];
@@ -11349,7 +11439,7 @@ function mergeOrderLines(localOrder, remoteOrder){
      pagadas.
      Cobrar es un punto de no retorno: si un lado ya cobró, la comanda se queda
      cobrada, y las líneas que llegaron después se avisan en vez de perderse. */
-  const fusionada = Object.assign({}, remoteOrder, {items: unidas});
+  const fusionada = conLapidas(Object.assign({}, remoteOrder, {items: unidas}));
   const yaCobrada = localOrder.status === 'pagada' || remoteOrder.status === 'pagada';
   if(yaCobrada && fusionada.status !== 'pagada'){
     const cobrado = localOrder.status === 'pagada' ? localOrder : remoteOrder;
@@ -11453,6 +11543,8 @@ function applyRemoteBlock(key, remoteValue){
   const remotaBase = merged;   // para reconocer, al final, que la fusión no cambió ni una fila de la nube (ver más abajo)
   if(LISTAS_DE_NOMBRES.has(key) && Array.isArray(DB[key]) && Array.isArray(merged)){
     merged = mergeListaDeNombres(DB[key], merged, lastSyncedSnapshot && lastSyncedSnapshot[key]);
+  } else if(LISTAS_TRES_BANDAS.has(key) && Array.isArray(DB[key]) && Array.isArray(merged)){
+    merged = mergeListaTresBandas(DB[key], merged, lastSyncedSnapshot && lastSyncedSnapshot[key]);
   } else if(MERGEABLE_ARRAYS.has(key) && Array.isArray(DB[key]) && Array.isArray(merged)){
     warnIfConcurrentEditLost(key, DB[key], merged);
     const tokensAntes = key === 'tables' ? qrTokensDeMesas(DB[key]) : null;
@@ -11850,6 +11942,7 @@ function mergeRemoteIntoLocal(val){
         });
       }
     }
+    if(LISTAS_TRES_BANDAS.has(key) && Array.isArray(DB[key]) && Array.isArray(value)) value = mergeListaTresBandas(DB[key], value, lastSyncedSnapshot && lastSyncedSnapshot[key]);
     if(key === 'borrados') value = mergeLapidas(DB.borrados, value);
     // Lo mismo que en applyRemoteBlock: lo borrado no vuelve por la puerta de
     // atrás del arranque, que es justo cuando llega la nube entera de golpe.
@@ -12008,7 +12101,7 @@ function reintentarNubeAhora(){
   updateSyncBadge('pending');
   if(typeof firebase === 'undefined'){
     // Sin el componente de conexión no hay nube: se vuelve a pedir ahora mismo, sin esperar a recargar la página.
-    recargarSdkFirebase().then(ok => { if(ok){ sdkReintentos = 0; initCloud(); } else { updateSyncBadge('error'); } });
+    recargarSdkFirebase().then(ok => { if(ok){ sdkReintentos = 0; initCloud(); initPublicRequestsListener(); } else { updateSyncBadge('error'); } });
     return true;
   }
   initCloud();
@@ -12108,9 +12201,18 @@ function startCloudSync(tenantId){
         });
       }else{
         // La foto base de la última vez (GG-049) se carga ANTES de fusionar; si no hay (primera vez, otra nube) sigue como siempre.
-        cargarBaseSync(tenantId).catch(() => null).then(base => {
-          if(base && !lastSyncedSnapshot) lastSyncedSnapshot = base;
-          mergeRemoteIntoLocal(val);
+        Promise.all([cargarBaseSync(tenantId).catch(() => null), (typeof vnCargarBaseDisco === 'function' ? vnCargarBaseDisco(tenantId) : null)]).then(([base]) => {
+          /* N8: con la lectura local fallida el negocio de este aparato es un VACÍO provisional: con la foto de la última vez, la fusión a tres bandas tomaría ese vacío por «cambios locales» (nombre, horario, NIF…) y los subiría borrando los de la nube. Sin foto, manda la nube entera (como un aparato nuevo). */
+          if(base && !lastSyncedSnapshot && !dbLoadFailedFlag) lastSyncedSnapshot = base;
+          /* N1: lo borrado en este aparato mientras no había nube (o sin SDK) no tenía lápida, porque las lápidas se anotan al SUBIR y sin foto de lo
+             sincronizado flushCloudSync se va de vacío. Con la foto de la última vez ya cargada, se anotan AHORA, antes de que la fusión vuelva a
+             meter lo que la nube todavía tiene. Con la lectura local fallida (DB vacía) NO: todo parecería borrado. */
+          if(lastSyncedSnapshot && !dbLoadFailedFlag){
+            try{ if(anotarLapidas()) guardarLocalDB().catch(() => {}); }catch(e){ console.error('No se pudieron anotar las lápidas del arranque', e); }
+          }
+          /* GG-058: una excepción en la fusión COMPLETA del arranque dejaba al aparato sin oyentes de bloques (no recibía nada más) con el indicador en verde. */
+          try{ mergeRemoteIntoLocal(val); }
+          catch(e){ console.error('No se pudo fundir la nube al arrancar', e); recordSyncError(e); }
           attachCloudChildListeners();
         });
       }
@@ -14138,10 +14240,25 @@ function pushAllToCloud(){
 /* Cuenta cuántas veces se ha pedido subir algo. flushCloudSync la mira antes y después de
    la subida para saber si «mientras tanto hubo otro cambio» sin volver a convertir a texto
    TODO el negocio (con 20.000 ventas era una pasada de ~1 s en un móvil, en cada subida). */
+/* N4: ¿este negocio tiene cambios que aún no han llegado a la nube? Se apunta en localStorage POR HUECO (clave aparte, que otro hueco puede leer sin abrir su
+   base): lo pone el primer cambio y lo quita una subida confirmada sin nada más por detrás. Lo lee `syncOwnerBusinessList` antes de borrar la copia local de
+   un negocio que se quitó desde otro dispositivo: lo que solo existe en este aparato no se pierde (NORMA nº 1, regla 4). */
+const SLOT_PEND_LS = 'gastrogoan_pend_';
+let slotPendienteMarcado = null;
+function marcarSlotPendiente(si){
+  if(slotPendienteMarcado === si) return;
+  slotPendienteMarcado = si;
+  try{ if(si) localStorage.setItem(SLOT_PEND_LS + ACTIVE_SLOT, '1'); else localStorage.removeItem(SLOT_PEND_LS + ACTIVE_SLOT); }catch(e){}
+}
+function slotTieneCambiosSinSubir(slotId){
+  if(slotId === ACTIVE_SLOT && slotPendienteMarcado !== null) return !!slotPendienteMarcado;
+  try{ return localStorage.getItem(SLOT_PEND_LS + slotId) === '1'; }catch(e){ return false; }
+}
 let cambiosLocalesSeq = 0;
 function scheduleCloudSync(){
   if(vgLeyendoOtroNegocio) return;
   cambiosLocalesSeq++;
+  marcarSlotPendiente(true);
   schedulePublicMirrorSync();
   if(!cloudRef) return;
   // Antes el badge solo decía "conectado/desconectado" del socket, sin
@@ -14345,7 +14462,7 @@ function flushCloudSync(){
   /* Antes de subir, se anota lo que se ha borrado desde la última vez. Aquí y
      no en cada función de borrado: la app tiene decenas y bastaría olvidar una
      para que ese borrado se deshiciera solo. */
-  anotarLapidas();
+  if(anotarLapidas()) guardarLocalDB().catch(() => {});   // N1: la lápida anotada solo en memoria se perdía si la subida no se confirmaba y la pestaña moría
   const updates = {};
   const pendingJson = {};
   /* Con las ventas «una a una» (js/ventas-nube.js) `sales` NO pasa por aquí: ni se convierte a texto ni se sube entera. */
@@ -14394,7 +14511,7 @@ function flushCloudSync(){
     }catch(e){ /* si el snapshot no se puede leer, se sube entero */ }
   }
   const keys = Object.keys(updates);
-  if(keys.length === 0 && !vn.hay){ marcarNubeAlDia(); return; }
+  if(keys.length === 0 && !vn.hay){ marcarSlotPendiente(false); marcarNubeAlDia(); return; }
   const seqAlSubir = cambiosLocalesSeq;
   const bloquesEnVuelo = Object.keys(pendingJson);
   bloquesEnVuelo.forEach(k => { subidaEnVuelo[k] = pendingJson[k]; });
@@ -14423,7 +14540,7 @@ function flushCloudSync(){
       // local (o el reintento de otro bloque sigue en curso), se queda en
       // "pending" hasta que de verdad no falte nada por confirmar.
       const stillPending = cambiosLocalesSeq !== seqAlSubir;
-      if(!stillPending) marcarNubeAlDia({trasSubirBien: true});
+      if(!stillPending){ marcarSlotPendiente(false); marcarNubeAlDia({trasSubirBien: true}); }
     }).catch(onFail);
   }catch(e){
     onFail(e);

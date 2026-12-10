@@ -100,6 +100,51 @@ function vnCanon(v){
 
 const vnEspera = ms => new Promise(r => setTimeout(r, ms));
 
+/* ---------------------------------------------------- base persistente (N2)
+   `vnNube` vive en memoria: al recargar está vacío y, sin saber qué tenía la nube de cada venta, una venta MODIFICADA aquí y sin subir
+   (cierreId de un cierre de caja, anulación, factura) era indistinguible de «ya estaba así» y ganaba la nube: el cierre se deshacía en
+   silencio y el siguiente volvía a contar esas ventas. Se guarda en IndexedDB una HUELLA corta (no el texto: 20.000 ventas serían MB) de lo
+   que la nube tenía de cada una la última vez. Al arrancar, si la nube sigue igual que esa huella, lo que difiere es cambio LOCAL y se conserva
+   y se sube; si la nube cambió, manda la nube como siempre. Una huella atrasada solo puede hacer que gane la nube (lo de antes). */
+const vnBaseDisco = new Map();       // String(id) → huella de lo que la nube tenía de esa venta
+let vnBaseDiscoSucia = false, vnBaseDiscoTimer = null;
+const VN_BASE_CLAVE = 'vnbase';
+function vnHuella(str){
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for(let i = 0; i < str.length; i++){ const ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36) + '.' + str.length.toString(36);
+}
+async function vnCargarBaseDisco(tenantId){
+  try{
+    if(typeof dbLoadFailedFlag !== 'undefined' && dbLoadFailedFlag) return null;   // el negocio local es un vacío provisional: no se fía de nada
+    const r = await idbGet(VN_BASE_CLAVE);
+    // Lo que ya hay en memoria es más reciente que el disco (hasta 3 s de retraso): el disco solo rellena lo que falta.
+    if(r && r.t === tenantId && Array.isArray(r.h)) r.h.forEach(par => { if(Array.isArray(par) && typeof par[1] === 'string' && !vnBaseDisco.has(String(par[0]))) vnBaseDisco.set(String(par[0]), par[1]); });
+  }catch(e){}
+  return null;
+}
+function vnBaseGuardarProgramar(){
+  vnBaseDiscoSucia = true;
+  if(vnBaseDiscoTimer) return;
+  vnBaseDiscoTimer = setTimeout(vnBaseGuardar, 3000);
+}
+async function vnBaseGuardar(){
+  clearTimeout(vnBaseDiscoTimer); vnBaseDiscoTimer = null;
+  if(!vnBaseDiscoSucia) return;
+  if(typeof dbLoadFailedFlag !== 'undefined' && dbLoadFailedFlag) return;
+  vnBaseDiscoSucia = false;
+  try{ await idbSet(VN_BASE_CLAVE, {t: (typeof getTenantId === 'function') ? getTenantId() : null, h: [...vnBaseDisco]}); }catch(e){ vnBaseDiscoSucia = true; }
+}
+function vnOlvidarBaseDisco(){
+  vnBaseDisco.clear(); vnBaseDiscoSucia = false; clearTimeout(vnBaseDiscoTimer); vnBaseDiscoTimer = null;
+  try{ idbSet(VN_BASE_CLAVE, null).catch(() => {}); }catch(e){}
+}
+/* Lo que la nube tiene de la venta `sid` (texto canónico) y su huella. */
+function vnNota(sid, json){ vnNube.set(sid, json); vnBaseDisco.set(sid, vnHuella(json)); vnBaseGuardarProgramar(); }
+function vnOlvida(sid){ vnNube.delete(sid); if(vnBaseDisco.delete(sid)) vnBaseGuardarProgramar(); }
+
 /* ---------------------------------------------------------------- escuchar */
 function vnDetener(){
   vnOyentes.forEach(o => { try{ o.ref.off(o.ev, o.fn); }catch(e){} });
@@ -164,7 +209,7 @@ async function vnProcesar(){
       // el siguiente envío lo vuelve a subir (nunca se pierde una venta por un borrado sin lápida). Un «borrado» que es
       // en realidad el rechazo de una escritura nuestra (aún en vuelo) tampoco cuenta.
       if(vnEnVuelo.has(sid) && vnEnVuelo.get(sid) !== null) return;
-      vnNube.delete(sid);
+      vnOlvida(sid);
     });
     const entradas = [...ent.entries()];
     for(let i = 0; i < entradas.length; i += VN_TROZO){
@@ -176,13 +221,15 @@ async function vnProcesar(){
         const json = vnCanon(remota);
         if(vnEnVuelo.has(sid) && vnEnVuelo.get(sid) === json) return;     // el eco de lo que acabamos de subir: no es de nadie más
         const base = vnNube.get(sid);
-        vnNube.set(sid, json);
+        const huellaVieja = base === undefined ? vnBaseDisco.get(sid) : undefined;   // N2: lo que la nube tenía la última vez que este aparato la vio (otra sesión)
+        vnNota(sid, json);
         const pos = idx.get(sid);
         if(pos === undefined){
           if(hayLapida('sales', sid)) return;      // borrada: queda anotada en vnNube y el siguiente envío la quita de la nube
           lista.push(remota); idx.set(sid, lista.length - 1); nuevas++; huboCambio = true; return;
         }
         if(base === json) return;                   // la nube no ha cambiado desde la última vez: manda lo local, que puede ser más nuevo
+        if(huellaVieja !== undefined && huellaVieja === vnHuella(json)) return;   // ídem tras reabrir: la nube sigue como la dejamos, así que lo que difiere es cambio local (se sube en el siguiente envío)
         const local = lista[pos];
         if(local === remota || sonIgualesRapido(local, remota)) return;
         const jl = vnCanon(local);
@@ -197,7 +244,7 @@ async function vnProcesar(){
           if(dpos === undefined){ lista.push(derivada); idx.set(dsid, lista.length - 1); }
           nuevas++; huboCambio = true; apartadas = true; return;
         }
-        if(base !== undefined && jl !== base) conflictos++;   // las dos cosas cambiaron: gana la nube, igual que siempre
+        if((base !== undefined && jl !== base) || (huellaVieja !== undefined && vnHuella(jl) !== huellaVieja)) conflictos++;   // las dos cosas cambiaron: gana la nube, igual que siempre
         lista[pos] = remota; huboCambio = true;
       });
       if(i + VN_TROZO < entradas.length) await vnEspera(0);
@@ -316,7 +363,7 @@ async function vnSubirLotes(subir, borrar, progreso){
       lote.forEach(x => { u[vnClave(x.sid)] = x.s ? sinIndefinidos(x.s) : null; });
       await vnRef.update(u);
       lote.forEach(x => {
-        if(x.json === null) vnNube.delete(x.sid); else { vnNube.set(x.sid, x.json); vnSucias.delete(x.sid); }
+        if(x.json === null) vnOlvida(x.sid); else { vnNota(x.sid, x.json); vnSucias.delete(x.sid); }
         pendientes.delete(x.sid);
         if(vnEnVuelo.get(x.sid) === x.json) vnEnVuelo.delete(x.sid);
       });
@@ -523,5 +570,6 @@ function vnTarjetaInterior(){
 
 /* Un aparato que se cierra no debe dejar ventas por subir sin intentarlo. */
 if(typeof document !== 'undefined'){
-  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden' && vnListo && vnActivo() && typeof flushCloudSync === 'function') flushCloudSync(); });
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden'){ vnBaseGuardar(); if(vnListo && vnActivo() && typeof flushCloudSync === 'function') flushCloudSync(); } });
+  window.addEventListener('pagehide', () => { vnBaseGuardar(); });
 }

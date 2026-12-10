@@ -178,6 +178,7 @@ lanzar; node test/lectura-local-fallida.mjs > "$SALIDA/lectura-local-fallida.txt
 lanzar; node test/historiales-fusion.mjs > "$SALIDA/historiales-fusion.txt" 2>&1 & PHFU=$!
 lanzar; node test/business-arranque-tres-bandas.mjs > "$SALIDA/business-arranque-tres-bandas.txt" 2>&1 & PBAT=$!
 lanzar; node test/selector-sin-fantasma.mjs > "$SALIDA/selector-sin-fantasma.txt" 2>&1 & PSSF=$!
+lanzar; node test/sync-tanda3.mjs > "$SALIDA/sync-tanda3.txt" 2>&1 & PST3=$!
 lanzar; node test/importes.mjs > "$SALIDA/importes.txt" 2>&1 & PIMPT=$!
 lanzar; node test/dos-cargas.mjs > "$SALIDA/dos-cargas.txt" 2>&1 & PDOSC=$!
 lanzar; node test/personal.mjs > "$SALIDA/personal.txt" 2>&1 & P135=$!
@@ -673,4 +674,5 @@ espera $PCCND "Copia diaria en la nube del propio negocio (T-026)" "$SALIDA/copi
 espera $PCTCO "Pedido pagado online al que se añade algo: ticket original intacto y segundo ticket (GG-036)" "$SALIDA/ticket-complemento.txt" "los casos del segundo ticket por lo añadido pasaron"
 espera $PCPLA "Admin: mantenimiento de la plataforma con copia previa y confirmación (GG-042)" "$SALIDA/plataforma-admin.txt" "las barandillas del mantenimiento de la plataforma están"
 espera $PCP3XSS "Panel del coach: lo que llega de la nube de un negocio no ejecuta nada (día, id de objetivo, imagen, criterios) y solo se conecta a una Firebase real (N1)" "$SALIDA/plan360-xss.txt" "los casos de XSS del panel del coach pasaron"
+espera $PST3 "Sincronización, tanda 3 (N1-N8): lo borrado sin nube no resucita, ventas con cierre sin subir se conservan, línea de comanda anulada no vuelve, oyente de la web tras SDK tardío, negocio quitado con cambios sin subir, hora del negocio, candado del cierre" "$SALIDA/sync-tanda3.txt" "los casos de la tanda 3 de sincronización pasaron"
 exit $FALLOS
