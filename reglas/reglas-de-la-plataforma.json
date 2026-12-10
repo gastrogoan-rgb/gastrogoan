@@ -18,6 +18,7 @@
       },
       "public": {
         ".read": "auth != null && auth.token.email === 'gastrogoan@gmail.com'",
+        ".write": "auth != null && auth.token.email === 'gastrogoan@gmail.com'",
         "$publicId": {
           "info": {
             ".read": "auth != null",

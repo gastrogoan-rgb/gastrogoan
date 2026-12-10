@@ -206,6 +206,14 @@ code,pre,kbd{font-family:var(--mono)}
         <button class="btn btn-light" id="plat-copia-btn" onclick="platCopia()" disabled>Descargar copia de los migrados</button>
         <button class="btn btn-light" id="plat-borrar-btn" onclick="platBorrar()" disabled>Borrar los migrados…</button>
       </div>
+      <h3 style="font-size:14px;margin:14px 0 4px">Limpiar espejos de prueba</h3>
+      <p class="muted" style="margin-bottom:8px">Espejos publicados por pruebas automáticas («Restaurante de Prueba» o sin nombre). <b>Clasificar</b> solo lee, por lotes y con progreso. Un nodo solo es borrable si no tiene solicitudes, ni guía, ni nombre corto, ni su id deriva de una licencia emitida; con la menor duda no se toca. Para borrar: descargar la lista, doble confirmación y escribir el número exacto.</p>
+      <div class="alta-btns">
+        <button class="btn btn-primary" id="plat-prueba-clasificar-btn" onclick="platPruebaClasificar()">Clasificar espejos de prueba (solo lectura)</button>
+        <button class="btn btn-light" onclick="platPruebaParar()">Parar</button>
+        <button class="btn btn-light" id="plat-prueba-copia-btn" onclick="platPruebaCopia()" disabled>Descargar lista de los borrables</button>
+        <button class="btn btn-light" id="plat-prueba-borrar-btn" onclick="platPruebaBorrar()" disabled>Borrar los espejos de prueba…</button>
+      </div>
       <p id="plat-estado" class="muted" style="margin-top:8px"></p>
       <div id="plat-tabla" class="table-wrap" style="margin-top:8px"></div>
     </div>
@@ -480,6 +488,156 @@ function doLogout(){
   document.getElementById('panel').classList.add('hidden');
   document.getElementById('login-gate').classList.remove('hidden');
   document.getElementById('login-status').textContent = '';
+}
+/* ===== Limpiar espejos de PRUEBA de la plataforma (GG-042b, 10/12) =====
+   El 10/12 «Medir» contó 43.605 nodos en gastrogoan/public: espejos publicados por pruebas automáticas («Restaurante de Prueba», id de 22 letras).
+   Esta herramienta los distingue de los negocios reales y borra SOLO los que están fuera de toda duda. Primero es de SOLO LECTURA (consultas
+   «superficiales» y el nombre, nunca el nodo entero), y un nodo se puede borrar únicamente si cumple TODO a la vez; con la menor duda, NO se toca:
+     · el nombre del espejo es exactamente «Restaurante de Prueba» o está vacío;
+     · NO tiene solicitudes (`requests`) ni ningún otro dato de actividad: solo `info` (y `cifrado`);
+     · NO tiene guía en `publicLookup`, ni nombre corto en `publicSlugs`;
+     · su id NO se deduce de ninguna licencia emitida (códigos de `issuedCodes` y `adminSalesLog`, ni de los tenantId de `tenantLookup`).
+       Si esa lista no se pudo leer entera, NO hay nada borrable: sin poder comprobarlo, no se borra.
+   Para borrar: lista descargada ANTES (ids y nombres), doble confirmación y escribir el número exacto; se borra por lotes (PATCH multi-ruta de
+   nulls), volviendo a comprobar cada nodo justo antes de su lote, y se puede repetir sin riesgo si se corta. El veredicto es una función PURA
+   (sin red) para poder probarla: test/plataforma-limpieza.mjs.
+   ⚠️ Borrar exige que el administrador tenga `.write` en `public` (reglas de la plataforma del 10/12): con las antiguas, la nube contesta «permiso denegado». */
+const PLAT_PRUEBA_NOMBRE = 'Restaurante de Prueba';
+const PLAT_PRUEBA_HIJOS_OK = {info: 1, cifrado: 1};
+const PLAT_LOTE_BORRADO = 500;
+const PLAT_TOPE_PETICION_MS = 15000;
+let platPrueba = null;
+// El mismo hash que getPublicId() de la app para un negocio dado de alta antes del identificador sorteado (publicIdDerivadoAntiguo, js/core.js).
+function platPublicIdDeTenant(tenantId){ return ggLicHash(tenantId + '·gastrogoan·public·v1').toString(36).padStart(7, '0'); }
+function platPruebaVeredicto(x){
+  const id = String(x.id || '');
+  if(!PLAT_ID_RE.test(id)) return {borrable: false, motivo: 'id no válido'};
+  if(!x.derivados) return {borrable: false, motivo: 'no se pudo comprobar si deriva de una licencia'};
+  if(!x.slugs) return {borrable: false, motivo: 'no se pudieron leer los nombres cortos'};
+  if(!x.guias) return {borrable: false, motivo: 'no se pudieron leer las guías'};
+  if(x.derivados[id]) return {borrable: false, motivo: 'su id deriva de una licencia emitida'};
+  if(x.slugs[id]) return {borrable: false, motivo: 'tiene nombre corto (publicSlugs)'};
+  if(x.guias[id]) return {borrable: false, motivo: 'tiene guía en publicLookup'};
+  if(!Array.isArray(x.hijos)) return {borrable: false, motivo: 'no se pudo leer el nodo'};
+  if(x.hijos.indexOf('requests') >= 0) return {borrable: false, motivo: 'tiene solicitudes'};
+  const otros = x.hijos.filter(h => !PLAT_PRUEBA_HIJOS_OK[h]).sort();
+  if(otros.length) return {borrable: false, motivo: 'tiene datos de actividad (' + otros[0] + ')'};
+  if(x.hijos.indexOf('info') < 0) return {borrable: false, motivo: 'sin espejo (no se puede identificar)'};
+  if(x.nombre === undefined) return {borrable: false, motivo: 'no se pudo leer el nombre'};
+  if(x.nombre !== null && typeof x.nombre !== 'string') return {borrable: false, motivo: 'nombre con formato raro'};
+  if(x.nombre !== null && x.nombre !== '' && x.nombre !== PLAT_PRUEBA_NOMBRE) return {borrable: false, motivo: 'negocio con nombre propio'};
+  return {borrable: true, motivo: x.nombre ? 'de prueba' : 'espejo sin nombre'};
+}
+async function platLeerTope(ruta, shallow){
+  const r = await platConTope(platRest(ruta, shallow).then(v => ({v}), e => ({err: String((e && e.message) || e)})), PLAT_TOPE_PETICION_MS);
+  return r || {err: 'tiempo agotado'};
+}
+// Ids de publicId que se DEDUCEN de licencias reales. null = no se pudo leer algo: entonces nada es borrable.
+async function platPruebaDerivados(){
+  const out = {}, codigos = {};
+  const a = await platLeerTope('gastrogoan/issuedCodes', true);
+  if(a.err || !a.v || typeof a.v !== 'object') return null;
+  Object.keys(a.v).forEach(c => { codigos[c] = 1; });
+  const v = await platLeerTope('gastrogoan/adminSalesLog', false);
+  if(v.err) return null;
+  Object.values(v.v || {}).forEach(e => { if(e && typeof e === 'object') [e.code, e.value, e.codigo].forEach(c => { if(typeof c === 'string' && /^[A-Za-z0-9]{8}$/.test(c)) codigos[c] = 1; }); });
+  const t = await platLeerTope('gastrogoan/tenantLookup', true);
+  if(t.err) return null;
+  Object.keys(t.v || {}).forEach(tid => { out[platPublicIdDeTenant(tid)] = 1; });
+  Object.keys(codigos).forEach(c => { [c, c.toUpperCase()].forEach(k => { try{ out[platPublicIdDeTenant(ggBizTenantId(k))] = 1; }catch(e){} }); });
+  return out;
+}
+async function platPruebaSlugs(){
+  const s = await platLeerTope('gastrogoan/publicSlugs', false);
+  if(s.err) return null;
+  const out = {};
+  Object.values(s.v || {}).forEach(x => { const id = x && typeof x === 'object' ? x.publicId : x; if(typeof id === 'string') out[id] = 1; });
+  return out;
+}
+async function platPruebaGuias(){
+  const g = await platLeerTope('gastrogoan/publicLookup', true);
+  return g.err ? null : ((g.v && typeof g.v === 'object') ? g.v : {});
+}
+async function platPruebaContexto(){ return {derivados: await platPruebaDerivados(), slugs: await platPruebaSlugs(), guias: await platPruebaGuias()}; }
+async function platPruebaLeerUno(id, ctx){
+  const eid = encodeURIComponent(id);
+  const [h, n] = await Promise.all([platLeerTope('gastrogoan/public/' + eid, true), platLeerTope('gastrogoan/public/' + eid + '/info/business/name', false)]);
+  return {id, derivados: ctx.derivados, slugs: ctx.slugs, guias: ctx.guias, hijos: h.err ? null : Object.keys(h.v || {}), nombre: n.err ? undefined : n.v};
+}
+async function platPruebaClasificar(){
+  const est = document.getElementById('plat-estado'), tabla = document.getElementById('plat-tabla');
+  ['plat-prueba-copia-btn', 'plat-prueba-borrar-btn'].forEach(i => { const b = document.getElementById(i); if(b) b.disabled = true; });
+  tabla.innerHTML = ''; est.textContent = 'Clasificando… (solo lectura)';
+  const p = platPrueba = {total: 0, clasificados: 0, borrables: [], noTocar: {}, muestra: [], copiaHecha: false, parar: false, hecho: false};
+  try{
+    const ids = Object.keys((await platRest('gastrogoan/public', true)) || {}); p.total = ids.length;
+    const ctx = await platPruebaContexto();
+    let i = 0;
+    await Promise.all(Array.from({length: 8}, async () => {
+      while(i < ids.length && !p.parar){
+        const id = ids[i++]; let r, x = null;
+        try{ x = await platPruebaLeerUno(id, ctx); r = platPruebaVeredicto(x); }catch(e){ r = {borrable: false, motivo: 'no se pudo comprobar'}; }
+        if(r.borrable) p.borrables.push({id, nombre: x.nombre || '', motivo: r.motivo});
+        else p.noTocar[r.motivo] = (p.noTocar[r.motivo] || 0) + 1;
+        if(++p.clasificados % 25 === 0 || p.clasificados === ids.length) est.textContent = 'Clasificando… ' + p.clasificados + '/' + ids.length + ' (solo lectura)';
+      }
+    }));
+    p.hecho = !p.parar; p.muestra = p.borrables.slice(0, 20);
+    platPruebaPintar();
+  }catch(e){ console.error(e); est.textContent = '⚠️ No se pudo clasificar: ' + (e.message || e) + '. No se ha tocado nada.'; }
+}
+function platPruebaParar(){ if(platPrueba) platPrueba.parar = true; }
+function platPruebaPintar(){
+  const est = document.getElementById('plat-estado'), tabla = document.getElementById('plat-tabla'), p = platPrueba;
+  const motivos = Object.keys(p.noTocar).sort((a, b) => p.noTocar[b] - p.noTocar[a]);
+  const noN = motivos.reduce((s, m) => s + p.noTocar[m], 0);
+  est.textContent = (p.hecho ? '' : '⏹ Parada a medias: ') + `${p.clasificados}/${p.total} nodos mirados · ${p.borrables.length} espejos de prueba BORRABLES · ${noN} que NO se tocan. ` + (p.hecho && p.borrables.length ? 'Descarga la lista y luego podrás borrar.' : '');
+  tabla.innerHTML = '<table><thead><tr><th>No se toca, por…</th><th>Nodos</th></tr></thead><tbody>' + (motivos.map(m => `<tr><td>${esc(m)}</td><td>${p.noTocar[m]}</td></tr>`).join('') || '<tr><td colspan="2">—</td></tr>') + '</tbody></table>' +
+    '<p class="muted" style="margin-top:8px">Muestra de ' + p.muestra.length + ' borrables:</p><table><thead><tr><th>publicId</th><th>Nombre</th><th>Motivo</th></tr></thead><tbody>' + p.muestra.map(b => `<tr><td>${esc(b.id)}</td><td>${esc(b.nombre)}</td><td>${esc(b.motivo)}</td></tr>`).join('') + '</tbody></table>';
+  const cb = document.getElementById('plat-prueba-copia-btn'); if(cb) cb.disabled = !p.hecho || !p.borrables.length;
+  const bb = document.getElementById('plat-prueba-borrar-btn'); if(bb) bb.disabled = true;
+}
+function platPruebaCopia(){
+  const p = platPrueba; if(!p || !p.hecho || !p.borrables.length) return;
+  const est = document.getElementById('plat-estado');
+  try{
+    const blob = new Blob([JSON.stringify({fecha: new Date().toISOString(), borrables: p.borrables.map(b => ({id: b.id, nombre: b.nombre}))})], {type: 'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'espejos-de-prueba-a-borrar-' + todayStr() + '.json'; a.click();
+    p.copiaHecha = true; document.getElementById('plat-prueba-borrar-btn').disabled = false;
+    est.textContent = 'Lista descargada (' + p.borrables.length + ' ids con su nombre). Ya puedes borrar.';
+  }catch(e){ console.error(e); est.textContent = '⚠️ No se pudo descargar la lista: ' + (e.message || e) + '. No se borra nada.'; }
+}
+async function platEscribirRest(ruta, metodo, cuerpo){
+  const u = getApp().auth().currentUser; if(!u) throw new Error('sin sesión');
+  const tok = await u.getIdToken();
+  const r = await fetch(PLATFORM_FIREBASE_CONFIG.databaseURL + '/' + ruta + '.json?auth=' + encodeURIComponent(tok), {method: metodo, headers: {'content-type': 'application/json'}, body: JSON.stringify(cuerpo)});
+  if(!r.ok) throw new Error('HTTP ' + r.status + (r.status === 401 || r.status === 403 ? ' (permiso denegado: ¿están publicadas las reglas nuevas de la plataforma?)' : ''));
+}
+async function platPruebaBorrar(){
+  const p = platPrueba;
+  if(!p || !p.hecho || !p.copiaHecha){ alert('Primero clasifica y descarga la lista.'); return; }
+  const lista = p.borrables.filter(b => PLAT_ID_RE.test(b.id)), n = lista.length;
+  if(!n){ alert('No hay ningún espejo de prueba borrable.'); return; }
+  if(!confirm('Vas a BORRAR ' + n + ' espejos de prueba de public/ (sin solicitudes, sin guía, sin nombre corto y que no se deducen de ninguna licencia). Ya tienes la lista descargada. ¿Seguir?')) return;
+  if(prompt('Segunda confirmación. Escribe el número exacto de nodos a borrar: ' + n) !== String(n)) return;
+  const est = document.getElementById('plat-estado'); let hechos = 0, fallo = ''; const omitidos = [];
+  p.parar = false; p.borrados = p.borrados || {};
+  try{
+    const ctx = await platPruebaContexto();
+    for(let i = 0; i < n && !p.parar; i += PLAT_LOTE_BORRADO){
+      const lote = lista.slice(i, i + PLAT_LOTE_BORRADO).filter(b => !p.borrados[b.id]), ok = [];
+      // Cada nodo se vuelve a comprobar JUSTO antes de su lote: pasó tiempo desde la clasificación y un negocio pudo empezar a usarlo.
+      let k = 0;
+      await Promise.all(Array.from({length: 8}, async () => { while(k < lote.length){ const b = lote[k++]; let r; try{ r = platPruebaVeredicto(await platPruebaLeerUno(b.id, ctx)); }catch(e){ r = {borrable: false, motivo: 'no se pudo comprobar'}; } if(r.borrable) ok.push(b.id); else omitidos.push(b.id + ': ' + r.motivo); } }));
+      if(ok.length){
+        const cuerpo = {}; ok.forEach(id => { cuerpo[id] = null; });
+        await platEscribirRest('gastrogoan/public', 'PATCH', cuerpo);
+        hechos += ok.length; ok.forEach(id => { p.borrados[id] = 1; });
+      }
+      est.textContent = 'Borrando… ' + hechos + '/' + n;
+    }
+  }catch(e){ console.error(e); fallo = ' Se paró: ' + (e.message || e) + '. Lo ya borrado no se repone; vuelve a clasificar para seguir.'; }
+  est.textContent = `Borrados ${hechos} de ${n}.` + (omitidos.length ? ' No se tocaron (ya no se verifican): ' + omitidos.length + ' (p. ej. ' + omitidos.slice(0, 3).join(' | ') + ').' : '') + fallo + ' Vuelve a medir para comprobarlo.';
 }
 async function onLoggedIn(user){
   adminUser = user;

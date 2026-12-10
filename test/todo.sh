@@ -154,6 +154,7 @@ lanzar; node test/iva-por-ticket.mjs > "$SALIDA/iva-por-ticket.txt" 2>&1 & PCIVT
 lanzar; node test/copia-nube-diaria.mjs > "$SALIDA/copia-nube-diaria.txt" 2>&1 & PCCND=$!
 lanzar; node test/ticket-complemento.mjs > "$SALIDA/ticket-complemento.txt" 2>&1 & PCTCO=$!
 lanzar; node test/plataforma-admin.mjs > "$SALIDA/plataforma-admin.txt" 2>&1 & PCPLA=$!
+lanzar; node test/plataforma-limpieza.mjs > "$SALIDA/plataforma-limpieza.txt" 2>&1 & PCLIMP=$!
 lanzar; node test/plan360-xss.mjs > "$SALIDA/plan360-xss.txt" 2>&1 & PCP3XSS=$!
 lanzar; node test/espejo-appvista.mjs > "$SALIDA/espejo-appvista.txt" 2>&1 & PEAV=$!
 lanzar; node test/web-cache-plataforma.mjs > "$SALIDA/web-cache-plataforma.txt" 2>&1 & PWCP=$!
@@ -691,6 +692,7 @@ espera $PCIVT "IVA por ticket redondeado: 303, Panel y libro suman lo mismo (GG-
 espera $PCCND "Copia diaria en la nube del propio negocio (T-026)" "$SALIDA/copia-nube-diaria.txt" "los casos de la copia diaria en la nube pasaron"
 espera $PCTCO "Pedido pagado online al que se añade algo: ticket original intacto y segundo ticket (GG-036)" "$SALIDA/ticket-complemento.txt" "los casos del segundo ticket por lo añadido pasaron"
 espera $PCPLA "Admin: mantenimiento de la plataforma con copia previa y confirmación (GG-042)" "$SALIDA/plataforma-admin.txt" "las barandillas del mantenimiento de la plataforma están"
+espera $PCLIMP "Admin: limpiar espejos de prueba solo borra lo que está fuera de toda duda, con copia, doble confirmación y número (GG-042b)" "$SALIDA/plataforma-limpieza.txt" "la limpieza de espejos de prueba solo borra lo que está fuera de toda duda"
 espera $PCP3XSS "Panel del coach: lo que llega de la nube de un negocio no ejecuta nada (día, id de objetivo, imagen, criterios) y solo se conecta a una Firebase real (N1)" "$SALIDA/plan360-xss.txt" "los casos de XSS del panel del coach pasaron"
 espera $PST3 "Sincronización, tanda 3 (N1-N8): lo borrado sin nube no resucita, ventas con cierre sin subir se conservan, línea de comanda anulada no vuelve, oyente de la web tras SDK tardío, negocio quitado con cambios sin subir, hora del negocio, candado del cierre" "$SALIDA/sync-tanda3.txt" "los casos de la tanda 3 de sincronización pasaron"
 espera $PEAV "Espejo público: republicar la ficha no borra el latido «hay alguien mirando la app» (appVistaTs)" "$SALIDA/espejo-appvista.txt" "el espejo conserva el latido de la app"
