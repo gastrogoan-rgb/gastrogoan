@@ -150,6 +150,8 @@ lanzar; node test/negocios-sin-duplicar.mjs > "$SALIDA/negocios-sin-duplicar.txt
 lanzar; node test/pedidos-verifactu-robustez.mjs > "$SALIDA/pedidos-verifactu-robustez.txt" 2>&1 & PCROB=$!
 lanzar; node test/acceso-fase1.mjs > "$SALIDA/acceso-fase1.txt" 2>&1 & PCAF1=$!
 lanzar; node test/medir-listas.mjs > "$SALIDA/medir-listas.txt" 2>&1 & PCML=$!
+lanzar; node test/nodos-sin-regla.mjs > "$SALIDA/nodos-sin-regla.txt" 2>&1 & PCNSR=$!
+lanzar; node test/pago-mixto-exacto.mjs > "$SALIDA/pago-mixto-exacto.txt" 2>&1 & PCPMX=$!
 lanzar; node test/iva-por-ticket.mjs > "$SALIDA/iva-por-ticket.txt" 2>&1 & PCIVT=$!
 lanzar; node test/copia-nube-diaria.mjs > "$SALIDA/copia-nube-diaria.txt" 2>&1 & PCCND=$!
 lanzar; node test/ticket-complemento.mjs > "$SALIDA/ticket-complemento.txt" 2>&1 & PCTCO=$!
@@ -171,6 +173,8 @@ lanzar; node test/vales-dos-aparatos.mjs > "$SALIDA/vales-dos-aparatos.txt" 2>&1
 lanzar; node test/senal-devolver.mjs > "$SALIDA/senal-devolver.txt" 2>&1 & PSDEV=$!
 lanzar; node test/anular-linea-pagada.mjs > "$SALIDA/anular-linea-pagada.txt" 2>&1 & PALP=$!
 lanzar; node test/cifrado-aparte.mjs > "$SALIDA/cifrado-aparte.txt" 2>&1 & PCIFA=$!
+lanzar; node test/huella-enlace.mjs > "$SALIDA/huella-enlace.txt" 2>&1 & PHUE=$!
+lanzar; node test/reglas-propuesta.mjs > "$SALIDA/reglas-propuesta.txt" 2>&1 & PRPR=$!
 lanzar; node test/qr-antiguo-cerrado.mjs > "$SALIDA/qr-antiguo-cerrado.txt" 2>&1 & PQRA=$!
 lanzar; node test/generador-enlace.mjs > "$SALIDA/generador-enlace.txt" 2>&1 & PGEN=$!
 lanzar; node test/puesta-fiscal-auto.mjs > "$SALIDA/puesta-fiscal-auto.txt" 2>&1 & PPFA=$!
@@ -679,6 +683,8 @@ espera $PPDT "Pago con tarjeta en dos tablets (GG-037): la comisión no se dupli
 espera $PPETPV "Precio Escandallo → TPV (GG-031): cambiar el PVP llega al precio que cobra el TPV sin abrir la Oferta" "$SALIDA/precio-escandallo-tpv.txt" "los casos de precio Escandallo → TPV pasaron"
 espera $PRECP "Reclamar la propiedad del negocio sin correo (C1): capacidad derivada de usuario+PIN, tolerante a reglas antiguas" "$SALIDA/reclamar-propiedad.txt" "los casos de reclamar la propiedad pasaron"
 espera $PIDNEG "Identidad del negocio sin correo (C1): segundo aparato del dueño, sesión renovada, aviso discreto con reglas antiguas, reglas con el candado" "$SALIDA/identidad-negocio.txt" "los casos de identidad del negocio pasaron"
+espera $PHUE "Huella en los enlaces y QR (GG-076): la web solo envía datos personales si la clave de cifrado y la nube que lee dan la huella del enlace; clave reescrita o borrada y guía a una nube ajena no envían; enlaces antiguos siguen igual; aviso rojo si reclamaron el negocio antes" "$SALIDA/huella-enlace.txt" "Huella del enlace: [0-9]+ casos en orden"
+espera $PRPR "Reglas propuestas B1 (GG-015, sin aplicar): solo los dos cambios de ownerAuth, generadas por su script, ninguna copia vigente las lleva y la app ya escribe movedFrom" "$SALIDA/reglas-propuesta.txt" "Reglas propuestas: [0-9]+ casos en orden"
 espera $PIDSINPLAT "Las pruebas automáticas no abren la plataforma de producción (43.605 espejos de prueba el 10/12)" "$SALIDA/sin-plataforma.txt" "Sin escribir en la plataforma"
 espera $PCMF "Cierre de mes con fecha (A4, GG-024): hora de cierre, fusión entre aparatos y aviso de ventas posteriores" "$SALIDA/cierre-mes-fecha.txt" "los casos del cierre de mes con fecha pasaron"
 espera $PDNSP "Datos que no se pierden (A5): archivar solo ejercicios cerrados, jornada con autor, empleado sin acceso a la nube, sucursal sin identidad del padre" "$SALIDA/datos-no-se-pierden.txt" "los casos de datos que no se pierden pasaron"
@@ -692,6 +698,8 @@ espera $PCDUP "Negocios: la lista de la cuenta no crea duplicados y cada creaci�
 espera $PCROB "Pedidos y VeriFactu: no se deshace una recepción en mes cerrado y la cola no se queda parada (GG-039, GG-061)" "$SALIDA/pedidos-verifactu-robustez.txt" "los casos de robustez de pedidos y VeriFactu pasaron"
 espera $PCAF1 "Acceso del propietario: PIN actual al cambiar, PIN corto obligatorio, conexión a los 7 días con emergencia (DT-016 a DT-018)" "$SALIDA/acceso-fase1.txt" "los casos del acceso del propietario fase 1 pasaron"
 espera $PCML "Medir listas grandes y avisar sin borrar nada (GG-068)" "$SALIDA/medir-listas.txt" "los casos de medir listas pasaron"
+espera $PCNSR "Nodos de public/{id}/ sin regla: nada escribe donde las reglas rechazan; aviso de saturación muerto retirado (GG-050)" "$SALIDA/nodos-sin-regla.txt" "los casos de nodos sin regla pasaron"
+espera $PCPMX "Pago mixto: efectivo + tarjeta suman exactamente la cuenta (la tarjeta absorbe el céntimo de tolerancia) y base + cuota de VeriFactu = total (GG-067)" "$SALIDA/pago-mixto-exacto.txt" "los casos de pago mixto exacto pasaron"
 espera $PCIVT "IVA por ticket redondeado: 303, Panel y libro suman lo mismo (GG-025)" "$SALIDA/iva-por-ticket.txt" "los casos del IVA por ticket pasaron"
 espera $PCCND "Copia diaria en la nube del propio negocio (T-026)" "$SALIDA/copia-nube-diaria.txt" "los casos de la copia diaria en la nube pasaron"
 espera $PCTCO "Pedido pagado online al que se añade algo: ticket original intacto y segundo ticket (GG-036)" "$SALIDA/ticket-complemento.txt" "los casos del segundo ticket por lo añadido pasaron"

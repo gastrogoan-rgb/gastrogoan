@@ -65,6 +65,9 @@ await caso('Dueño · el aparato que cambia la contraseña: la nube muda la cuen
   assert.equal(r.ok, true, JSON.stringify(r));
   const ar = await A.evaluate(() => __nube.arbol.gastrogoan.ownerAuth);
   assert.ok(ar[K.nuevo], 'la ruta nueva debe existir'); assert.ok(!ar[K.viejo], 'la ruta vieja debe haberse borrado');
+  // GG-015 (B1): la ruta nueva declara de dónde viene; es lo que exigirá la regla propuesta (reglas/propuesta-plataforma-b1.json).
+  assert.equal(ar[K.nuevo].movedFrom, K.viejo, 'la ruta nueva debe llevar movedFrom = la ruta antigua');
+  assert.equal(ar[K.nuevo].user, USER);
 });
 await caso('Dueño · en ese mismo aparato la contraseña ANTIGUA ya no entra y la NUEVA sí', async () => {
   const vieja = await intentar(A, VIEJO);

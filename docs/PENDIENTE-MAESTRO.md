@@ -129,3 +129,8 @@ VeriFactu como funcional · pedidos de Glovo/Uber/Just Eat dentro de la app · B
 ## 9. Hechos el 27/11
 - Publicación con sello 27/11/2026 07:15: pedido en grupo en la mesa (apagado por defecto), sonda de reglas, pequeños pendientes (ver «Estado 27/11»).
 - Batería completa de anoche: EXIT 0.
+
+
+## C1/B del Control Center (11/12): preparado, a la espera de ti
+- [ ] **Tú** · Cuando quieras cerrar la suplantación de propietarios (GG-015): publicar la app (lleva `movedFrom`), esperar ~7 días y pegar `reglas/propuesta-plataforma-b1.json` en la plataforma. Pasos exactos y cómo deshacerlo en `reglas/NOTAS.md` (sección «C1/B»). **No pegues nada antes de publicar la app.**
+- [ ] **Tú** · Tras actualizar, en cada negocio copiar el enlace/QR NUEVO de Mi Negocio (lleva la huella `k`, GG-076) y reimprimir el QR. Los antiguos siguen funcionando, sin esa protección.
