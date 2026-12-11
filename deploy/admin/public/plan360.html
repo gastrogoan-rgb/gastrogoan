@@ -5129,21 +5129,21 @@ function renderMantPage(clave){
       </div>
       ${!items.length ? `<p class="muted" style="font-size:13px;margin:0 0 8px">Nada todavía.</p>` : items.map(it => `
         <div class="mant-item" style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--border)">
-          <input type="checkbox" ${it.hecho ? 'checked' : ''} onchange="mantMarcar('${sk}','${it.id}',this.checked)" style="width:20px;height:20px;flex:none;margin-top:2px" title="${it.tipo === 'tarea' ? 'Hecha por el negocio' : 'Entregado'}">
+          <input type="checkbox" ${it.hecho ? 'checked' : ''} onchange="mantMarcar('${sk}','${escJs(it.id)}',this.checked)" style="width:20px;height:20px;flex:none;margin-top:2px" title="${it.tipo === 'tarea' ? 'Hecha por el negocio' : 'Entregado'}">
           <div style="flex:1;min-width:0">
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
               <i class="ti ${mantIcono(it)}" style="font-size:20px;color:${it.tipo === 'tarea' ? '#86600F' : '#2F6B3A'}"></i>
               <span style="font-size:11px;font-weight:700;padding:2px 7px;border-radius:10px;${it.tipo === 'tarea' ? 'background:var(--amber-l);color:#86600F' : 'background:var(--green-l);color:#2F6B3A'}">${it.tipo === 'tarea' ? 'Su tarea' : 'Tu entrega'}</span>
-              <input value="${esc(it.titulo || '')}" onchange="mantEditar('${sk}','${it.id}','titulo',this.value)" style="flex:1;min-width:140px;font-weight:600;${it.hecho ? 'text-decoration:line-through;opacity:.7' : ''}">
+              <input value="${esc(it.titulo || '')}" onchange="mantEditar('${sk}','${escJs(it.id)}','titulo',this.value)" style="flex:1;min-width:140px;font-weight:600;${it.hecho ? 'text-decoration:line-through;opacity:.7' : ''}">
             </div>
-            <textarea rows="2" placeholder="${it.tipo === 'tarea' ? 'Instrucciones para el negocio (opcional)' : 'Lo que le entregas: el texto del reporte, el enlace de la llamada… (opcional)'}" onchange="mantEditar('${sk}','${it.id}','detalle',this.value)" style="margin-top:6px;font-size:13px">${esc(it.detalle || '')}</textarea>
+            <textarea rows="2" placeholder="${it.tipo === 'tarea' ? 'Instrucciones para el negocio (opcional)' : 'Lo que le entregas: el texto del reporte, el enlace de la llamada… (opcional)'}" onchange="mantEditar('${sk}','${escJs(it.id)}','detalle',this.value)" style="margin-top:6px;font-size:13px">${esc(it.detalle || '')}</textarea>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center">
               <label style="font-size:12px;color:var(--muted)">Día</label>
-              <select onchange="mantCambiarDia('${sk}','${it.id}',this.value)" style="width:auto;flex:none;font-size:13px">
+              <select onchange="mantCambiarDia('${sk}','${escJs(it.id)}',this.value)" style="width:auto;flex:none;font-size:13px">
                 ${MANT_DIAS.map((d, k) => `<option value="${k}" ${(it.dia || 0) === k ? 'selected' : ''}>${d} ${Number(addDaysStr(fecha, k).slice(8))}</option>`).join('')}
               </select>
               <label style="font-size:12px;color:var(--muted);margin-left:6px">Mover a</label>
-              <select onchange="mantMover('${sk}','${it.id}',this.value)" style="width:auto;flex:none;font-size:13px">
+              <select onchange="mantMover('${sk}','${escJs(it.id)}',this.value)" style="width:auto;flex:none;font-size:13px">
                 ${lunes.map((f, k) => `<option value="s${k + 1}" ${'s' + (k + 1) === sk ? 'selected' : ''}>${k + 1}º lunes</option>`).join('')}
                 <option value="sig">Mes siguiente</option>
               </select>
@@ -5154,7 +5154,7 @@ function renderMantPage(clave){
               <div style="white-space:pre-wrap">${esc(it.respuesta)}</div>
             </div>` : ''}
           </div>
-          ${p360MenuAcciones([{icono: 'ti-trash', texto: 'Quitar del mes', fn: `mantBorrar('${sk}','${it.id}')`, peligro: true}], 'Acciones de este elemento')}
+          ${p360MenuAcciones([{icono: 'ti-trash', texto: 'Quitar del mes', fn: `mantBorrar('${sk}','${escJs(it.id)}')`, peligro: true}], 'Acciones de este elemento')}
         </div>`).join('')}
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
         <select id="mant-add-${sk}" style="flex:1;min-width:200px">
@@ -5476,9 +5476,9 @@ function kpiInformeHtml(clave){
     ${k.canal && (k.canal.delivery || k.canal.takeaway) ? `<p class="muted" style="font-size:12.5px;margin:4px 0 0">Por canal: sala ${kpiFmt(k.canal.mesa,'eur')} · para llevar ${kpiFmt(k.canal.takeaway,'eur')} · delivery ${kpiFmt(k.canal.delivery,'eur')}${k.comisiones ? ` (comisiones ${kpiFmt(k.comisiones,'eur')})` : ''}</p>` : ''}
     ${al.length ? `<div style="margin-top:10px;padding:8px 10px;background:var(--amber-l);border-radius:8px;font-size:13px"><strong><i class="ti ti-alert-triangle"></i> Alertas</strong>${al.map(x => `<div>• ${esc(x)}</div>`).join('')}</div>` : ''}
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center">
-      <button class="btn btn-sm" onclick="kpiCopiarInforme('${clave}')"><i class="ti ti-brand-whatsapp"></i> Copiar para WhatsApp</button>
+      <button class="btn btn-sm" onclick="kpiCopiarInforme('${escJs(clave)}')"><i class="ti ti-brand-whatsapp"></i> Copiar para WhatsApp</button>
       <select id="kpi-informe-sem" style="width:auto;flex:none">${lunes.map((f, i) => `<option value="s${i + 1}">${i + 1}º lunes</option>`).join('')}</select>
-      <button class="btn btn-sm" onclick="kpiMeterInforme('${clave}')"><i class="ti ti-plus"></i> Añadir al mes como «Reporte del mes»</button>
+      <button class="btn btn-sm" onclick="kpiMeterInforme('${escJs(clave)}')"><i class="ti ti-plus"></i> Añadir al mes como «Reporte del mes»</button>
     </div>
   </div>`;
 }
@@ -6275,7 +6275,7 @@ function renderActaPage(){
     <div id="acta-lista">${actaListaHtml()}</div>
     ${act.length ? `<h3 style="margin:18px 0 6px">Actas ya enviadas</h3>${act.map(a => `<details class="card" style="margin-bottom:8px;font-size:14px"><summary style="cursor:pointer;min-height:36px;display:flex;align-items:center"><strong>${esc(fechaLegible(a.fecha))}</strong>&nbsp;· ${esc(plural((a.decisiones || []).length, 'decisión', 'decisiones'))}</summary>
       ${(a.decisiones || []).map(x => `<div style="padding:6px 0;border-top:1px solid var(--border)"><span class="p360-day-tag" style="margin:0">${tipos[x.tipo] || 'Nota'}${x.tipo === 'tarea' && x.dia ? ' · día ' + esc(String(x.dia)) : ''}</span> ${esc(x.texto || '')}${actaResponsableTexto(x) || x.fecha ? `<div class="muted txt-xs">${[actaResponsableTexto(x), x.fecha ? 'para el ' + fechaLegible(x.fecha) : ''].filter(Boolean).map(esc).join(' · ')}</div>` : ''}</div>`).join('')}
-      <div style="margin-top:8px"><button class="btn btn-sm" onclick="actaImprimir('${esc(String(a.id))}')"><i class="ti ti-printer"></i> Imprimir el acta</button></div></details>`).join('')}` : ''}`;
+      <div style="margin-top:8px"><button class="btn btn-sm" onclick="actaImprimir('${escJs(a.id)}')"><i class="ti ti-printer"></i> Imprimir el acta</button></div></details>`).join('')}` : ''}`;
 }
 // Ventana de impresión del acta. Ahí NO hay fuente de iconos: solo texto y estilos propios.
 function actaImprimir(id){
@@ -6961,7 +6961,7 @@ function renderOrdenDiaPage(day){
   const o = ordenDiaDatos(day);
   const f = plan360FormatDate(day), sem = PLAN360_GUION_SEMANA[p360SemanaDeDia(day)];
   document.getElementById('client-grid').innerHTML = `
-    <button class="btn btn-sm" onclick="renderDayDetail(${day})">← Día ${day}</button>
+    <button class="btn btn-sm" onclick="renderDayDetail(${jsNum(day)})">← Día ${day}</button>
     <h2 style="margin:10px 0 4px">Orden del día</h2>
     <p class="muted" style="margin-bottom:12px">Reunión ${d.reunion.tipo === 'presencial' ? 'presencial' : 'online'} · ${esc(f.weekday)} ${esc(f.dayMonth)} · se rellena sola con los datos de ${esc(remoteBiz.name || 'este negocio')}.</p>
     ${ordenDiaSeccionesHtml(o)}
@@ -6970,9 +6970,9 @@ function renderOrdenDiaPage(day){
       <p class="muted" style="font-size:12.5px;margin:2px 0 6px">Edítalo y apunta lo que contesta. Se guarda solo para esta reunión y el negocio no lo ve.</p>
       <div id="od-guion">${ordenDiaGuionHtml(day)}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-        <button class="btn btn-sm" style="width:auto" onclick="ordenDiaAnadirPregunta(${day})"><i class="ti ti-plus"></i> Añadir pregunta</button>
-        <button class="btn btn-primary btn-sm" style="width:auto" onclick="ordenDiaGuardar(${day})">Guardar el guion</button>
-        <button class="btn btn-sm" style="width:auto" onclick="ordenDiaImprimir(${day})"><i class="ti ti-printer"></i> Imprimir</button>
+        <button class="btn btn-sm" style="width:auto" onclick="ordenDiaAnadirPregunta(${jsNum(day)})"><i class="ti ti-plus"></i> Añadir pregunta</button>
+        <button class="btn btn-primary btn-sm" style="width:auto" onclick="ordenDiaGuardar(${jsNum(day)})">Guardar el guion</button>
+        <button class="btn btn-sm" style="width:auto" onclick="ordenDiaImprimir(${jsNum(day)})"><i class="ti ti-printer"></i> Imprimir</button>
       </div>
       <p id="od-estado" class="muted" style="font-size:12.5px;margin:6px 0 0"></p>
     </div>
@@ -7067,7 +7067,7 @@ function ordenDiaCardHtml(d){
   if(!d || !d.reunion) return '';
   return `<div class="card" style="margin-bottom:10px;background:var(--brand-cream)"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
     <div style="flex:1 1 220px;min-width:0"><strong>Orden del día de la reunión</strong><div class="muted" style="font-size:12.5px">Atrasadas, objetivos, cifras y guion de preguntas, listos.</div></div>
-    <button type="button" class="btn btn-primary btn-sm" style="width:auto" onclick="renderOrdenDiaPage(${d.day})"><i class="ti ti-list-details"></i> Abrir el orden del día</button></div></div>`;
+    <button type="button" class="btn btn-primary btn-sm" style="width:auto" onclick="renderOrdenDiaPage(${jsNum(d.day)})"><i class="ti ti-list-details"></i> Abrir el orden del día</button></div></div>`;
 }
 
 /* ---- Documentación inicial ---- */
@@ -7957,7 +7957,7 @@ function renderPresencialPage(d){
     ${plan360PageHeader(d.title, weekday + ' · ' + dayMonth)}
     <div class="card" style="margin-top:14px">
       <div class="field"><label>Qué toca hacer</label><textarea id="pres-notes" rows="4">${esc(d.notes || '')}</textarea></div>
-      <button class="btn btn-primary" onclick="savePresencial(${d.day})">Guardar</button>
+      <button class="btn btn-primary" onclick="savePresencial(${jsNum(d.day)})">Guardar</button>
     </div>
   `;
 }
@@ -7978,7 +7978,7 @@ function renderDia1Hub(d){
     <button class="btn btn-sm" onclick="renderClientGrid()">← Calendario</button>
     <h2 style="margin:10px 0 4px">${esc(d.title)}</h2>
     <p class="muted" style="margin-bottom:14px">${weekday} · ${dayMonth}</p>
-    <div class="card" style="cursor:pointer" onclick="renderMisteryHub(${d.day})">
+    <div class="card" style="cursor:pointer" onclick="renderMisteryHub(${jsNum(d.day)})">
       <div style="display:flex;align-items:center;gap:10px">
         <i class="ti ${mc && mc.sentAt ? 'ti-circle-check' : 'ti-user-search'}" style="font-size:20px;${mc && mc.sentAt ? 'color:var(--green)' : ''}"></i>
         <div style="flex:1"><strong>Cliente misterioso</strong>
@@ -7987,7 +7987,7 @@ function renderDia1Hub(d){
         <i class="ti ti-chevron-right"></i>
       </div>
     </div>
-    <div class="card" style="cursor:pointer;margin-top:14px" onclick="renderReunionPage(${d.day})">
+    <div class="card" style="cursor:pointer;margin-top:14px" onclick="renderReunionPage(${jsNum(d.day)})">
       <div style="display:flex;align-items:center;gap:10px">
         <i class="ti ${d.reunionInicial && d.reunionInicial.sentAt ? 'ti-circle-check' : 'ti-users'}" style="font-size:20px;${d.reunionInicial && d.reunionInicial.sentAt ? 'color:var(--green)' : ''}"></i>
         <div style="flex:1"><strong>Reunión inicial</strong>
@@ -7996,7 +7996,7 @@ function renderDia1Hub(d){
         <i class="ti ti-chevron-right"></i>
       </div>
     </div>
-    <div class="card" style="cursor:pointer;margin-top:14px" onclick="renderNegocioHub(${d.day})">
+    <div class="card" style="cursor:pointer;margin-top:14px" onclick="renderNegocioHub(${jsNum(d.day)})">
       <div style="display:flex;align-items:center;gap:10px">
         <i class="ti ti-notebook" style="font-size:20px"></i>
         <div style="flex:1"><strong>Cuestionario en profundidad</strong>
@@ -8005,7 +8005,7 @@ function renderDia1Hub(d){
         <i class="ti ti-chevron-right"></i>
       </div>
     </div>
-    <div class="card" style="cursor:pointer;margin-top:14px" onclick="renderReunionPersonalPage(${d.day})">
+    <div class="card" style="cursor:pointer;margin-top:14px" onclick="renderReunionPersonalPage(${jsNum(d.day)})">
       <div style="display:flex;align-items:center;gap:10px">
         <i class="ti ${d.reunionPersonal && d.reunionPersonal.completadoAt ? 'ti-circle-check' : 'ti-users-group'}" style="font-size:20px;${d.reunionPersonal && d.reunionPersonal.completadoAt ? 'color:var(--green)' : ''}"></i>
         <div style="flex:1"><strong>Reunión con el personal</strong>
@@ -8026,13 +8026,13 @@ function renderNegocioHub(day){
   const d = (remoteBiz.plan360Program || []).find(x => x.day === day);
   if(!d || !d.negocio) return;
   document.getElementById('client-grid').innerHTML = `
-    <button class="btn btn-sm" onclick="renderDayDetail(${day})">← Día 1</button>
+    <button class="btn btn-sm" onclick="renderDayDetail(${jsNum(day)})">← Día 1</button>
     <h2 style="margin:10px 0 4px">Cuestionario en profundidad</h2>
     <p class="muted" style="margin-bottom:14px">"Este es tu negocio" — área por área, se rellena a mano con el propietario. Lo que respondas aquí es lo que verá en "Libro de marca" (Recursos) en cuanto lo envíes desde ahí.</p>
-    <button class="btn btn-sm" onclick="renderNegocioExport(${day})" style="margin-bottom:14px"><i class="ti ti-copy"></i> Ver / copiar todo</button>
+    <button class="btn btn-sm" onclick="renderNegocioExport(${jsNum(day)})" style="margin-bottom:14px"><i class="ti ti-copy"></i> Ver / copiar todo</button>
     ${d.negocio.areas.map((a, i) => {
       const hechos = a.subsections.filter(s => s.completadoAt).length;
-      return `<div class="card" style="margin-bottom:8px;cursor:pointer" onclick="renderNegocioAreaHub(${day},${i})">
+      return `<div class="card" style="margin-bottom:8px;cursor:pointer" onclick="renderNegocioAreaHub(${jsNum(day)},${i})">
         <div style="display:flex;align-items:center;gap:10px">
           <i class="ti ${hechos === a.subsections.length ? 'ti-circle-check' : 'ti-circle'}" style="font-size:20px;${hechos === a.subsections.length ? 'color:var(--green)' : ''}"></i>
           <div style="flex:1"><strong>${esc(a.title)}</strong>
@@ -8067,7 +8067,7 @@ function renderNegocioExport(day){
   if(!d || !d.negocio) return;
   const texto = plan360NegocioComoTexto(d);
   document.getElementById('client-grid').innerHTML = `
-    <button class="btn btn-sm" onclick="renderNegocioHub(${day})">← Cuestionario en profundidad</button>
+    <button class="btn btn-sm" onclick="renderNegocioHub(${jsNum(day)})">← Cuestionario en profundidad</button>
     <h2 style="margin:10px 0 4px">Ver / copiar todo</h2>
     <p class="muted" style="margin-bottom:14px">Pégaselo a Claude para que redacte el contenido del libro de marca a partir de esto. Los archivos adjuntos no se copian, solo se indica su nombre.</p>
     <div class="card">
@@ -8090,11 +8090,11 @@ function renderNegocioAreaHub(day, areaIdx){
   if(!d || !d.negocio || !d.negocio.areas[areaIdx]) return;
   const area = d.negocio.areas[areaIdx];
   document.getElementById('client-grid').innerHTML = `
-    <button class="btn btn-sm" onclick="renderNegocioHub(${day})">← Cuestionario en profundidad</button>
+    <button class="btn btn-sm" onclick="renderNegocioHub(${jsNum(day)})">← Cuestionario en profundidad</button>
     <h2 style="margin:10px 0 4px">${esc(area.title)}</h2>
     ${area.subtitle ? `<p class="muted" style="margin-bottom:14px">${esc(area.subtitle)}</p>` : ''}
     ${area.subsections.map((s, i) => `
-      <div class="card" style="margin-bottom:8px;cursor:pointer" onclick="renderNegocioBlockPage(${day},${areaIdx},${i})">
+      <div class="card" style="margin-bottom:8px;cursor:pointer" onclick="renderNegocioBlockPage(${jsNum(day)},${areaIdx},${i})">
         <div style="display:flex;align-items:center;gap:10px">
           <i class="ti ${s.completadoAt ? 'ti-circle-check' : 'ti-circle'}" style="font-size:18px;${s.completadoAt ? 'color:var(--green)' : ''}"></i>
           <div style="flex:1">${esc(s.title)}</div>
@@ -8110,7 +8110,7 @@ function renderNegocioBlockPage(day, areaIdx, subIdx){
   const area = d.negocio.areas[areaIdx];
   const block = area.subsections[subIdx];
   document.getElementById('client-grid').innerHTML = `
-    <button class="btn btn-sm" onclick="renderNegocioAreaHub(${day},${areaIdx})">← ${esc(area.title)}</button>
+    <button class="btn btn-sm" onclick="renderNegocioAreaHub(${jsNum(day)},${areaIdx})">← ${esc(area.title)}</button>
     <h2 style="margin:10px 0 4px">${esc(block.title)}</h2>
     <div class="card">
       ${block.questions.map((q, i) => `
@@ -8125,15 +8125,15 @@ function renderNegocioBlockPage(day, areaIdx, subIdx){
                   ${p360MenuAcciones([{icono: 'ti-trash', texto: 'Quitar el archivo', fn: `quitarArchivoNegocio(${day},${areaIdx},${subIdx},${i})`, peligro: true}], 'Acciones del archivo')}
                 </div>
               ` : `
-                <input type="file" accept="image/*,.pdf" onchange="subirArchivoNegocio(this,${day},${areaIdx},${subIdx},${i})">
+                <input type="file" accept="image/*,.pdf" onchange="subirArchivoNegocio(this,${jsNum(day)},${areaIdx},${subIdx},${i})">
                 <p class="muted" style="margin-top:2px">Adjunta una imagen o PDF de referencia (logo, paleta, moodboard...) — hasta 1,5 MB.</p>
               `}
             </div>
           ` : ''}
         </div>
       `).join('')}
-      <button class="btn btn-sm" onclick="saveNegocioBlock(${day},${areaIdx},${subIdx})" style="margin-bottom:10px">Guardar</button>
-      ${!block.completadoAt ? `<button class="btn btn-primary" onclick="marcarNegocioBlockHecho(${day},${areaIdx},${subIdx})">Marcar bloque como hecho</button>` : '<p class="muted">Marcado como hecho — se puede seguir editando.</p>'}
+      <button class="btn btn-sm" onclick="saveNegocioBlock(${jsNum(day)},${areaIdx},${subIdx})" style="margin-bottom:10px">Guardar</button>
+      ${!block.completadoAt ? `<button class="btn btn-primary" onclick="marcarNegocioBlockHecho(${jsNum(day)},${areaIdx},${subIdx})">Marcar bloque como hecho</button>` : '<p class="muted">Marcado como hecho — se puede seguir editando.</p>'}
     </div>
   `;
 }
@@ -8199,12 +8199,12 @@ function renderObjetivosPage(day){
   const d = (remoteBiz.plan360Program || []).find(x => x.day === day);
   if(!d) return;
   document.getElementById('client-grid').innerHTML = `
-    <button class="btn btn-sm" onclick="renderDayDetail(${day})">← Día ${day}</button>
+    <button class="btn btn-sm" onclick="renderDayDetail(${jsNum(day)})">← Día ${day}</button>
     <h2 style="margin:10px 0 4px">Objetivos</h2>
     <p class="muted" style="margin-bottom:14px">Título, el porqué, y su urgencia — de más a menos urgente en cuanto guardes.</p>
     <div id="obj-list">${d.objectives.map((o, i) => objRow(o, i)).join('')}</div>
-    <button class="btn btn-sm" onclick="addObjective(${day})" style="margin:6px 0 16px">+ Añadir objetivo</button>
-    <button class="btn btn-primary" onclick="saveObjetivos(${day})">Guardar</button>
+    <button class="btn btn-sm" onclick="addObjective(${jsNum(day)})" style="margin:6px 0 16px">+ Añadir objetivo</button>
+    <button class="btn btn-primary" onclick="saveObjetivos(${jsNum(day)})">Guardar</button>
   `;
 }
 function saveObjetivos(day){
@@ -8228,7 +8228,7 @@ function renderDia2Hub(d){
     <button class="btn btn-sm" onclick="renderClientGrid()">← Calendario</button>
     <h2 style="margin:10px 0 4px">${esc(d.title)}</h2>
     <p class="muted" style="margin-bottom:14px">${weekday} · ${dayMonth}</p>
-    <div class="card" style="cursor:pointer" onclick="renderPlanAccionPage(${d.day})">
+    <div class="card" style="cursor:pointer" onclick="renderPlanAccionPage(${jsNum(d.day)})">
       <div style="display:flex;align-items:center;gap:10px">
         <i class="ti ti-calendar-event" style="font-size:20px"></i>
         <div style="flex:1"><strong>1. Plan de acción — 4 semanas</strong>
@@ -8237,7 +8237,7 @@ function renderDia2Hub(d){
         <i class="ti ti-chevron-right"></i>
       </div>
     </div>
-    <div class="card" style="margin-top:14px;cursor:pointer" onclick="renderInversionesPage(${d.day})">
+    <div class="card" style="margin-top:14px;cursor:pointer" onclick="renderInversionesPage(${jsNum(d.day)})">
       <div style="display:flex;align-items:center;gap:10px">
         <i class="ti ${(d.inversiones || []).length ? 'ti-circle-check' : 'ti-coin'}" style="font-size:20px;${(d.inversiones || []).length ? 'color:var(--green)' : ''}"></i>
         <div style="flex:1"><strong>2. Plan de inversiones</strong>
@@ -8246,7 +8246,7 @@ function renderDia2Hub(d){
         <i class="ti ti-chevron-right"></i>
       </div>
     </div>
-    <div class="card" style="margin-top:14px;cursor:pointer" onclick="renderMasterclassPage(${d.day})">
+    <div class="card" style="margin-top:14px;cursor:pointer" onclick="renderMasterclassPage(${jsNum(d.day)})">
       <div style="display:flex;align-items:center;gap:10px">
         <i class="ti ${d.masterclass && d.masterclass.completadoAt ? 'ti-circle-check' : 'ti-device-laptop'}" style="font-size:20px;${d.masterclass && d.masterclass.completadoAt ? 'color:var(--green)' : ''}"></i>
         <div style="flex:1"><strong>3. Masterclass de la app</strong>
@@ -8255,7 +8255,7 @@ function renderDia2Hub(d){
         <i class="ti ti-chevron-right"></i>
       </div>
     </div>
-    <div class="card" style="margin-top:14px;cursor:pointer" onclick="renderTeamBuildingPage(${d.day})">
+    <div class="card" style="margin-top:14px;cursor:pointer" onclick="renderTeamBuildingPage(${jsNum(d.day)})">
       <div style="display:flex;align-items:center;gap:10px">
         <i class="ti ${d.teamBuilding && d.teamBuilding.completadoAt ? 'ti-circle-check' : 'ti-users-group'}" style="font-size:20px;${d.teamBuilding && d.teamBuilding.completadoAt ? 'color:var(--green)' : ''}"></i>
         <div style="flex:1"><strong>4. Team building</strong>
@@ -8282,11 +8282,11 @@ function plan360DiasTrabajoVisual(){
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
         <span style="width:12px;height:12px;border-radius:50%;flex:none;background:${plan360EnfoqueColorHex(x.enfoqueColor)}"></span>
         <strong style="flex:none;font-size:12px;color:var(--muted)">${esc(weekday)} ${esc(dayMonth)}</strong>
-        <button class="btn btn-sm" onclick="renderDayDetail(${x.day})" style="flex:none;margin-left:auto">Abrir</button>
+        <button class="btn btn-sm" onclick="renderDayDetail(${jsNum(x.day)})" style="flex:none;margin-left:auto">Abrir</button>
       </div>
       <div style="display:flex;gap:8px">
-        <input id="enfoque-titulo-${x.day}" value="${esc(x.enfoqueTitulo || '')}" placeholder="En qué se enfoca este día" style="flex:1" onchange="guardarEnfoqueDia(${x.day})">
-        <select id="enfoque-color-${x.day}" onchange="guardarEnfoqueDia(${x.day})" style="flex:none;width:100px">
+        <input id="enfoque-titulo-${jsNum(x.day)}" value="${esc(x.enfoqueTitulo || '')}" placeholder="En qué se enfoca este día" style="flex:1" onchange="guardarEnfoqueDia(${jsNum(x.day)})">
+        <select id="enfoque-color-${jsNum(x.day)}" onchange="guardarEnfoqueDia(${jsNum(x.day)})" style="flex:none;width:100px">
           <option value="" ${!x.enfoqueColor ? 'selected' : ''}>—</option>
           <option value="rojo" ${x.enfoqueColor === 'rojo' ? 'selected' : ''}>Rojo</option>
           <option value="ambar" ${x.enfoqueColor === 'ambar' ? 'selected' : ''}>Ámbar</option>
@@ -8312,12 +8312,12 @@ function renderPlanAccionPage(day){
   const orden = {prioritario: 0, esencial: 1, complementario: 2};
   const objetivos = (d.objectives || []).filter(o => o.titulo).slice().sort((a, b) => (orden[a.prioridad] ?? 1) - (orden[b.prioridad] ?? 1));
   document.getElementById('client-grid').innerHTML = `
-    <button class="btn btn-sm" onclick="renderDayDetail(${day})">← Día ${day}</button>
+    <button class="btn btn-sm" onclick="renderDayDetail(${jsNum(day)})">← Día ${day}</button>
     <h2 style="margin:10px 0 4px">Plan de acción — 4 semanas</h2>
     <div class="card" style="margin-top:14px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
         <strong>Objetivos por urgencia</strong>
-        <button class="btn btn-sm" onclick="renderObjetivosPage(${day})">Editar</button>
+        <button class="btn btn-sm" onclick="renderObjetivosPage(${jsNum(day)})">Editar</button>
       </div>
       ${objetivos.length ? objetivos.map(o => `
         <div style="padding:8px 0;border-bottom:1px solid var(--border)">
@@ -8352,7 +8352,7 @@ function renderInversionesPage(day){
     <textarea id="inv-porque-${i}" rows="2" placeholder="Por qué / qué resuelve" style="width:100%;margin-top:8px">${esc(x.porque || '')}</textarea>
   </div>`;
   document.getElementById('client-grid').innerHTML = `
-    <button class="btn btn-sm" onclick="renderDayDetail(${day})">← Día ${day}</button>
+    <button class="btn btn-sm" onclick="renderDayDetail(${jsNum(day)})">← Día ${day}</button>
     <h2 style="margin:10px 0 4px">Plan de inversiones</h2>
     <p class="muted" style="margin-bottom:14px">Qué necesita comprar o reformar el local, y en qué orden. Lo que guardes aquí lo ve ${esc(remoteBiz.name || 'el negocio')} en su Plan 360, ordenado por colores. Cada inversión: qué es, en qué zona, por qué se necesita y su coste estimado.</p>
     <div class="card">
@@ -8368,7 +8368,7 @@ function renderInversionesPage(day){
         <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><strong style="color:${colorTexto}">${n.nombre}</strong><span class="muted" style="font-size:13px">${esc(n.resumen)}</span></div>
         <p class="muted" style="font-size:12.5px;margin:4px 0 10px">${esc(n.ejemplo)}</p>
         ${idx.map(([x, i]) => fila(x, i)).join('')}
-        <button class="btn btn-sm" onclick="addInversion(${day},'${n.id}')">+ Añadir ${n.nombre.toLowerCase()}</button>
+        <button class="btn btn-sm" onclick="addInversion(${jsNum(day)},'${n.id}')">+ Añadir ${n.nombre.toLowerCase()}</button>
       </div>`;
     }).join('')}
     <div class="card" style="margin-top:14px">
@@ -8376,7 +8376,7 @@ function renderInversionesPage(day){
       <textarea id="inv-decision" rows="3" style="width:100%;margin-top:6px">${esc(d.inversionesDecision || '')}</textarea>
     </div>
     <div style="position:sticky;bottom:0;background:var(--bg);padding:12px 0;margin-top:12px;border-top:1px solid var(--border);display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-      <button class="btn btn-primary" onclick="saveInversiones(${day})">Guardar y enviar a ${esc(remoteBiz.name || 'este negocio')}</button>
+      <button class="btn btn-primary" onclick="saveInversiones(${jsNum(day)})">Guardar y enviar a ${esc(remoteBiz.name || 'este negocio')}</button>
       <span id="inv-ok" class="muted" style="display:none">Guardado — el negocio ya lo ve</span>
     </div>
     <p class="muted" style="margin:18px 0 6px">Así lo ve el negocio:</p>
@@ -8432,13 +8432,13 @@ function renderMasterclassPage(day){
   if(!d || !d.masterclass) return;
   const m = d.masterclass;
   document.getElementById('client-grid').innerHTML = `
-    <button class="btn btn-sm" onclick="renderDayDetail(${day})">← Día ${day}</button>
+    <button class="btn btn-sm" onclick="renderDayDetail(${jsNum(day)})">← Día ${day}</button>
     <h2 style="margin:10px 0 4px">Masterclass de la app</h2>
     <p class="muted" style="margin-bottom:14px">El recorrido, en orden, para enseñarle la app de arriba a abajo.</p>
     ${m.secciones.map((s, si) => {
       const marcables = s.items.filter(it => !it.cabecera);
       const hechos = marcables.filter(it => it.done).length;
-      return `<div class="card" style="margin-bottom:8px;cursor:pointer" onclick="renderMasterclassSeccionPage(${day},${si})">
+      return `<div class="card" style="margin-bottom:8px;cursor:pointer" onclick="renderMasterclassSeccionPage(${jsNum(day)},${si})">
         <div style="display:flex;align-items:center;gap:10px">
           <i class="ti ${hechos === marcables.length && marcables.length ? 'ti-circle-check' : 'ti-circle'}" style="font-size:20px;${hechos === marcables.length && marcables.length ? 'color:var(--green)' : ''}"></i>
           <div style="flex:1"><strong>${esc(s.titulo)}</strong>
@@ -8449,7 +8449,7 @@ function renderMasterclassPage(day){
       </div>`;
     }).join('')}
     <div class="card" style="margin-top:14px;text-align:center">
-      ${!m.completadoAt ? `<button class="btn btn-primary" onclick="marcarMasterclassHecha(${day})">Marcar masterclass como hecha</button>` : '<p class="muted">Marcada como hecha.</p>'}
+      ${!m.completadoAt ? `<button class="btn btn-primary" onclick="marcarMasterclassHecha(${jsNum(day)})">Marcar masterclass como hecha</button>` : '<p class="muted">Marcada como hecha.</p>'}
     </div>
   `;
 }
@@ -8458,7 +8458,7 @@ function plan360MasterclassRow(day, si, it, i){
     return `<div style="font-weight:700;font-size:13px;margin:${i === 0 ? '0' : '14px'} 0 6px;color:var(--olive)">${esc(it.text)}</div>`;
   }
   return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
-    <i class="ti ${it.done ? 'ti-circle-check' : 'ti-circle'}" id="mc-icon-${si}-${i}" style="font-size:22px;cursor:pointer;flex:none;color:${it.done ? 'var(--green)' : 'var(--border)'}" onclick="toggleMasterclassItem(${day},${si},${i})"></i>
+    <i class="ti ${it.done ? 'ti-circle-check' : 'ti-circle'}" id="mc-icon-${si}-${i}" style="font-size:22px;cursor:pointer;flex:none;color:${it.done ? 'var(--green)' : 'var(--border)'}" onclick="toggleMasterclassItem(${jsNum(day)},${si},${i})"></i>
     <span style="flex:1;${it.done ? 'text-decoration:line-through;color:var(--muted)' : ''}">${esc(it.text)}</span>
   </div>`;
 }
@@ -8467,7 +8467,7 @@ function renderMasterclassSeccionPage(day, si){
   const s = d && d.masterclass && d.masterclass.secciones[si];
   if(!s) return;
   document.getElementById('client-grid').innerHTML = `
-    <button class="btn btn-sm" onclick="renderMasterclassPage(${day})">← Masterclass de la app</button>
+    <button class="btn btn-sm" onclick="renderMasterclassPage(${jsNum(day)})">← Masterclass de la app</button>
     <h2 style="margin:10px 0 4px">${esc(s.titulo)}</h2>
     <div class="card">
       ${s.items.map((it, i) => plan360MasterclassRow(day, si, it, i)).join('')}
@@ -8592,7 +8592,7 @@ function tbNav(day, actual){
     <div style="border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:16px;background:var(--bg)">
       <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin-bottom:8px">Ir a</div>
       <div style="display:flex;flex-wrap:wrap;gap:6px">
-        ${PLAN360_TB_PANTALLAS.map(p => `<button class="btn btn-sm ${p===actual?'btn-primary':''}" onclick="tbIr(${day},'${p}')">${esc(PLAN360_TB_PANTALLA_LABEL[p])}</button>`).join('')}
+        ${PLAN360_TB_PANTALLAS.map(p => `<button class="btn btn-sm ${p===actual?'btn-primary':''}" onclick="tbIr(${jsNum(day)},'${p}')">${esc(PLAN360_TB_PANTALLA_LABEL[p])}</button>`).join('')}
       </div>
     </div>`;
 }
@@ -8619,7 +8619,7 @@ function renderTeamBuildingPage(day){
   const tb = tbGet(day);
   if(!tb) return;
   document.getElementById('client-grid').innerHTML = `
-    <button class="btn btn-sm" onclick="renderDayDetail(${day})">← Día ${day}</button>
+    <button class="btn btn-sm" onclick="renderDayDetail(${jsNum(day)})">← Día ${day}</button>
     <h2 style="margin:10px 0 4px">Team building</h2>
     <p class="muted" style="margin-bottom:14px">3 pruebas: Test → 5 sentidos → Creatividad. Marca los aciertos en vivo, delante del equipo.</p>
     ${tbNav(day, tb.pantalla)}
@@ -8646,7 +8646,7 @@ function tbRenderPantalla(day, tb){
       <strong style="color:var(--red)">Error al mostrar esta pantalla</strong>
       <p class="muted" style="margin:8px 0">Pantalla: ${esc(tb.pantalla)} — copia este texto y pásaselo a soporte:</p>
       <pre style="white-space:pre-wrap;font-size:11px;background:var(--bg);padding:10px;border-radius:8px">${esc(e.message)}\n${esc(e.stack || '')}</pre>
-      <button class="btn btn-sm" onclick="tbIr(${day},'intro')" style="margin-top:8px">← Volver a Explicación</button>
+      <button class="btn btn-sm" onclick="tbIr(${jsNum(day)},'intro')" style="margin-top:8px">← Volver a Explicación</button>
     </div>`;
   }
 }
@@ -8679,23 +8679,23 @@ function tbRenderIntro(box, day, tb){
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <div class="card" style="flex:1;min-width:220px">
         <label style="font-size:12px;color:var(--muted)">Nombre del equipo A</label>
-        <input value="${esc(tb.equipoA)}" onchange="tbRenombrar(${day},'A',this.value)" style="width:100%;margin-bottom:10px">
+        <input value="${esc(tb.equipoA)}" onchange="tbRenombrar(${jsNum(day)},'A',this.value)" style="width:100%;margin-bottom:10px">
         <label style="font-size:12px;color:var(--muted)">Integrantes (opcional, para que quede claro quién juega con quién)</label>
-        <textarea rows="3" placeholder="Un nombre por línea" oninput="tbIntegrantesLocal(${day},'A',this.value)" onblur="tbIntegrantesGuardar(${day},'A',this.value)" style="width:100%">${esc(tb.integrantesA || '')}</textarea>
+        <textarea rows="3" placeholder="Un nombre por línea" oninput="tbIntegrantesLocal(${jsNum(day)},'A',this.value)" onblur="tbIntegrantesGuardar(${jsNum(day)},'A',this.value)" style="width:100%">${esc(tb.integrantesA || '')}</textarea>
       </div>
       <div class="card" style="flex:1;min-width:220px">
         <label style="font-size:12px;color:var(--muted)">Nombre del equipo B</label>
-        <input value="${esc(tb.equipoB)}" onchange="tbRenombrar(${day},'B',this.value)" style="width:100%;margin-bottom:10px">
+        <input value="${esc(tb.equipoB)}" onchange="tbRenombrar(${jsNum(day)},'B',this.value)" style="width:100%;margin-bottom:10px">
         <label style="font-size:12px;color:var(--muted)">Integrantes (opcional)</label>
-        <textarea rows="3" placeholder="Un nombre por línea" oninput="tbIntegrantesLocal(${day},'B',this.value)" onblur="tbIntegrantesGuardar(${day},'B',this.value)" style="width:100%">${esc(tb.integrantesB || '')}</textarea>
+        <textarea rows="3" placeholder="Un nombre por línea" oninput="tbIntegrantesLocal(${jsNum(day)},'B',this.value)" onblur="tbIntegrantesGuardar(${jsNum(day)},'B',this.value)" style="width:100%">${esc(tb.integrantesB || '')}</textarea>
       </div>
     </div>
     <details class="card">
       <summary style="cursor:pointer;font-weight:600">Guion completo de la presentación (preparación, antes de jugar)</summary>
       <div class="field" style="margin-top:10px"><label>Guion</label><textarea id="tb-script" rows="14">${esc(tb.script || '')}</textarea></div>
-      <button class="btn btn-sm" onclick="saveTeamBuilding(${day})">Guardar guion</button>
+      <button class="btn btn-sm" onclick="saveTeamBuilding(${jsNum(day)})">Guardar guion</button>
     </details>
-    <button class="btn btn-primary" onclick="tbIr(${day},'kahoot')">Empezar Prueba 1 →</button>
+    <button class="btn btn-primary" onclick="tbIr(${jsNum(day)},'kahoot')">Empezar Prueba 1 →</button>
   `;
 }
 // Bug real reportado: con solo onchange (dispara al perder el foco), si
@@ -8882,23 +8882,23 @@ function tbRenderKahoot(box, day, tb){
         ${!k.revelada ? `
           <p class="muted" style="font-size:12px">Enseña esta pantalla al equipo si quieres (la respuesta no se ve hasta revelarla). Se responde EN VOZ ALTA, nombrando el color o la forma.</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            ${!corriendo ? `<button class="btn btn-sm" onclick="tbKahootEmpezarTiempo(${day})"><i class="ti ti-player-play"></i> Empezar tiempo (${k.tiempoSeg}s)</button>`
-                         : `<button class="btn btn-sm" onclick="tbKahootPararTiempo();renderTeamBuildingPage(${day})"><i class="ti ti-player-pause"></i> Parar tiempo</button>`}
-            <button class="btn btn-primary" onclick="tbKahootRevelar(${day})">Ver respuesta →</button>
+            ${!corriendo ? `<button class="btn btn-sm" onclick="tbKahootEmpezarTiempo(${jsNum(day)})"><i class="ti ti-player-play"></i> Empezar tiempo (${k.tiempoSeg}s)</button>`
+                         : `<button class="btn btn-sm" onclick="tbKahootPararTiempo();renderTeamBuildingPage(${jsNum(day)})"><i class="ti ti-player-pause"></i> Parar tiempo</button>`}
+            <button class="btn btn-primary" onclick="tbKahootRevelar(${jsNum(day)})">Ver respuesta →</button>
           </div>
         ` : `
           <p class="muted" style="font-size:12px">¿Qué equipos la acertaron? Los dos pueden llevarse el punto si los dos la dijeron bien.</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-            <button class="btn ${marc.A?'btn-primary':''}" onclick="tbKahootPunto(${day},'A')">${marc.A?'<i class="ti ti-check"></i> ':''}Acertó ${esc(tb.equipoA)}</button>
-            <button class="btn ${marc.B?'btn-primary':''}" onclick="tbKahootPunto(${day},'B')">${marc.B?'<i class="ti ti-check"></i> ':''}Acertó ${esc(tb.equipoB)}</button>
+            <button class="btn ${marc.A?'btn-primary':''}" onclick="tbKahootPunto(${jsNum(day)},'A')">${marc.A?'<i class="ti ti-check"></i> ':''}Acertó ${esc(tb.equipoA)}</button>
+            <button class="btn ${marc.B?'btn-primary':''}" onclick="tbKahootPunto(${jsNum(day)},'B')">${marc.B?'<i class="ti ti-check"></i> ':''}Acertó ${esc(tb.equipoB)}</button>
           </div>
-          <button class="btn btn-sm" onclick="tbKahootSiguiente(${day})">${i < total - 1 ? 'Siguiente pregunta →' : 'Ver resultado del Test →'}</button>
+          <button class="btn btn-sm" onclick="tbKahootSiguiente(${jsNum(day)})">${i < total - 1 ? 'Siguiente pregunta →' : 'Ver resultado del Test →'}</button>
         `}
       `}
     </div>
     <details class="card">
       <summary style="cursor:pointer;font-weight:600">Tiempo por pregunta</summary>
-      <div class="field" style="margin-top:10px;max-width:160px"><label>Segundos</label><input type="number" value="${esc(k.tiempoSeg)}" onchange="tbKahootTiempo(${day},this.value)"></div>
+      <div class="field" style="margin-top:10px;max-width:160px"><label>Segundos</label><input type="number" value="${esc(k.tiempoSeg)}" onchange="tbKahootTiempo(${jsNum(day)},this.value)"></div>
     </details>
     <details class="card">
       <summary style="cursor:pointer;font-weight:600">Editar preguntas (${total})</summary>
@@ -8909,27 +8909,27 @@ function tbRenderKahoot(box, day, tb){
               <span class="muted">Pregunta ${qi + 1} · ${esc(PLAN360_TB_DIFICULTAD_LABEL[qq.dificultad] || '')}</span>
               ${p360MenuAcciones([{icono: 'ti-trash', texto: 'Quitar la pregunta', fn: `tbKahootBorrar(${day},${qi})`, peligro: true}], 'Acciones de la pregunta')}
             </div>
-            <select onchange="tbKahootDificultad(${day},${qi},this.value)" style="margin-bottom:10px;min-height:40px">
+            <select onchange="tbKahootDificultad(${jsNum(day)},${qi},this.value)" style="margin-bottom:10px;min-height:40px">
               ${['facil','media','dificil'].map(d => `<option value="${d}" ${qq.dificultad===d?'selected':''}>${PLAN360_TB_DIFICULTAD_LABEL[d]}</option>`).join('')}
             </select>
-            <textarea onchange="tbKahootEditarTexto(${day},${qi},this.value)" placeholder="Pregunta" rows="2" style="width:100%;margin-bottom:10px;font-size:15px;font-weight:600;padding:10px">${esc(qq.texto)}</textarea>
+            <textarea onchange="tbKahootEditarTexto(${jsNum(day)},${qi},this.value)" placeholder="Pregunta" rows="2" style="width:100%;margin-bottom:10px;font-size:15px;font-weight:600;padding:10px">${esc(qq.texto)}</textarea>
             <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px">Opciones (marca la correcta)</div>
             ${qq.opciones.map((op, oi) => {
               const forma = PLAN360_TB_FORMAS[oi] || PLAN360_TB_FORMAS[0];
               return `
               <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;background:#fff;border-radius:8px;padding:6px;border:2px solid ${oi===qq.correcta?forma.color:'var(--border)'}">
                 <label style="display:flex;align-items:center;gap:6px;flex-shrink:0;cursor:pointer">
-                  <input type="radio" name="tb-correcta-${qi}" ${oi===qq.correcta?'checked':''} onchange="tbKahootMarcarCorrecta(${day},${qi},${oi})">
+                  <input type="radio" name="tb-correcta-${qi}" ${oi===qq.correcta?'checked':''} onchange="tbKahootMarcarCorrecta(${jsNum(day)},${qi},${oi})">
                   <i class="ti ${forma.icon}" style="font-size:18px;color:${forma.color}"></i>
                 </label>
-                <input value="${esc(op)}" onchange="tbKahootEditarOpcion(${day},${qi},${oi},this.value)" placeholder="Opción ${oi+1}" style="flex:1;min-width:0;font-size:15px;padding:10px;border:none;background:transparent">
+                <input value="${esc(op)}" onchange="tbKahootEditarOpcion(${jsNum(day)},${qi},${oi},this.value)" placeholder="Opción ${oi+1}" style="flex:1;min-width:0;font-size:15px;padding:10px;border:none;background:transparent">
               </div>`;
             }).join('')}
           </div>`).join('')}
-        <button class="btn btn-sm" onclick="tbKahootAnadir(${day})"><i class="ti ti-plus"></i> Añadir pregunta</button>
+        <button class="btn btn-sm" onclick="tbKahootAnadir(${jsNum(day)})"><i class="ti ti-plus"></i> Añadir pregunta</button>
       </div>
     </details>
-    <button class="btn btn-sm" onclick="tbKahootPararTiempo();tbIr(${day},'${PLAN360_TB_SENTIDOS[0].id}')">Siguiente prueba: ${esc(PLAN360_TB_SENTIDOS[0].label)} →</button>
+    <button class="btn btn-sm" onclick="tbKahootPararTiempo();tbIr(${jsNum(day)},'${PLAN360_TB_SENTIDOS[0].id}')">Siguiente prueba: ${esc(PLAN360_TB_SENTIDOS[0].label)} →</button>
   `;
 }
 // Resultado del Test al terminar la pregunta 30 — un corte visual propio
@@ -8955,8 +8955,8 @@ function tbRenderKahootResultado(box, day, tb){
       </div>
       <div style="margin-top:12px;font-size:16px">${empate ? 'Empate en el Test' : `${esc(ganaA?tb.equipoA:tb.equipoB)} gana el Test`}</div>
     </div>
-    <button class="btn btn-sm" onclick="tbKahootRepetir(${day})"><i class="ti ti-rotate"></i> Repetir el Test desde la pregunta 1</button>
-    <button class="btn btn-primary" onclick="tbIr(${day},'${PLAN360_TB_SENTIDOS[0].id}')">Siguiente prueba: ${esc(PLAN360_TB_SENTIDOS[0].label)} →</button>
+    <button class="btn btn-sm" onclick="tbKahootRepetir(${jsNum(day)})"><i class="ti ti-rotate"></i> Repetir el Test desde la pregunta 1</button>
+    <button class="btn btn-primary" onclick="tbIr(${jsNum(day)},'${PLAN360_TB_SENTIDOS[0].id}')">Siguiente prueba: ${esc(PLAN360_TB_SENTIDOS[0].label)} →</button>
   `;
 }
 function tbKahootRepetir(day){
@@ -9065,8 +9065,8 @@ function tbSiguienteSentidoBtn(day, actualId){
   const idx = PLAN360_TB_SENTIDOS.findIndex(s => s.id === actualId);
   const siguiente = PLAN360_TB_SENTIDOS[idx + 1];
   return siguiente
-    ? `<button class="btn btn-sm" onclick="tbIr(${day},'${siguiente.id}')">Siguiente: ${esc(siguiente.label)} →</button>`
-    : `<button class="btn btn-sm" onclick="tbIr(${day},'creatividad')">Siguiente prueba: Creatividad →</button>`;
+    ? `<button class="btn btn-sm" onclick="tbIr(${jsNum(day)},'${siguiente.id}')">Siguiente: ${esc(siguiente.label)} →</button>`
+    : `<button class="btn btn-sm" onclick="tbIr(${jsNum(day)},'creatividad')">Siguiente prueba: Creatividad →</button>`;
 }
 
 /* -- Oído / Olfato / Gusto / Tacto: reto por listas -----------------
@@ -9117,19 +9117,19 @@ function tbRenderBanco(day, tb, sen){
       ${banco.items.map((it, idx) => `
         <div style="display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--border);flex-wrap:wrap">
           ${sen.necesitaAudio ? (it.url
-            ? `<button class="btn btn-sm btn-icon" onclick="tbBancoReproducir('${esc(it.url)}')" title="Reproducir"><i class="ti ti-player-play"></i></button>`
-            : `<label class="btn btn-sm btn-icon" title="Subir sonido" style="cursor:pointer"><i class="ti ti-upload"></i><input type="file" accept="audio/*" style="display:none" onchange="tbBancoSubirAudio(event,${day},'${sen.id}',${idx})"></label>`) : ''}
+            ? `<button class="btn btn-sm btn-icon" onclick="tbBancoReproducir('${escJs(it.url)}')" title="Reproducir"><i class="ti ti-player-play"></i></button>`
+            : `<label class="btn btn-sm btn-icon" title="Subir sonido" style="cursor:pointer"><i class="ti ti-upload"></i><input type="file" accept="audio/*" style="display:none" onchange="tbBancoSubirAudio(event,${jsNum(day)},'${sen.id}',${idx})"></label>`) : ''}
           <span style="font-weight:700;min-width:20px">${idx + 1}.</span>
           ${it.revelado
             ? `<span style="flex:1;min-width:100px">${esc(it.nombre) || '<span class=\"muted\">(sin nombre)</span>'}</span>`
-            : `<button class="btn btn-sm" onclick="tbBancoRevelar(${day},'${sen.id}',${idx})" style="flex:1;min-width:100px" title="Revelar qué era">? ¿Qué era?</button>`}
-          <button class="btn btn-sm ${it.aciertoA?'btn-primary':''}" onclick="tbBancoAcierto(${day},'${sen.id}',${idx},'A')">${it.aciertoA?'<i class="ti ti-check"></i> ':''}${esc(tb.equipoA)}</button>
-          <button class="btn btn-sm ${it.aciertoB?'btn-primary':''}" onclick="tbBancoAcierto(${day},'${sen.id}',${idx},'B')">${it.aciertoB?'<i class="ti ti-check"></i> ':''}${esc(tb.equipoB)}</button>
-          ${p360MenuAcciones([{icono: 'ti-trash', texto: 'Quitar el sonido', fn: `tbBancoBorrar(${day},'${sen.id}',${idx})`, peligro: true}], 'Acciones del sonido')}
+            : `<button class="btn btn-sm" onclick="tbBancoRevelar(${jsNum(day)},'${escJs(sen.id)}',${idx})" style="flex:1;min-width:100px" title="Revelar qué era">? ¿Qué era?</button>`}
+          <button class="btn btn-sm ${it.aciertoA?'btn-primary':''}" onclick="tbBancoAcierto(${jsNum(day)},'${escJs(sen.id)}',${idx},'A')">${it.aciertoA?'<i class="ti ti-check"></i> ':''}${esc(tb.equipoA)}</button>
+          <button class="btn btn-sm ${it.aciertoB?'btn-primary':''}" onclick="tbBancoAcierto(${jsNum(day)},'${escJs(sen.id)}',${idx},'B')">${it.aciertoB?'<i class="ti ti-check"></i> ':''}${esc(tb.equipoB)}</button>
+          ${p360MenuAcciones([{icono: 'ti-trash', texto: 'Quitar el sonido', fn: `tbBancoBorrar(${jsNum(day)},'${escJs(sen.id)}',${idx})`, peligro: true}], 'Acciones del sonido')}
         </div>
-        ${!it.revelado ? `<div style="padding:0 0 6px ${sen.necesitaAudio?'30':'0'}px"><input placeholder="¿Qué es? (oculto hasta revelar)" value="${esc(it.nombre)}" onchange="tbBancoNombre(${day},'${sen.id}',${idx},this.value)" style="width:100%;max-width:320px"></div>` : ''}
+        ${!it.revelado ? `<div style="padding:0 0 6px ${sen.necesitaAudio?'30':'0'}px"><input placeholder="¿Qué es? (oculto hasta revelar)" value="${esc(it.nombre)}" onchange="tbBancoNombre(${jsNum(day)},'${escJs(sen.id)}',${idx},this.value)" style="width:100%;max-width:320px"></div>` : ''}
       `).join('')}
-      ${total < 10 ? `<button class="btn btn-sm" style="margin-top:10px" onclick="tbBancoAnadir(${day},'${sen.id}')"><i class="ti ti-plus"></i> Añadir (${total}/10)</button>` : `<p class="muted" style="margin-top:10px;font-size:12px">Ya tienes los 10.</p>`}
+      ${total < 10 ? `<button class="btn btn-sm" style="margin-top:10px" onclick="tbBancoAnadir(${jsNum(day)},'${escJs(sen.id)}')"><i class="ti ti-plus"></i> Añadir (${total}/10)</button>` : `<p class="muted" style="margin-top:10px;font-size:12px">Ya tienes los 10.</p>`}
       ${(() => {
         const usadas = new Set(banco.items.map(it => it.nombre));
         const sugerencias = (PLAN360_TB_SUGERENCIAS[sen.id] || []).filter(s => !usadas.has(s));
@@ -9137,11 +9137,11 @@ function tbRenderBanco(day, tb, sen){
           <div style="margin-top:10px">
             <div style="font-size:11px;color:var(--muted);margin-bottom:4px">Ideas rápidas (un toque para añadir):</div>
             <div style="display:flex;flex-wrap:wrap;gap:5px">
-              ${sugerencias.slice(0, 6).map(s => `<button class="btn btn-sm" data-v="${esc(s)}" onclick="tbBancoAnadirSugerida(${day},'${sen.id}',this.dataset.v)">${esc(s)}</button>`).join('')}
+              ${sugerencias.slice(0, 6).map(s => `<button class="btn btn-sm" data-v="${esc(s)}" onclick="tbBancoAnadirSugerida(${jsNum(day)},'${escJs(sen.id)}',this.dataset.v)">${esc(s)}</button>`).join('')}
             </div>
           </div>` : '';
       })()}
-      ${total ? `<button class="btn btn-primary" style="margin-top:14px" onclick="tbBancoTerminar(${day},'${sen.id}')">Terminar y ver resultado →</button>` : ''}
+      ${total ? `<button class="btn btn-primary" style="margin-top:14px" onclick="tbBancoTerminar(${jsNum(day)},'${escJs(sen.id)}')">Terminar y ver resultado →</button>` : ''}
     </div>
   `;
 }
@@ -9158,7 +9158,7 @@ function tbRenderBancoResultado(day, tb, sen, banco){
       </div>
       <div style="margin-top:12px;font-size:16px">${empate ? `Empate en ${esc(sen.label)}` : `${esc(ganaA?tb.equipoA:tb.equipoB)} gana ${esc(sen.label)}`}</div>
     </div>
-    <button class="btn btn-sm" onclick="tbBancoVolver(${day},'${sen.id}')">← Volver a los sonidos</button>
+    <button class="btn btn-sm" onclick="tbBancoVolver(${jsNum(day)},'${escJs(sen.id)}')">← Volver a los sonidos</button>
     ${tbSiguienteSentidoBtn(day, sen.id)}
   `;
 }
@@ -9308,7 +9308,7 @@ function tbRenderVistaIntro(day, tb, v){
         Primero se ven las ${v.palabras.length} palabras 10 segundos para memorizarlas, luego aparece la sopa de letras.
         Cada palabra que se encuentre se apunta al equipo que esté activo en ese momento.
       </p>
-      <button class="btn btn-primary" onclick="tbVistaEmpezar(${day})"><i class="ti ti-player-play"></i> Empezar</button>
+      <button class="btn btn-primary" onclick="tbVistaEmpezar(${jsNum(day)})"><i class="ti ti-player-play"></i> Empezar</button>
     </div>
   `;
 }
@@ -9366,8 +9366,8 @@ function tbRenderVistaJugando(day, tb, v){
       </div>
       <p class="muted" style="font-size:12px;margin-bottom:10px">1. Toca qué equipo está buscando ahora. 2. Toca la primera y la última letra de una palabra (en línea recta). Se apunta sola al equipo activo.</p>
       <div style="display:flex;gap:8px;margin-bottom:14px">
-        <button class="btn ${v.equipoActivo==='A'?'btn-primary':''}" style="flex:1" onclick="tbVistaEquipoActivo(${day},'A')">${esc(tb.equipoA)}</button>
-        <button class="btn ${v.equipoActivo==='B'?'btn-primary':''}" style="flex:1" onclick="tbVistaEquipoActivo(${day},'B')">${esc(tb.equipoB)}</button>
+        <button class="btn ${v.equipoActivo==='A'?'btn-primary':''}" style="flex:1" onclick="tbVistaEquipoActivo(${jsNum(day)},'A')">${esc(tb.equipoA)}</button>
+        <button class="btn ${v.equipoActivo==='B'?'btn-primary':''}" style="flex:1" onclick="tbVistaEquipoActivo(${jsNum(day)},'B')">${esc(tb.equipoB)}</button>
       </div>
       <div style="width:100%;margin-bottom:12px">
         <div style="display:grid;grid-template-columns:repeat(${grid.length},1fr);gap:2px;font-family:monospace;font-weight:700;background:var(--bg);padding:6px;border-radius:8px;user-select:none;width:100%">
@@ -9376,7 +9376,7 @@ function tbRenderVistaJugando(day, tb, v){
             const sel = tbSopaSel && tbSopaSel.f === f && tbSopaSel.c === c;
             const bg = enc ? (enc.equipo === 'A' ? '#DCEEFF' : '#FFE3D6') : (sel ? 'var(--ink)' : '#fff');
             const color = sel ? '#fff' : (enc ? 'var(--ink)' : 'inherit');
-            return `<div onclick="tbSopaClick(${day},${f},${c})" style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:${bg};color:${color};border-radius:3px;cursor:pointer;font-size:clamp(9px,2.4vw,16px)">${letra}</div>`;
+            return `<div onclick="tbSopaClick(${jsNum(day)},${f},${c})" style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:${bg};color:${color};border-radius:3px;cursor:pointer;font-size:clamp(9px,2.4vw,16px)">${letra}</div>`;
           }).join('')).join('')}
         </div>
       </div>
@@ -9387,7 +9387,7 @@ function tbRenderVistaJugando(day, tb, v){
           return `<span class="badge" style="${e?'text-decoration:line-through;opacity:.6':''}">${esc(W)}${e?` (${esc(e.equipo==='A'?tb.equipoA:tb.equipoB)})`:''}</span>`;
         }).join('')}
       </div>
-      <button class="btn btn-primary" onclick="tbVistaTerminar(${day})">${todasEncontradas ? 'Ver resultado →' : 'Terminar y ver resultado →'}</button>
+      <button class="btn btn-primary" onclick="tbVistaTerminar(${jsNum(day)})">${todasEncontradas ? 'Ver resultado →' : 'Terminar y ver resultado →'}</button>
     </div>
     <details class="card">
       <summary style="cursor:pointer;font-size:12px;color:var(--muted)">Cambiar las palabras (más difícil = palabras más largas)</summary>
@@ -9395,7 +9395,7 @@ function tbRenderVistaJugando(day, tb, v){
         <label>Palabras (una por línea)</label>
         <textarea id="tb-palabras" rows="6">${esc(v.palabras.join('\n'))}</textarea>
       </div>
-      <button class="btn btn-sm" onclick="tbGuardarPalabras(${day})">Guardar y volver a empezar</button>
+      <button class="btn btn-sm" onclick="tbGuardarPalabras(${jsNum(day)})">Guardar y volver a empezar</button>
     </details>
   `;
 }
@@ -9412,7 +9412,7 @@ function tbRenderVistaResultado(day, tb, v){
       </div>
       <div style="margin-top:12px;font-size:16px">${empate ? 'Empate en Vista' : `${esc(ganaA?tb.equipoA:tb.equipoB)} gana Vista`}</div>
     </div>
-    <button class="btn btn-sm" onclick="tbVistaRepetir(${day})"><i class="ti ti-rotate"></i> Repetir Vista</button>
+    <button class="btn btn-sm" onclick="tbVistaRepetir(${jsNum(day)})"><i class="ti ti-rotate"></i> Repetir Vista</button>
     ${tbSiguienteSentidoBtn(day, 'vista')}
   `;
 }
@@ -9553,22 +9553,22 @@ function tbRenderCreatividadIntro(box, day, tb){
           </div>`).join('')}
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
-        <div class="field" style="flex:1;min-width:120px"><label>Presupuesto por equipo (€)</label><input type="number" value="${esc(c.presupuesto)}" onchange="tbCreatividadCampo(${day},'presupuesto',this.value)"></div>
-        <div class="field" style="flex:1;min-width:120px"><label>Tiempo (min)</label><input type="number" value="${esc(c.tiempoMin)}" onchange="tbCreatividadCampo(${day},'tiempoMin',this.value)"></div>
-        <div class="field" style="flex:1;min-width:120px"><label>Puntos de la prueba</label><input type="number" value="${esc(c.puntosPrueba)}" onchange="tbCreatividadCampo(${day},'puntosPrueba',this.value)"></div>
+        <div class="field" style="flex:1;min-width:120px"><label>Presupuesto por equipo (€)</label><input type="number" value="${esc(c.presupuesto)}" onchange="tbCreatividadCampo(${jsNum(day)},'presupuesto',this.value)"></div>
+        <div class="field" style="flex:1;min-width:120px"><label>Tiempo (min)</label><input type="number" value="${esc(c.tiempoMin)}" onchange="tbCreatividadCampo(${jsNum(day)},'tiempoMin',this.value)"></div>
+        <div class="field" style="flex:1;min-width:120px"><label>Puntos de la prueba</label><input type="number" value="${esc(c.puntosPrueba)}" onchange="tbCreatividadCampo(${jsNum(day)},'puntosPrueba',this.value)"></div>
       </div>
-      <div class="field"><label>Encargo (lo que se lee al equipo)</label><textarea rows="2" onchange="tbCreatividadCampo(${day},'brief',this.value)">${esc(c.brief)}</textarea></div>
+      <div class="field"><label>Encargo (lo que se lee al equipo)</label><textarea rows="2" onchange="tbCreatividadCampo(${jsNum(day)},'brief',this.value)">${esc(c.brief)}</textarea></div>
       <div style="margin-top:14px">
         <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Cómo se va a evaluar cada plato:</div>
         <div style="display:flex;flex-wrap:wrap;gap:6px">
-          ${c.criterios.map((cr, ci) => `<span class="badge" style="display:inline-flex;align-items:center;gap:5px">${esc(cr)} <button onclick="tbCreatividadCriterioBorrar(${day},${ci})" title="Quitar" aria-label="Quitar" style="border:none;background:none;cursor:pointer;color:inherit;padding:0;font-size:12px;line-height:1"><i class="ti ti-x"></i></button></span>`).join('')}
+          ${c.criterios.map((cr, ci) => `<span class="badge" style="display:inline-flex;align-items:center;gap:5px">${esc(cr)} <button onclick="tbCreatividadCriterioBorrar(${jsNum(day)},${ci})" title="Quitar" aria-label="Quitar" style="border:none;background:none;cursor:pointer;color:inherit;padding:0;font-size:12px;line-height:1"><i class="ti ti-x"></i></button></span>`).join('')}
         </div>
         <div style="display:flex;gap:6px;margin-top:8px">
           <input id="tb-nuevo-criterio" placeholder="Añadir criterio (ej. Aprovechamiento del presupuesto)" style="flex:1">
-          <button class="btn btn-sm" onclick="tbCreatividadCriterioAnadir(${day})">Añadir</button>
+          <button class="btn btn-sm" onclick="tbCreatividadCriterioAnadir(${jsNum(day)})">Añadir</button>
         </div>
       </div>
-      <button class="btn btn-primary" style="margin-top:18px" onclick="tbCreatividadEmpezar(${day})">Empezar (${c.tiempoMin} min)</button>
+      <button class="btn btn-primary" style="margin-top:18px" onclick="tbCreatividadEmpezar(${jsNum(day)})">Empezar (${c.tiempoMin} min)</button>
     </div>
   `;
 }
@@ -9597,9 +9597,9 @@ function tbRenderCreatividadPreparando(box, day, tb){
       </div>
       <p class="muted" style="margin:0">Presupuesto ${c.presupuesto}€ por equipo · ${esc(c.brief)}</p>
       <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px">
-        <button class="btn btn-sm" onclick="tbCreatividadAjustarTiempo(${day},5)">+5 min</button>
-        <button class="btn btn-sm" onclick="tbCreatividadAjustarTiempo(${day},-5)">-5 min</button>
-        <button class="btn btn-primary" onclick="tbCreatividadTerminarTiempo(${day})">Terminar y pasar a evaluar</button>
+        <button class="btn btn-sm" onclick="tbCreatividadAjustarTiempo(${jsNum(day)},5)">+5 min</button>
+        <button class="btn btn-sm" onclick="tbCreatividadAjustarTiempo(${jsNum(day)},-5)">-5 min</button>
+        <button class="btn btn-primary" onclick="tbCreatividadTerminarTiempo(${jsNum(day)})">Terminar y pasar a evaluar</button>
       </div>
     </div>
   `;
@@ -9667,7 +9667,7 @@ function tbRenderCreatividadEvaluando(box, day, tb){
         <div style="text-align:center;font-weight:800;font-size:18px">${subA}</div>
         <div style="text-align:center;font-weight:800;font-size:18px">${subB}</div>
       </div>
-      <button class="btn btn-primary" style="margin-top:16px" onclick="tbCreatividadResolver(${day})">Decidir ganador de la prueba (${subA > subB ? esc(tb.equipoA) : (subB > subA ? esc(tb.equipoB) : 'empate ahora mismo')})</button>
+      <button class="btn btn-primary" style="margin-top:16px" onclick="tbCreatividadResolver(${jsNum(day)})">Decidir ganador de la prueba (${subA > subB ? esc(tb.equipoA) : (subB > subA ? esc(tb.equipoB) : 'empate ahora mismo')})</button>
     </div>
   `;
 }
@@ -9690,7 +9690,7 @@ function tbCreatividadFotoBox(day, equipo, nombreEquipo, url){
             : `<div style="width:100%;max-width:200px;aspect-ratio:1;border-radius:10px;border:2px dashed var(--border);display:flex;align-items:center;justify-content:center;margin:0 auto;color:var(--muted)"><i class="ti ti-camera" style="font-size:28px"></i></div>`}
       <label class="btn btn-sm" style="margin-top:8px;cursor:pointer;display:inline-flex">
         <i class="ti ti-upload"></i> ${url ? 'Cambiar foto' : 'Subir foto'}
-        <input type="file" accept="image/*" style="display:none" onchange="tbCreatividadFoto(event,${day},'${equipo}')">
+        <input type="file" accept="image/*" style="display:none" onchange="tbCreatividadFoto(event,${jsNum(day)},'${equipo}')">
       </label>
     </div>`;
 }
@@ -9773,8 +9773,8 @@ function tbRenderCreatividadResultado(box, day, tb){
         ${c.fotoB ? `<div style="text-align:center"><img src="${esc(c.fotoB)}" style="width:150px;height:150px;object-fit:cover;border-radius:10px;border:${ganaB ? '3px solid var(--brand-orange,#F0A868)' : '1px solid var(--border)'}"><div style="font-size:12px;margin-top:4px">${esc(tb.equipoB)}</div></div>` : ''}
       </div>
     </div>` : ''}
-    <button class="btn btn-sm" onclick="tbCreatividadRepetir(${day})"><i class="ti ti-rotate"></i> Repetir Creatividad desde el principio</button>
-    <button class="btn btn-primary" onclick="tbIr(${day},'final')">Ver marcador final →</button>
+    <button class="btn btn-sm" onclick="tbCreatividadRepetir(${jsNum(day)})"><i class="ti ti-rotate"></i> Repetir Creatividad desde el principio</button>
+    <button class="btn btn-primary" onclick="tbIr(${jsNum(day)},'final')">Ver marcador final →</button>
   `;
 }
 function tbCreatividadRepetir(day){
@@ -9808,7 +9808,7 @@ function tbRenderFinal(box, day, tb){
       <div id="tb-final-ganador" style="margin-top:14px;font-size:18px;min-height:26px"></div>
       ${empate
         ? `<div style="margin-top:6px;font-size:14px;opacity:.8">Empate — no hay equipo ganador</div>`
-        : `<button id="tb-final-btn-ganador" class="btn btn-primary" style="margin-top:6px" onclick="tbMostrarGanadorFinal(${day})"><i class="ti ti-trophy"></i> Mostrar equipo ganador</button>`}
+        : `<button id="tb-final-btn-ganador" class="btn btn-primary" style="margin-top:6px" onclick="tbMostrarGanadorFinal(${jsNum(day)})"><i class="ti ti-trophy"></i> Mostrar equipo ganador</button>`}
     </div>
     ${(tb.integrantesA || tb.integrantesB) ? `
     <div class="card" style="display:flex;gap:10px">
@@ -9836,14 +9836,14 @@ function tbRenderFinal(box, day, tb){
     <div class="card">
       <div class="field"><label>Premio para el equipo ganador</label><textarea id="tb-premio" rows="2" placeholder="Escribe uno o elige una idea">${esc(tb.premio || '')}</textarea></div>
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
-        ${PLAN360_TB_PREMIOS.map(p => `<button class="btn btn-sm" data-v="${esc(p)}" onclick="tbElegirPremio(${day},this.dataset.v)">${esc(p)}</button>`).join('')}
+        ${PLAN360_TB_PREMIOS.map(p => `<button class="btn btn-sm" data-v="${esc(p)}" onclick="tbElegirPremio(${jsNum(day)},this.dataset.v)">${esc(p)}</button>`).join('')}
       </div>
-      <button class="btn btn-sm" onclick="tbGuardarPremio(${day})">Guardar premio</button>
+      <button class="btn btn-sm" onclick="tbGuardarPremio(${jsNum(day)})">Guardar premio</button>
       <button class="btn btn-primary" ${empate?'disabled title="Hay empate, no se puede revelar un ganador"':''} data-g="${esc(ganador||'')}" data-p="${esc(tb.premio||'')}" data-f="${esc((ganaA?tb.creatividad.fotoA:tb.creatividad.fotoB)||'')}" onclick="tbRevelarPremio(this.dataset.g, this.dataset.p, this.dataset.f)" style="margin-left:6px">Premios</button>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button class="btn btn-sm" onclick="tbReiniciar(${day})"><i class="ti ti-rotate"></i> Reiniciar las 3 pruebas</button>
-      ${!tb.completadoAt ? `<button class="btn btn-primary" onclick="marcarTeamBuildingHecha(${day})">Marcar como hecha</button>` : '<p class="muted" style="margin:0">Marcada como hecha — el marcador se puede seguir tocando.</p>'}
+      <button class="btn btn-sm" onclick="tbReiniciar(${jsNum(day)})"><i class="ti ti-rotate"></i> Reiniciar las 3 pruebas</button>
+      ${!tb.completadoAt ? `<button class="btn btn-primary" onclick="marcarTeamBuildingHecha(${jsNum(day)})">Marcar como hecha</button>` : '<p class="muted" style="margin:0">Marcada como hecha — el marcador se puede seguir tocando.</p>'}
     </div>
   `;
 }
@@ -10013,7 +10013,7 @@ function renderReunionPage(day){
   const r = d.reunionInicial;
   const soporte = plan360SpeechSupported();
   document.getElementById('client-grid').innerHTML = `
-    <button class="btn btn-sm" onclick="renderDayDetail(${day})">← Día 1</button>
+    <button class="btn btn-sm" onclick="renderDayDetail(${jsNum(day)})">← Día 1</button>
     <h2 style="margin:10px 0 4px">Reunión inicial con el hostelero</h2>
     <p class="muted" style="margin-bottom:14px">Unas pocas preguntas de mucho valor para entender lo que él siente y ve de su negocio — complementa al cliente misterioso.</p>
     ${!soporte ? '<p class="muted" style="margin-bottom:10px">Este navegador no permite dictado por voz — escribe a mano.</p>' : ''}
@@ -10034,8 +10034,8 @@ function renderReunionPage(day){
           ${soporte ? `<button type="button" id="reunion-mic-libre" class="btn btn-sm" style="flex-shrink:0" onclick="plan360ToggleDictado('libre')"><i class="ti ti-microphone"></i></button>` : ''}
         </div>
       </div>
-      <button class="btn btn-sm" onclick="saveReunion(${day})" style="margin-bottom:10px">Guardar</button>
-      ${!r.sentAt ? `<button class="btn btn-primary" onclick="sendReunion(${day})" style="display:block">Enviar al negocio</button>` : '<p class="muted">Ya enviada al negocio — se puede seguir editando y se actualiza en su pantalla.</p>'}
+      <button class="btn btn-sm" onclick="saveReunion(${jsNum(day)})" style="margin-bottom:10px">Guardar</button>
+      ${!r.sentAt ? `<button class="btn btn-primary" onclick="sendReunion(${jsNum(day)})" style="display:block">Enviar al negocio</button>` : '<p class="muted">Ya enviada al negocio — se puede seguir editando y se actualiza en su pantalla.</p>'}
     </div>
   `;
 }
@@ -10075,7 +10075,7 @@ function renderReunionPersonalPage(day){
   const cp = coachPrivadoDia(day);
   const soporte = plan360SpeechSupported();
   document.getElementById('client-grid').innerHTML = `
-    <button class="btn btn-sm" onclick="renderDayDetail(${day})">← Día 1</button>
+    <button class="btn btn-sm" onclick="renderDayDetail(${jsNum(day)})">← Día 1</button>
     <h2 style="margin:10px 0 4px">Reunión con el personal</h2>
     <p class="muted" style="margin-bottom:14px">Lo que vive el equipo por dentro. Las respuestas de abajo son privadas y NUNCA se envían — solo el resumen final, aparte, llega al negocio.</p>
     ${!soporte ? '<p class="muted" style="margin-bottom:10px">Este navegador no permite dictado por voz — escribe a mano.</p>' : ''}
@@ -10096,8 +10096,8 @@ function renderReunionPersonalPage(day){
           ${soporte ? `<button type="button" id="personal-mic-libre" class="btn btn-sm" style="flex-shrink:0" onclick="plan360ToggleDictado('libre','personal')"><i class="ti ti-microphone"></i></button>` : ''}
         </div>
       </div>
-      <button class="btn btn-sm" onclick="saveReunionPersonal(${day})" style="margin-bottom:10px">Guardar</button>
-      ${!r.completadoAt ? `<button class="btn" onclick="marcarReunionPersonalHecha(${day})" style="display:block;margin-bottom:6px">Marcar como hecha</button>` : '<p class="muted" style="margin-bottom:6px">Marcada como hecha — se puede seguir editando.</p>'}
+      <button class="btn btn-sm" onclick="saveReunionPersonal(${jsNum(day)})" style="margin-bottom:10px">Guardar</button>
+      ${!r.completadoAt ? `<button class="btn" onclick="marcarReunionPersonalHecha(${jsNum(day)})" style="display:block;margin-bottom:6px">Marcar como hecha</button>` : '<p class="muted" style="margin-bottom:6px">Marcada como hecha — se puede seguir editando.</p>'}
     </div>
     <div class="card" style="margin-top:14px;border-color:var(--olive)">
       <div class="field" style="margin-bottom:10px">
@@ -10107,8 +10107,8 @@ function renderReunionPersonalPage(day){
           ${soporte ? `<button type="button" id="personal-mic-resumen" class="btn btn-sm" style="flex-shrink:0" onclick="plan360ToggleDictado('resumen','personal')"><i class="ti ti-microphone"></i></button>` : ''}
         </div>
       </div>
-      <button class="btn btn-sm" onclick="saveReunionPersonal(${day})" style="margin-bottom:10px">Guardar resumen</button>
-      ${!r.resumenSentAt ? `<button class="btn btn-primary" onclick="sendReunionPersonalResumen(${day})" style="display:block">Enviar resumen al negocio</button>` : '<p class="muted">Resumen enviado al negocio — se actualiza si lo sigues editando.</p>'}
+      <button class="btn btn-sm" onclick="saveReunionPersonal(${jsNum(day)})" style="margin-bottom:10px">Guardar resumen</button>
+      ${!r.resumenSentAt ? `<button class="btn btn-primary" onclick="sendReunionPersonalResumen(${jsNum(day)})" style="display:block">Enviar resumen al negocio</button>` : '<p class="muted">Resumen enviado al negocio — se actualiza si lo sigues editando.</p>'}
     </div>
   `;
 }
@@ -10164,14 +10164,14 @@ function renderMisteryHub(day){
   const mc = d.misteryCheck;
   const media = plan360MisteryOverallAvg(mc);
   document.getElementById('client-grid').innerHTML = `
-    <button class="btn btn-sm" onclick="renderDayDetail(${day})">← Día ${day}</button>
+    <button class="btn btn-sm" onclick="renderDayDetail(${jsNum(day)})">← Día ${day}</button>
     <h2 style="margin:10px 0 4px">Cliente misterioso</h2>
     <p class="muted" style="margin-bottom:14px">Puntúa cada bloque; la nota del bloque y la nota final se calculan solas.</p>
     ${mc.sentAt ? `<div class="card" style="background:var(--green-l);border-color:var(--green);margin-bottom:14px">Enviado al negocio el ${esc(new Date(mc.sentAt).toLocaleString('es-ES'))}</div>` : ''}
     ${mc.blocks.map((b, bi) => {
       const avg = plan360MisteryBlockAvg(b);
       const col = plan360ScoreColor(avg);
-      return `<div class="card" style="margin-bottom:8px;cursor:pointer" onclick="renderMisteryBlockPage(${day},${bi})">
+      return `<div class="card" style="margin-bottom:8px;cursor:pointer" onclick="renderMisteryBlockPage(${jsNum(day)},${bi})">
         <div style="display:flex;align-items:center;gap:10px">
           <div style="flex:1"><strong>${esc(b.title)}</strong></div>
           <div class="p360-day-tag" style="margin:0;flex:none;${col ? `background:${col};color:#fff` : ''}">${avg !== null ? avg + '/10' : 'Sin empezar'}</div>
@@ -10182,7 +10182,7 @@ function renderMisteryHub(day){
     <div class="card" style="margin-top:14px;text-align:center">
       <div style="font-weight:700;margin-bottom:6px">Nota media del local</div>
       <div style="font-size:28px;font-weight:700;${plan360ScoreColor(media) ? `color:${plan360ScoreColor(media)}` : ''}">${media !== null ? media + '/10' : '—'}</div>
-      ${!mc.sentAt ? `<button class="btn btn-primary" style="margin-top:10px" onclick="sendMisteryCheck(${day})">Enviar diagnóstico al negocio</button>
+      ${!mc.sentAt ? `<button class="btn btn-primary" style="margin-top:10px" onclick="sendMisteryCheck(${jsNum(day)})">Enviar diagnóstico al negocio</button>
         <p class="muted" style="margin-top:8px">El negocio verá el informe entero, tal cual, con todas las notas.</p>` : ''}
     </div>
   `;
@@ -10191,7 +10191,7 @@ function renderMisteryBlockPage(day, blockIdx){
   const d = (remoteBiz.plan360Program || []).find(x => x.day === day);
   const b = d.misteryCheck.blocks[blockIdx];
   document.getElementById('client-grid').innerHTML = `
-    <button class="btn btn-sm" onclick="renderMisteryHub(${day})">← Cliente misterioso</button>
+    <button class="btn btn-sm" onclick="renderMisteryHub(${jsNum(day)})">← Cliente misterioso</button>
     <h2 style="margin:10px 0 4px">${esc(b.title)}</h2>
     <div class="card" style="margin-top:14px">
       ${b.items.map((it, i) => `
@@ -10207,7 +10207,7 @@ function renderMisteryBlockPage(day, blockIdx){
       ${(b.openQuestions || []).map((q, qi) => `
         <div class="field" style="margin-top:10px"><label>${esc(q.q)}</label><textarea id="mi-open-${qi}" rows="3">${esc(q.a)}</textarea></div>
       `).join('')}
-      <button class="btn btn-primary" style="margin-top:14px" onclick="saveMisteryBlock(${day},${blockIdx})">Guardar</button>
+      <button class="btn btn-primary" style="margin-top:14px" onclick="saveMisteryBlock(${jsNum(day)},${blockIdx})">Guardar</button>
     </div>
   `;
 }
@@ -10451,7 +10451,7 @@ function renderTrabajoPage(d){
         </div>
       </div>
       <div class="field"><label>Reunión de este día</label>
-        <select id="day-reunion-tipo" onchange="cambiarReunionTipo(${d.day}, this.value)">
+        <select id="day-reunion-tipo" onchange="cambiarReunionTipo(${jsNum(d.day)}, this.value)">
           <option value="" ${!d.reunion?'selected':''}>Sin reunión</option>
           <option value="presencial" ${d.reunion && d.reunion.tipo==='presencial'?'selected':''}>Presencial</option>
           <option value="online" ${d.reunion && d.reunion.tipo==='online'?'selected':''}>Online</option>
@@ -10485,8 +10485,8 @@ function renderTrabajoPage(d){
         <div id="banco-modulos" style="display:flex;flex-wrap:wrap;gap:6px">${plan360BancoModulosHtml(plan360BancoCategorias()[0] || '')}</div>
       </div>
       <div id="task-list">${d.tasks.map((tk, i) => taskRow(tk, i)).join('')}</div>
-      <button class="btn btn-sm" onclick="addTask(${d.day})" style="margin:6px 0 16px">+ Añadir tarea (especial de este local)</button>
-      <button class="btn btn-primary" onclick="saveTrabajo(${d.day})">Guardar</button>
+      <button class="btn btn-sm" onclick="addTask(${jsNum(d.day)})" style="margin:6px 0 16px">+ Añadir tarea (especial de este local)</button>
+      <button class="btn btn-primary" onclick="saveTrabajo(${jsNum(d.day)})">Guardar</button>
     </div>
   `;
 }

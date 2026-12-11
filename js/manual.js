@@ -332,6 +332,11 @@ const MANUAL_CHAPTERS = [
 <p>Encima de la lista aparece la franja <strong>Por revisar</strong> con tres botones y su número: <strong>Sin precio</strong>, <strong>Sin IVA</strong> y <strong>Sin proveedor</strong>. Pulsa uno y la lista solo enseña los productos que tienen ese hueco; vuelve a pulsarlo para quitar el filtro. Cuando no falta nada verás «Todo con precio, IVA y proveedor».</p>
 <p>Conviene vaciar «Sin precio» primero: <strong>un producto sin precio cuenta como 0 €</strong> en el Escandallo y hace que el plato parezca más barato de lo que es. En la vista de carpetas, cada tarjeta te dice cuántos productos tiene «por revisar».</p>
 
+<h4>Posibles duplicados</h4>
+<p>Si tienes dos productos con el <strong>mismo nombre y la misma unidad</strong> (por ejemplo, «Tomate» dos veces), encima de la lista aparece <strong>Posibles duplicados</strong> con el botón <strong>Revisar</strong> y su número (solo lo ve quien puede editar). Se abre una ventana con cada grupo: el primero, <strong>en negrita</strong>, es el que se conserva (el más completo y más usado).</p>
+<div class="manual-step"><div class="sn">1</div><div class="st">Pulsa <strong>Fusionar</strong> en el grupo. La app pide confirmación: «Se fusionarán N productos… en uno solo».</div></div>
+<div class="manual-step"><div class="sn">2</div><div class="st">Al aceptar, el producto conservado recibe las existencias (se suman; el mínimo es el mayor), el precio, proveedor, IVA y alérgenos que le faltaban, y las recetas y pedidos que usaban los repetidos pasan a él. <strong>Nada se pierde</strong>: los repetidos van a la papelera.</div></div>
+
 <h4>Carpetas, búsqueda y orden</h4>
 <ul>
 <li><strong>Carpetas.</strong> La lista se abre por carpetas (Verduras, Carnes, Lácteos…) con su icono y el número de productos. Pulsa una para entrar y <strong>Categorías</strong> para volver. Toca el <strong>icono</strong> de una carpeta para elegir otro.</li>
@@ -412,6 +417,11 @@ const MANUAL_CHAPTERS = [
 <h4>Revisar el que falta: «Per revisar»</h4>
 <p>A sobre de la llista apareix la franja <strong>Per revisar</strong> amb tres botons i el seu nombre: <strong>Sense preu</strong>, <strong>Sense IVA</strong> i <strong>Sense proveïdor</strong>. Prem-ne un i la llista només ensenya els productes que tenen aquell buit; torna a prémer-lo per treure el filtre. Quan no falta res veuràs «Tot amb preu, IVA i proveïdor».</p>
 <p>Convé buidar primer «Sense preu»: <strong>un producte sense preu compta com 0 €</strong> a l'Escandall i fa que el plat sembli més barat del que és. A la vista de carpetes, cada targeta et diu quants productes té «per revisar».</p>
+
+<h4>Possibles duplicats</h4>
+<p>Si tens dos productes amb el <strong>mateix nom i la mateixa unitat</strong> (per exemple, «Tomàquet» dues vegades), a sobre de la llista apareix <strong>Possibles duplicats</strong> amb el botó <strong>Revisar</strong> i el seu número (només ho veu qui pot editar). S'obre una finestra amb cada grup: el primer, <strong>en negreta</strong>, és el que es conserva (el més complet i més usat).</p>
+<div class="manual-step"><div class="sn">1</div><div class="st">Prem <strong>Fusionar</strong> al grup. L'app demana confirmació: «Es fusionaran N productes… en un de sol».</div></div>
+<div class="manual-step"><div class="sn">2</div><div class="st">En acceptar, el producte conservat rep les existències (se sumen; el mínim és el més gran), el preu, proveïdor, IVA i al·lèrgens que li faltaven, i les receptes i comandes que feien servir els repetits passen a ell. <strong>No es perd res</strong>: els repetits van a la paperera.</div></div>
 
 <h4>Carpetes, cerca i ordre</h4>
 <ul>
@@ -494,6 +504,11 @@ const MANUAL_CHAPTERS = [
 <p>Above the list there is a <strong>To review</strong> strip with three buttons and their count: <strong>No price</strong>, <strong>No VAT</strong> and <strong>No supplier</strong>. Press one and the list shows only the products with that gap; press it again to remove the filter. When nothing is missing you will see «Everything has a price, VAT and a supplier».</p>
 <p>It pays to clear «No price» first: <strong>a product with no price counts as €0</strong> in Costing and makes the dish look cheaper than it is. In the folders view, each card tells you how many products are «to review».</p>
 
+<h4>Possible duplicates</h4>
+<p>If you have two products with the <strong>same name and unit</strong> (for example, "Tomato" twice), <strong>Possible duplicates</strong> appears above the list with a <strong>Review</strong> button and its count (only people who can edit see it). A window opens with each group: the first one, <strong>in bold</strong>, is the one kept (the most complete and most used).</p>
+<div class="manual-step"><div class="sn">1</div><div class="st">Press <strong>Merge</strong> on the group. The app asks you to confirm: "N products … will be merged into one".</div></div>
+<div class="manual-step"><div class="sn">2</div><div class="st">Once accepted, the kept product receives the stock (added up; the minimum is the larger one) and any price, supplier, VAT and allergens it was missing, and the recipes and orders that used the duplicates move to it. <strong>Nothing is lost</strong>: the duplicates go to the bin.</div></div>
+
 <h4>Folders, search and sorting</h4>
 <ul>
 <li><strong>Folders.</strong> The list opens by folders (Vegetables, Meat, Dairy…) with their icon and number of products. Press one to go in and <strong>Categories</strong> to come back. Tap a folder's <strong>icon</strong> to choose a different one.</li>
@@ -574,6 +589,9 @@ const MANUAL_CHAPTERS = [
 <li>El botón <strong>Editar</strong> de abajo lo ve solo quien puede editar.</li>
 </ul>
 
+<h4>Pago por recibo domiciliado</h4>
+<p>En <strong>Editar</strong>, el campo <strong>Forma de pago</strong> ofrece Contado, Transferencia, <strong>Recibo domiciliado</strong> y Otro. Si eliges <strong>Recibo domiciliado</strong>, aparece <strong>Días desde la factura hasta que pasan el recibo</strong> (30 si no lo cambias). Con eso la app calcula la fecha del cargo de cada pedido que le recibes: se cobra solo en tu cuenta, así que no sale como «pendiente de pagar». En cada pedido puedes cambiar la forma de pago y la fecha (ver el capítulo Pedidos).</p>
+
 <h4>Cambiar el nombre, eliminar y cambiar de proveedor</h4>
 <ul>
 <li><strong>Renombrar</strong> un proveedor es seguro: la app actualiza sus productos y sus pedidos para que sigan siendo suyos.</li>
@@ -630,6 +648,9 @@ const MANUAL_CHAPTERS = [
 <li>El botó <strong>Editar</strong> de baix només el veu qui pot editar.</li>
 </ul>
 
+<h4>Pagament per rebut domiciliat</h4>
+<p>A <strong>Editar</strong>, el camp <strong>Forma de pagament</strong> ofereix Al comptat, Transferència, <strong>Rebut domiciliat</strong> i Altre. Si tries <strong>Rebut domiciliat</strong>, apareix <strong>Dies des de la factura fins que passen el rebut</strong> (30 si no ho canvies). Amb això l'app calcula la data del càrrec de cada comanda que li reps: es cobra sol al teu compte, així que no surt com a «pendent de pagar». A cada comanda pots canviar la forma de pagament i la data (veure el capítol Comandes).</p>
+
 <h4>Canviar el nom, eliminar i canviar de proveïdor</h4>
 <ul>
 <li><strong>Reanomenar</strong> un proveïdor és segur: l'app actualitza els seus productes i les seves comandes perquè continuïn sent seus.</li>
@@ -685,6 +706,9 @@ const MANUAL_CHAPTERS = [
 <li><strong>Order History (N)</strong> opens their orders, newest first, with status, items and amount including VAT; each one unfolds to show its lines. <strong>Open in Orders</strong> takes you to manage them.</li>
 <li>The <strong>Edit</strong> button at the bottom is only visible to people who can edit.</li>
 </ul>
+
+<h4>Paying by direct debit</h4>
+<p>In <strong>Edit</strong>, the <strong>Payment method</strong> field offers Cash, Bank transfer, <strong>Direct debit</strong> and Other. If you choose <strong>Direct debit</strong>, <strong>Days from the invoice until the debit is charged</strong> appears (30 if you leave it). With that the app works out the charge date of each order you receive from them: it is taken from your account by itself, so it does not show as "payment due". On each order you can change the payment method and the date (see the Orders chapter).</p>
 
 <h4>Renaming, deleting and switching supplier</h4>
 <ul>
@@ -1590,6 +1614,13 @@ const MANUAL_CHAPTERS = [
 <div class="manual-step"><div class="sn">4</div><div class="st">Si quieres, adjunta una foto o PDF del albarán (máximo 1,5 MB).</div></div>
 <div class="manual-step"><div class="sn">5</div><div class="st">Pulsa <strong>Marcar recibido</strong>. La app suma al Stock lo marcado en verde, registra la compra en Gestión Económica → Gastos Variables (por categoría e IVA, con el envío si lo hay), apunta quién lo recibió y calcula la comprobación: <strong>Todo correcto</strong>, <strong>Ha faltado algo</strong> o <strong>Algo en mal estado</strong>.</div></div>
 <p>Cualquier empleado puede marcar un pedido como enviado o recibido y hacer la comprobación. Un pedido recibido no se borra: es la compra que justifica el gasto y el stock. Si lo marcaste por error, ⋯ → <strong>Deshacer recepción</strong> (pide confirmar con el PIN) lo devuelve a Enviado y deshace el stock y el gasto.</p>
+<h4>Pago de esta compra</h4>
+<p>En la hoja del pedido, la tarjeta <strong>Pago de esta compra</strong> (la edita el propietario o quien tenga permiso de edición) tiene la <strong>Forma de pago</strong>: <strong>Como el proveedor</strong> (lo que diga su ficha), <strong>Transferencia</strong> o <strong>Recibo domiciliado</strong>. Con recibo domiciliado aparece <strong>Fecha en que lo pasan</strong>, ya propuesta con los días de la ficha del proveedor; cámbiala si es otra.</p>
+<ul>
+<li><strong>Recibo domiciliado</strong>: se cobra solo en tu cuenta, así que <strong>no sale como pendiente de pagar</strong> ni da aviso de «pago pendiente». La previsión de tesorería lo cuenta en la fecha del cargo.</li>
+<li><strong>Transferencia</strong>: la app te recuerda pagar la factura cuando se acerca su fecha, hasta que la marques como pagada en Gastos Variables.</li>
+</ul>
+
 <h4>La factura del proveedor</h4>
 <p>Dentro de un pedido enviado o recibido, la tarjeta <strong>Factura del proveedor</strong> tiene el botón <strong>Adjuntar factura</strong> (solo el propietario). Sube la foto o el PDF. Si el asistente de IA está activado (<strong>Mi Negocio → Asistente de IA</strong>), la lee y la app la <strong>cuadra línea a línea</strong> con lo pedido, o con lo recibido si ya lo recibiste. Cada artículo sale marcado como <strong>Igual</strong>, <strong>Cantidad distinta</strong>, <strong>Falta en la factura</strong>, <strong>No estaba en el pedido</strong>, <strong>Sube</strong> o <strong>Baja</strong>, y ves el total del pedido frente al de la factura. Pulsa <strong>Confirmar factura</strong>.</p>
 <ul>
@@ -1646,6 +1677,13 @@ const MANUAL_CHAPTERS = [
 <div class="manual-step"><div class="sn">4</div><div class="st">Si vols, adjunta una foto o PDF de l'albarà (màxim 1,5 MB).</div></div>
 <div class="manual-step"><div class="sn">5</div><div class="st">Prem <strong>Marcar rebuda</strong>. L'app suma a l'Estoc el que has marcat en verd, registra la compra a Gestió Econòmica → Despeses Variables (per categoria i IVA, amb l'enviament si n'hi ha), apunta qui l'ha rebut i calcula la comprovació: <strong>Tot correcte</strong>, <strong>Ha faltat alguna cosa</strong> o <strong>Alguna cosa en mal estat</strong>.</div></div>
 <p>Qualsevol empleat pot marcar una comanda com a enviada o rebuda i fer la comprovació. Una comanda rebuda no s'esborra: és la compra que justifica la despesa i l'estoc. Si la vas marcar per error, ⋯ → <strong>Desfer recepció</strong> (demana confirmar amb el PIN) la torna a Enviada i desfà l'estoc i la despesa.</p>
+<h4>Pagament d'aquesta compra</h4>
+<p>A la fulla de la comanda, la targeta <strong>Pagament d'aquesta compra</strong> (l'edita el propietari o qui tingui permís d'edició) té la <strong>Forma de pagament</strong>: <strong>Com el proveïdor</strong> (el que digui la seva fitxa), <strong>Transferència</strong> o <strong>Rebut domiciliat</strong>. Amb rebut domiciliat apareix <strong>Data en què el passen</strong>, ja proposada amb els dies de la fitxa del proveïdor; canvia-la si és una altra.</p>
+<ul>
+<li><strong>Rebut domiciliat</strong>: es cobra sol al teu compte, així que <strong>no surt com a pendent de pagar</strong> ni dona avís de «pagament pendent». La previsió de tresoreria el compta a la data del càrrec.</li>
+<li><strong>Transferència</strong>: l'app et recorda pagar la factura quan s'acosta la data, fins que la marquis com a pagada a Despeses Variables.</li>
+</ul>
+
 <h4>La factura del proveïdor</h4>
 <p>Dins d'una comanda enviada o rebuda, la targeta <strong>Factura del proveïdor</strong> té el botó <strong>Adjuntar factura</strong> (només el propietari). Puja la foto o el PDF. Si l'assistent d'IA està activat (<strong>El Meu Negoci → Assistent d'IA</strong>), la llegeix i l'app la <strong>quadra línia a línia</strong> amb el que s'ha demanat, o amb el que s'ha rebut si ja l'has rebuda. Cada article surt marcat com a <strong>Igual</strong>, <strong>Quantitat diferent</strong>, <strong>Falta a la factura</strong>, <strong>No era a la comanda</strong>, <strong>Puja</strong> o <strong>Baixa</strong>, i veus el total de la comanda davant del de la factura. Prem <strong>Confirmar factura</strong>.</p>
 <ul>
@@ -1702,6 +1740,13 @@ const MANUAL_CHAPTERS = [
 <div class="manual-step"><div class="sn">4</div><div class="st">If you like, attach a photo or PDF of the delivery note (maximum 1.5 MB).</div></div>
 <div class="manual-step"><div class="sn">5</div><div class="st">Press <strong>Mark received</strong>. The app adds to Stock what you ticked green, records the purchase in Financial Management → Variable Expenses (by category and VAT, with shipping if any), notes who received it and works out the check: <strong>All correct</strong>, <strong>Something was missing</strong> or <strong>Something in bad condition</strong>.</div></div>
 <p>Any employee can mark an order as sent or received and do the check. A received order is never deleted: it is the purchase that backs up the expense and the stock. If you marked it by mistake, ⋯ → <strong>Revert reception</strong> (it asks you to confirm with the PIN) takes it back to Sent and undoes the stock and the expense.</p>
+<h4>Payment for this purchase</h4>
+<p>On the order sheet, the <strong>Payment for this purchase</strong> card (edited by the owner or anyone with edit permission) has the <strong>Payment method</strong>: <strong>Same as supplier</strong> (whatever their card says), <strong>Bank transfer</strong> or <strong>Direct debit</strong>. With direct debit, <strong>Date it is charged</strong> appears, already filled in using the days on the supplier's card; change it if it is different.</p>
+<ul>
+<li><strong>Direct debit</strong>: it is taken from your account by itself, so it <strong>does not show as pending payment</strong> and gives no "payment due" reminder. The cash forecast counts it on the charge date.</li>
+<li><strong>Bank transfer</strong>: the app reminds you to pay the invoice as its date approaches, until you mark it as paid in Variable Expenses.</li>
+</ul>
+
 <h4>The supplier invoice</h4>
 <p>Inside a sent or received order, the <strong>Supplier invoice</strong> card has the <strong>Attach invoice</strong> button (owner only). Upload the photo or PDF. If the AI assistant is switched on (<strong>My Business → AI assistant</strong>), it reads it and the app <strong>checks it line by line</strong> against what was ordered, or against what was received if you already received it. Each item is tagged <strong>Same</strong>, <strong>Different quantity</strong>, <strong>Missing from invoice</strong>, <strong>Not in the order</strong>, <strong>Up</strong> or <strong>Down</strong>, and you see the order total against the invoice total. Press <strong>Confirm invoice</strong>.</p>
 <ul>
@@ -4209,6 +4254,13 @@ const MANUAL_CHAPTERS = [
 <p>El histórico de lo que has vendido, mes a mes: totales por <strong>tipo de servicio</strong> (Mesa, Take Away, Delivery), con su filtro, y <strong>Ventas por día</strong> con tickets y ticket medio. Las propinas se enseñan aparte (informativo, no suman). Las <strong>señales de reservas</strong> cobradas se avisan aparte, porque su IVA cuenta en el mes en que las cobras.</p>
 <p>Dos bloques más: <strong>Otros ingresos</strong> (subvenciones, comisión de máquinas, alquiler del local para un evento; botón <strong>Añadir ingreso</strong>, con su IVA según el tipo) y <strong>Vales regalo</strong> (los de Clientes aparecen solos; el botón <strong>Vender un vale</strong> anota a mano uno solo en la contabilidad).</p>
 
+<h4>Objetivos del periodo</h4>
+<p>Arriba de Ventas está la tarjeta <strong>Objetivos</strong>: fijas lo que quieres conseguir en un <strong>Mes</strong>, un <strong>Trimestre</strong> o un <strong>Año</strong> y la app te dice cómo vas. Eliges el tipo con los tres botones y el periodo con las flechas o el selector.</p>
+<div class="manual-step"><div class="sn">1</div><div class="st">Pulsa <strong>Fijar objetivos</strong> y rellena solo lo que quieras: <strong>Ventas (sin IVA)</strong>, <strong>Resultado antes de impuestos</strong>, <strong>Food cost (máximo)</strong> (en %; debajo ves el objetivo de Tesorería) y <strong>Tickets</strong>. Lo que dejes vacío no se fija. Pulsa <strong>Guardar</strong>.</div></div>
+<div class="manual-step"><div class="sn">2</div><div class="st">Cada objetivo sale con su barra, lo que llevas («1.200 € de 5.000 €») y el <strong>Ritmo previsto</strong> a fin de periodo. Una etiqueta te lo resume: <strong>En camino</strong> (el ritmo llega al objetivo), <strong>Justo</strong> (llega al 90 %), <strong>Por debajo</strong>, <strong>Pocos días</strong> (menos de 3 días de periodo: aún no se juzga) o <strong>Sin datos</strong>.</div></div>
+<div class="manual-step"><div class="sn">3</div><div class="st">En el <strong>⋯</strong> de cada objetivo: <strong>Editar</strong> o <strong>Quitar objetivo</strong>.</div></div>
+<p>Las ventas y el resultado se miden como en la Cuenta de Resultados (sin IVA y antes de impuestos). El food cost se compara con el máximo que pongas, sin previsión: está <strong>En camino</strong> si no lo supera y <strong>Justo</strong> si lo pasa por menos de 2 puntos. El mismo resumen sale en el <strong>Panel de Control</strong> (ver ese capítulo).</p>
+
 <h4>Gastos fijos</h4>
 <p>Lo que pagas todos los meses aunque vendas poco. Tres cifras arriba y dos bloques: <strong>Personal (nómina/SS)</strong> y <strong>Gastos Fijos Generales</strong>, cada uno con su botón <strong>Añadir</strong> (en Personal, también <strong>Mi sueldo (titular)</strong>). Al final, el <strong>total de gastos fijos mensuales</strong>.</p>
 <div class="manual-step"><div class="sn">1</div><div class="st">Pulsa <strong>Añadir</strong>. Pon el <strong>Concepto</strong>, el <strong>importe sin IVA</strong>, el <strong>día de pago</strong> y la <strong>Periodicidad del pago</strong> (mensual, trimestral, anual…).</div></div>
@@ -4226,6 +4278,14 @@ const MANUAL_CHAPTERS = [
 <li>Arriba: cifras del mes, <strong>Gasto por categoría</strong> y, si procede, <strong>Gasto hormiga detectado</strong> (proveedores con muchos cargos pequeños que suman). En <strong>Existencias</strong>, la foto automática de tu stock a fin de mes o un <strong>Recuento</strong> a mano: la variación entra en la Cuenta de Resultados.</li>
 </ul>
 <div class="manual-warning"><i class="ti ti-alert-triangle"></i>Si tu food cost real está muy por encima del objetivo, revisa escandallos sin actualizar, mermas, descontrol de stock o precios de carta que ya no cubren el coste.</div>
+
+<h4>Avisos de recibos y vencimientos</h4>
+<p>Para que no se te pase ningún pago, la app puede avisarte antes en la campana de la cabecera y en <strong>Hoy — Atención</strong> del Panel (solo el propietario los ve; cada aviso informativo se apaga con <strong>Visto</strong>).</p>
+<ul>
+<li><strong>Gastos fijos</strong>: en la ficha de un gasto, el campo <strong>Avisar N días antes del pago</strong> (de 0 a 30). Necesita el <strong>día de pago</strong>; vacío = sin aviso.</li>
+<li><strong>Gastos Variables</strong>: al añadir o editar una compra puedes poner un <strong>Vencimiento (opcional)</strong> y <strong>Avisar N días antes</strong> (en una compra nueva viene en 3). La fila enseña «Vence 12 ene» (en rojo si ya pasó) y, en el <strong>⋯</strong>, <strong>Marcar pagada</strong>. Sin vencimiento no se guarda ningún aviso.</li>
+<li><strong>Recibo domiciliado</strong>: marca esa casilla si el proveedor te lo cobra solo en la cuenta. La fila lleva «Domiciliado · cargo 12 ene», <strong>no hay que pagarlo</strong> ni sale como pendiente, y la campana solo avisa el día del cargo («Hoy se cobra el recibo de…»). La previsión de Tesorería lo cuenta en su fecha de cargo.</li>
+</ul>
 
 <h4>Cuenta de Resultados</h4>
 <p>Es la del gestor: sigue el orden del Plan General Contable. Eliges el año y <strong>Mensual</strong> o <strong>Trimestral</strong>, y la tira de periodos. De arriba abajo: <strong>Facturación (TPV, IVA incl.)</strong> → IVA repercutido → <strong>Facturación neta</strong> → otros ingresos → Gastos Variables (sin IVA) y variación de existencias → <strong>Margen Bruto</strong> → <strong>Gastos de personal</strong> → <strong>Otros gastos de explotación</strong> → comisiones de apps de delivery → <strong>Beneficio antes de amortizar (EBITDA)</strong> → <strong>Amortización de inversiones</strong> → <strong>Resultado de explotación</strong> → <strong>Intereses de préstamos</strong> → <strong>Resultado Antes de Impuestos</strong> → impuesto → <strong>Resultado Neto</strong>.</p>
@@ -4311,6 +4371,13 @@ const MANUAL_CHAPTERS = [
 <p>L'historial del que has venut, mes a mes: totals per <strong>tipus de servei</strong> (Taula, Take Away, Delivery), amb el seu filtre, i <strong>Vendes per dia</strong> amb tiquets i tiquet mitjà. Les propines es mostren a part (informatiu, no sumen). Les <strong>senyals de reserves</strong> cobrades s'avisen a part, perquè el seu IVA compta al mes en què les cobres.</p>
 <p>Dos blocs més: <strong>Altres ingressos</strong> (subvencions, comissió de màquines, lloguer del local per a un esdeveniment; botó <strong>Afegir ingrés</strong>, amb el seu IVA segons el tipus) i <strong>Vals regal</strong> (els de Clients apareixen sols; el botó <strong>Vendre un val</strong> n'anota a mà un de sol a la comptabilitat).</p>
 
+<h4>Objectius del període</h4>
+<p>A dalt de Vendes hi ha la targeta <strong>Objectius</strong>: fixes el que vols aconseguir en un <strong>Mes</strong>, un <strong>Trimestre</strong> o un <strong>Any</strong> i l'app et diu com vas. Tries el tipus amb els tres botons i el període amb les fletxes o el selector.</p>
+<div class="manual-step"><div class="sn">1</div><div class="st">Prem <strong>Fixar objectius</strong> i omple només el que vulguis: <strong>Vendes (sense IVA)</strong>, <strong>Resultat abans d'impostos</strong>, <strong>Food cost (màxim)</strong> (en %; a sota veus l'objectiu de Tresoreria) i <strong>Tiquets</strong>. El que deixis buit no es fixa. Prem <strong>Desar</strong>.</div></div>
+<div class="manual-step"><div class="sn">2</div><div class="st">Cada objectiu surt amb la seva barra, el que portes («1.200 € de 5.000 €») i el <strong>Ritme previst</strong> a final de període. Una etiqueta ho resumeix: <strong>En camí</strong> (el ritme arriba a l'objectiu), <strong>Just</strong> (arriba al 90 %), <strong>Per sota</strong>, <strong>Pocs dies</strong> (menys de 3 dies de període: encara no es jutja) o <strong>Sense dades</strong>.</div></div>
+<div class="manual-step"><div class="sn">3</div><div class="st">Al <strong>⋯</strong> de cada objectiu: <strong>Editar</strong> o <strong>Treure objectiu</strong>.</div></div>
+<p>Les vendes i el resultat es mesuren com al Compte de Resultats (sense IVA i abans d'impostos). El food cost es compara amb el màxim que posis, sense previsió: és <strong>En camí</strong> si no el supera i <strong>Just</strong> si el passa per menys de 2 punts. El mateix resum surt al <strong>Tauler de Control</strong> (veure aquest capítol).</p>
+
 <h4>Despeses fixes</h4>
 <p>El que pagues tots els mesos encara que vengui poc. Tres xifres a dalt i dos blocs: <strong>Personal (nòmina/SS)</strong> i <strong>Despeses Fixes Generals</strong>, cadascun amb el seu botó <strong>Afegir</strong> (a Personal, també <strong>El meu sou (titular)</strong>). Al final, el <strong>total de despeses fixes mensuals</strong>.</p>
 <div class="manual-step"><div class="sn">1</div><div class="st">Prem <strong>Afegir</strong>. Posa el <strong>Concepte</strong>, l'<strong>import sense IVA</strong>, el <strong>dia de pagament</strong> i la <strong>Periodicitat del pagament</strong> (mensual, trimestral, anual…).</div></div>
@@ -4328,6 +4395,14 @@ const MANUAL_CHAPTERS = [
 <li>A dalt: xifres del mes, <strong>Despesa per categoria</strong> i, si cal, <strong>Despesa formiga detectada</strong> (proveïdors amb molts càrrecs petits que sumen). A <strong>Existències</strong>, la foto automàtica del teu estoc a final de mes o un <strong>Recompte</strong> a mà: la variació entra al Compte de Resultats.</li>
 </ul>
 <div class="manual-warning"><i class="ti ti-alert-triangle"></i>Si el teu food cost real està molt per sobre de l'objectiu, revisa escandalls sense actualitzar, mermes, descontrol d'estoc o preus de carta que ja no cobreixen el cost.</div>
+
+<h4>Avisos de rebuts i venciments</h4>
+<p>Perquè no se't passi cap pagament, l'app et pot avisar abans a la campana de la capçalera i a <strong>Avui — Atenció</strong> del Tauler (només el propietari els veu; cada avís informatiu s'apaga amb <strong>Vist</strong>).</p>
+<ul>
+<li><strong>Despeses fixes</strong>: a la fitxa d'una despesa, el camp <strong>Avisar N dies abans del pagament</strong> (de 0 a 30). Necessita el <strong>dia de pagament</strong>; buit = sense avís.</li>
+<li><strong>Despeses Variables</strong>: en afegir o editar una compra pots posar un <strong>Venciment (opcional)</strong> i <strong>Avisar N dies abans</strong> (en una compra nova ve en 3). La fila ensenya «Venç 12 gen» (en vermell si ja ha passat) i, al <strong>⋯</strong>, <strong>Marcar pagada</strong>. Sense venciment no es desa cap avís.</li>
+<li><strong>Rebut domiciliat</strong>: marca aquesta casella si el proveïdor te'l cobra sol al compte. La fila porta «Domiciliat · càrrec 12 gen», <strong>no cal pagar-lo</strong> ni surt com a pendent, i la campana només avisa el dia del càrrec («Avui es cobra el rebut de…»). La previsió de Tresoreria el compta a la seva data de càrrec.</li>
+</ul>
 
 <h4>Compte de Resultats</h4>
 <p>És la del gestor: segueix l'ordre del Pla General Comptable. Tries l'any i <strong>Mensual</strong> o <strong>Trimestral</strong>, i la tira de períodes. De dalt a baix: <strong>Facturació (TPV, IVA inclòs)</strong> → IVA repercutit → <strong>Facturació neta</strong> → altres ingressos → Despeses Variables (sense IVA) i variació d'existències → <strong>Marge Brut</strong> → <strong>Despeses de personal</strong> → <strong>Altres despeses d'explotació</strong> → comissions d'apps de delivery → <strong>Benefici abans d'amortitzar (EBITDA)</strong> → <strong>Amortització d'inversions</strong> → <strong>Resultat d'explotació</strong> → <strong>Interessos de préstecs</strong> → <strong>Resultat Abans d'Impostos</strong> → impost → <strong>Resultat Net</strong>.</p>
@@ -4413,6 +4488,13 @@ const MANUAL_CHAPTERS = [
 <p>The history of what you've sold, month by month: totals by <strong>service type</strong> (Table, Take Away, Delivery), with its filter, and <strong>Sales by day</strong> with tickets and average ticket. Tips are shown separately (informative, not added). Booking <strong>deposits</strong> collected are noted apart, because their VAT counts in the month you collect them.</p>
 <p>Two more blocks: <strong>Other income</strong> (grants, machine commission, renting the premises for an event; <strong>Add income</strong> button, with VAT by type) and <strong>Gift vouchers</strong> (those from Customers appear by themselves; the <strong>Sell a voucher</strong> button logs a stand-alone one by hand in the accounts).</p>
 
+<h4>Targets for the period</h4>
+<p>At the top of Sales there is the <strong>Targets</strong> card: set what you want to reach in a <strong>Month</strong>, a <strong>Quarter</strong> or a <strong>Year</strong> and the app tells you how you are doing. Pick the type with the three buttons and the period with the arrows or the selector.</p>
+<div class="manual-step"><div class="sn">1</div><div class="st">Press <strong>Set targets</strong> and fill in only what you want: <strong>Sales (excl. VAT)</strong>, <strong>Result before tax</strong>, <strong>Food cost (maximum)</strong> (in %; the Treasury target is shown below) and <strong>Tickets</strong>. Anything left empty is not set. Press <strong>Save</strong>.</div></div>
+<div class="manual-step"><div class="sn">2</div><div class="st">Each target shows its bar, what you have so far ("€1,200 of €5,000") and the <strong>Projected</strong> figure at the end of the period. A label sums it up: <strong>On track</strong> (the pace reaches the target), <strong>Close</strong> (reaches 90 %), <strong>Behind</strong>, <strong>Too early</strong> (less than 3 days into the period: not judged yet) or <strong>No data</strong>.</div></div>
+<div class="manual-step"><div class="sn">3</div><div class="st">In the <strong>⋯</strong> of each target: <strong>Edit</strong> or <strong>Remove target</strong>.</div></div>
+<p>Sales and result are measured as in the Income Statement (excl. VAT and before tax). Food cost is compared with the cap you set, with no projection: it is <strong>On track</strong> if it stays under it and <strong>Close</strong> if it is over by less than 2 points. The same summary appears on the <strong>Dashboard</strong> (see that chapter).</p>
+
 <h4>Fixed expenses</h4>
 <p>What you pay every month even if you sell little. Three figures at the top and two blocks: <strong>Staff (payroll/SS)</strong> and <strong>General Fixed Expenses</strong>, each with its <strong>Add</strong> button (under Staff, also <strong>My pay (owner)</strong>). At the bottom, the <strong>total monthly fixed expenses</strong>.</p>
 <div class="manual-step"><div class="sn">1</div><div class="st">Press <strong>Add</strong>. Enter the <strong>Concept</strong>, the <strong>amount excl. VAT</strong>, the <strong>payment day</strong> and the <strong>Payment frequency</strong> (monthly, quarterly, yearly…).</div></div>
@@ -4430,6 +4512,14 @@ const MANUAL_CHAPTERS = [
 <li>At the top: the month's figures, <strong>Spend by category</strong> and, if relevant, <strong>Small recurring expenses detected</strong> (suppliers with many small charges that add up). Under <strong>Inventory</strong>, the automatic snapshot of your stock at month end or a manual <strong>Count</strong>: the change goes into the Income Statement.</li>
 </ul>
 <div class="manual-warning"><i class="ti ti-alert-triangle"></i>If your real food cost is well above target, check outdated costings, waste, stock control or menu prices that no longer cover cost.</div>
+
+<h4>Direct debit and due-date reminders</h4>
+<p>So that no payment slips by, the app can remind you ahead of time in the bell in the header and in the Dashboard's <strong>Today — Attention</strong> (only the owner sees them; each informational reminder is dismissed with <strong>Seen</strong>).</p>
+<ul>
+<li><strong>Fixed expenses</strong>: in an expense's card, the <strong>Remind me N days before payment</strong> field (0 to 30). It needs the <strong>payment day</strong>; empty = no reminder.</li>
+<li><strong>Variable Expenses</strong>: when adding or editing a purchase you can set a <strong>Due date (optional)</strong> and <strong>Remind me N days before</strong> (a new purchase starts at 3). The row shows "Due 12 Jan" (red once it has passed) and, in the <strong>⋯</strong>, <strong>Mark as paid</strong>. With no due date no reminder is saved.</li>
+<li><strong>Direct debit</strong>: tick that box if the supplier charges it to your account by itself. The row carries "Direct debit · charged 12 Jan", <strong>there is nothing to pay</strong> and it does not show as pending, and the bell only reminds you on the charge day ("Direct debit charged today: …"). The Treasury forecast counts it on its charge date.</li>
+</ul>
 
 <h4>Income Statement</h4>
 <p>This is your accountant's own format: it follows the General Accounting Plan order. You choose the year and <strong>Monthly</strong> or <strong>Quarterly</strong>, and the period strip. From top to bottom: <strong>Revenue (POS, VAT incl.)</strong> → VAT on sales → <strong>Net revenue</strong> → other income → Variable Expenses (excl. VAT) and change in inventory → <strong>Gross Margin</strong> → <strong>Staff costs</strong> → <strong>Other operating expenses</strong> → delivery-app commissions → <strong>Profit before depreciation (EBITDA)</strong> → <strong>Depreciation</strong> → <strong>Operating result</strong> → <strong>Loan interest</strong> → <strong>Result Before Tax</strong> → tax → <strong>Net Result</strong>.</p>
@@ -4511,6 +4601,16 @@ const MANUAL_CHAPTERS = [
 <div class="manual-step"><div class="sn">6</div><div class="st"><strong>Clientela</strong>, también por mes: cuántos clientes tienen ficha y cuántos tickets no, clientes nuevos y edad media (si pones la fecha de nacimiento en la ficha), la <strong>matriz de clientela</strong> (recurrentes u ocasionales según cuánto gastan por visita: embajadores, fieles, alto valor ocasional y ocasionales, con lo que aporta cada grupo), las edades, la frecuencia y cómo consumen (en mesa, para llevar o a domicilio, comida o cena, entre semana o fin de semana). Cuantas más ventas vincules a una ficha al cobrar, más fiable es.</div></div>
 <div class="manual-step"><div class="sn">7</div><div class="st"><strong>Análisis de Platos</strong> (plegable): ranking de más y menos vendidos y más y menos rentables, platos sin ventas, y la <strong>matriz de rentabilidad</strong> que cruza margen y popularidad para ver qué platos empujar, cuáles revisar y cuáles quitar.</div></div>
 
+<h4>Objetivos del mes, trimestre y año</h4>
+<p>Justo debajo del punto de equilibrio sale la tarjeta <strong>Objetivos</strong> con el mes, el trimestre y el año en curso que tengan alguno fijado: ventas, resultado, food cost y tickets, con su barra, el ritmo previsto y la etiqueta (<strong>En camino</strong>, <strong>Justo</strong>, <strong>Por debajo</strong>…). Se fijan en <strong>Gestión Económica → Ventas → Objetivos</strong>; <strong>Cambiar objetivos</strong> te lleva allí. Si aún no hay ninguno, el propietario ve el botón <strong>Fijar objetivos</strong>.</p>
+
+<h4>La campana de avisos</h4>
+<p>La campana de la cabecera reúne lo que pide atención, como <strong>Hoy — Atención</strong>, más algunos avisos informativos que se apagan con <strong>Visto</strong>. Entre ellos, los recibos que vencen (ver Gestión Económica) y dos más:</p>
+<ul>
+<li><strong>«Se descartó un cambio tuyo en…: ganó la versión de otro aparato»</strong> (o «Se descartaron cambios en…»). Pasa cuando dos aparatos tocan lo mismo a la vez sin estar sincronizados: la app no puede unir los dos cambios y se queda con uno. Pulsa el aviso para abrir <strong>Cambios descartados por conflicto</strong>: una tabla con <strong>Campo</strong>, <strong>Se descartó</strong> y <strong>Ganó</strong>. Qué hacer: mira lo que se perdió y, si te interesa, <strong>repítelo</strong>; si dice «Es dinero: revisa los importes», compruébalo con calma. Después, <strong>Marcar como visto</strong>. Para evitarlo, no edites lo mismo en dos aparatos a la vez.</li>
+<li><strong>«Tu nube aún no protege la ficha pública con tu identidad…»</strong> (solo propietario). Quiere decir que las reglas de Firebase de tu negocio son antiguas. <strong>Todo funciona igual</strong> y no bloquea nada; cuando puedas, usa <strong>Actualizar mis reglas</strong> (en el estado de la nube) y el aviso desaparece. También puedes apagarlo con <strong>Visto</strong>.</li>
+</ul>
+
 <h4>Rutina de 2 minutos</h4>
 <ol>
 <li>Mira <strong>Hoy — Atención</strong> y resuelve lo rojo.</li>
@@ -4544,6 +4644,16 @@ const MANUAL_CHAPTERS = [
 <div class="manual-step"><div class="sn">6</div><div class="st"><strong>Clientela</strong>, també per mes: quants clients tenen fitxa i quants tiquets no, clients nous i edat mitjana (si poses la data de naixement a la fitxa), la <strong>matriu de clientela</strong> (recurrents o ocasionals segons quant gasten per visita: ambaixadors, fidels, alt valor ocasional i ocasionals, amb el que aporta cada grup), les edats, la freqüència i com consumeixen (a taula, per emportar o a domicili, dinar o sopar, entre setmana o cap de setmana). Com més vendes vinculis a una fitxa en cobrar, més fiable és.</div></div>
 <div class="manual-step"><div class="sn">7</div><div class="st"><strong>Anàlisi de Plats</strong> (plegable): rànquing de més i menys venuts i més i menys rendibles, plats sense vendes, i la <strong>matriu de rendibilitat</strong> que creua marge i popularitat per veure quins plats empènyer, quins revisar i quins treure.</div></div>
 
+<h4>Objectius del mes, trimestre i any</h4>
+<p>Just sota el punt d'equilibri surt la targeta <strong>Objectius</strong> amb el mes, el trimestre i l'any en curs que en tinguin algun de fixat: vendes, resultat, food cost i tiquets, amb la seva barra, el ritme previst i l'etiqueta (<strong>En camí</strong>, <strong>Just</strong>, <strong>Per sota</strong>…). Es fixen a <strong>Gestió Econòmica → Vendes → Objectius</strong>; <strong>Canviar objectius</strong> t'hi porta. Si encara no n'hi ha cap, el propietari veu el botó <strong>Fixar objectius</strong>.</p>
+
+<h4>La campana d'avisos</h4>
+<p>La campana de la capçalera reuneix el que demana atenció, com <strong>Avui — Atenció</strong>, més alguns avisos informatius que s'apaguen amb <strong>Vist</strong>. Entre ells, els rebuts que venen (veure Gestió Econòmica) i dos més:</p>
+<ul>
+<li><strong>«S'ha descartat un canvi teu a…: ha guanyat la versió d'un altre aparell»</strong> (o «S'han descartat canvis a…»). Passa quan dos aparells toquen el mateix alhora sense estar sincronitzats: l'app no pot unir els dos canvis i es queda amb un. Prem l'avís per obrir <strong>Canvis descartats per conflicte</strong>: una taula amb <strong>Camp</strong>, <strong>Es va descartar</strong> i <strong>Va guanyar</strong>. Què fer: mira el que s'ha perdut i, si t'interessa, <strong>repeteix-ho</strong>; si diu «És diners: revisa els imports», comprova-ho amb calma. Després, <strong>Marcar com a vist</strong>. Per evitar-ho, no editis el mateix en dos aparells alhora.</li>
+<li><strong>«El teu núvol encara no protegeix la fitxa pública amb la teva identitat…»</strong> (només propietari). Vol dir que les regles de Firebase del teu negoci són antigues. <strong>Tot funciona igual</strong> i no bloqueja res; quan puguis, fes servir <strong>Actualitzar les meves regles</strong> (a l'estat del núvol) i l'avís desapareix. També el pots apagar amb <strong>Vist</strong>.</li>
+</ul>
+
 <h4>Rutina de 2 minuts</h4>
 <ol>
 <li>Mira <strong>Avui — Atenció</strong> i resol el vermell.</li>
@@ -4576,6 +4686,16 @@ const MANUAL_CHAPTERS = [
 <div class="manual-step"><div class="sn">5</div><div class="st"><strong>Sales analysis and sales peaks</strong>, with the year and month selector: total and number of sales, average ticket, best weekday, best-selling dishes, highest gross margin, sales by weekday, sales by hour and the <strong>heat map</strong> by day and hour for that same month (the darker the cell, the more is sold: useful to plan staff and purchases).</div></div>
 <div class="manual-step"><div class="sn">6</div><div class="st"><strong>Customers</strong>, also by month: how many customers have a profile and how many tickets don't, new customers and average age (if you set the birth date on the profile), the <strong>customer matrix</strong> (regular or occasional depending on spend per visit: ambassadors, loyal, high-value occasional and occasional, with what each group contributes), ages, frequency and how they dine (dine-in, take away or delivery, lunch or dinner, weekday or weekend). The more sales you link to a profile when charging, the more reliable it is.</div></div>
 <div class="manual-step"><div class="sn">7</div><div class="st"><strong>Dish Analysis</strong> (collapsible): ranking of best and worst sellers and most and least profitable, dishes with no sales, and the <strong>profitability matrix</strong> crossing margin and popularity to see which dishes to push, review or drop.</div></div>
+
+<h4>Targets for the month, quarter and year</h4>
+<p>Right below the break-even point comes the <strong>Targets</strong> card, with the current month, quarter and year that have any target set: sales, result, food cost and tickets, each with its bar, projected pace and label (<strong>On track</strong>, <strong>Close</strong>, <strong>Behind</strong>…). They are set in <strong>Financial Management → Sales → Targets</strong>; <strong>Change targets</strong> takes you there. If there are none yet, the owner sees a <strong>Set targets</strong> button.</p>
+
+<h4>The notification bell</h4>
+<p>The bell in the header gathers what needs attention, like <strong>Today — Attention</strong>, plus some informational notices you dismiss with <strong>Seen</strong>. These include upcoming direct debits and due dates (see Financial Management) and two more:</p>
+<ul>
+<li><strong>"A change of yours in … was discarded: another device's version won"</strong> (or "Changes in … were discarded"). It happens when two devices touch the same thing at once without being in sync: the app cannot merge both changes and keeps one. Tap the notice to open <strong>Changes discarded by conflict</strong>: a table with <strong>Field</strong>, <strong>Discarded</strong> and <strong>Won</strong>. What to do: look at what was lost and, if you still want it, <strong>do it again</strong>; if it says "This is money: check the amounts", check it carefully. Then <strong>Mark as seen</strong>. To avoid it, do not edit the same thing on two devices at once.</li>
+<li><strong>"Your cloud does not yet protect the public listing with your identity…"</strong> (owner only). It means your business's Firebase rules are old. <strong>Everything works the same</strong> and nothing is blocked; when you can, use <strong>Update my rules</strong> (in the cloud status) and the notice disappears. You can also silence it with <strong>Seen</strong>.</li>
+</ul>
 
 <h4>A 2-minute routine</h4>
 <ol>
@@ -5705,6 +5825,15 @@ const MANUAL_CHAPTERS = [
 </ol>
 <p><strong>Una sesión de empleado no encuentra el negocio en un aparato nuevo</strong>: necesita internet esa primera vez y que la nube esté bien conectada (mira «Error de nube»).</p>
 
+<p><strong>Me sale «Se descartó un cambio tuyo en…» en la campana</strong></p>
+<ul>
+<li>Dos aparatos cambiaron lo mismo a la vez y ganó la versión de uno. Pulsa el aviso: <strong>Cambios descartados por conflicto</strong> te muestra qué se descartó y qué ganó. Repite el cambio si hace falta y pulsa <strong>Marcar como visto</strong>. Si es dinero, revisa los importes.</li>
+</ul>
+<p><strong>Me sale «Tu nube aún no protege la ficha pública…»</strong></p>
+<ul>
+<li>Son reglas de Firebase antiguas. No se rompe nada; actualízalas con <strong>Actualizar mis reglas</strong> cuando puedas, o apaga el aviso con <strong>Visto</strong>.</li>
+</ul>
+
 <h4>Impresión y cajón</h4>
 <p><strong>No imprime el ticket</strong></p>
 <ol>
@@ -5846,6 +5975,15 @@ const MANUAL_CHAPTERS = [
 <li>Hi ha coses que són <strong>de cada aparell</strong> i mai se sincronitzen: l'idioma, la impressora, la clau de l'assistent d'IA i la clau de VeriFactu. Es configuren a cada dispositiu.</li>
 </ol>
 <p><strong>Una sessió d'empleat no troba el negoci en un aparell nou</strong>: necessita internet aquella primera vegada i que el núvol estigui ben connectat (mira «Error de núvol»).</p>
+
+<p><strong>Em surt «S'ha descartat un canvi teu a…» a la campana</strong></p>
+<ul>
+<li>Dos aparells han canviat el mateix alhora i ha guanyat la versió d'un. Prem l'avís: <strong>Canvis descartats per conflicte</strong> et mostra què s'ha descartat i què ha guanyat. Repeteix el canvi si cal i prem <strong>Marcar com a vist</strong>. Si és diners, revisa els imports.</li>
+</ul>
+<p><strong>Em surt «El teu núvol encara no protegeix la fitxa pública…»</strong></p>
+<ul>
+<li>Són regles de Firebase antigues. No es trenca res; actualitza-les amb <strong>Actualitzar les meves regles</strong> quan puguis, o apaga l'avís amb <strong>Vist</strong>.</li>
+</ul>
 
 <h4>Impressió i calaix</h4>
 <p><strong>No imprimeix el tiquet</strong></p>
@@ -5989,6 +6127,15 @@ const MANUAL_CHAPTERS = [
 </ol>
 <p><strong>An employee sign-in can't find the business on a new device</strong>: it needs internet that first time and a properly connected cloud (see "Cloud error").</p>
 
+<p><strong>I get "A change of yours in … was discarded" in the bell</strong></p>
+<ul>
+<li>Two devices changed the same thing at once and one version won. Tap the notice: <strong>Changes discarded by conflict</strong> shows what was discarded and what won. Redo the change if needed and press <strong>Mark as seen</strong>. If it is money, check the amounts.</li>
+</ul>
+<p><strong>I get "Your cloud does not yet protect the public listing…"</strong></p>
+<ul>
+<li>These are old Firebase rules. Nothing breaks; update them with <strong>Update my rules</strong> when you can, or silence the notice with <strong>Seen</strong>.</li>
+</ul>
+
 <h4>Printing and cash drawer</h4>
 <p><strong>The receipt won't print</strong></p>
 <ol>
@@ -6099,14 +6246,14 @@ const MANUAL_AREAS = [
 // Una frase por tema: lo que te cuenta y para qué te sirve (se enseña en la lista de temas de cada grupo).
 const MANUAL_RESUMEN = {
   empezar:{es:'Cómo está organizada la app, quién ve qué y por dónde empezar.', ca:'Com està organitzada l\'app, qui veu què i per on començar.', en:'How the app is organised, who sees what and where to start.'},
-  megalista:{es:'Tus ingredientes y productos con su precio, IVA y proveedor.', ca:'Els teus ingredients i productes amb preu, IVA i proveïdor.', en:'Your ingredients and products with price, VAT and supplier.'},
-  proveedores:{es:'Fichas de proveedores: contacto, días de reparto y gastos de envío.', ca:'Fitxes de proveïdors: contacte, dies de repartiment i despeses d\'enviament.', en:'Supplier cards: contact, delivery days and shipping costs.'},
+  megalista:{es:'Tus ingredientes y productos con su precio, IVA y proveedor, y cómo fusionar repetidos.', ca:'Els teus ingredients i productes amb preu, IVA i proveïdor, i com fusionar repetits.', en:'Your ingredients and products with price, VAT and supplier, and how to merge duplicates.'},
+  proveedores:{es:'Fichas de proveedores: contacto, días de reparto, envío y recibo domiciliado.', ca:'Fitxes de proveïdors: contacte, dies de repartiment, enviament i rebut domiciliat.', en:'Supplier cards: contact, delivery days, shipping and direct debit.'},
   escandallo:{es:'El coste de cada plato y su margen, calculado con tus precios.', ca:'El cost de cada plat i el seu marge, calculat amb els teus preus.', en:'The cost of each dish and its margin, worked out with your prices.'},
   fichas:{es:'La receta paso a paso, para cocinar y para imprimir.', ca:'La recepta pas a pas, per cuinar i per imprimir.', en:'The recipe step by step, to cook from and to print.'},
   oferta:{es:'Cartas, menús y los precios que ve tu cliente.', ca:'Cartes, menús i els preus que veu el teu client.', en:'Menus, set menus and the prices your customer sees.'},
   idr:{es:'El asistente que crea platos, menús y cartas con tus ingredientes y tus precios.', ca:'L\'assistent que crea plats, menús i cartes amb els teus ingredients i preus.', en:'The assistant that creates dishes, menus and carte with your own ingredients and prices.'},
   stock:{es:'Existencias, mínimos, mermas y qué te falta pedir.', ca:'Existències, mínims, minves i què et falta demanar.', en:'Stock levels, minimums, waste and what you need to order.'},
-  pedidos:{es:'Pedir a tus proveedores, recibir la mercancía y comprobarla.', ca:'Demanar als teus proveïdors, rebre la mercaderia i comprovar-la.', en:'Ordering from suppliers, receiving the goods and checking them.'},
+  pedidos:{es:'Pedir a tus proveedores, recibir la mercancía, comprobarla y cómo se paga.', ca:'Demanar als teus proveïdors, rebre la mercaderia, comprovar-la i com es paga.', en:'Ordering from suppliers, receiving the goods, checking them and how they are paid.'},
   horarios:{es:'Turnos, personal, fichajes, vacaciones y calendario del equipo.', ca:'Torns, personal, fitxatges, vacances i calendari de l\'equip.', en:'Shifts, staff, clock-ins, holidays and the team calendar.'},
   distribucion:{es:'El panel de cada empleado: sus tareas, lo que tiene a su cargo y su manual.', ca:'El tauler de cada empleat: les seves tasques, el que té a càrrec seu i el seu manual.', en:'Each employee\'s panel: their tasks, what they are in charge of and their handbook.'},
   limpieza:{es:'Limpieza, temperaturas, alérgenos y los registros APPCC.', ca:'Neteja, temperatures, al·lèrgens i els registres APPCC.', en:'Cleaning, temperatures, allergens and HACCP records.'},
@@ -6116,8 +6263,8 @@ const MANUAL_RESUMEN = {
   online:{es:'Lo que tus clientes hacen solos: reservar, pedir, pagar y seguir su pedido.', ca:'El que fan els teus clients sols: reservar, demanar, pagar i seguir la comanda.', en:'What your customers do on their own: book, order, pay and follow their order.'},
   clientes:{es:'Fichas, fidelización, filtros y vales regalo.', ca:'Fitxes, fidelització, filtres i vals regal.', en:'Customer cards, loyalty, filters and gift vouchers.'},
   promocion:{es:'Calendario de acciones, novedades por email y WhatsApp, e ideas.', ca:'Calendari d\'accions, novetats per email i WhatsApp, i idees.', en:'Action calendar, news by email and WhatsApp, and ideas.'},
-  economia:{es:'Ventas, gastos, tesorería, resultados e impuestos.', ca:'Vendes, despeses, tresoreria, resultats i impostos.', en:'Sales, expenses, cash flow, results and taxes.'},
-  dashboard:{es:'Las cifras del día y del año de un vistazo.', ca:'Les xifres del dia i de l\'any d\'un cop d\'ull.', en:'Today\'s and this year\'s numbers at a glance.'},
+  economia:{es:'Ventas con objetivos, gastos y avisos de recibos, tesorería, resultados e impuestos.', ca:'Vendes amb objectius, despeses i avisos de rebuts, tresoreria, resultats i impostos.', en:'Sales with targets, expenses and direct-debit reminders, cash flow, results and taxes.'},
+  dashboard:{es:'Las cifras del día y del año, tus objetivos y la campana de avisos.', ca:'Les xifres del dia i de l\'any, els teus objectius i la campana d\'avisos.', en:'Today\'s and this year\'s numbers, your targets and the notification bell.'},
   minegocio:{es:'Datos, horario, impuestos, impresoras, nube y conexiones.', ca:'Dades, horari, impostos, impressores, núvol i connexions.', en:'Details, opening hours, taxes, printers, cloud and connections.'},
   plan360:{es:'Tus tareas con foto de prueba, tu semana frente al Día 1, tu informe de cierre y el mantenimiento mensual con tu coach.', ca:'Les teves tasques amb foto de prova, la teva setmana davant del Dia 1, el teu informe de tancament i el manteniment mensual amb el teu coach.', en:'Your tasks with photo proof, your week against Day 1, your closing report and the monthly follow-up with your coach.'},
   herramientas:{es:'La visión global de tus negocios y «Pregúntale a tus números».', ca:'La visió global dels teus negocis i «Pregunta-li als teus números».', en:'The overview of all your businesses and “Ask your numbers”.'},

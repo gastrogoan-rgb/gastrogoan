@@ -1014,6 +1014,27 @@ const HELP_FAQS = [
       es:'Las reservas y los pedidos de tu web <strong>se confirman solos</strong> si hay sitio (mesa y aforo en una reserva; tiempo y zona en un pedido). Quedan <strong>pendientes</strong> solo cuando: es un <strong>grupo grande</strong> (el tamaño que marcaste en <strong>Mi Negocio → Reservas de grupo</strong>), se pide una <strong>señal</strong> o un pago con tarjeta que aún no está confirmado, el reparto cae <strong>fuera de tu zona</strong> o ya no queda mesa libre cuando tu app la procesa. Si tu app estaba cerrada, el cliente ve la confirmación como provisional hasta que la abres.',
       ca:'Les reserves i les comandes de la teva web <strong>es confirmen soles</strong> si hi ha lloc (taula i aforament en una reserva; temps i zona en una comanda). Queden <strong>pendents</strong> només quan: és un <strong>grup gran</strong> (la mida que has marcat a <strong>Mi Negocio → Reserves de grup</strong>), es demana una <strong>senyal</strong> o un pagament amb targeta que encara no està confirmat, el repartiment cau <strong>fora de la teva zona</strong> o ja no queda taula lliure quan la teva app la processa. Si la teva app era tancada, el client veu la confirmació com a provisional fins que l\'obres.',
       en:'Bookings and orders from your website <strong>confirm themselves</strong> when there is room (table and capacity for a booking; time and zone for an order). They stay <strong>pending</strong> only when: it is a <strong>large group</strong> (the size you set in <strong>My Business → Group bookings</strong>), a <strong>deposit</strong> or card payment is not yet confirmed, delivery falls <strong>outside your zone</strong>, or no table is left when your app processes it. If your app was closed, the customer sees the confirmation as provisional until you open it.' } },
+  { keywords:{es:['objetivos','objetivo de ventas','objetivo del mes','objetivo trimestral','fijar objetivos','como voy','ritmo previsto'],
+      ca:['objectius','objectiu de vendes','objectiu del mes','objectiu trimestral','fixar objectius','com vaig','ritme previst'],
+      en:['targets','sales target','monthly target','quarterly target','set targets','how am i doing','projected pace']},
+    answers:{
+      es:'En <strong>Gestión Económica → Ventas</strong>, la tarjeta <strong>Objetivos</strong> te deja fijar, por <strong>Mes</strong>, <strong>Trimestre</strong> o <strong>Año</strong>, cuánto quieres vender (sin IVA), de resultado antes de impuestos, de food cost (máximo) y de tickets. Pulsa <strong>Fijar objetivos</strong> y rellena solo lo que quieras. Cada uno sale con su barra, el <strong>Ritmo previsto</strong> y una etiqueta: <strong>En camino</strong>, <strong>Justo</strong> o <strong>Por debajo</strong> (con menos de 3 días de periodo pone <strong>Pocos días</strong>). El mismo resumen está en el <strong>Panel de Control</strong>, bajo el punto de equilibrio.',
+      ca:'A <strong>Gestió Econòmica → Vendes</strong>, la targeta <strong>Objectius</strong> et deixa fixar, per <strong>Mes</strong>, <strong>Trimestre</strong> o <strong>Any</strong>, quant vols vendre (sense IVA), de resultat abans d\'impostos, de food cost (màxim) i de tiquets. Prem <strong>Fixar objectius</strong> i omple només el que vulguis. Cadascun surt amb la seva barra, el <strong>Ritme previst</strong> i una etiqueta: <strong>En camí</strong>, <strong>Just</strong> o <strong>Per sota</strong> (amb menys de 3 dies de període posa <strong>Pocs dies</strong>). El mateix resum és al <strong>Tauler de Control</strong>, sota el punt d\'equilibri.',
+      en:'In <strong>Financial Management → Sales</strong>, the <strong>Targets</strong> card lets you set, per <strong>Month</strong>, <strong>Quarter</strong> or <strong>Year</strong>, how much you want to sell (excl. VAT), your result before tax, your food cost (maximum) and your tickets. Press <strong>Set targets</strong> and fill in only what you want. Each one shows its bar, the <strong>Projected</strong> pace and a label: <strong>On track</strong>, <strong>Close</strong> or <strong>Behind</strong> (with under 3 days of the period it says <strong>Too early</strong>). The same summary is on the <strong>Dashboard</strong>, under the break-even point.' } },
+  { keywords:{es:['recibo domiciliado','domiciliado','avisar antes del pago','vencimiento','aviso de pago','pagar factura proveedor','marcar pagada'],
+      ca:['rebut domiciliat','domiciliat','avisar abans del pagament','venciment','avis de pagament','pagar factura proveidor','marcar pagada'],
+      en:['direct debit','domiciled','remind before payment','due date','payment reminder','pay supplier invoice','mark as paid']},
+    answers:{
+      es:'Para que no se te pase un pago: en <strong>Gastos Fijos</strong>, rellena <strong>Avisar N días antes del pago</strong> (necesita el día de pago); en <strong>Gastos Variables</strong>, pon un <strong>Vencimiento (opcional)</strong> y <strong>Avisar N días antes</strong>, y cuando pagues usa ⋯ → <strong>Marcar pagada</strong>. Los avisos salen en la campana y en <strong>Hoy — Atención</strong>. Si te lo cobran solo en la cuenta, marca <strong>Recibo domiciliado</strong>: no hay que pagarlo y solo avisa el día del cargo. En un proveedor, <strong>Forma de pago → Recibo domiciliado</strong> pide los días hasta el cargo, y en cada pedido puedes cambiar la forma de pago y la <strong>Fecha en que lo pasan</strong>.',
+      ca:'Perquè no se\'t passi un pagament: a <strong>Despeses Fixes</strong>, omple <strong>Avisar N dies abans del pagament</strong> (necessita el dia de pagament); a <strong>Despeses Variables</strong>, posa un <strong>Venciment (opcional)</strong> i <strong>Avisar N dies abans</strong>, i quan paguis fes servir ⋯ → <strong>Marcar pagada</strong>. Els avisos surten a la campana i a <strong>Avui — Atenció</strong>. Si te\'l cobren sol al compte, marca <strong>Rebut domiciliat</strong>: no cal pagar-lo i només avisa el dia del càrrec. A un proveïdor, <strong>Forma de pagament → Rebut domiciliat</strong> demana els dies fins al càrrec, i a cada comanda pots canviar la forma de pagament i la <strong>Data en què el passen</strong>.',
+      en:'So you never miss a payment: in <strong>Fixed Expenses</strong>, fill in <strong>Remind me N days before payment</strong> (it needs the payment day); in <strong>Variable Expenses</strong>, set a <strong>Due date (optional)</strong> and <strong>Remind me N days before</strong>, and when you pay use ⋯ → <strong>Mark as paid</strong>. Reminders show in the bell and in <strong>Today — Attention</strong>. If it is charged to your account automatically, tick <strong>Direct debit</strong>: there is nothing to pay and it only reminds you on the charge day. On a supplier, <strong>Payment method → Direct debit</strong> asks for the days until the charge, and on each order you can change the payment method and the <strong>Date it is charged</strong>.' } },
+  { keywords:{es:['cambios descartados','se descartó un cambio','descartado al sincronizar','conflicto entre aparatos','reglas antiguas','nube aún no protege','duplicados mega lista','fusionar productos'],
+      ca:['canvis descartats','s\'ha descartat un canvi','descartat en sincronitzar','conflicte entre aparells','regles antigues','nuvol encara no protegeix','duplicats mega llista','fusionar productes'],
+      en:['discarded changes','a change was discarded','discarded when syncing','conflict between devices','old rules','cloud does not yet protect','master list duplicates','merge products']},
+    answers:{
+      es:'<strong>«Se descartó un cambio tuyo en…»</strong> (campana): dos aparatos tocaron lo mismo a la vez y ganó la versión de uno. Pulsa el aviso para ver, en <strong>Cambios descartados por conflicto</strong>, qué se descartó y qué ganó; repite el cambio si hace falta y pulsa <strong>Marcar como visto</strong>. Si es dinero, revisa los importes. <strong>«Tu nube aún no protege la ficha pública…»</strong>: son reglas de Firebase antiguas; todo funciona igual, y se quita con <strong>Actualizar mis reglas</strong> o con <strong>Visto</strong>. Y si en la Mega Lista ves <strong>Posibles duplicados</strong>, pulsa <strong>Revisar</strong> y <strong>Fusionar</strong>: se pide confirmación y los repetidos van a la papelera.',
+      ca:'<strong>«S\'ha descartat un canvi teu a…»</strong> (campana): dos aparells han tocat el mateix alhora i ha guanyat la versió d\'un. Prem l\'avís per veure, a <strong>Canvis descartats per conflicte</strong>, què s\'ha descartat i què ha guanyat; repeteix el canvi si cal i prem <strong>Marcar com a vist</strong>. Si és diners, revisa els imports. <strong>«El teu núvol encara no protegeix la fitxa pública…»</strong>: són regles de Firebase antigues; tot funciona igual, i es treu amb <strong>Actualitzar les meves regles</strong> o amb <strong>Vist</strong>. I si a la Mega Llista veus <strong>Possibles duplicats</strong>, prem <strong>Revisar</strong> i <strong>Fusionar</strong>: es demana confirmació i els repetits van a la paperera.',
+      en:'<strong>"A change of yours in … was discarded"</strong> (bell): two devices touched the same thing at once and one version won. Tap the notice to see, in <strong>Changes discarded by conflict</strong>, what was discarded and what won; redo the change if needed and press <strong>Mark as seen</strong>. If it is money, check the amounts. <strong>"Your cloud does not yet protect the public listing…"</strong>: these are old Firebase rules; everything works the same, and it goes away with <strong>Update my rules</strong> or <strong>Seen</strong>. And if you see <strong>Possible duplicates</strong> in the Master List, press <strong>Review</strong> and <strong>Merge</strong>: it asks for confirmation and the duplicates go to the bin.' } },
 ];
 // Índice de temas navegables del centro de ayuda: agrupa las preguntas de
 // HELP_FAQS (por posición) en categorías, para poder consultarlas sin tener
@@ -1061,7 +1082,10 @@ const HELP_TOPIC_GROUPS = [
   { cat:{es:'Gestión y Marketing', ca:'Gestió i Marketing', en:'Management and Marketing'}, items:[
     {idx:28, label:{es:'Promoción y marketing', ca:'Promoció i marketing', en:'Promotion and marketing'}},
     {idx:29, label:{es:'Panel de Control (Dashboard)', ca:'Tauler de Control (Dashboard)', en:'Dashboard'}},
-    {idx:30, label:{es:'Gestión Económica y punto de equilibrio', ca:'Gestió Econòmica i punt d’equilibri', en:'Financial management and break-even'}}
+    {idx:30, label:{es:'Gestión Económica y punto de equilibrio', ca:'Gestió Econòmica i punt d’equilibri', en:'Financial management and break-even'}},
+    {idx:42, label:{es:'Objetivos de ventas y resultado', ca:'Objectius de vendes i resultat', en:'Sales and result targets'}},
+    {idx:43, label:{es:'Avisos de pago y recibos domiciliados', ca:'Avisos de pagament i rebuts domiciliats', en:'Payment reminders and direct debits'}},
+    {idx:44, label:{es:'Cambios descartados y otros avisos', ca:'Canvis descartats i altres avisos', en:'Discarded changes and other notices'}}
   ]},
   { cat:{es:'Configuración y Cuenta', ca:'Configuració i Compte', en:'Settings and Account'}, items:[
     {idx:31, label:{es:'PIN y bloqueo de acceso', ca:'PIN i bloqueig d’accés', en:'PIN and access lock'}},
@@ -2571,12 +2595,13 @@ function ggPreguntarSalidaSobre(nombre){
   return new Promise(resolve => {
     ggSalidaResolve = resolve; ggSalidaSobre = true;
     const d = document.createElement('div');
-    d.id = 'gg-salida-sobre'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+    d.id = 'gg-salida-sobre'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'gg-salida-titulo');
     d.innerHTML = `<div class="gg-salida-caja">
-      <h3><i class="ti ti-device-floppy"></i> ${gl({es:'Hay cambios sin guardar', ca:'Hi ha canvis sense desar', en:'You have unsaved changes'})}</h3>
+      <h3 id="gg-salida-titulo"><i class="ti ti-device-floppy"></i> ${gl({es:'Hay cambios sin guardar', ca:'Hi ha canvis sense desar', en:'You have unsaved changes'})}</h3>
       ${nombre ? `<p class="gg-salida-nombre">${escapeHtml(nombre)}</p>` : ''}
       <p class="gg-salida-txt">${gl({es:'Si sales ahora, se perderán. ¿Qué quieres hacer?', ca:'Si surts ara, es perdran. Què vols fer?', en:'If you leave now, they will be lost. What would you like to do?'})}</p>
       <div class="gg-salida-pie">${ggSalidaHtmlBotones()}</div></div>`;
+    d._previo = document.activeElement;
     document.body.appendChild(d);
     const seguir = d.querySelector('.btn'); if(seguir) seguir.focus();
   });
@@ -2606,7 +2631,11 @@ function ggRespondeSalida(r){
   // ventana normal ya no se cerraba nunca.
   const d = document.getElementById('gg-salida-sobre');
   ggSalidaSobre = false;
-  if(d) d.remove(); else closeModal();
+  if(d){
+    const previo = d._previo; d.remove();
+    // El foco vuelve a donde estaba dentro de la ventana que sigue abierta.
+    if(previo && previo.isConnected){ try{ previo.focus({preventScroll: true}); }catch(_){ } }
+  } else closeModal();
   if(f) f(r);
 }
 async function ggGuardarSiHaceFalta(accion){
@@ -3125,7 +3154,14 @@ function openModal(html, opts){
   box.classList.toggle('modal-xl', !!(opts && opts.xl));
   box.classList.toggle('modal-order', !!(opts && opts.order));
   wrapModalBody(box);
-  document.getElementById('modal-overlay').classList.add('active');
+  const ovA = document.getElementById('modal-overlay');
+  // Quién la abrió: solo si no había ya una ventana (si se sustituye una por otra, el que cuenta es el primero).
+  if(!ovA.classList.contains('active')){
+    const a = document.activeElement;
+    ggModalOpener = (a && a !== document.body && a.focus) ? a : null;
+  }
+  ovA.classList.add('active');
+  ggModalAccesible(box);
 }
 
 // Envuelve automáticamente todo lo que no sea el header ni el pie de un
@@ -3153,11 +3189,66 @@ function wrapModalBody(box){
   else box.prepend(body);
 }
 function closeModal(){
+  const habiaAbierta = document.getElementById('modal-overlay').classList.contains('active');
   document.getElementById('modal-overlay').classList.remove('active');
-  document.getElementById('modal-box').innerHTML = '';
-  document.getElementById('modal-box').classList.remove('modal-xl');
-  document.getElementById('modal-box').classList.remove('modal-order');
+  const box = document.getElementById('modal-box');
+  box.innerHTML = '';
+  box.classList.remove('modal-xl');
+  box.classList.remove('modal-order');
+  ['aria-labelledby', 'aria-label'].forEach(a => box.removeAttribute(a));
+  // El foco vuelve a quien abrió la ventana (si sigue en pantalla).
+  const o = ggModalOpener; ggModalOpener = null;
+  if(habiaAbierta && o && o.isConnected && !o.disabled){ try{ o.focus({preventScroll: true}); }catch(_){ } }
 }
+
+/* VENTANAS COMO DIÁLOGO ACCESIBLE (10/12). `role=dialog`, `aria-modal`, nombre = su título, el foco entra al abrir y vuelve a quien la abrió
+   al cerrar, Tab no se sale mientras está abierta y Escape cierra por el mismo camino que tocar fuera (que ya pregunta si hay cambios sin guardar).
+   Se hace aquí, en openModal/closeModal, para que ninguna de las ~170 ventanas tenga que acordarse. No cambia el aspecto.
+   · La capa `#gg-salida-sobre` (cambios sin guardar) tiene prioridad: es lo que atrapa Tab y responde a Escape («Seguir editando»).
+   · Los menús flotantes (`.mn-menu`) y el tour llevan su propio teclado: aquí no se tocan. */
+let ggModalOpener = null;
+const GG_FOCABLES = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+function ggFocables(cont){
+  return [...cont.querySelectorAll(GG_FOCABLES)].filter(el => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden');
+}
+function ggModalAccesible(box){
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-modal', 'true');
+  box.setAttribute('tabindex', '-1');
+  const tit = box.querySelector('.modal-header h1, .modal-header h2, .modal-header h3, .modal-header h4') || box.querySelector('h1, h2, h3, h4');
+  if(tit){
+    if(!tit.id) tit.id = 'modal-titulo';
+    box.setAttribute('aria-labelledby', tit.id);
+    box.removeAttribute('aria-label');
+  } else {
+    box.removeAttribute('aria-labelledby');
+    box.setAttribute('aria-label', gl({es:'Ventana', ca:'Finestra', en:'Dialog'}));
+  }
+  // El foco entra: si el contenido ya puso el suyo (autofocus), se respeta; si no, a la propia ventana (sin abrir el teclado del móvil).
+  if(!box.contains(document.activeElement)){ try{ box.focus({preventScroll: true}); }catch(_){ } }
+}
+document.addEventListener('keydown', e => {
+  if(e.defaultPrevented) return;
+  const sobre = document.getElementById('gg-salida-sobre');
+  const ov = document.getElementById('modal-overlay');
+  const abierta = !!(ov && ov.classList.contains('active'));
+  if(!sobre && !abierta) return;
+  if(document.querySelector('.mn-menu, .tour-bubble')) return;
+  if(e.key === 'Escape'){
+    e.preventDefault();
+    if(sobre || ggSalidaResolve) return ggRespondeSalida('seguir');
+    ov.click(); // mismo camino que tocar fuera: confirmaciones pendientes y «cambios sin guardar»
+    return;
+  }
+  if(e.key !== 'Tab') return;
+  const cont = sobre || document.getElementById('modal-box');
+  const fs = ggFocables(cont);
+  if(!fs.length){ e.preventDefault(); try{ cont.focus({preventScroll: true}); }catch(_){ } return; }
+  const primero = fs[0], ultimo = fs[fs.length - 1], act = document.activeElement;
+  if(!cont.contains(act) || act === cont){ e.preventDefault(); (e.shiftKey ? ultimo : primero).focus(); return; }
+  if(e.shiftKey && act === primero){ e.preventDefault(); ultimo.focus(); }
+  else if(!e.shiftKey && act === ultimo){ e.preventDefault(); primero.focus(); }
+});
 document.getElementById('modal-overlay').addEventListener('click', (e)=>{
   if(e.target.id !== 'modal-overlay') return;
   // Tocar fuera del cuadro (gesto habitual, sobre todo en móvil) antes
