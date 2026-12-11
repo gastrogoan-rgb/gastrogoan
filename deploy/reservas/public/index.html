@@ -1337,6 +1337,7 @@ const I18N = {
     'error.carrito.vacio':'Añade al menos un plato a tu pedido.','error.mesa.select':'Selecciona tu mesa.','error.mesa.manual':'Indica el número de tu mesa.',
     'error.pedido.min':'El pedido mínimo es de %s. Añade más platos para continuar.',
     'error.envio':'No se ha podido enviar. Comprueba tu conexión e inténtalo de nuevo.',
+    'error.huella':'Por seguridad no hemos enviado tus datos: este enlace no coincide con la clave del restaurante. Pídele al local su enlace o QR actual, o llámalos para reservar.',
     'error.zona':'Lo sentimos, tu dirección está fuera de la zona de entrega del restaurante.',
     'error.pedidosPausados.title':'La cocina está que arde','error.pedidosPausados.body':'De momento no podemos aceptar nuevos encargos para llevar ni a domicilio. Vuelve a intentarlo en unos minutos — ¡gracias por tu paciencia!',
     'error.saturacion.title':'¡Estamos teniendo mucho movimiento!','error.saturacion.body':'En este momento hay más gente de la habitual viendo la carta de este restaurante. Vuelve a intentarlo en unos minutos.','common.retry':'Reintentar',
@@ -1426,6 +1427,7 @@ const I18N = {
     'error.carrito.vacio':'Add at least one dish to your order.','error.mesa.select':'Select your table.','error.mesa.manual':'Enter your table number.',
     'error.pedido.min':'Minimum order is %s. Add more dishes to continue.',
     'error.envio':'Could not send. Check your connection and try again.',
+    'error.huella':'For your safety we did not send your details: this link does not match the restaurant\'s key. Ask the venue for its current link or QR, or call them to book.',
     'error.zona':'Sorry, your address is outside the delivery area.',
     'error.pedidosPausados.title':'The kitchen is on fire','error.pedidosPausados.body':'We can\'t take new takeaway or delivery orders at the moment. Please try again in a few minutes — thanks for your patience!',
     'error.saturacion.title':'We\'re seeing a lot of traffic!','error.saturacion.body':'Right now more people than usual are viewing this restaurant\'s menu. Please try again in a few minutes.','common.retry':'Retry',
@@ -1515,6 +1517,7 @@ const I18N = {
     'error.carrito.vacio':'Afegeix almenys un plat a la comanda.','error.mesa.select':'Selecciona la teva taula.','error.mesa.manual':'Indica el número de la teva taula.',
     'error.pedido.min':'Comanda mínima de %s. Afegeix més plats per continuar.',
     'error.envio':'No s\'ha pogut enviar. Comprova la connexió i torna-ho a provar.',
+    'error.huella':'Per seguretat no hem enviat les teves dades: aquest enllaç no coincideix amb la clau del restaurant. Demana al local el seu enllaç o QR actual, o truca\'ls per reservar.',
     'error.zona':'Ho sentim, la teva adreça està fora de la zona d\'entrega del restaurant.',
     'error.pedidosPausados.title':'La cuina està que crema','error.pedidosPausados.body':'De moment no podem acceptar nous encàrrecs per emportar ni a domicili. Torna-ho a provar d\'aquí a uns minuts — gràcies per la paciència!',
     'error.saturacion.title':'Estem tenint molt moviment!','error.saturacion.body':'En aquest moment hi ha més gent de l\'habitual veient la carta d\'aquest restaurant. Torna-ho a provar d\'aquí a uns minuts.','common.retry':'Reintentar',
@@ -2252,6 +2255,7 @@ async function arrancarConLaNubeDelNegocio(slug){
       : FIREBASE_CONFIG;   // negocio anterior a la migración
 
     apuntarDetalle('nube del negocio: ' + (config === FIREBASE_CONFIG ? 'la compartida (sin migrar)' : config.databaseURL));
+    nubeUsadaUrl = config.databaseURL;
     firebase.initializeApp(config);
     db = firebase.database();
     // Autenticación anónima: las reglas exigen auth != null para leer y
@@ -2319,7 +2323,6 @@ function loadBusinessInfo(){
     if(businessInfoLoadedOnce) return;
     apuntarDetalle('sin respuesta tras ' + (INFO_LOAD_TIMEOUT_MS/1000) + 's — posible saturación');
     showSaturacion();
-    anotarPosibleSaturacion();
   }, INFO_LOAD_TIMEOUT_MS);
   // C1 (3/12): la clave pública de cifrado vive en su propio nodo, que solo escribe el propietario; `info` lo puede escribir cualquier aparato con sesión.
   // Si existe, manda sobre lo que ponga `info.business.reqPub` (apps antiguas o reglas antiguas la siguen publicando allí).
@@ -2383,21 +2386,6 @@ function loadBusinessInfo(){
     if(!businessInfoLoadedOnce) showError('error.conexion');
   };
   infoListenerRef.on('value', infoListenerCallback, infoListenerErrorCallback);
-}
-
-/* Best-effort: si de verdad hubo saturación, se lo hacemos saber al dueño
-   desde SU PROPIA app (Mi Negocio → nube), no aquí — este cliente que se
-   quedó fuera no tiene forma de avisarle directamente. Se anota un evento
-   con marca de tiempo en el propio Firebase del negocio; el SDK lo deja en
-   cola local y lo envía en cuanto consiga abrir hueco (puede que no sea
-   inmediato si de verdad las 100 conexiones están todas ocupadas, pero basta
-   con que UNA de las tentativas de saturación de la noche llegue a escribir).
-   Sin await ni then con acción: si nunca llega a enviarse, no pasa nada —
-   es solo una señal para el dueño, nunca bloquea al cliente. */
-function anotarPosibleSaturacion(){
-  try{
-    db.ref('gastrogoan/public/' + publicId + '/saturationEvents').push({ts: Date.now()});
-  }catch(e){ /* sin conexión ni para encolar: no hay nada más que hacer aquí */ }
 }
 
 /* ⚠️ DESENGANCHE POR INACTIVIDAD (10 min).
@@ -6201,7 +6189,7 @@ function payWithCard(req, amount, description, refField, submitBtnId){
     });
   }).catch(e => {
     console.error(e);
-    showInlineError(t('error.pago.conexion'));
+    showInlineError(e && e.huella ? t('error.huella') : t('error.pago.conexion'));
     setPaySubmitEnabled(true, submitBtnId);
   });
 }
@@ -6494,7 +6482,7 @@ function submitMesaQrOrder(){
     if(av && av.scrollIntoView) av.scrollIntoView({block: 'start'});
   }).catch(e => {
     console.error(e);
-    showInlineError(t('error.envio'));
+    showInlineError(mensajeDeEnvioFallido(e));
     submittingRequest = false;
     setBtnLoading('o-submit', false);
   });
@@ -6934,9 +6922,31 @@ const CAMPOS_PRIVADOS_SOLICITUD = ['clientName', 'clientPhone', 'clientEmail', '
 const CAMPOS_PRIVADOS_SOLICITUD_V2 = CAMPOS_PRIVADOS_SOLICITUD.concat(['date', 'time', 'people', 'items', 'total', 'costeEnvio', 'propina', 'codigoPostal', 'instrucciones', 'referral', 'tableId', 'tipo', 'resToken', 'clientRef', 'token', 'mesaToken']);
 function bytesAb64(buf){ const u = new Uint8Array(buf); let s = ''; for(let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); }
 let cifradoPublico = null;
+/* GG-076 (huella del enlace). La clave pública con la que se cifran los datos del cliente y la «guía» de la nube viajan por nodos que, en un negocio que aún no
+   tiene candado de propietario, puede reescribir cualquier visitante: quien lo hiciera recibiría los datos de las reservas (o se llevaría el envío a su propia nube).
+   Los enlaces y QR que genera la app llevan `k` = huella de (nube + clave pública), calculada por el dueño en SU aparato (ggHuellaDe en js/core.js, MISMO algoritmo).
+   Con `k`, la web solo envía datos personales si lo que ha leído da esa misma huella; si no coincide —o falta la clave, que era la forma de forzar el envío en claro—
+   NO envía nada. Sin `k` (enlaces antiguos ya impresos) todo sigue como siempre: no se deja fuera a nadie. */
+function huellaDeLaUrl(){ try{ const k = new URLSearchParams(location.search).get('k'); return (k && /^[0-9a-f]{20}$/.test(k)) ? k : null; }catch(e){ return null; } }
+let nubeUsadaUrl = null;   // databaseURL de la nube a la que SE CONECTÓ esta página (la que diga la guía, o la compartida)
+async function ggHuellaDe(databaseURL, pub){
+  const dbu = String(databaseURL || '').trim().toLowerCase().replace(/\/+$/, '');
+  const txt = 'gg-huella-v1|' + dbu + '|' + (pub && pub.n) + '|' + (pub && pub.e);
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt));
+  return Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 20);
+}
+async function comprobarHuellaDelEnlace(pub){
+  const esperada = huellaDeLaUrl();
+  if(!esperada) return;   // enlace sin huella (antiguo): comportamiento de siempre
+  let ok = false;
+  try{ ok = !!pub && typeof crypto !== 'undefined' && !!crypto.subtle && (await ggHuellaDe(nubeUsadaUrl, pub)) === esperada; }catch(e){ ok = false; }
+  if(!ok){ const err = new Error('huella del enlace no coincide'); err.huella = true; throw err; }
+}
+function mensajeDeEnvioFallido(e){ return t(e && e.huella ? 'error.huella' : 'error.envio'); }
 async function cifrarSolicitud(req){
   const base = (cifradoPublico && cifradoPublico.reqPub) ? cifradoPublico : (DB.business || {});
   const pub = base.reqPub;
+  await comprobarHuellaDelEnlace(pub);
   if(!pub || typeof crypto === 'undefined' || !crypto.subtle) return req;
   try{
     const priv = {}; let hay = false;
@@ -7001,7 +7011,7 @@ function sendRequest(req, successMsg){
     `;
   }).catch(e => {
     console.error(e);
-    showInlineError(t('error.envio'));
+    showInlineError(mensajeDeEnvioFallido(e));
     submittingRequest = false;
     setBtnLoading(req.type === 'reserva' ? 'r-submit' : 'o-submit', false);
   });

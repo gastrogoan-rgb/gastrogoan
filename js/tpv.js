@@ -4486,6 +4486,14 @@ function updatePaymentMixed(orderId, changed){
   }
   updatePaymentMixedHint();
 }
+// GG-067: efectivo + tarjeta de un pago mixto, en céntimos y SUMANDO EXACTAMENTE lo que se debe. La diferencia (que la comprobación tolera hasta 1 céntimo)
+// la absorbe la tarjeta; si no hay tarjeta, el efectivo.
+function repartoMixtoExacto(cash, card, debido){
+  let c = roundMoney(Math.max(0, parseFloat(cash) || 0)), k = roundMoney(Math.max(0, parseFloat(card) || 0));
+  const dif = roundMoney(roundMoney(parseFloat(debido) || 0) - c - k);
+  if(dif !== 0){ if(k > 0) k = roundMoney(k + dif); else c = roundMoney(c + dif); }
+  return {cash: Math.max(0, c), card: Math.max(0, k)};
+}
 function updatePaymentMixedHint(){
   const hint = document.getElementById('payment-mixed-hint');
   if(!hint) return;
@@ -4765,8 +4773,10 @@ function finalizeCharge(orderId, opts){
     const card = Math.max(0, parseFloat(document.getElementById('payment-mixed-card').value) || 0);
     if(Math.abs((cash+card) - amountDue) > 0.01){ showToast(t('msg.mixedPaymentMismatch')); return; }
     pagos = [];
-    if(cash > 0) pagos.push({label: t('pay.cash'), amount: cash, metodoPago: 'Efectivo'});
-    if(card > 0) pagos.push({label: t('pay.card'), amount: card, metodoPago: 'Tarjeta'});
+    // GG-067: la comprobación de arriba tolera 1 céntimo; sin esto las patas sumaban 14,99 de una cuenta de 15,00 y el arqueo/libros perdían o inventaban ese céntimo.
+    const exacto = repartoMixtoExacto(cash, card, amountDue);
+    if(exacto.cash > 0) pagos.push({label: t('pay.cash'), amount: exacto.cash, metodoPago: 'Efectivo'});
+    if(exacto.card > 0) pagos.push({label: t('pay.card'), amount: exacto.card, metodoPago: 'Tarjeta'});
   }
   // Lo ya pagado por móvil (QR de mesa, "Pagar ahora") se documenta como una
   // pata más del pago, igual que ya se hace con el reparto Efectivo/Tarjeta

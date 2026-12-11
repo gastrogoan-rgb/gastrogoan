@@ -108,7 +108,7 @@ JSON
 # operación que la app haga y las reglas no permitan sale sola.
 # REGLAS_NEGOCIO=<fichero> prueba contra otras reglas (p. ej. las de antes del endurecimiento)
 cp "${REGLAS_NEGOCIO:-$RAIZ/reglas/reglas-de-cada-negocio.json}" "$TRABAJO/emu/database.rules.json"
-cp "$RAIZ/reglas/reglas-de-la-plataforma.json" "$TRABAJO/emu/plataforma.rules.json"   # las reglas REALES de la plataforma (cuentas, lista de negocios…)
+cp "${REGLAS_PLATAFORMA:-$RAIZ/reglas/reglas-de-la-plataforma.json}" "$TRABAJO/emu/plataforma.rules.json"   # las reglas REALES de la plataforma (cuentas, lista de negocios…)
 
 # 4. Arrancar. Se quita el proxy: el CLI habla con su propio emulador por
 #    localhost y un proxy por medio le corta esa llamada.
@@ -134,6 +134,7 @@ if { [ "${db:-}" != "200" ] && [ "${db:-}" != "401" ]; } || [ "${au:-}" != "200"
 fi
 echo "→ emuladores listos (database:9000, auth:9099)"
 
+# REGLAS_PLATAFORMA=reglas/propuesta-plataforma-b1.json  → corre con las reglas PROPUESTAS de la plataforma (ruta absoluta o relativa a la raíz)
 # SOLO=aparato-nuevo.mjs bash test/emulador/run.sh  → corre solo ese (para ir rápido al depurar)
 if [ -n "${SOLO:-}" ]; then
   node "$RAIZ/test/emulador/$SOLO"; SALIDA=$?

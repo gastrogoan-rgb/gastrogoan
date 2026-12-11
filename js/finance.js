@@ -1991,6 +1991,8 @@ function avisosDeLaApp(){
     ...(typeof avisoAforoAtacado === 'function' ? avisoAforoAtacado() : []),
     // C1: la nube del negocio tiene reglas antiguas y no admite el candado de propietario (core.js, ggReclamarPropiedad). Discreto, no bloquea.
     ...(typeof avisoPropiedadReglas === 'function' ? avisoPropiedadReglas() : []),
+    // GG-076: la clave de cifrado de la nube es de otro (reclamaron el negocio antes que el dueño). Rojo, sin «Visto».
+    ...(typeof avisoCifradoAjeno === 'function' ? avisoCifradoAjeno() : []),
     // T6 (GG-080/081): cambios de este aparato que se descartaron en un conflicto de sincronización (core.js, descartes*). Informativo con «Visto»; el de dinero va en ámbar.
     ...(typeof avisoDescartes === 'function' ? avisoDescartes() : []),
     {count: overdueMaintenanceCount, icon:'ti-tool', label: t('dash.att.overdueMaintenance'), onclick: `navigate('limpieza'); setLimpiezaTab('mantenimiento')`, warn:true},

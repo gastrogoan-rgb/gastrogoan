@@ -812,6 +812,10 @@ async function changeOwnerAccessPin(newPin){
     const payload = (snap && snap.val()) || {createdAt: Date.now()};
     payload.user = login.user; // por si el nodo viniera sin él
     payload.pinCambiado = true;   // la cuenta ya no tiene el PIN de la compra: en un aparato nuevo no se vuelve a ofrecer cambiarlo
+    /* GG-015 (B1): la ruta nueva declara de qué ruta viene. Las reglas propuestas (reglas/propuesta-plataforma-b1.json) solo dejan CREAR una cuenta a quien
+       conoce una ya existente del MISMO usuario (el authKey vigente es secreto: sale del PIN); con las reglas actuales el campo es inocuo, así que esto vale
+       antes y después de que el dueño pegue la regla. Se pisa siempre: la copia del nodo viejo podía traer el `movedFrom` de un cambio anterior. */
+    payload.movedFrom = login.authKey;
     // Las reglas solo dejan CREAR en una ruta libre: si ese PIN ya lo usa esta cuenta u otra, el set falla. Se comprueba antes para decirlo tal cual
     // («en uso»), no como «sin conexión», que era lo que salía y parecía que la app ignoraba el PIN (30/11).
     const ocupada = await withTimeout(app.database().ref('gastrogoan/ownerAuth/' + newAuthKey).once('value'), 12000);
@@ -8477,14 +8481,6 @@ async function ggComprobarTopesDeReglas(base, forzar){
   try{ localStorage.setItem(lsClaveDeNegocio(TOPES_LS), JSON.stringify({dia: hoy, sinTopes: veredicto})); }catch(e){}
   if(typeof avisosProgramar === 'function') avisosProgramar();
 }
-// La web pública (reservagastrogoan.html) anota aquí, en la propia nube del
-// negocio, cuando algún cliente se quedó sin poder cargar la carta durante
-// más de 8 segundos: puede ser un pico real de gente mirándola a la vez
-// (las 100 conexiones simultáneas del Firebase gratuito, agotadas) o solo
-// una red lenta puntual — no hay forma de distinguirlo desde fuera, así que
-// se avisa igual: es una señal de "mira si te conviene ampliar el plan",
-// nunca una alarma. null = sin comprobar todavía.
-let saturacionPublicaReciente = null;
 function getPublicMirrorApp(){
   if(typeof firebase === 'undefined') return Promise.resolve(null);
   if(espejoEnNubePropia === false){
@@ -8651,52 +8647,9 @@ async function comprobarEspejoEnNubePropia(){
   }
 }
 
-// Días que un evento de saturación cuenta como "reciente" para el aviso.
-// Ni un solo pico aislado hace saltar la alarma para siempre (caducaría
-// mostrando el aviso eternamente por una noche suelta hace seis meses), ni
-// tan corto que el dueño no llegue a verlo si no abre la app ese mismo día.
-const SATURACION_DIAS_RECIENTE = 14;
-
-/* Lee gastrogoan/public/{publicId}/saturationEvents de la NUBE DEL NEGOCIO
-   (nunca la plataforma compartida: esto es cosa de cada negocio, como el
-   resto del espejo público) y decide si hay algún evento de los últimos
-   SATURACION_DIAS_RECIENTE días que el dueño no haya visto ya.
-   Se guarda en DB.business.saturationSeenUntil (se SINCRONIZA, para que
-   "ya lo vi" valga en todos los dispositivos del negocio, no solo en el que
-   pulsó "Entendido" — mismo patrón que extConnPromptSeen). */
-async function comprobarSaturacionPublica(){
-  const publicId = (typeof getPublicId === 'function') ? getPublicId() : null;
-  if(!publicId) return;
-  try{
-    const app = await getPublicMirrorApp();
-    if(!app) return;
-    const snap = await app.database().ref('gastrogoan/public/' + publicId + '/saturationEvents')
-      .orderByChild('ts').limitToLast(1).once('value');
-    let ultimoTs = 0;
-    snap.forEach(child => { const v = child.val(); if(v && v.ts > ultimoTs) ultimoTs = v.ts; });
-    if(!ultimoTs) return;
-    const limiteReciente = Date.now() - SATURACION_DIAS_RECIENTE * 24 * 60 * 60 * 1000;
-    const yaVisto = (DB.business && DB.business.saturationSeenUntil) || 0;
-    saturacionPublicaReciente = (ultimoTs > limiteReciente && ultimoTs > yaVisto) ? ultimoTs : false;
-  }catch(e){
-    // Best-effort de verdad: si esto falla (reglas viejas, sin permiso para
-    // leer ese nodo todavía, lo que sea), simplemente no se avisa esta vez.
-    // No es motivo para molestar al dueño con un error técnico.
-    console.warn('No se pudo comprobar la saturación pública', e && e.message);
-  }
-}
-
-// Se llama al pulsar "Entendido" en el aviso del modal de nube. Marca TODO
-// lo visto hasta ahora mismo, sincronizado entre dispositivos.
-function descartarAvisoSaturacion(){
-  saturacionPublicaReciente = false;
-  DB.business.saturationSeenUntil = Date.now();
-  if(typeof saveDB === 'function') saveDB();
-  // Igual que probarNubeDesdeElModal(): solo se vuelve a abrir si el modal
-  // sigue en pantalla — si el dueño ya lo cerró, reabrirlo sería peor que no
-  // hacer nada.
-  if(typeof openCloudWizard === 'function' && document.getElementById('modal-overlay')?.classList.contains('active')) openCloudWizard();
-}
+/* El aviso de saturación (GG-050) se quitó: la web anotaba eventos en
+   public/{id}/saturationEvents, un nodo SIN regla en las reglas reales, así que
+   la escritura se rechazaba siempre y el aviso no podía salir nunca. */
 
 /* La página pública solo conoce el `publicId` (va en el QR y en el enlace),
    y de ahí no se puede deducir a qué proyecto de Firebase conectarse: el
@@ -9654,10 +9607,6 @@ function initPublicRequestsListener(){
       (DB.tpvOrders || []).forEach(o => { if(o && o.status !== 'pagada' && apuntarVentaPagoOnline(o)) apuntadas++; });
       if(apuntadas) saveDB();
     }
-    // Una sola vez por arranque, en paralelo, sin bloquear nada: es una
-    // lectura de "última hora" para un aviso, no algo de lo que dependa el
-    // oyente de reservas/pedidos que sigue justo debajo.
-    if(saturacionPublicaReciente === null) comprobarSaturacionPublica().catch(() => {});
     asegurarClaveSolicitudes().then(creada => { if(creada && typeof syncPublicMirror === 'function') syncPublicMirror(); }).catch(() => {});
     app.database().ref('gastrogoan/public/' + publicId + '/requests').on('child_added', ggDescifrando(snap => {
       publicRequestsReintento = 0;   // llegó algo: el oyente funciona
@@ -10442,6 +10391,49 @@ function negocioParaElEspejoPublico(){
   if(b.reqPub && !espejoCifradoEnAparte){ out.reqPub = b.reqPub; out.reqPubV = 2; }
   return out;
 }
+/* GG-076 · huella del enlace. `k` = SHA-256('gg-huella-v1|' + databaseURL + '|' + reqPub.n + '|' + reqPub.e) (20 primeros hex), calculada AQUÍ, en el aparato del dueño, con
+   la clave y la nube que este negocio de verdad usa. Va dentro de los enlaces y QR que reparte el negocio (getPublicClientLink*), y la web (reservagastrogoan.html,
+   comprobarHuellaDelEnlace; mismo algoritmo) solo envía datos personales si lo que lee de la nube da esa huella. Así, aunque alguien reescriba `info.reqPub` o la guía
+   `publicLookup` (nodos que en un negocio sin candado puede escribir cualquiera), el cliente que entra por un enlace con huella no entrega sus datos. Los enlaces
+   antiguos (sin `k`) siguen funcionando como siempre. No hacen falta reglas nuevas. Se guarda por aparato (localStorage) junto a la clave a que corresponde. */
+async function ggHuellaDe(databaseURL, pub){
+  if(!pub || !pub.n || !pub.e || !databaseURL || !(window.crypto && crypto.subtle)) return null;
+  const dbu = String(databaseURL).trim().toLowerCase().replace(/\/+$/, '');
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('gg-huella-v1|' + dbu + '|' + pub.n + '|' + pub.e));
+  return Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 20);
+}
+function ggHuellaEnlace(){
+  try{
+    const pid = getPublicId(), b = DB && DB.business; if(!pid || !b || !b.reqPub) return '';
+    const o = JSON.parse(localStorage.getItem('gastrogoan_huella_' + pid) || 'null');
+    return (o && /^[0-9a-f]{20}$/.test(o.h) && o.n === String(b.reqPub.n)) ? o.h : '';
+  }catch(e){ return ''; }
+}
+async function ggActualizarHuellaEnlace(){
+  try{
+    const pid = getPublicId(), b = DB && DB.business; if(!pid || !b || !b.reqPub) return;
+    let dbu = null;
+    if(espejoEnNubePropia === true){ const c = getCloudConfig(); dbu = c && c.databaseURL; }          // la web irá a SU nube (guía publicada y comprobada)
+    else if(espejoEnNubePropia === false) dbu = PLATFORM_FIREBASE_CONFIG.databaseURL;                    // sigue en la compartida
+    if(!dbu) return;                                                                                      // aún sin comprobar: no se inventa nada
+    const h = await ggHuellaDe(dbu, b.reqPub); if(!h) return;
+    if(ggHuellaEnlace() !== h) localStorage.setItem('gastrogoan_huella_' + pid, JSON.stringify({h, n: String(b.reqPub.n), t: Date.now()}));
+  }catch(e){ /* mejora de seguridad: nunca rompe nada */ }
+}
+/* Añade `k` a un enlace público. `conInterrogante`: el enlace ya trae '?' (el largo) o no (el corto, que es solo el nombre). */
+function ggEnlaceConHuella(url, conInterrogante){
+  const k = ggHuellaEnlace(); if(!k || !url) return url;
+  return url + (conInterrogante ? '&' : '?') + 'k=' + k;
+}
+let ggCifradoAjeno = false;   // la nube tiene OTRA clave de cifrado y este aparato no puede corregirla: alguien reclamó el negocio antes que el dueño
+function avisoCifradoAjeno(){
+  try{
+    if(!ggCifradoAjeno || typeof isOwnerSession !== 'function' || !isOwnerSession()) return [];
+    return [{count: 1, icon:'ti-alert-triangle', id:'cifradoAjeno', campana:true, soloDueno:true,
+      label: gl({es:'La clave con la que se cifran las reservas de tu web NO es la tuya: alguien se adelantó a reclamar el negocio. Las reservas nuevas no se podrán abrir. Escribe a GastroGoan ya', ca:'La clau amb què es xifren les reserves de la teva web NO és la teva: algú s\'ha avançat a reclamar el negoci. Les reserves noves no es podran obrir. Escriu a GastroGoan ara', en:'The key used to encrypt your web bookings is NOT yours: someone claimed the business before you. New bookings could not be opened. Contact GastroGoan now'}),
+      onclick: `cerrarAvisos()`}];
+  }catch(e){ return []; }
+}
 let espejoCifradoEnAparte, cifradoUltimoRepaso = 0;
 async function ggAsegurarCifradoAparte(app, publicId){
   const b = DB.business || {};
@@ -10454,6 +10446,10 @@ async function ggAsegurarCifradoAparte(app, publicId){
   if(!ok && typeof isOwnerSession === 'function' && isOwnerSession()){
     try{ await ref.set({reqPub: b.reqPub, reqPubV: 2}); ok = true; }catch(e){ ok = false; }   // reglas antiguas: se queda en `info`
   }
+  // GG-076: si en `cifrado` hay una clave DISTINTA y este aparato (del dueño) no consigue corregirla, es que alguien reclamó el negocio antes (gana la primera
+  // reclamación). Con reglas antiguas `cifrado` no existe (actual = null) y esto no salta. Se avisa en la campana, en rojo y sin «Visto».
+  ggCifradoAjeno = !ok && !!(actual && actual.reqPub) && typeof isOwnerSession === 'function' && isOwnerSession();
+  ggActualizarHuellaEnlace();
   const cambio = espejoCifradoEnAparte !== ok; espejoCifradoEnAparte = ok;
   if(cambio) setTimeout(() => { try{ syncPublicMirror(); }catch(e){} }, 500);
 }
@@ -10610,6 +10606,7 @@ function syncPublicMirror(){
       if(!app) return;
       appEspejo = app;
       try{ ggAsegurarCifradoAparte(app, publicId); }catch(e){ console.warn('Clave de cifrado aparte', e); }
+      try{ ggActualizarHuellaEnlace(); }catch(e){}
       try{ programarReparacionHolds(app, publicId); }catch(e){ console.warn('Reparación de candados', e); }
       const data = {
         business: negocioParaElEspejoPublico(),
@@ -12594,11 +12591,11 @@ const PUBLIC_RESERVAS_BASE = 'https://reservas.gastrogoan.com/';
 
    Sin nombre corto elegido todavía, se devuelve el largo: es lo único que
    identifica el negocio. */
-function getPublicClientLinkPretty(){
+function getPublicClientLinkPretty(sinHuella){
   const publicId = getPublicId();
   if(!publicId) return '';
   const slug = DB.business && DB.business.publicSlug;
-  if(PUBLIC_RESERVAS_BASE && slug) return PUBLIC_RESERVAS_BASE + encodeURIComponent(slug);
+  if(PUBLIC_RESERVAS_BASE && slug) { const u = PUBLIC_RESERVAS_BASE + encodeURIComponent(slug); return sinHuella ? u : ggEnlaceConHuella(u, false); }
   return getPublicClientLink();
 }
 function getPublicClientLink(){
@@ -12609,7 +12606,7 @@ function getPublicClientLink(){
   // (encuesta), y todos ellos dan por hecho que ya hay una query abierta.
   const base = (PUBLIC_RESERVAS_BASE || location.href.replace(/[^/]*$/, '')) + 'reservagastrogoan.html';
   const slug = DB.business && DB.business.publicSlug;
-  return slug ? base + '?n=' + encodeURIComponent(slug) : base + '?neg=' + publicId;
+  return ggEnlaceConHuella(slug ? base + '?n=' + encodeURIComponent(slug) : base + '?neg=' + publicId, true);   // GG-076: con huella (ggActualizarHuellaEnlace)
 }
 
 
@@ -13615,7 +13612,7 @@ function copiarWebParaStripe(btn){
   else aMano();
 }
 function conectarStripe(){
-  const webParaStripe = (typeof getPublicClientLinkPretty === 'function') ? getPublicClientLinkPretty() : '';
+  const webParaStripe = (typeof getPublicClientLinkPretty === 'function') ? getPublicClientLinkPretty(true) : '';   // para Stripe, sin huella
   const guia = gl({
     es: `<p style="margin:0 0 10px">Tardarás unos <strong>15 minutos</strong>, una sola vez. Mejor <strong>desde el móvil</strong>: te hará falta la cámara.</p>
       <p style="margin:0 0 4px;font-weight:700">Antes de empezar, ten a mano:</p>
@@ -13862,13 +13859,6 @@ function openCloudWizard(){
              bien salvo los pagos con tarjeta y el borrado del histórico. */
         espejoEnNubePropia === false ? t('gate.oldRulesBody') : t('gate.oldRulesBodyMenor')}
       <div class="nb-acc"><button class="btn btn-primary" onclick="abrirAsistenteReglas()"><i class="ti ti-shield-check"></i> ${gl({es:'Actualizar mis reglas (2 min, paso a paso)', ca:'Actualitzar les meves regles (2 min, pas a pas)', en:'Update my rules (2 min, step by step)'})}</button> <button class="btn btn-sm" onclick="copyFirebaseRules()"><i class="ti ti-copy"></i> ${t('gate.copyRules')}</button></div>
-    </div>` : ''}
-    ${saturacionPublicaReciente ? `<div class="nb-aviso is-amber">
-      <strong><i class="ti ti-users"></i> ${t('gate.saturationTitle')}</strong><br>${t('gate.saturationBody')}
-      <div class="nb-acc">
-        <a class="btn btn-sm" href="https://firebase.google.com/pricing" target="_blank" rel="noopener"><i class="ti ti-external-link"></i> ${t('gate.saturationLink')}</a>
-        <button class="btn btn-sm" onclick="descartarAvisoSaturacion()">${t('gate.saturationDismiss')}</button>
-      </div>
     </div>` : ''}
     <div class="nb-fila">
       <button class="btn" onclick="probarNubeDesdeElModal()"><i class="ti ti-refresh"></i> ${t('gate.testCloudNow')}</button>
