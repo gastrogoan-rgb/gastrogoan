@@ -4,10 +4,15 @@ const [,,clave,ruta,modo='silueta',ocupaS='.8',umbralS='222',satS='34']=process.
 (async()=>{const b=await chromium.launch();const p=await b.newPage();await p.goto('about:blank');
 const mime=ruta.endsWith('.png')?'image/png':ruta.endsWith('.webp')?'image/webp':'image/jpeg';
 const data='data:'+mime+';base64,'+fs.readFileSync(ruta).toString('base64');
-await p.evaluate(h=>{Object.assign(window,h)},{HUECOS:+(process.env.HUECOS||0),HUECOX:+(process.env.HUECOX||1),SUAVE:+(process.env.SUAVE||0),HUECOL:+(process.env.HUECOL||222),GRISMIN:+(process.env.GRISMIN||0),PASO:+(process.env.PASO||0),ERODE:+(process.env.ERODE||0),EROL:+(process.env.EROL||215),LIMPIA:+(process.env.LIMPIA||0),CTA:+(process.env.CTA||0),CTAK:+(process.env.CTAK||1.6),SATC:+(process.env.SATC||20)});const r=await p.evaluate(async([src,modo,ocupa,umbral,sat])=>{const im=new Image();im.src=src;await im.decode();const W=im.naturalWidth,H=im.naturalHeight;
+await p.evaluate(h=>{Object.assign(window,h)},{HUECOS:+(process.env.HUECOS||0),HUECOX:+(process.env.HUECOX||1),SUAVE:+(process.env.SUAVE||0),HUECOL:+(process.env.HUECOL||222),GRISMIN:+(process.env.GRISMIN||0),PASO:+(process.env.PASO||0),ERODE:+(process.env.ERODE||0),EROL:+(process.env.EROL||215),LIMPIA:+(process.env.LIMPIA||0),CTA:+(process.env.CTA||0),CTAK:+(process.env.CTAK||1.6),SATC:+(process.env.SATC||20),SINSOMBRA:+(process.env.SINSOMBRA||0)});const r=await p.evaluate(async([src,modo,ocupa,umbral,sat])=>{const im=new Image();im.src=src;await im.decode();const W=im.naturalWidth,H=im.naturalHeight;
  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(0,0,W,H),a=d.data;
  let mx=W,my=H,Mx=0,My=0;
- if(modo==='rect'){ // objeto rectangular (marco, libro, tablet): caja de los píxeles oscuros
+ if(modo==='alfa'){ // la foto ya viene sin fondo: se usa su transparencia tal cual (la sombra de la foto, si es semitransparente y sin color, se quita)
+  const SS=+window.SINSOMBRA||0;
+  for(let i=0;i<W*H;i++){const al=a[i*4+3];if(SS&&al<SS){const R=a[i*4],G=a[i*4+1],B=a[i*4+2];if(Math.max(R,G,B)-Math.min(R,G,B)<24&&(R+G+B)/3<140)a[i*4+3]=0}}
+  for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){if(a[(y*W+xx)*4+3]>60){if(xx<mx)mx=xx;if(xx>Mx)Mx=xx;if(y<my)my=y;if(y>My)My=y}}
+  x.putImageData(d,0,0);
+ }else if(modo==='rect'){ // objeto rectangular (marco, libro, tablet): caja de los píxeles oscuros
   for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){const i=(y*W+xx)*4,l=(a[i]+a[i+1]+a[i+2])/3;if(l<175){if(xx<mx)mx=xx;if(xx>Mx)Mx=xx;if(y<my)my=y;if(y>My)My=y}}
  }else if(modo==='modelo'){ // fondo con degradado: se modela el fondo con los bordes y se quita lo que se parece a él (y está conectado al borde)
   const tol=umbral;const g=4,cols=Math.ceil(W/g),rows=Math.ceil(H/g);
