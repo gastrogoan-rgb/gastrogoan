@@ -33,7 +33,7 @@ const SITIOS={marco:[0,0],mentalidad:[0,1],libro:[0,2],contacto:[9,9],asesoria:[
 const objs=Object.keys(SITIOS).filter(k=>TES[k]).map(k=>{const b=document.createElement('button');b.className='obj';b.dataset.k=k;b.setAttribute('aria-label',k);b.innerHTML='<img src="'+TES[k]+'" alt="">';mesa.appendChild(b);return b});
 function coloca(){const W=innerWidth,H=innerHeight,arriba=(innerWidth<=768?40:62)+38,alto=H-arriba,m=W<=768;
  objs.forEach(b=>{let w,x,y;
-  if(b.dataset.k==='contacto'){/* contacto: pequeño, a la derecha del título */const h=m?58:96;w=h*.8;x=W-w-(m?10:Math.max(24,W*.03));y=(arriba-38)/2+19-h/2+4;}
+  if(b.dataset.k==='contacto'){/* contacto: pequeño, a la derecha del título */w=m?62:150;const h=w*1.25;x=W-w-(m?6:Math.max(16,W*.025));y=(m?38:49)-h/2;}
   else{const [f,c]=SITIOS[b.dataset.k];
    if(m){const col=2,i=f*3+c,ww=W*.46;w=ww;x=(i%col)*(W/2)+(W/2-ww)/2;y=arriba+10+Math.floor(i/col)*ww*1.12}
    else{const paso=W/3;w=Math.min(paso*.74,alto*.5*0.8);const cx=paso*(c+.5);const cy=arriba+alto*(f===0?.27:.74);x=cx-w/2;y=cy-w*1.25/2}}
