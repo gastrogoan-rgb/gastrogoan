@@ -3,7 +3,7 @@ const {chromium}=require('playwright');const fs=require('fs');
 const data='data:image/webp;base64,'+fs.readFileSync('hoja-foto.webp').toString('base64');
 // celdas de la hoja (1344x756) sin el rótulo de debajo
 const celdas={cuchillo:[0,40,340,330],app:[340,40,670,330],bandeja:[670,40,1040,330],marco:[1040,40,1344,330],pasaporte:[0,400,370,680],libro:[370,400,660,680],contacto:[660,400,1020,680],bombilla:[1020,400,1344,680]};
-const ocupa={cuchillo:.9,app:.9,bandeja:.92,marco:.82,pasaporte:.78,libro:.82,contacto:.88,bombilla:.84};
+const ocupa={cuchillo:.92,app:.92,bandeja:.94,marco:.8,pasaporte:.78,libro:.8,contacto:.9,bombilla:.82};
 const out=await p.evaluate(async([src,celdas,ocupa])=>{const im=new Image();im.src=src;await im.decode();const r={};
 for(const k in celdas){const [x0,y0,x1,y1]=celdas[k];const w=x1-x0,h=y1-y0,S=2,W=w*S,H=h*S;const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,x0,y0,w,h,0,0,W,H);
  const d=x.getImageData(0,0,W,H),a=d.data;const bg=new Uint8Array(W*H);const isBg=i=>{const R=a[i*4],G=a[i*4+1],B=a[i*4+2];return Math.min(R,G,B)>=226&&Math.max(R,G,B)-Math.min(R,G,B)<=14};
