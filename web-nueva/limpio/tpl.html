@@ -2,19 +2,55 @@
 <style>
 @font-face{font-family:'Schibsted Grotesk';font-weight:400;src:url({{s4}}) format('woff2')}
 @font-face{font-family:'Schibsted Grotesk';font-weight:600;src:url({{s6}}) format('woff2')}
-:root{--cream:#ebe6d8;--tinta:#1c1a17;--oliva:#4a5d4e}
+:root{--cream:#ebe6d8;--tinta:#1c1a17;--oliva:#4a5d4e;--e:cubic-bezier(.83,0,.17,1)}
 html,body{margin:0;height:100%;background:var(--cream);overflow:hidden}
-.marca{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+/* el logo vive siempre centrado; la transición solo le cambia la escala y la altura */
+.marca{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10;will-change:transform;cursor:pointer}
 .logo{font:400 clamp(56px,11vw,168px)/1 'Schibsted Grotesk',system-ui,sans-serif;letter-spacing:-.055em;color:var(--tinta);white-space:nowrap;display:flex;align-items:baseline}
 .logo b{font-weight:600}
-.logo .l{display:inline-block;opacity:0;transform:translateY(.35em);animation:sube .9s cubic-bezier(.2,.75,.2,1) forwards}
-.punto{display:inline-block;width:.19em;height:.19em;border-radius:50%;background:var(--oliva);margin-left:.06em;transform:scale(0);animation:pop .7s cubic-bezier(.34,1.56,.64,1) forwards;animation-delay:1.05s}
-@keyframes sube{to{opacity:1;transform:none}}
-@keyframes pop{to{transform:scale(1)}}
-@media (prefers-reduced-motion:reduce){.logo .l,.punto{animation:none;opacity:1;transform:none}}
+.l{display:inline-block;opacity:0;transform:translateY(.35em)}
+.punto{display:inline-block;width:.19em;height:.19em;border-radius:50%;background:var(--oliva);margin-left:.06em;transform:scale(0)}
+/* onda que nace del punto y barre la pantalla al soltarse el logo */
+.onda{position:fixed;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:1px solid var(--oliva);pointer-events:none;opacity:0;z-index:5}
+.raya{position:fixed;left:50%;top:0;height:1px;width:0;background:var(--tinta);opacity:.18;transform:translateX(-50%);z-index:4}
+.contenido{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;font:400 13px/1 'Schibsted Grotesk',sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#7a7468}
 </style></head><body>
-<div class="marca"><div class="logo" aria-label="GastroGoan"><span id="txt"></span><span class="punto"></span></div></div>
+<div class="raya" id="raya"></div>
+<div class="contenido" id="cont">Aquí irá todo</div>
+<div class="marca" id="marca" aria-label="GastroGoan" title="Ver la entrada otra vez"><div class="logo" id="logo"><span id="txt"></span><span class="punto" id="punto"></span></div></div>
 <script>
-const t='gastrogoan',el=document.getElementById('txt');
-[...t].forEach((c,i)=>{const s=document.createElement(i>=6?'b':'span');s.className='l';s.textContent=c;s.style.animationDelay=(.25+i*.06)+'s';el.appendChild(s)});
+(function(){
+const reducido=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const marca=document.getElementById('marca'),logo=document.getElementById('logo'),txt=document.getElementById('txt'),punto=document.getElementById('punto'),raya=document.getElementById('raya'),cont=document.getElementById('cont');
+const letras=[...'gastrogoan'].map((c,i)=>{const s=document.createElement(i>=6?'b':'span');s.className='l';s.textContent=c;txt.appendChild(s);return s});
+const E='cubic-bezier(.83,0,.17,1)',SUAVE='cubic-bezier(.2,.75,.2,1)',REBOTE='cubic-bezier(.34,1.56,.64,1)';
+const anims=[];const an=(el,k,o)=>{const a=el.animate(k,Object.assign({fill:'forwards'},o));anims.push(a);return a};
+/* destino: el título arriba, a 64 px de alto en PC y 40 en móvil (como el logo de Chef Masa) */
+function destino(){const r=logo.getBoundingClientRect();const alto=innerWidth<=768?40:62;const s=alto/r.height;const y=-(innerHeight/2)+18+(r.height*s)/2;return {s,y}}
+function onda(){const r=punto.getBoundingClientRect();const cx=r.left+r.width/2,cy=r.top+r.height/2;const R=Math.hypot(Math.max(cx,innerWidth-cx),Math.max(cy,innerHeight-cy))*2.1;
+ [0,.12,.24].forEach((d,i)=>{const o=document.createElement('div');o.className='onda';o.style.left=cx+'px';o.style.top=cy+'px';document.body.appendChild(o);
+  const a=o.animate([{transform:'scale(1)',opacity:.55-i*.15},{transform:'scale('+(R/20)+')',opacity:0}],{duration:1500,delay:d*1000,easing:'cubic-bezier(.16,1,.3,1)',fill:'forwards'});a.onfinish=()=>o.remove()})}
+function entrada(){
+ anims.forEach(a=>a.cancel());anims.length=0;document.querySelectorAll('.onda').forEach(o=>o.remove());
+ if(reducido){letras.forEach(l=>{l.style.opacity=1;l.style.transform='none'});punto.style.transform='none';const d=destino();marca.style.transform='translate(-50%,-50%) translateY('+d.y+'px) scale('+d.s+')';cont.style.opacity=1;raya.style.width='100%';return}
+ // 1) las letras suben una a una
+ letras.forEach((l,i)=>an(l,[{opacity:0,transform:'translateY(.35em)'},{opacity:1,transform:'none'}],{duration:900,delay:250+i*60,easing:SUAVE}));
+ // 2) el punto cae como un plato y rebota
+ an(punto,[{transform:'scale(0)'},{transform:'scale(1)'}],{duration:700,delay:1050,easing:REBOTE});
+ // 3) pausa, el punto «late» y suelta la onda
+ setTimeout(()=>{an(punto,[{transform:'scale(1)'},{transform:'scale(1.35)'},{transform:'scale(1)'}],{duration:520,easing:'ease-in-out'});setTimeout(onda,180)},2050);
+ // 4) el logo sube y se hace pequeño hasta quedarse de título (con un leve apretón de letras durante el viaje)
+ setTimeout(()=>{const d=destino();
+  an(marca,[{transform:'translate(-50%,-50%)'},{transform:'translate(-50%,-50%) translateY('+d.y+'px) scale('+d.s+')'}],{duration:1300,easing:E});
+  an(logo,[{letterSpacing:'-.055em'},{letterSpacing:'-.075em',offset:.5},{letterSpacing:'-.055em'}],{duration:1300,easing:E});
+  // 5) la raya fina se abre bajo el título y aparece el espacio de abajo
+  raya.style.top=(18+(innerWidth<=768?40:62)+18)+'px';
+  an(raya,[{width:'0%'},{width:'100%'}],{duration:1100,delay:900,easing:E});
+  an(cont,[{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:800,delay:1250,easing:SUAVE});
+ },2750);
+}
+marca.addEventListener('click',entrada);
+addEventListener('resize',()=>{if(anims.length){const d=destino();marca.style.transform='';}});
+entrada();
+})();
 </script></body></html>
