@@ -20,6 +20,8 @@ html,body{margin:0;height:100%;background:var(--cream);overflow:hidden}
 .obj:not(:hover) img{transition-duration:.6s}
 .obj:focus-visible{outline:2px solid var(--oliva);outline-offset:-12%}
 
+/* fondo vivo: utensilios e ingredientes dibujados a línea fina (los mismos iconos de la carta de la app) que flotan despacio */
+.fondo{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0}
 /* luz de lámpara: la sala en penumbra y un charco de luz cálida sobre la mesa, como una lámpara colgada encima.
    Se ENCIENDE al terminar la entrada (parpadeo corto de bombilla) y luego respira muy despacio. */
 .lampara,.penumbra{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0}
@@ -56,7 +58,7 @@ html,body{margin:0;height:100%;background:var(--cream);overflow:hidden}
 .sec-obj{position:absolute;right:clamp(16px,6vw,110px);bottom:6vh;width:min(30vw,300px);opacity:.9}
 @media (max-width:768px){.sec-obj{width:46vw;right:16px;bottom:5vh}}
 </style></head><body>
-<div class="penumbra" id="penumbra"></div><div class="lampara" id="lampara"></div>
+<canvas class="fondo" id="fondo" aria-hidden="true"></canvas><div class="penumbra" id="penumbra"></div><div class="lampara" id="lampara"></div>
 <div class="raya" id="raya"></div>
 <div class="mesa" id="mesa"></div>
 <div class="marca" id="marca" aria-label="GastroGoan" title="Ver la entrada otra vez"><div class="logo" id="logo"><span id="txt"></span><span class="punto" id="punto"></span></div></div>
@@ -100,7 +102,7 @@ function onda(){const r=punto.getBoundingClientRect();const cx=r.left+r.width/2,
   const a=o.animate([{transform:'scale(1)',opacity:.55-i*.15},{transform:'scale('+(R/20)+')',opacity:0}],{duration:1500,delay:d*1000,easing:'cubic-bezier(.16,1,.3,1)',fill:'forwards'});a.onfinish=()=>o.remove()})}
 function entrada(){
  anims.forEach(a=>a.cancel());anims.length=0;document.querySelectorAll('.onda').forEach(o=>o.remove());
- if(reducido){lampara.style.opacity=1;penumbra.style.opacity=1;Object.values(rots).forEach(r=>{r.style.opacity=1;r.style.transform='translateX(-50%)'});letras.forEach(l=>{l.style.opacity=1;l.style.transform='none'});punto.style.transform='none';const d=destino();marca.style.transform='translate(-50%,-50%) translate('+d.x+'px,'+d.y+'px) scale('+d.s+')';objs.forEach(b=>{b.style.opacity=1;b.style.transform='none'});raya.style.width='100%';return}
+ if(reducido){lampara.style.opacity=1;penumbra.style.opacity=1;fondo.style.opacity=1;Object.values(rots).forEach(r=>{r.style.opacity=1;r.style.transform='translateX(-50%)'});letras.forEach(l=>{l.style.opacity=1;l.style.transform='none'});punto.style.transform='none';const d=destino();marca.style.transform='translate(-50%,-50%) translate('+d.x+'px,'+d.y+'px) scale('+d.s+')';objs.forEach(b=>{b.style.opacity=1;b.style.transform='none'});raya.style.width='100%';return}
  // 1) las letras suben una a una
  letras.forEach((l,i)=>an(l,[{opacity:0,transform:'translateY(.35em)'},{opacity:1,transform:'none'}],{duration:900,delay:250+i*60,easing:SUAVE}));
  // 2) el punto cae como un plato y rebota
@@ -116,11 +118,41 @@ function entrada(){
   an(raya,[{width:'0%'},{width:'100%'}],{duration:1100,delay:900,easing:E});
   objs.forEach((b,i)=>{const dl=1150+i*90+Math.random()*120;an(b,[{opacity:0,transform:'scale(0)'},{opacity:1,transform:'scale(1)'}],{duration:650,delay:dl,easing:REBOTE});
    const r=rots[b.dataset.k];if(r){an(r,[{opacity:0},{opacity:1}],{duration:400,delay:dl+380,easing:'linear'});r.querySelectorAll('.ch b:first-child').forEach((l,j)=>an(l,[{transform:'translateY(100%)'},{transform:'translateY(0)'}],{duration:800,delay:dl+380+j*35,easing:'cubic-bezier(.16,1,.3,1)'}));an(r.querySelector('.k'),[{opacity:0,letterSpacing:'.6em'},{opacity:.5,letterSpacing:'.32em'}],{duration:1100,delay:dl+300,easing:'cubic-bezier(.16,1,.3,1)'})}});
-  an(penumbra,[{opacity:0},{opacity:1}],{duration:1800,delay:1500,easing:'ease-out'});
+  an(penumbra,[{opacity:0},{opacity:1}],{duration:1800,delay:1500,easing:'ease-out'});an(fondo,[{opacity:0},{opacity:1}],{duration:2600,delay:1200,easing:'ease-out'});
   an(lampara,[{opacity:0},{opacity:.9,offset:.08},{opacity:.15,offset:.14},{opacity:1,offset:.22},{opacity:.55,offset:.28},{opacity:1}],{duration:1600,delay:2300,easing:'linear'}).onfinish=()=>lampara.classList.add('on');
  },2750);
 }
 
+
+/* ── Fondo vivo ──
+   Ingredientes y utensilios a línea fina, en tinta muy suave, que derivan sin rumbo como en el aire de una cocina:
+   cada uno con su profundidad (los lejanos, más pequeños, más lentos y más tenues), un giro lento y un leve
+   desplazamiento con el ratón. Se para con la pestaña oculta o dentro de una sección; con «reducir movimiento», quieto. */
+const ICF={{ICF}};
+const fondo=document.getElementById('fondo'),fx=fondo.getContext('2d');let FW=0,FH=0,DPR=1,piezas=[],raton={x:0,y:0},rx=0,ry=0;
+const imgsF=Object.values(ICF).map(p=>{const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="96" height="96" fill="none" stroke="#1c1a17" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>');return im});
+function fondoTam(){DPR=Math.min(2,devicePixelRatio||1);FW=innerWidth;FH=innerHeight;fondo.width=FW*DPR;fondo.height=FH*DPR;fondo.style.width=FW+'px';fondo.style.height=FH+'px'}
+function fondoSembrar(){fondoTam();const n=FW<=768?11:22;piezas=[];
+ // repartidas por la pantalla en una rejilla con azar, para que no se amontonen
+ const cols=FW<=768?3:6,filas=Math.ceil(n/cols);const orden=[...imgsF.keys()].sort(()=>Math.random()-.5);
+ for(let i=0;i<n;i++){const c=i%cols,f=Math.floor(i/cols),z=.35+Math.random()*.65;
+  piezas.push({im:imgsF[orden[i%orden.length]],x:(c+.15+Math.random()*.7)*FW/cols,y:(f+.15+Math.random()*.7)*FH/filas,z,
+   tam:(FW<=768?22:30)+z*(FW<=768?22:34),a:Math.random()*6.28,va:(Math.random()-.5)*.0016,
+   fx:Math.random()*6.28,fy:Math.random()*6.28,wx:.00011+Math.random()*.00014,wy:.00009+Math.random()*.00013,amp:18+z*34,
+   vx:(Math.random()-.5)*.012*z,vy:-(.004+Math.random()*.01)*z})}}
+let tF=0,ultimo=0,fondoVivo=true;
+function fondoPintar(t){if(!fondoVivo)return;const dt=Math.min(64,t-(ultimo||t));ultimo=t;tF+=dt;
+ rx+=(raton.x-rx)*.04;ry+=(raton.y-ry)*.04;
+ fx.setTransform(DPR,0,0,DPR,0,0);fx.clearRect(0,0,FW,FH);
+ for(const p of piezas){if(!reducido){p.x+=p.vx*dt;p.y+=p.vy*dt;p.a+=p.va*dt;
+   const m=60;if(p.y<-m)p.y=FH+m;if(p.y>FH+m)p.y=-m;if(p.x<-m)p.x=FW+m;if(p.x>FW+m)p.x=-m}
+  const ox=Math.sin(tF*p.wx+p.fx)*p.amp-rx*18*p.z,oy=Math.cos(tF*p.wy+p.fy)*p.amp*.7-ry*12*p.z;
+  fx.save();fx.globalAlpha=.05+p.z*.07;fx.translate(p.x+ox,p.y+oy);fx.rotate(p.a);fx.drawImage(p.im,-p.tam/2,-p.tam/2,p.tam,p.tam);fx.restore()}
+ if(!reducido)requestAnimationFrame(fondoPintar)}
+addEventListener('pointermove',e=>{raton.x=e.clientX/innerWidth-.5;raton.y=e.clientY/innerHeight-.5},{passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){fondoVivo=false}else if(!abierto){fondoVivo=true;ultimo=0;requestAnimationFrame(fondoPintar)}});
+addEventListener('resize',()=>{fondoTam();if(reducido)fondoPintar(0)});
+Promise.all(imgsF.map(im=>im.decode().catch(()=>{}))).then(()=>{fondoSembrar();requestAnimationFrame(fondoPintar)});
 /* ── Entrar en el objeto («agujero negro») ──
    Referencias: Codrops «Unreveal Effects for Content Previews» (2022: un círculo que crece desde lo pulsado y cubre la vista,
    y la vista nueva se descubre con un clip-path) y «How to Create a Cover Page Transition» (2022: la imagen pulsada hace zoom
@@ -138,7 +170,7 @@ function abrir(b){if(abierto||document.body.classList.contains('viajando'))retur
   const base=getComputedStyle(el).transform;const t0=base==='none'?'':base+' ';const giro=(Math.random()*40-20).toFixed(1);
   anim(el,[{transform:t0+'translate(0,0) rotate(0) scale(1)',filter:'blur(0)',opacity:1},{transform:'translate('+dx*.92+'px,'+dy*.92+'px) '+t0+'rotate('+giro+'deg) scale(.08)',filter:'blur(8px)',opacity:0}],
    {duration:780,delay:Math.min(260,dist*.18),easing:IN})});
- anim(lampara,[{opacity:1},{opacity:0}],{duration:600,easing:'ease-in'});anim(penumbra,[{opacity:1},{opacity:0}],{duration:600,easing:'ease-in'});
+ anim(lampara,[{opacity:1},{opacity:0}],{duration:600,easing:'ease-in'});anim(penumbra,[{opacity:1},{opacity:0}],{duration:600,easing:'ease-in'});anim(fondo,[{opacity:1},{opacity:0}],{duration:500,easing:'ease-in'});
  // 2) el objeto toma impulso y la cámara entra en él
  const zoom=Math.max(innerWidth,innerHeight)/Math.min(R.width,R.height)*3.2;
  anim(b,[{transform:'scale(1)',filter:'blur(0)'},{transform:'scale(.92)',filter:'blur(0)',offset:.18},{transform:'scale('+zoom+')',filter:'blur(14px)'}],{duration:1150,delay:120,easing:IN});
@@ -152,10 +184,10 @@ function mostrarSeccion(k,cx,cy,rapido){secT.innerHTML=[...ROT[k][0]].map(c=>'<s
  if(!rapido){[...secT.children].forEach((c,i)=>c.animate([{opacity:0,transform:'translateY(.4em)'},{opacity:1,transform:'none'}],{duration:900,delay:260+i*45,easing:OUT,fill:'backwards'}));
   [secK,secV].forEach((el,i)=>el.animate([{opacity:0,transform:'translateY(10px)'},{opacity:el===secV?.8:.6,transform:'none'}],{duration:800,delay:420+i*120,easing:OUT,fill:'backwards'}));
   secO.animate([{opacity:0,transform:'scale(.6) rotate(-6deg)'},{opacity:.9,transform:'none'}],{duration:1100,delay:380,easing:'cubic-bezier(.34,1.56,.64,1)',fill:'backwards'})}
- setTimeout(()=>{document.body.classList.remove('viajando');secV.focus({preventScroll:true})},rapido?0:900)}
+ setTimeout(()=>{fondoVivo=false;document.body.classList.remove('viajando');secV.focus({preventScroll:true})},rapido?0:900)}
 function volver(){if(!abierto||document.body.classList.contains('viajando'))return;document.body.classList.add('viajando');const b=abierto;
  const R=b.getBoundingClientRect();
- const fin=()=>{salida.forEach(a=>a.cancel());salida=[];sec.classList.remove('abierta');sec.setAttribute('aria-hidden','true');abierto=null;document.body.classList.remove('viajando');b.focus({preventScroll:true})};
+ const fin=()=>{if(!fondoVivo){fondoVivo=true;ultimo=0;requestAnimationFrame(fondoPintar)}salida.forEach(a=>a.cancel());salida=[];sec.classList.remove('abierta');sec.setAttribute('aria-hidden','true');abierto=null;document.body.classList.remove('viajando');b.focus({preventScroll:true})};
  if(reducido){fin();return}
  // a la inversa: la sección se cierra hacia el objeto y la mesa vuelve a su sitio
  const cs=getComputedStyle(sec).clipPath;const m=/at (.+)\)/.exec(cs);const at=m?m[1]:'50% 50%';
