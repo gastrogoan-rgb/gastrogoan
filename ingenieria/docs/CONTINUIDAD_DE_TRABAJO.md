@@ -1,6 +1,6 @@
 # Continuidad de trabajo
 
-Estado: **EN CURSO** · actualizado 3/12/2026 11:40 (Madrid) · TRABAJO AUTÓNOMO EN CURSO (disparador horario activo)
+Estado: **AL DÍA** · actualizado 12/12/2026 15:35 (Madrid) · TRABAJO AUTÓNOMO EN CURSO (disparador horario activo)
 
 ## Dónde estamos (verificado)
 - **En producción (comprobado con curl):** hotfix XSS app (GG-062) y web pública; **A1** foto base de sincronización persistente (GG-049/052, sello 03/12 02:46); **A2** guardado fiable (GG-057/058, sello 03/12 03:21). Copia diaria de la plataforma cifrada y restaurada en emulador (GG-007).
@@ -10,7 +10,15 @@ Estado: **EN CURSO** · actualizado 3/12/2026 11:40 (Madrid) · TRABAJO AUTÓNOM
 - **Fallos conocidos de la batería (no son nuevos):** demo y fiscal-motor (dependen de la fecha), panel-v2, campana de avisos, contraste a 360 px (GG-040/041); `puesta` es inestable bajo carga. En `test/emulador/run.sh`: `plan360-sync` (falla igual sin los arreglos).
 - **TRAMPAS APRENDIDAS (leer antes de repetir pruebas de emulador):** (1) Un emulador zombi de una ejecución cortada se REUTILIZA y arrastra datos: antes de cada `run.sh` hacer `pkill -f firebase-database-emulator; pkill -f "firebase emulators"`. (2) `setLang()` y `setViewport` recargan la página y borran lo sembrado. (3) Mirar SIEMPRE las líneas ✅/❌, no solo «ERRORES JS». (4) Para comparar con/sin un arreglo, `git checkout <commit>~1 -- js/...` (un `git stash` no sirve si ya está commiteado). (5) `git stash`/checkout de ficheros mientras corre una batería falsea sus resultados.
 
-## ÚLTIMO (6/12 00:15 Madrid): PUBLICADO sello 00:07: GG-036 (segundo ticket por lo añadido). Siguiente: C2 (último, con emulador de 2-3 aparatos y bandera); 2.º servidor el 9/12; revisar «Plataforma» del admin con el dueño.
+## ÚLTIMO (12/12 15:35 Madrid): REVISIÓN DE ESTADO REAL. Sin cambios de código; nada nuevo que publicar en la app (producción = sello 11/12 20:45).
+- Cerradas en el panel con su prueba (ya estaban en `main`): GG-050, GG-067, GG-111, GG-112, GG-114. GG-113 queda a falta de que el dueño pegue el Worker de pagos (`limpiarPagosViejos`).
+- Los «4 fallos conocidos» de la batería (fiscal-motor, panel-v2, campana, contraste) PASAN el 12/12 (dependían de la fecha); no hay fallos conocidos hoy salvo `plan360-sync` en el emulador.
+- C2 (sincronización por registro) NO se hace: decisión del dueño del 10/12 (M-013), se avisa de los cambios descartados. GG-080/081/083/115 quedan como riesgo aceptado y documentado.
+- A6, GG-021 y GG-024 ya estaban publicados el 3/12: el texto del disparador horario («ORDEN: A6…») está DESFASADO; no hay nada que rehacer.
+- Lo que queda NO depende del ingeniero: pegar reglas B1 (~18/12, `reglas/NOTAS.md` «C1/B»), pegar el Worker de pagos, GG-117 (entrada de emergencia, decisión), GG-118/GG-036 (VeriFactu, empresa externa), GG-006 (repositorio privado), GG-027 (push de pago: decisión de coste), reembolso de 0,55 €, barrido pantalla a pantalla (T-014) con el dueño.
+- Disparador horario `trig_01EuysErV9je2VviswKXedhT`: sigue activo; pausarlo requiere confirmación del dueño.
+
+## ANTERIOR (6/12 00:15 Madrid): PUBLICADO sello 00:07: GG-036 (segundo ticket por lo añadido). Siguiente: C2 (último, con emulador de 2-3 aparatos y bandera); 2.º servidor el 9/12; revisar «Plataforma» del admin con el dueño.
 ## ANTERIOR (5/12 23:10 Madrid): PUBLICADO sello 22:07: herramienta «Plataforma» del admin (GG-042) y copia diaria en la nube del negocio (T-026). Siguiente: GG-036 (dos tickets), C2 al final, 2.º servidor el 9/12.
 ## ANTERIOR (5/12 22:10 Madrid): PUBLICADO sello 21:07: fase 1 (PIN actual al cambiar, PIN 6+ obligatorio, conexión a los 7 días con emergencia), GG-028, GG-025, GG-068, GG-074, GG-039, GG-061, GG-041, GG-043. Plan en PLAN_TANDA_5_DICIEMBRE.md. Siguiente: herramienta admin para medir/limpiar plataforma (GG-042), copias por negocio (T-026), GG-036, C2 (último), 2.º servidor el 9/12.
 ## ANTERIOR (4/12 17:10 Madrid): PUBLICADO sello 17:06: negocios duplicados (reconocer por código/licencia/tenantId, una sola lectura de la lista, registro de creaciones en el diagnóstico). Pendiente: confirmar con el dueño si deja de salir «uno de más» (si no, pedir Copiar diagnóstico).

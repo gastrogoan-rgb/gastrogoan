@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-10T17:21:33",
+  "actualizado": "2026-12-12T15:32:09",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -1238,13 +1238,13 @@
     "reservagastrogoan.html",
     "js/core.js"
    ],
-   "evidencia": "DEMOSTRADO con el emulador y las reglas reales (test/emulador/aislamiento-reglas.mjs, 2/12; repetir: bash test/emulador/run-aislamiento.sh): escribir en public/{id}/saturationEvents se rechaza (401) con las reglas reales: el aviso de saturación no puede funcionar.",
+   "evidencia": "Lote 11/12 (sello 20:45): se quitó el aviso de saturación muerto en lugar de añadir regla. test/nodos-sin-regla.mjs y test/web-publica-pasos.mjs en la batería (329 ok).",
    "riesgo": "Función muerta que parece existir.",
    "solucionPrevista": "Añadir la regla (con tope) o quitar la función.",
-   "estado": "CON INCIDENCIAS",
+   "estado": "REPARADO",
    "id": "GG-050",
    "fecha": "2026-12-02T21:36:35",
-   "actualizado": "2026-12-02T22:21:42"
+   "actualizado": "2026-12-12T15:32:09"
   },
   {
    "titulo": "Sin SDK de Firebase, la app arranca en modo local y NO reintenta conectar sola hasta recargar",
@@ -1499,10 +1499,11 @@
    "archivos": [
     "js/tpv.js"
    ],
-   "evidencia": "Lector F03 (dinero): tpv.js:5645, 5692; 4410-4413, 4683. VeriFactu aún no sirve para cumplir.",
-   "estado": "EN ANÁLISIS",
+   "evidencia": "Lote 11/12 (sello 20:45): pago mixto exacto. test/pago-mixto-exacto.mjs y test/iva-por-ticket.mjs en la batería (329 ok). VeriFactu sigue sin servir para cumplir (empresa externa en diciembre).",
+   "estado": "REPARADO",
    "id": "GG-067",
-   "fecha": "2026-12-02T21:42:24"
+   "fecha": "2026-12-02T21:42:24",
+   "actualizado": "2026-12-12T15:32:09"
   },
   {
    "titulo": "Lo que llega de la nube se aplica a DB sin lista de claves ni comprobación de tipo, y varias listas crecen sin tope (npsScores, unmatchedOnlinePayments, reservations, chatMessages)",
@@ -2110,10 +2111,11 @@
     "js/app.js",
     "js/hr.js"
    ],
-   "evidencia": "Auditoría 9/12 (A1-A4, C y verificación B). Tanda 4 (cuentas a mano, test/fiscal-tanda4.mjs): el tope de archivado respeta N−1 y N−2 y perdidasCompensables ignora años archivados.",
-   "estado": "EN REPARACIÓN",
+   "evidencia": "Ya en main (sello 10/12). test/fiscal-tanda4.mjs 14 ok el 12/12: el tope de archivado respeta N-1 y N-2 y perdidasCompensables ignora años archivados.",
+   "estado": "REPARADO",
    "id": "GG-111",
-   "fecha": "2026-12-10T09:43:33"
+   "fecha": "2026-12-10T09:43:33",
+   "actualizado": "2026-12-12T15:32:09"
   },
   {
    "titulo": "Baja de empleado en mes abierto calculada con el sueldo de hoy (personal negativo); hoja Personal y 111 sin ajuste por bajas; 202 sin vencimiento; extras editables en mes cerrado",
@@ -2124,10 +2126,11 @@
     "js/hr.js",
     "js/motor-fiscal.js"
    ],
-   "evidencia": "Auditoría 9/12 (A1-A4, C y verificación B). Tanda 4: foto del histórico del mes, ajuste en hoja Personal y 111, vencimientos del 202, extras bloqueadas en mes cerrado.",
-   "estado": "EN REPARACIÓN",
+   "evidencia": "Ya en main (sello 10/12). test/fiscal-tanda4.mjs 14 ok el 12/12: foto del histórico del mes, ajuste en hoja Personal y 111, vencimientos del 202, extras bloqueadas en mes cerrado.",
+   "estado": "REPARADO",
    "id": "GG-112",
-   "fecha": "2026-12-10T09:43:33"
+   "fecha": "2026-12-10T09:43:33",
+   "actualizado": "2026-12-12T15:32:09"
   },
   {
    "titulo": "Copia diaria en la nube omitida en silencio por encima de 7 MB; marca appVistaTs borrada al republicar la ficha; web de reservas sin caché de la plataforma; pagos confirmados que nunca se borran (Worker)",
@@ -2140,10 +2143,11 @@
     "reservagastrogoan.html",
     "worker/pagos-worker.js"
    ],
-   "evidencia": "Auditoría 9/12 (A1-A4, C y verificación B). Tanda 5: aviso persistente, latido en la misma escritura de info, caché de 10 min, limpiarPagosViejos (el Worker se pega a mano).",
+   "evidencia": "Código de app en main (sello 10/12): aviso persistente de copia diaria, latido en la misma escritura de info, caché de 10 min. test/escala.mjs 9 ok el 12/12. PENDIENTE DEL DUEÑO: pegar el Worker de pagos (limpiarPagosViejos) en Cloudflare; hasta entonces los pagos confirmados siguen sin borrarse.",
    "estado": "EN REPARACIÓN",
    "id": "GG-113",
-   "fecha": "2026-12-10T09:43:33"
+   "fecha": "2026-12-10T09:43:33",
+   "actualizado": "2026-12-12T15:32:09"
   },
   {
    "titulo": "111 trimestral lineal con 14 pagas (T2 y T4 más altos que lo calculado)",
@@ -2152,10 +2156,11 @@
    "archivos": [
     "js/hr.js"
    ],
-   "evidencia": "Auditoría 9/12 (A1-A4, C y verificación B). Pendiente: exige modelar el mes real de cada paga extra; no se hizo.",
-   "estado": "CON INCIDENCIAS",
+   "evidencia": "Ya en main: geIrpfPagasAjusteMes (js/finance.js) reparte el 111 de 14 pagas como 450/600/450/600 (pagas extra en junio y diciembre; si el negocio las paga en otros meses lo corrige el gestor). test/fiscal-111-14pagas.mjs 6 ok, comprobado el 12/12.",
+   "estado": "REPARADO",
    "id": "GG-114",
-   "fecha": "2026-12-10T09:43:33"
+   "fecha": "2026-12-10T09:43:33",
+   "actualizado": "2026-12-12T15:32:09"
   },
   {
    "titulo": "loyaltyRewards: dos aparatos sin red que añaden premios distintos a la vez se pisan en el servidor",
