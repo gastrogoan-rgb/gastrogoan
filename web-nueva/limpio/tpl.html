@@ -19,37 +19,78 @@ html,body{margin:0;height:100%;background:var(--cream);overflow:hidden}
 .obj:hover img{transform:scale(1.2);transition-duration:1s}
 .obj:not(:hover) img{transition-duration:.6s}
 .obj:focus-visible{outline:2px solid var(--oliva);outline-offset:-12%}
+
+/* luz de lámpara sobre la mesa: un círculo cálido que respira despacio, y los bordes de la sala algo más en penumbra */
+.lampara{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;
+ background:radial-gradient(ellipse 62% 58% at 50% 34%,rgba(255,244,214,.62),rgba(255,244,214,0) 70%),radial-gradient(ellipse 120% 95% at 50% 40%,rgba(0,0,0,0) 55%,rgba(70,52,24,.13) 100%)}
+@media (prefers-reduced-motion:no-preference){.lampara.on{animation:respira 9s ease-in-out infinite}}
+@keyframes respira{0%,100%{filter:brightness(1)}50%{filter:brightness(1.12)}}
+/* título de cada objeto: fino, con el punto verde de la marca */
+.rot{position:absolute;z-index:3;transform:translateX(-50%);white-space:nowrap;pointer-events:none;opacity:0;
+ font:400 15px/1 'Schibsted Grotesk',system-ui,sans-serif;letter-spacing:.005em;color:var(--tinta)}
+.rot i{display:inline-block;width:.3em;height:.3em;border-radius:50%;background:var(--oliva);margin-left:.12em;vertical-align:.02em;transition:transform .5s cubic-bezier(.34,1.56,.64,1)}
+.rot::after{content:'';display:block;height:1px;background:var(--tinta);opacity:.35;margin-top:7px;transform:scaleX(0);transition:transform .6s cubic-bezier(.16,1,.3,1)}
+.rot.vivo::after{transform:scaleX(1)}.rot.vivo i{transform:scale(1.5)}
+@media (max-width:768px){.rot{font-size:13px}}
+/* la sección: se abre como un círculo desde el objeto (la tinta de la casa por dentro) */
+.seccion{position:fixed;inset:0;z-index:30;background:var(--tinta);color:var(--cream);display:none;clip-path:circle(0 at 50% 50%)}
+.seccion.abierta{display:block}
+.sec-dentro{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 clamp(20px,8vw,120px)}
+.sec-volver{position:absolute;z-index:2;top:22px;left:clamp(16px,3vw,40px);height:44px;padding:0 4px;border:0;background:none;color:var(--cream);cursor:pointer;
+ font:400 12px/44px 'Schibsted Grotesk',system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;opacity:.8}
+.sec-volver:hover{opacity:1}.sec-volver:focus-visible{outline:1px solid var(--cream);outline-offset:4px}
+.sec-kicker{font:400 12px/1 'Schibsted Grotesk',system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;opacity:.6;margin:0 0 22px}
+.sec-titulo{font:400 clamp(52px,11vw,170px)/.92 'Schibsted Grotesk',system-ui,sans-serif;letter-spacing:-.05em;margin:0;display:flex;flex-wrap:wrap;align-items:baseline}
+.sec-titulo .p{display:inline-block;width:.16em;height:.16em;border-radius:50%;background:var(--oliva);margin-left:.05em}
+.sec-titulo span{display:inline-block}
+.sec-obj{position:absolute;right:clamp(16px,6vw,110px);bottom:6vh;width:min(30vw,300px);opacity:.9}
+@media (max-width:768px){.sec-obj{width:46vw;right:16px;bottom:5vh}}
 </style></head><body>
+<div class="lampara" id="lampara"></div>
 <div class="raya" id="raya"></div>
 <div class="mesa" id="mesa"></div>
 <div class="marca" id="marca" aria-label="GastroGoan" title="Ver la entrada otra vez"><div class="logo" id="logo"><span id="txt"></span><span class="punto" id="punto"></span></div></div>
+<section class="seccion" id="seccion" aria-hidden="true"><button class="sec-volver" id="sec-volver">← Volver</button><div class="sec-dentro"><p class="sec-kicker" id="sec-kicker"></p><h2 class="sec-titulo" id="sec-titulo"></h2></div><img class="sec-obj" id="sec-obj" alt=""></section>
 <script>
 (function(){
 const reducido=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const marca=document.getElementById('marca'),logo=document.getElementById('logo'),txt=document.getElementById('txt'),punto=document.getElementById('punto'),raya=document.getElementById('raya'),mesa=document.getElementById('mesa');
+const lampara=document.getElementById('lampara'),marca=document.getElementById('marca'),logo=document.getElementById('logo'),txt=document.getElementById('txt'),punto=document.getElementById('punto'),raya=document.getElementById('raya'),mesa=document.getElementById('mesa');
 /* los objetos y su sitio: fila de arriba (4) y fila de abajo (3 servicios) */
 const TES={{TES}};
 const SITIOS={marco:[0,0],mentalidad:[0,1],libro:[0,2],contacto:[9,9],asesoria:[1,0],app:[1,1],catering:[1,2]};
 const objs=Object.keys(SITIOS).filter(k=>TES[k]).map(k=>{const b=document.createElement('button');b.className='obj';b.dataset.k=k;b.setAttribute('aria-label',k);b.innerHTML='<img src="'+TES[k]+'" alt="">';mesa.appendChild(b);return b});
-function coloca(){const W=innerWidth,H=innerHeight,arriba=(innerWidth<=768?40:62)+38,alto=H-arriba,m=W<=768;
- objs.forEach(b=>{let w,x,y;
-  if(b.dataset.k==='contacto'){/* contacto: pequeño, a la derecha del título */w=m?84:150;const h=w*1.25;x=W-w-(m?6:Math.max(16,W*.025));y=(m?38:49)-h/2;}
-  else{const [f,c]=SITIOS[b.dataset.k];
-   if(m){const col=2,i=f*3+c,ww=W*.46;w=ww;x=(i%col)*(W/2)+(W/2-ww)/2;y=arriba+10+Math.floor(i/col)*ww*1.12}
-   else{const paso=W/3;w=Math.min(paso*.74,alto*.5*0.8);const cx=paso*(c+.5);const cy=arriba+alto*(f===0?.27:.74);x=cx-w/2;y=cy-w*1.25/2}}
-  b.style.width=w+'px';b.style.height=(w*1.25)+'px';b.style.left=x+'px';b.style.top=y+'px'})}
+/* NORMA de cabecera: el título y el contacto nunca se aprietan. En móvil el título va a la izquierda y se encoge
+   lo que haga falta para dejar siempre 20 px libres hasta el contacto, que también se ajusta al ancho. */
+function cabecera(){const W=innerWidth,m=W<=768;if(!m)return {m,alto:62,wC:150,izq:0};
+ const wC=Math.round(Math.max(60,Math.min(84,W*.2)));const libre=W-16-(wC*.92)-6-20;
+ const r=logo.getBoundingClientRect();const alto=Math.max(26,Math.min(40,libre/(r.width/r.height)));return {m,alto,wC,izq:16}}
+const ROT={marco:['Trayectoria','Quién soy'],mentalidad:['Mentalidad','Cómo pienso'],libro:['El libro','Las crónicas'],asesoria:['Asesoría','Servicio'],app:['La app','Servicio'],catering:['Catering','Servicio'],contacto:['Contacto','Hablamos']};
+const rots={};objs.forEach(b=>{const k=b.dataset.k;if(k==='contacto')return;const d=document.createElement('div');d.className='rot';d.innerHTML=ROT[k][0]+'<i></i>';mesa.appendChild(d);rots[k]=d;
+ b.setAttribute('aria-label',ROT[k][0]);b.addEventListener('mouseenter',()=>d.classList.add('vivo'));b.addEventListener('mouseleave',()=>d.classList.remove('vivo'));b.addEventListener('focus',()=>d.classList.add('vivo'));b.addEventListener('blur',()=>d.classList.remove('vivo'))});
+/* dónde acaba de verdad cada objeto dentro de su tesela (para poner el título justo debajo, no al pie de la tesela) */
+const pie={};objs.forEach(b=>{const im=b.querySelector('img');const medir=()=>{try{const c=document.createElement('canvas');c.width=100;c.height=125;const x=c.getContext('2d');x.drawImage(im,0,0,100,125);const a=x.getImageData(0,0,100,125).data;let f=125;for(let y=124;y>=0;y--){let hay=false;for(let xx=0;xx<100;xx++)if(a[(y*100+xx)*4+3]>110){hay=true;break}if(hay){f=y+1;break}}pie[b.dataset.k]=f/125}catch(e){pie[b.dataset.k]=.93}coloca()};if(im.complete)medir();else im.onload=medir});
+function coloca(){const W=innerWidth,H=innerHeight,cab=cabecera(),m=cab.m,arriba=cab.alto+38,alto=H-arriba,filas={};
+ objs.forEach(b=>{let w,x,y;const k=b.dataset.k;
+  if(k==='contacto'){/* contacto: a la derecha del título, centrado con él */w=cab.wC;const h=w*1.25;x=W-w-(m?6:Math.max(16,W*.025));y=18+cab.alto/2-h/2+2;}
+  else{const [f,c]=SITIOS[k];
+   if(m){const col=2,i=f*3+c,ww=Math.min(W*.44,(alto-40)/3/1.32);w=ww;x=(i%col)*(W/2)+(W/2-ww)/2;y=arriba+2+Math.floor(i/col)*(ww*1.25+26)}
+   else{const paso=W/3;w=Math.min(paso*.7,alto*.5*0.74);const cx=paso*(c+.5);const cy=arriba+alto*(f===0?.25:.7);x=cx-w/2;y=cy-w*1.25/2}}
+  b.style.width=w+'px';b.style.height=(w*1.25)+'px';b.style.left=x+'px';b.style.top=y+'px';
+  const r=rots[k];if(r){r.style.left=(x+w/2)+'px';const fila=m?Math.floor((SITIOS[k][0]*3+SITIOS[k][1])/2):SITIOS[k][0];const pieY=y+w*1.25*(pie[k]||.93);filas[fila]=Math.max(filas[fila]||0,pieY);r._fila=fila}});
+ /* los títulos de una misma fila, todos a la misma altura (bajo el objeto que más baja) */
+ Object.values(rots).forEach(r=>{r.style.top=(filas[r._fila]+(m?6:14))+'px'})}
 coloca();addEventListener('resize',coloca);
 const letras=[...'gastrogoan'].map((c,i)=>{const s=document.createElement(i>=6?'b':'span');s.className='l';s.textContent=c;txt.appendChild(s);return s});
 const E='cubic-bezier(.83,0,.17,1)',SUAVE='cubic-bezier(.2,.75,.2,1)',REBOTE='cubic-bezier(.34,1.56,.64,1)';
-const anims=[];const an=(el,k,o)=>{const a=el.animate(k,Object.assign({fill:'forwards'},o));anims.push(a);return a};
+const anims=[];/* persist(): si no, el navegador borra la entrada al animar encima (al entrar en un objeto) y al volver la mesa quedaba vacía */const an=(el,k,o)=>{const a=el.animate(k,Object.assign({fill:'forwards'},o));a.persist();anims.push(a);return a};
 /* destino: el título arriba, a 64 px de alto en PC y 40 en móvil (como el logo de Chef Masa) */
-function destino(){const r=logo.getBoundingClientRect();const alto=innerWidth<=768?40:62;const s=alto/r.height;const y=-(innerHeight/2)+18+(r.height*s)/2;/* en móvil el título se va a la izquierda y deja sitio al contacto */const x=innerWidth<=768?-(innerWidth/2)+16+(r.width*s)/2:0;return {s,y,x}}
+function destino(){const r=logo.getBoundingClientRect();const cab=cabecera();const alto=cab.alto;const s=alto/r.height;const y=-(innerHeight/2)+18+(r.height*s)/2;/* en móvil el título se va a la izquierda y deja sitio al contacto */const x=cab.m?-(innerWidth/2)+cab.izq+(r.width*s)/2:0;return {s,y,x}}
 function onda(){const r=punto.getBoundingClientRect();const cx=r.left+r.width/2,cy=r.top+r.height/2;const R=Math.hypot(Math.max(cx,innerWidth-cx),Math.max(cy,innerHeight-cy))*2.1;
  [0,.12,.24].forEach((d,i)=>{const o=document.createElement('div');o.className='onda';o.style.left=cx+'px';o.style.top=cy+'px';document.body.appendChild(o);
   const a=o.animate([{transform:'scale(1)',opacity:.55-i*.15},{transform:'scale('+(R/20)+')',opacity:0}],{duration:1500,delay:d*1000,easing:'cubic-bezier(.16,1,.3,1)',fill:'forwards'});a.onfinish=()=>o.remove()})}
 function entrada(){
  anims.forEach(a=>a.cancel());anims.length=0;document.querySelectorAll('.onda').forEach(o=>o.remove());
- if(reducido){letras.forEach(l=>{l.style.opacity=1;l.style.transform='none'});punto.style.transform='none';const d=destino();marca.style.transform='translate(-50%,-50%) translate('+d.x+'px,'+d.y+'px) scale('+d.s+')';objs.forEach(b=>{b.style.opacity=1;b.style.transform='none'});raya.style.width='100%';return}
+ if(reducido){lampara.style.opacity=1;Object.values(rots).forEach(r=>{r.style.opacity=1;r.style.transform='translateX(-50%)'});letras.forEach(l=>{l.style.opacity=1;l.style.transform='none'});punto.style.transform='none';const d=destino();marca.style.transform='translate(-50%,-50%) translate('+d.x+'px,'+d.y+'px) scale('+d.s+')';objs.forEach(b=>{b.style.opacity=1;b.style.transform='none'});raya.style.width='100%';return}
  // 1) las letras suben una a una
  letras.forEach((l,i)=>an(l,[{opacity:0,transform:'translateY(.35em)'},{opacity:1,transform:'none'}],{duration:900,delay:250+i*60,easing:SUAVE}));
  // 2) el punto cae como un plato y rebota
@@ -61,12 +102,59 @@ function entrada(){
   an(marca,[{transform:'translate(-50%,-50%)'},{transform:'translate(-50%,-50%) translate('+d.x+'px,'+d.y+'px) scale('+d.s+')'}],{duration:1300,easing:E});
   an(logo,[{letterSpacing:'-.055em'},{letterSpacing:'-.075em',offset:.5},{letterSpacing:'-.055em'}],{duration:1300,easing:E});
   // 5) la raya fina se abre bajo el título y aparece el espacio de abajo
-  raya.style.top=(18+(innerWidth<=768?40:62)+18)+'px';
+  raya.style.top=(18+cabecera().alto+18)+'px';
   an(raya,[{width:'0%'},{width:'100%'}],{duration:1100,delay:900,easing:E});
-  objs.forEach((b,i)=>an(b,[{opacity:0,transform:'scale(0)'},{opacity:1,transform:'scale(1)'}],{duration:650,delay:1150+i*90+Math.random()*120,easing:REBOTE}));
+  objs.forEach((b,i)=>{const dl=1150+i*90+Math.random()*120;an(b,[{opacity:0,transform:'scale(0)'},{opacity:1,transform:'scale(1)'}],{duration:650,delay:dl,easing:REBOTE});
+   const r=rots[b.dataset.k];if(r)an(r,[{opacity:0,transform:'translate(-50%,8px)'},{opacity:1,transform:'translate(-50%,0)'}],{duration:700,delay:dl+380,easing:SUAVE})});
+  an(lampara,[{opacity:0},{opacity:1}],{duration:2200,delay:900,easing:'ease-out'}).onfinish=()=>lampara.classList.add('on');
  },2750);
 }
-marca.addEventListener('click',entrada);
+
+/* ── Entrar en el objeto («agujero negro») ──
+   Referencias: Codrops «Unreveal Effects for Content Previews» (2022: un círculo que crece desde lo pulsado y cubre la vista,
+   y la vista nueva se descubre con un clip-path) y «How to Create a Cover Page Transition» (2022: la imagen pulsada hace zoom
+   mientras se revela la página). Aquí, además, el resto de la mesa cae hacia el objeto pulsado, como absorbido. */
+const sec=document.getElementById('seccion'),secT=document.getElementById('sec-titulo'),secK=document.getElementById('sec-kicker'),secO=document.getElementById('sec-obj'),secV=document.getElementById('sec-volver');
+let abierto=null,salida=[];
+const IN='cubic-bezier(.55,0,.9,.4)',OUT='cubic-bezier(.16,1,.3,1)';
+function abrir(b){if(abierto||document.body.classList.contains('viajando'))return;const k=b.dataset.k;abierto=b;document.body.classList.add('viajando');
+ const R=b.getBoundingClientRect(),cx=R.left+R.width/2,cy=R.top+R.height/2;salida=[];
+ const anim=(el,k2,o)=>{const a=el.animate(k2,Object.assign({fill:'forwards'},o));salida.push(a);return a};
+ if(reducido){mostrarSeccion(k,cx,cy,true);return}
+ // 1) todo lo demás cae hacia el objeto: se acerca a su centro, gira un poco, se encoge y se desenfoca (lo más cercano, primero)
+ const resto=[...objs.filter(o=>o!==b),...Object.values(rots),marca,raya];
+ resto.forEach(el=>{const r=el.getBoundingClientRect(),ex=r.left+r.width/2,ey=r.top+r.height/2,dx=cx-ex,dy=cy-ey,dist=Math.hypot(dx,dy);
+  const base=getComputedStyle(el).transform;const t0=base==='none'?'':base+' ';const giro=(Math.random()*40-20).toFixed(1);
+  anim(el,[{transform:t0+'translate(0,0) rotate(0) scale(1)',filter:'blur(0)',opacity:1},{transform:'translate('+dx*.92+'px,'+dy*.92+'px) '+t0+'rotate('+giro+'deg) scale(.08)',filter:'blur(8px)',opacity:0}],
+   {duration:780,delay:Math.min(260,dist*.18),easing:IN})});
+ anim(lampara,[{opacity:1},{opacity:0}],{duration:600,easing:'ease-in'});
+ // 2) el objeto toma impulso y la cámara entra en él
+ const zoom=Math.max(innerWidth,innerHeight)/Math.min(R.width,R.height)*3.2;
+ anim(b,[{transform:'scale(1)',filter:'blur(0)'},{transform:'scale(.92)',filter:'blur(0)',offset:.18},{transform:'scale('+zoom+')',filter:'blur(14px)'}],{duration:1150,delay:120,easing:IN});
+ // 3) a mitad de la entrada se abre la sección desde ese mismo punto
+ setTimeout(()=>mostrarSeccion(k,cx,cy,false),820);
+}
+function mostrarSeccion(k,cx,cy,rapido){secT.innerHTML=[...ROT[k][0]].map(c=>'<span>'+(c===' '?'&nbsp;':c)+'</span>').join('')+'<i class="p"></i>';secK.textContent=ROT[k][1];secO.src=TES[k];
+ sec.classList.add('abierta');sec.setAttribute('aria-hidden','false');sec.style.setProperty('--cx',cx+'px');
+ const Rmax=Math.hypot(Math.max(cx,innerWidth-cx),Math.max(cy,innerHeight-cy));
+ const a=sec.animate([{clipPath:'circle(0px at '+cx+'px '+cy+'px)'},{clipPath:'circle('+Rmax+'px at '+cx+'px '+cy+'px)'}],{duration:rapido?1:950,easing:OUT,fill:'forwards'});salida.push(a);
+ if(!rapido){[...secT.children].forEach((c,i)=>c.animate([{opacity:0,transform:'translateY(.4em)'},{opacity:1,transform:'none'}],{duration:900,delay:260+i*45,easing:OUT,fill:'backwards'}));
+  [secK,secV].forEach((el,i)=>el.animate([{opacity:0,transform:'translateY(10px)'},{opacity:el===secV?.8:.6,transform:'none'}],{duration:800,delay:420+i*120,easing:OUT,fill:'backwards'}));
+  secO.animate([{opacity:0,transform:'scale(.6) rotate(-6deg)'},{opacity:.9,transform:'none'}],{duration:1100,delay:380,easing:'cubic-bezier(.34,1.56,.64,1)',fill:'backwards'})}
+ setTimeout(()=>{document.body.classList.remove('viajando');secV.focus({preventScroll:true})},rapido?0:900)}
+function volver(){if(!abierto||document.body.classList.contains('viajando'))return;document.body.classList.add('viajando');const b=abierto;
+ const R=b.getBoundingClientRect();
+ const fin=()=>{salida.forEach(a=>a.cancel());salida=[];sec.classList.remove('abierta');sec.setAttribute('aria-hidden','true');abierto=null;document.body.classList.remove('viajando');b.focus({preventScroll:true})};
+ if(reducido){fin();return}
+ // a la inversa: la sección se cierra hacia el objeto y la mesa vuelve a su sitio
+ const cs=getComputedStyle(sec).clipPath;const m=/at (.+)\)/.exec(cs);const at=m?m[1]:'50% 50%';
+ sec.animate([{clipPath:cs},{clipPath:'circle(0px at '+at+')'}],{duration:700,easing:'cubic-bezier(.7,0,.84,0)',fill:'forwards'}).onfinish=()=>{
+  sec.classList.remove('abierta');const vuelta=salida.filter(a=>a.effect&&a.effect.target!==sec);
+  vuelta.forEach(a=>{a.updatePlaybackRate(1.35);a.reverse()});
+  Promise.all(vuelta.map(a=>a.finished.catch(()=>{}))).then(fin)}}
+objs.forEach(b=>b.addEventListener('click',()=>abrir(b)));
+secV.addEventListener('click',volver);addEventListener('keydown',e=>{if(e.key==='Escape')volver()});
+marca.addEventListener('click',()=>{if(!abierto)entrada()});
 addEventListener('resize',()=>{if(anims.length){const d=destino();marca.style.transform='';}});
 entrada();
 })();
