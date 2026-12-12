@@ -10,7 +10,7 @@ const r=await p.evaluate(async([src,modo,ocupa,umbral])=>{const im=new Image();i
  if(modo==='rect'){ // objeto rectangular (marco, libro, tablet): caja de los píxeles oscuros
   for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){const i=(y*W+xx)*4,l=(a[i]+a[i+1]+a[i+2])/3;if(l<175){if(xx<mx)mx=xx;if(xx>Mx)Mx=xx;if(y<my)my=y;if(y>My)My=y}}
  }else{ // silueta: fondo claro conectado con el borde -> transparente
-  const bg=new Uint8Array(W*H),isBg=i=>{const R=a[i*4],G=a[i*4+1],B=a[i*4+2];return Math.min(R,G,B)>=umbral&&Math.max(R,G,B)-Math.min(R,G,B)<=18};
+  const bg=new Uint8Array(W*H),isBg=i=>{const R=a[i*4],G=a[i*4+1],B=a[i*4+2];return Math.min(R,G,B)>=umbral&&Math.max(R,G,B)-Math.min(R,G,B)<=34};
   const st=[];for(let i=0;i<W;i++)st.push(i,(H-1)*W+i);for(let j=0;j<H;j++)st.push(j*W,j*W+W-1);
   while(st.length){const i=st.pop();if(bg[i]||!isBg(i))continue;bg[i]=1;const xx=i%W,yy=(i/W)|0;if(xx>0)st.push(i-1);if(xx<W-1)st.push(i+1);if(yy>0)st.push(i-W);if(yy<H-1)st.push(i+W)}
   for(let i=0;i<W*H;i++){if(bg[i])a[i*4+3]=0;else{const xx=i%W,yy=(i/W)|0;if(xx<mx)mx=xx;if(xx>Mx)Mx=xx;if(yy<my)my=yy;if(yy>My)My=yy}}
