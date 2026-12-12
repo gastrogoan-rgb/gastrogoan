@@ -1,0 +1,20 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>GastroGoan</title>
+<style>
+@font-face{font-family:'Schibsted Grotesk';font-weight:400;src:url({{s4}}) format('woff2')}
+@font-face{font-family:'Schibsted Grotesk';font-weight:600;src:url({{s6}}) format('woff2')}
+:root{--cream:#ebe6d8;--tinta:#1c1a17;--oliva:#4a5d4e}
+html,body{margin:0;height:100%;background:var(--cream);overflow:hidden}
+.marca{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+.logo{font:400 clamp(56px,11vw,168px)/1 'Schibsted Grotesk',system-ui,sans-serif;letter-spacing:-.055em;color:var(--tinta);white-space:nowrap;display:flex;align-items:baseline}
+.logo b{font-weight:600}
+.logo .l{display:inline-block;opacity:0;transform:translateY(.35em);animation:sube .9s cubic-bezier(.2,.75,.2,1) forwards}
+.punto{display:inline-block;width:.19em;height:.19em;border-radius:50%;background:var(--oliva);margin-left:.06em;transform:scale(0);animation:pop .7s cubic-bezier(.34,1.56,.64,1) forwards;animation-delay:1.05s}
+@keyframes sube{to{opacity:1;transform:none}}
+@keyframes pop{to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.logo .l,.punto{animation:none;opacity:1;transform:none}}
+</style></head><body>
+<div class="marca"><div class="logo" aria-label="GastroGoan"><span id="txt"></span><span class="punto"></span></div></div>
+<script>
+const t='gastrogoan',el=document.getElementById('txt');
+[...t].forEach((c,i)=>{const s=document.createElement(i>=6?'b':'span');s.className='l';s.textContent=c;s.style.animationDelay=(.25+i*.06)+'s';el.appendChild(s)});
+</script></body></html>
