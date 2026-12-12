@@ -5,6 +5,12 @@ Se entrega como **dos archivos HTML sueltos** que el cliente abre desde `gastrog
 
 > 📌 **Lo pendiente vive en `docs/PENDIENTE-MAESTRO.md`** (un solo sitio, con quién hace cada cosa). Antes de empezar una sesión, léelo; al terminar, actualízalo. Para vender: `docs/CHECKLIST-LUNES.md`. Para que el dueño entienda y proteja el sistema: `docs/GUIA-PARA-EL-DUENO.md`.
 
+> 📋 **Plan de trabajo de la app dictado por el dueño el 12/12/2026: `docs/PLAN-DE-TRABAJO-APP.md`** (guardado, sin ejecutar; arranca cuando el dueño lo diga). Trae el prompt de trabajo, la lista por bloques y el filtro de cierre. Normas nuevas que salen de él, ya vigentes:
+> - **El TPV es el módulo que MÁS se usa** y se diseña para un servicio muy ajetreado (pocos toques, lo urgente destaca solo, nada obliga a entrar a mirar). Ante la duda de diseño en el TPV gana la rapidez de servicio.
+> - **Todo lo que se hace o se ve en pantalla debe poder hacerse/verse también por ticket impreso** (pedidos, marchar, agotado, avisos cocina↔sala, anulaciones…).
+> - **El idioma es de cada aparato** (nunca se sincroniza) y **el nombre del negocio sale de Mi Negocio** y es el mismo en todos los sitios.
+> - **Donde haya mucha información, un buscador**, no un listado entero.
+
 ---
 
 ## La meta, y lo que obliga
