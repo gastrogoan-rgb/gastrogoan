@@ -4,7 +4,7 @@ const [,,clave,ruta,modo='silueta',ocupaS='.8',umbralS='222',satS='34']=process.
 (async()=>{const b=await chromium.launch();const p=await b.newPage();await p.goto('about:blank');
 const mime=ruta.endsWith('.png')?'image/png':ruta.endsWith('.webp')?'image/webp':'image/jpeg';
 const data='data:'+mime+';base64,'+fs.readFileSync(ruta).toString('base64');
-const r=await p.evaluate(async([src,modo,ocupa,umbral,sat])=>{const im=new Image();im.src=src;await im.decode();const W=im.naturalWidth,H=im.naturalHeight;
+await p.evaluate(h=>{Object.assign(window,h)},{HUECOS:+(process.env.HUECOS||0),HUECOX:+(process.env.HUECOX||1),SUAVE:+(process.env.SUAVE||0),HUECOL:+(process.env.HUECOL||222),GRISMIN:+(process.env.GRISMIN||0),PASO:+(process.env.PASO||0)});const r=await p.evaluate(async([src,modo,ocupa,umbral,sat])=>{const im=new Image();im.src=src;await im.decode();const W=im.naturalWidth,H=im.naturalHeight;
  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(0,0,W,H),a=d.data;
  let mx=W,my=H,Mx=0,My=0;
  if(modo==='rect'){ // objeto rectangular (marco, libro, tablet): caja de los píxeles oscuros
@@ -22,9 +22,15 @@ const r=await p.evaluate(async([src,modo,ocupa,umbral,sat])=>{const im=new Image
   while(st.length){const i=st.pop();const xx=i%W,yy=(i/W)|0;for(const j of [xx>0?i-1:-1,xx<W-1?i+1:-1,yy>0?i-W:-1,yy<H-1?i+W:-1])if(j>=0&&!bg[j]&&esBg(j)){bg[j]=1;st.push(j)}}
   // segunda pasada: la sombra original (gris, suave, sin saltos) se come desde el fondo hasta topar con el borde del objeto
   const dif=(i,j)=>Math.max(Math.abs(a[i*4]-a[j*4]),Math.abs(a[i*4+1]-a[j*4+1]),Math.abs(a[i*4+2]-a[j*4+2]));
-  const gris=j=>{const R=a[j*4],G=a[j*4+1],B=a[j*4+2];return Math.max(R,G,B)-Math.min(R,G,B)<16&&(R+G+B)/3>165};
+  const gris=j=>{const R=a[j*4],G=a[j*4+1],B=a[j*4+2];return Math.max(R,G,B)-Math.min(R,G,B)<16&&(R+G+B)/3>(window.GRISMIN||(window.SUAVE?150:165))};
+  const SUAVE=+(window.SUAVE||0);const liso=j=>{if(!SUAVE)return true;const xx=j%W,yy=(j/W)|0;if(xx<2||yy<2||xx>W-3||yy>H-3)return true;for(const k of [j-2,j+2,j-2*W,j+2*W,j-2*W-2,j-2*W+2,j+2*W-2,j+2*W+2])if(dif(j,k)>SUAVE)return false;return true};
+  const PASO=+(window.PASO||(SUAVE?6:4));
   for(let i=0;i<W*H;i++)if(bg[i])st.push(i);
-  while(st.length){const i=st.pop();const xx=i%W,yy=(i/W)|0;for(const j of [xx>0?i-1:-1,xx<W-1?i+1:-1,yy>0?i-W:-1,yy<H-1?i+W:-1])if(j>=0&&!bg[j]&&gris(j)&&dif(i,j)<=4){bg[j]=1;st.push(j)}}
+  while(st.length){const i=st.pop();const xx=i%W,yy=(i/W)|0;for(const j of [xx>0?i-1:-1,xx<W-1?i+1:-1,yy>0?i-W:-1,yy<H-1?i+W:-1])if(j>=0&&!bg[j]&&gris(j)&&dif(i,j)<=PASO&&liso(j)){bg[j]=1;st.push(j)}}
+  // huecos cerrados (asas de una bandeja): manchas grandes del color del fondo que no tocan el borde
+  const esHueco=j=>{const R=a[j*4],G=a[j*4+1],B=a[j*4+2];return Math.max(R,G,B)-Math.min(R,G,B)<14&&(R+G+B)/3>=(window.HUECOL||222)};
+  if(+(window.HUECOS||0)>0){const vis=new Uint8Array(W*H);for(let s0=0;s0<W*H;s0++){if(bg[s0]||vis[s0]||!esHueco(s0))continue;const comp=[s0];vis[s0]=1;for(let k=0;k<comp.length;k++){const i=comp[k],xx=i%W,yy=(i/W)|0;for(const j of [xx>0?i-1:-1,xx<W-1?i+1:-1,yy>0?i-W:-1,yy<H-1?i+W:-1])if(j>=0&&!bg[j]&&!vis[j]&&esHueco(j)){vis[j]=1;comp.push(j)}}
+   let cx=0;for(const i of comp)cx+=i%W;cx/=comp.length;const HX=+(window.HUECOX||1);if(comp.length>=window.HUECOS&&comp.length<W*H*.03&&(cx<W*HX||cx>W*(1-HX))){for(const i of comp)bg[i]=1;const st2=comp.slice();while(st2.length){const i=st2.pop();const xx=i%W,yy=(i/W)|0;for(const j of [xx>0?i-1:-1,xx<W-1?i+1:-1,yy>0?i-W:-1,yy<H-1?i+W:-1])if(j>=0&&!bg[j]&&gris(j)&&dif(i,j)<=4){bg[j]=1;st2.push(j)}}}}}
   for(let i=0;i<W*H;i++){if(bg[i])a[i*4+3]=0;else{const xx=i%W,yy=(i/W)|0;const v=(xx>0&&bg[i-1])||(xx<W-1&&bg[i+1])||(yy>0&&bg[i-W])||(yy<H-1&&bg[i+W]);if(v)a[i*4+3]=150;if(xx<mx)mx=xx;if(xx>Mx)Mx=xx;if(yy<my)my=yy;if(yy>My)My=yy}}
   x.putImageData(d,0,0);
  }else if(modo==='crecer'){ // fondo con degradado: crece de vecino en vecino mientras el cambio de color sea pequeño
