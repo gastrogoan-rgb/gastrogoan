@@ -13,7 +13,8 @@ html,body{margin:0;height:100%;background:var(--cream);overflow:hidden}
 /* onda que nace del punto y barre la pantalla al soltarse el logo */
 .onda{position:fixed;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:1px solid var(--oliva);pointer-events:none;opacity:0;z-index:5}
 .raya{position:fixed;left:50%;top:0;height:1px;width:0;background:var(--tinta);opacity:.18;transform:translateX(-50%);z-index:4}
-.mesa{position:fixed;inset:0;z-index:2}
+.mesa{position:fixed;inset:0;z-index:2;pointer-events:none}
+.obj{pointer-events:auto}
 .obj{position:absolute;display:block;padding:0;border:0;background:none;cursor:pointer;opacity:0;transform:scale(0);-webkit-tap-highlight-color:transparent}
 .obj img{width:100%;height:100%;display:block;pointer-events:none;transition:transform 1s cubic-bezier(.16,1,.3,1)}
 .obj:hover img{transform:scale(1.2);transition-duration:1s}
@@ -21,7 +22,7 @@ html,body{margin:0;height:100%;background:var(--cream);overflow:hidden}
 .obj:focus-visible{outline:2px solid var(--oliva);outline-offset:-12%}
 
 /* fondo vivo: utensilios e ingredientes dibujados a línea fina (los mismos iconos de la carta de la app) que flotan despacio */
-.fondo{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0}
+.fondo{position:fixed;inset:0;z-index:0;pointer-events:auto;opacity:0;cursor:pointer}
 /* luz de lámpara: la sala en penumbra y un charco de luz cálida sobre la mesa, como una lámpara colgada encima.
    Se ENCIENDE al terminar la entrada (parpadeo corto de bombilla) y luego respira muy despacio. */
 .lampara,.penumbra{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0}
@@ -57,10 +58,41 @@ html,body{margin:0;height:100%;background:var(--cream);overflow:hidden}
 .sec-titulo span{display:inline-block}
 .sec-obj{position:absolute;right:clamp(16px,6vw,110px);bottom:6vh;width:min(30vw,300px);opacity:.9}
 @media (max-width:768px){.sec-obj{width:46vw;right:16px;bottom:5vh}}
+
+/* ── Estela de aceite ──
+   Sin cursor: por donde pasa el ratón queda un trazo verde de aceite que se va difuminando y adelgazando. Canvas a
+   pantalla completa, sin interacción (no tapa nada). Solo en ratón fino; con «reducir movimiento» no aparece. */
+@media (hover:hover) and (pointer:fine){ html.gg-cursor,html.gg-cursor *{cursor:none!important} }
+.estela{position:fixed;left:0;top:0;pointer-events:none;z-index:9998}
+/* ── Glosario de los iconos de fondo ── */
+.glo{position:fixed;inset:0;z-index:45;display:none;flex-direction:column;background:var(--cream,#ebe6d8)}
+.glo.abierto{display:flex;animation:gloEntra .5s cubic-bezier(.16,1,.3,1)}
+@keyframes gloEntra{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.glo-top{display:flex;align-items:center;justify-content:space-between;padding:10px clamp(16px,4vw,40px);border-bottom:1px solid #d8d4ca;background:rgba(235,230,216,.94)}
+.glo-kicker{font:600 12px/1 'Schibsted Grotesk',system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:#4a5d4e}
+.glo-x{width:44px;height:44px;border:0;background:none;font:400 28px/1 'Schibsted Grotesk',system-ui,sans-serif;color:#1c1a17;cursor:pointer;border-radius:3px}
+.glo-x:focus-visible{outline:2px solid #4a5d4e;outline-offset:2px}
+.glo-grid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;padding:24px clamp(16px,4vw,40px) 48px;align-content:start;overscroll-behavior:contain}
+.glo-item{background:rgba(255,255,255,.6);border:1px solid #d8d4ca;border-radius:3px;padding:18px 18px 16px;transition:border-color .5s,background .5s,box-shadow .5s,transform .5s cubic-bezier(.16,1,.3,1)}
+.glo-item:hover{border-color:#4a5d4e}
+.glo-item.sel{background:#fff;border-color:#4a5d4e;box-shadow:0 10px 28px -16px rgba(28,26,23,.35);transform:translateY(-2px)}
+.glo-ico{width:72px;height:72px;display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+.glo-ico img{max-width:100%;max-height:100%;object-fit:contain}
+.glo-item h3{font:400 20px/1.2 'Schibsted Grotesk',system-ui,sans-serif;letter-spacing:-.01em;color:#1c1a17;margin:0 0 10px}
+.glo-item h3 span{background:linear-gradient(#4a5d4e,#4a5d4e) left bottom/0% 2px no-repeat;padding-bottom:3px;transition:background-size .7s cubic-bezier(.16,1,.3,1)}
+.glo-item.sel h3 span{background-size:100% 2px}
+.glo-item p{font:400 14px/1.5 'Schibsted Grotesk',system-ui,sans-serif;color:#716c65;margin:0 0 4px}
+@media (max-width:520px){.glo-grid{grid-template-columns:1fr 1fr;gap:12px}.glo-item{padding:14px}.glo-ico{width:56px;height:56px}.glo-item h3{font-size:17px}}
+.raya{pointer-events:none}
+.info-btn{position:fixed;z-index:11;opacity:0;width:44px;height:44px;border-radius:50%;border:1px solid var(--tinta);background:transparent;color:var(--tinta);cursor:pointer;font:600 17px/1 'Schibsted Grotesk',system-ui,sans-serif;display:flex;align-items:center;justify-content:center;transition:background .35s,color .35s,transform .45s cubic-bezier(.34,1.56,.64,1)}
+.info-btn:hover{background:var(--oliva);border-color:var(--oliva);color:var(--cream);transform:rotate(-12deg) scale(1.08)}
+.info-btn:focus-visible{outline:2px solid var(--oliva);outline-offset:3px}
 </style></head><body>
 <canvas class="fondo" id="fondo" aria-hidden="true"></canvas><div class="penumbra" id="penumbra"></div><div class="lampara" id="lampara"></div>
 <div class="raya" id="raya"></div>
 <div class="mesa" id="mesa"></div>
+<button class="info-btn" id="info-btn" aria-label="Información">i</button>
+<div class="glo" id="glo" role="dialog" aria-modal="true" aria-label="Glosario" aria-hidden="true"><div class="glo-top"><span class="glo-kicker">Glosario</span><button class="glo-x" id="glo-x" aria-label="Cerrar">×</button></div><div class="glo-grid" id="glo-grid"></div></div>
 <div class="marca" id="marca" aria-label="GastroGoan" title="Ver la entrada otra vez"><div class="logo" id="logo"><span id="txt"></span><span class="punto" id="punto"></span></div></div>
 <section class="seccion" id="seccion" aria-hidden="true"><button class="sec-volver" id="sec-volver">← Volver</button><div class="sec-dentro"><p class="sec-kicker" id="sec-kicker"></p><h2 class="sec-titulo" id="sec-titulo"></h2></div><img class="sec-obj" id="sec-obj" alt=""></section>
 <script>
@@ -88,6 +120,7 @@ function coloca(){const W=innerWidth,H=innerHeight,cab=cabecera(),m=cab.m,arriba
    if(m){const col=2,i=f*3+c,/* alto que queda: tres filas, dos huecos de 48, el título de la última (~34) y aire al final (~40) */ww=Math.min(W*.42,(alto-2*48-34-40)/3/1.25);w=ww;x=(i%col)*(W/2)+(W/2-ww)/2;y=arriba+2+Math.floor(i/col)*(ww*1.25+48)}
    else{const paso=W/3;w=Math.min(paso*.62,alto*.5*0.68);const cx=paso*(c+.5);const cy=arriba+alto*(f===0?.235:.69);x=cx-w/2;y=cy-w*1.25/2}}
   b.style.width=w+'px';b.style.height=(w*1.25)+'px';b.style.left=x+'px';b.style.top=y+'px';
+  if(k==='contacto'){const ib=document.getElementById('info-btn');if(ib){ib.style.left=(x-54)+'px';ib.style.top=(y+w*1.25/2-22)+'px'}}
   const r=rots[k];if(r){r.style.left=(x+w/2)+'px';const fila=m?Math.floor((SITIOS[k][0]*3+SITIOS[k][1])/2):SITIOS[k][0];const pieY=y+w*1.25*(pie[k]||.93);filas[fila]=Math.max(filas[fila]||0,pieY);r._fila=fila}});
  /* los títulos de una misma fila, todos a la misma altura (bajo el objeto que más baja) */
  Object.values(rots).forEach(r=>{r.style.top=(filas[r._fila]+(m?6:14))+'px'})}
@@ -102,7 +135,7 @@ function onda(){const r=punto.getBoundingClientRect();const cx=r.left+r.width/2,
   const a=o.animate([{transform:'scale(1)',opacity:.55-i*.15},{transform:'scale('+(R/20)+')',opacity:0}],{duration:1500,delay:d*1000,easing:'cubic-bezier(.16,1,.3,1)',fill:'forwards'});a.onfinish=()=>o.remove()})}
 function entrada(){
  anims.forEach(a=>a.cancel());anims.length=0;document.querySelectorAll('.onda').forEach(o=>o.remove());
- if(reducido){lampara.style.opacity=1;penumbra.style.opacity=1;fondo.style.opacity=1;Object.values(rots).forEach(r=>{r.style.opacity=1;r.style.transform='translateX(-50%)'});letras.forEach(l=>{l.style.opacity=1;l.style.transform='none'});punto.style.transform='none';const d=destino();marca.style.transform='translate(-50%,-50%) translate('+d.x+'px,'+d.y+'px) scale('+d.s+')';objs.forEach(b=>{b.style.opacity=1;b.style.transform='none'});raya.style.width='100%';return}
+ if(reducido){{const ib=document.getElementById('info-btn');if(ib)ib.style.opacity=1;}lampara.style.opacity=1;penumbra.style.opacity=1;fondo.style.opacity=1;Object.values(rots).forEach(r=>{r.style.opacity=1;r.style.transform='translateX(-50%)'});letras.forEach(l=>{l.style.opacity=1;l.style.transform='none'});punto.style.transform='none';const d=destino();marca.style.transform='translate(-50%,-50%) translate('+d.x+'px,'+d.y+'px) scale('+d.s+')';objs.forEach(b=>{b.style.opacity=1;b.style.transform='none'});raya.style.width='100%';return}
  // 1) las letras suben una a una
  letras.forEach((l,i)=>an(l,[{opacity:0,transform:'translateY(.35em)'},{opacity:1,transform:'none'}],{duration:900,delay:250+i*60,easing:SUAVE}));
  // 2) el punto cae como un plato y rebota
@@ -116,6 +149,7 @@ function entrada(){
   // 5) la raya fina se abre bajo el título y aparece el espacio de abajo
   raya.style.top=(18+cabecera().alto+18)+'px';
   an(raya,[{width:'0%'},{width:'100%'}],{duration:1100,delay:900,easing:E});
+  {const ib=document.getElementById('info-btn');if(ib)an(ib,[{opacity:0},{opacity:1}],{duration:700,delay:1500,easing:'ease-out'});}
   objs.forEach((b,i)=>{const dl=1150+i*90+Math.random()*120;an(b,[{opacity:0,transform:'scale(0)'},{opacity:1,transform:'scale(1)'}],{duration:650,delay:dl,easing:REBOTE});
    const r=rots[b.dataset.k];if(r){an(r,[{opacity:0},{opacity:1}],{duration:400,delay:dl+380,easing:'linear'});r.querySelectorAll('.ch b:first-child').forEach((l,j)=>an(l,[{transform:'translateY(100%)'},{transform:'translateY(0)'}],{duration:800,delay:dl+380+j*35,easing:'cubic-bezier(.16,1,.3,1)'}));an(r.querySelector('.k'),[{opacity:0,letterSpacing:'.6em'},{opacity:.5,letterSpacing:'.32em'}],{duration:1100,delay:dl+300,easing:'cubic-bezier(.16,1,.3,1)'})}});
   an(penumbra,[{opacity:0},{opacity:1}],{duration:1800,delay:1500,easing:'ease-out'});an(fondo,[{opacity:0},{opacity:1}],{duration:2600,delay:1200,easing:'ease-out'});
@@ -125,34 +159,54 @@ function entrada(){
 
 
 /* ── Fondo vivo ──
-   Ingredientes y utensilios a línea fina, en tinta muy suave, que derivan sin rumbo como en el aire de una cocina:
-   cada uno con su profundidad (los lejanos, más pequeños, más lentos y más tenues), un giro lento y un leve
-   desplazamiento con el ratón. Se para con la pestaña oculta o dentro de una sección; con «reducir movimiento», quieto. */
+   Iconos de la carta de la app, en su propio dibujo (sin girar, sin balancearse), pequeños, que rebotan en los bordes como
+   el logo del DVD. No entran en la franja del logo ni en la de los objetos del título: son un detalle de fondo. Con
+   «reducir movimiento», quietos; con la pestaña oculta, se paran. Referencia de la rutina: el «DVD logo» en canvas con
+   requestAnimationFrame (Coding Train, Thormeier). */
 const ICF={{ICF}};
-const fondo=document.getElementById('fondo'),fx=fondo.getContext('2d');let FW=0,FH=0,DPR=1,piezas=[],raton={x:0,y:0},rx=0,ry=0;
-const imgsF=Object.values(ICF).map(p=>{const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="96" height="96" fill="none" stroke="#1c1a17" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>');return im});
+const fondo=document.getElementById('fondo'),fx=fondo.getContext('2d');let FW=0,FH=0,DPR=1,piezas=[];
+const imgsF=ICF.map(o=>{const im=new Image();im.src=o.url;im._w=o.w;im._h=o.h;return im});
 function fondoTam(){DPR=Math.min(2,devicePixelRatio||1);FW=innerWidth;FH=innerHeight;fondo.width=FW*DPR;fondo.height=FH*DPR;fondo.style.width=FW+'px';fondo.style.height=FH+'px'}
-function fondoSembrar(){fondoTam();const n=FW<=768?11:22;piezas=[];
- // repartidas por la pantalla en una rejilla con azar, para que no se amontonen
- const cols=FW<=768?3:6,filas=Math.ceil(n/cols);const orden=[...imgsF.keys()].sort(()=>Math.random()-.5);
- for(let i=0;i<n;i++){const c=i%cols,f=Math.floor(i/cols),z=.35+Math.random()*.65;
-  piezas.push({im:imgsF[orden[i%orden.length]],x:(c+.15+Math.random()*.7)*FW/cols,y:(f+.15+Math.random()*.7)*FH/filas,z,
-   tam:(FW<=768?22:30)+z*(FW<=768?22:34),a:Math.random()*6.28,va:(Math.random()-.5)*.0016,
-   fx:Math.random()*6.28,fy:Math.random()*6.28,wx:.00011+Math.random()*.00014,wy:.00009+Math.random()*.00013,amp:18+z*34,
-   vx:(Math.random()-.5)*.012*z,vy:-(.004+Math.random()*.01)*z})}}
-let tF=0,ultimo=0,fondoVivo=true;
-function fondoPintar(t){if(!fondoVivo)return;const dt=Math.min(64,t-(ultimo||t));ultimo=t;tF+=dt;
- rx+=(raton.x-rx)*.04;ry+=(raton.y-ry)*.04;
- fx.setTransform(DPR,0,0,DPR,0,0);fx.clearRect(0,0,FW,FH);
- for(const p of piezas){if(!reducido){p.x+=p.vx*dt;p.y+=p.vy*dt;p.a+=p.va*dt;
-   const m=60;if(p.y<-m)p.y=FH+m;if(p.y>FH+m)p.y=-m;if(p.x<-m)p.x=FW+m;if(p.x>FW+m)p.x=-m}
-  const ox=Math.sin(tF*p.wx+p.fx)*p.amp-rx*18*p.z,oy=Math.cos(tF*p.wy+p.fy)*p.amp*.7-ry*12*p.z;
-  fx.save();fx.globalAlpha=.05+p.z*.07;fx.translate(p.x+ox,p.y+oy);fx.rotate(p.a);fx.drawImage(p.im,-p.tam/2,-p.tam/2,p.tam,p.tam);fx.restore()}
+/* franja del logo: la zona de arriba donde vive el título y el contacto; los iconos no pasan por ella */
+function franjaLogo(){const r=document.getElementById('logo');return {bajo:(innerWidth<=768?40:62)+38+8}}
+function fondoSembrar(){fondoTam();const movil=FW<=768,n=movil?8:16;piezas=[];const lim=franjaLogo().bajo;
+ /* reparto: una rejilla de celdas (una por icono), con el icono en un punto al azar dentro de su celda → nunca se amontonan */
+ const alto=FH-lim,cols=Math.max(1,Math.round(Math.sqrt(n*FW/alto))),filas=Math.ceil(n/cols),cw=FW/cols,ch=alto/filas;
+ const celdas=[];for(let f=0;f<filas;f++)for(let c=0;c<cols;c++)celdas.push([c,f]);
+ for(let i=celdas.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[celdas[i],celdas[j]]=[celdas[j],celdas[i]]}
+ for(let i=0;i<n;i++){const im=imgsF[i%imgsF.length],tam=(movil?16:22)+Math.random()*(movil?8:12),ang=Math.random()*6.28,vel=(movil?.024:.032)+Math.random()*.016;
+  const [c,f]=celdas[i%celdas.length];
+  piezas.push({im,k:i%imgsF.length,tam,z:.4+Math.random()*.6,x:(c+.2+Math.random()*.6)*cw,y:lim+(f+.2+Math.random()*.6)*ch,vx:Math.cos(ang)*vel,vy:Math.sin(ang)*vel})}}
+let ultimo=0,fondoVivo=true;
+function fondoPintar(t){if(!fondoVivo)return;const dt=Math.min(40,t-(ultimo||t));ultimo=t;
+ if(!reducido){for(let i=0;i<piezas.length;i++)for(let j=i+1;j<piezas.length;j++){const A=piezas[i],B=piezas[j];const dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy)||.01,min=(A.tam+B.tam)/2+46;if(d<min){const f=(min-d)/min*.0022*dt;A.vx-=dx/d*f;A.vy-=dy/d*f;B.vx+=dx/d*f;B.vy+=dy/d*f}}}
+
+ fx.setTransform(DPR,0,0,DPR,0,0);fx.clearRect(0,0,FW,FH);const lim=franjaLogo().bajo;
+ for(const p of piezas){
+  if(!reducido){p.x+=p.vx*dt;p.y+=p.vy*dt;
+   const r=p.tam/2;
+   if(p.x<r){p.x=r;p.vx=Math.abs(p.vx)}if(p.x>FW-r){p.x=FW-r;p.vx=-Math.abs(p.vx)}
+   if(p.y<lim+r){p.y=lim+r;p.vy=Math.abs(p.vy)}if(p.y>FH-r){p.y=FH-r;p.vy=-Math.abs(p.vy)}
+  }
+  const h=p.tam*p.im._h/p.im._w;
+  fx.save();fx.globalAlpha=1;fx.drawImage(p.im,p.x-p.tam/2,p.y-h/2,p.tam,h);fx.restore()}
  if(!reducido)requestAnimationFrame(fondoPintar)}
-addEventListener('pointermove',e=>{raton.x=e.clientX/innerWidth-.5;raton.y=e.clientY/innerHeight-.5},{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){fondoVivo=false}else if(!abierto){fondoVivo=true;ultimo=0;requestAnimationFrame(fondoPintar)}});
 addEventListener('resize',()=>{fondoTam();if(reducido)fondoPintar(0)});
 Promise.all(imgsF.map(im=>im.decode().catch(()=>{}))).then(()=>{fondoSembrar();requestAnimationFrame(fondoPintar)});
+
+/* Iconos de fondo: nombre de cada uno (orden de la hoja). Al tocar uno se abre el glosario con todos explicados y lleva al suyo, subrayado */
+const NOMBRES_ICONOS=['Avioneta','Gorro de chef','Hamburguesa','Brújula','Food truck','Bombilla','Pinzas','Cuchillo de afilar','Pluma estilográfica','Chef alien','Interrogación','Platillo volante','Libro con lupa','Carpetas','Moneda sonriente','Llave inglesa','Ticket de caja','GG','Sartén','Porcentaje','Impresora térmica','Cuchillo','Tenedor','Cuchara','Copa de cava','Brocheta','Tosta'];
+const glo=document.getElementById('glo'),gloGrid=document.getElementById('glo-grid');let gloListo=false;
+function gloConstruir(){gloGrid.innerHTML=ICF.map((o,k)=>'<article class="glo-item" data-k="'+k+'"><div class="glo-ico"><img src="'+o.url+'" alt=""></div><h3><span>'+NOMBRES_ICONOS[k]+'</span></h3><p>Texto pendiente.</p><p>Texto pendiente.</p><p>Texto pendiente.</p></article>').join('');gloListo=true}
+function abrirGlosario(k){if(!gloListo)gloConstruir();gloGrid.querySelectorAll('.sel').forEach(e=>e.classList.remove('sel'));glo.classList.add('abierto');glo.setAttribute('aria-hidden','false');const el=gloGrid.querySelector('[data-k="'+k+'"]');if(el){el.classList.add('sel');requestAnimationFrame(()=>el.scrollIntoView({block:'center'}))}document.getElementById('glo-x').focus({preventScroll:true})}
+function cerrarGlosario(){glo.classList.remove('abierto');glo.setAttribute('aria-hidden','true')}
+document.getElementById('glo-x').addEventListener('click',cerrarGlosario);
+document.getElementById('info-btn').addEventListener('click',()=>{if(!gloListo)gloConstruir();gloGrid.querySelectorAll('.sel').forEach(e=>e.classList.remove('sel'));glo.classList.add('abierto');glo.setAttribute('aria-hidden','false');document.getElementById('glo-x').focus({preventScroll:true})});
+addEventListener('keydown',e=>{if(e.key==='Escape')cerrarGlosario()});
+fondo.addEventListener('click',e=>{const x=e.clientX,y=e.clientY;for(let i=piezas.length-1;i>=0;i--){const p=piezas[i],h=p.tam*p.im._h/p.im._w,m=Math.max(22,p.tam/2);if(Math.abs(x-p.x)<=m&&Math.abs(y-p.y)<=Math.max(22,h/2)){abrirGlosario(p.k);return}}});
+/* Para las pruebas: posiciones actuales de los iconos (solo lectura) */
+window.ggFondoPiezas=()=>piezas.map(p=>({k:p.k,x:p.x,y:p.y,tam:p.tam}));
 /* ── Entrar en el objeto («agujero negro») ──
    Referencias: Codrops «Unreveal Effects for Content Previews» (2022: un círculo que crece desde lo pulsado y cubre la vista,
    y la vista nueva se descubre con un clip-path) y «How to Create a Cover Page Transition» (2022: la imagen pulsada hace zoom
@@ -197,6 +251,62 @@ function volver(){if(!abierto||document.body.classList.contains('viajando'))retu
   Promise.all(vuelta.map(a=>a.finished.catch(()=>{}))).then(fin)}}
 objs.forEach(b=>b.addEventListener('click',()=>abrir(b)));
 secV.addEventListener('click',volver);addEventListener('keydown',e=>{if(e.key==='Escape')volver()});
+
+/* Aceite verde perejil (ver CSS): trazo que nace del ratón y deja manchas que se extienden y se apagan despacio.
+   Cada mancha es un gradiente radial que crece un poco mientras se desvanece. Solo en ratón fino. */
+(function(){
+ if(!matchMedia('(hover:hover) and (pointer:fine)').matches||reducido)return;
+ const root=document.documentElement;root.classList.add('gg-cursor');
+ const c=document.createElement('canvas');c.className='estela';c.setAttribute('aria-hidden','true');document.body.appendChild(c);
+ const x=c.getContext('2d');let W=0,H=0,D=1;
+ function tam(){D=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D;c.style.width=W+'px';c.style.height=H+'px'}
+ tam();addEventListener('resize',tam);
+ let px=-200,py=-200,sx=-200,sy=-200,activo=false,sobre=0,sob=0;
+ const pts=[],manchas=[];const VIDA=2800,VIDA_MANCHA=3600,MAX_MANCHAS=140;
+ addEventListener('pointermove',e=>{px=e.clientX;py=e.clientY;activo=true;if(sx<-100){sx=px;sy=py}},{passive:true});
+ root.addEventListener('mouseleave',()=>{activo=false});
+ document.addEventListener('pointerover',e=>{const t=e.target;sobre=(t.closest&&t.closest('button,a,[role=button],input,select,textarea,label,.obj,.glo-item,.glo-x'))?1:0});
+ function paso(t){
+  sx+=(px-sx)*.4;sy+=(py-sy)*.4;sob+=(sobre-sob)*.12;
+  const ult=pts[pts.length-1];
+  if(activo&&(!ult||Math.hypot(sx-ult.x,sy-ult.y)>0.8)){
+   pts.push({x:sx,y:sy,t});
+   // manchas: a veces, al pasar, cae una gota de aceite cerca del trazo
+   if(Math.random()<0.22&&manchas.length<MAX_MANCHAS){
+    const ang=Math.random()*6.283,d=Math.random()*7;
+    manchas.push({x:sx+Math.cos(ang)*d,y:sy+Math.sin(ang)*d,r0:2.5+Math.random()*5.5,t,vida:VIDA_MANCHA*(0.7+Math.random()*0.6)});
+   }
+  }
+  while(pts.length&&t-pts[0].t>VIDA)pts.shift();
+  while(manchas.length&&t-manchas[0].t>VIDA_MANCHA*1.4)manchas.shift();
+  x.setTransform(D,0,0,D,0,0);x.clearRect(0,0,W,H);
+  x.lineCap='round';x.lineJoin='round';
+  // manchas: se extienden y se apagan despacio
+  for(const m of manchas){
+   const e=(t-m.t)/m.vida;if(e>=1)continue;
+   const k=1-e,r=m.r0*(1+e*1.4)*(1+sob*.3);
+   const g=x.createRadialGradient(m.x,m.y,0,m.x,m.y,r);
+   g.addColorStop(0,'rgba(88,110,90,'+(0.6*k*k).toFixed(3)+')');
+   g.addColorStop(0.6,'rgba(74,93,78,'+(0.38*k*k).toFixed(3)+')');
+   g.addColorStop(1,'rgba(74,93,78,0)');
+   x.fillStyle=g;x.beginPath();x.arc(m.x,m.y,r,0,6.283);x.fill();
+  }
+  // trazo: capa ancha suave, cuerpo verde perejil y brillo fino
+  const ensan=1+sob*.35;
+  for(let i=1;i<pts.length;i++){
+   const a=pts[i-1],b=pts[i],k=Math.max(0,1-(t-b.t)/VIDA);
+   if(k<=0)continue;
+   x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);
+   x.strokeStyle='rgba(104,128,96,'+(0.26*k*k).toFixed(3)+')';x.lineWidth=(20*k+3)*ensan;x.stroke();
+   x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);
+   x.strokeStyle='rgba(74,93,78,'+(0.82*k*k).toFixed(3)+')';x.lineWidth=(6.5*k+0.8)*ensan;x.stroke();
+   x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);
+   x.strokeStyle='rgba(240,246,190,'+(0.55*k*k).toFixed(3)+')';x.lineWidth=(1.6*k+0.3)*ensan;x.stroke();
+  }
+  requestAnimationFrame(paso);
+ }
+ requestAnimationFrame(paso);
+})();
 marca.addEventListener('click',()=>{if(!abierto)entrada()});
 addEventListener('resize',()=>{if(anims.length){const d=destino();marca.style.transform='';}});
 entrada();
