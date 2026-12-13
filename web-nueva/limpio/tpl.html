@@ -261,7 +261,7 @@ secV.addEventListener('click',volver);addEventListener('keydown',e=>{if(e.key===
  const x=c.getContext('2d');let W=0,H=0,D=1;
  function tam(){D=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D;c.style.width=W+'px';c.style.height=H+'px'}
  tam();addEventListener('resize',tam);
- let px=-200,py=-200,sx=-200,sy=-200,activo=false,sobre=0,sob=0;
+ let px=-200,py=-200,sx=-200,sy=-200,activo=false,sobre=0,sob=0,aroA=0,aroQ=null;
  const pts=[],manchas=[];const VIDA=2800,VIDA_MANCHA=3600,MAX_MANCHAS=140;
  addEventListener('pointermove',e=>{px=e.clientX;py=e.clientY;activo=true;if(sx<-100){sx=px;sy=py}},{passive:true});
  root.addEventListener('mouseleave',()=>{activo=false});
@@ -291,6 +291,11 @@ secV.addEventListener('click',volver);addEventListener('keydown',e=>{if(e.key===
    g.addColorStop(1,'rgba(74,93,78,0)');
    x.fillStyle=g;x.beginPath();x.arc(m.x,m.y,r,0,6.283);x.fill();
   }
+  // aro fino sobre el icono de fondo que hay bajo el ratón (se abre y se cierra con suavidad)
+  let hit=null;if(activo&&window.ggFondoPiezas){for(const q of window.ggFondoPiezas()){if(Math.hypot(px-q.x,py-q.y)<q.tam/2+8){hit=q;break}}}
+  if(hit)aroQ=hit;
+  aroA+=((hit?1:0)-aroA)*.18;
+  if(aroQ&&aroA>0.01){const r=aroQ.tam/2+9+(1-aroA)*6;x.beginPath();x.arc(aroQ.x,aroQ.y,r,0,6.283);x.strokeStyle='rgba(74,93,78,'+(aroA*0.9).toFixed(3)+')';x.lineWidth=1;x.stroke()}
   // trazo: capa ancha suave, cuerpo verde perejil y brillo fino
   const ensan=1+sob*.35;
   for(let i=1;i<pts.length;i++){
