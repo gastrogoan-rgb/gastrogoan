@@ -107,7 +107,7 @@ const objs=Object.keys(SITIOS).filter(k=>TES[k]).map(k=>{const b=document.create
    lo que haga falta para dejar siempre 20 px libres hasta el contacto, que también se ajusta al ancho. */
 function cabecera(){const W=innerWidth,m=W<=768;if(!m)return {m,alto:62,wC:150,izq:0};
  const wC=Math.round(Math.max(60,Math.min(84,W*.2)));const libre=W-16-(wC*.92)-6-20;
- const r=logo.getBoundingClientRect();const alto=Math.max(26,Math.min(40,libre/(r.width/r.height)));return {m,alto,wC,izq:16}}
+ const r=logo.getBoundingClientRect();const alto=Math.max(24,Math.min(31,libre/(r.width/r.height)));return {m,alto,wC,izq:16}}
 const ROT={marco:['Trayectoria','Quién soy'],mentalidad:['Mentalidad','Cómo pienso'],libro:['El libro','Lo que escribo'],asesoria:['Asesoría','Servicio'],app:['La app','Servicio'],catering:['Catering','Servicio'],contacto:['Contacto','Hablamos']};
 const rots={};objs.forEach(b=>{const k=b.dataset.k;if(k==='contacto')return;const d=document.createElement('div');d.className='rot';d.innerHTML='<span class="k">'+ROT[k][1]+'</span><span class="n">'+[...ROT[k][0]].map((c,i)=>{const t=c===' '?'&nbsp;':c;return '<span class="ch" style="--i:'+i+'"><b>'+t+'</b><b>'+t+'</b></span>'}).join('')+'<i></i></span>';mesa.appendChild(d);rots[k]=d;
  b.setAttribute('aria-label',ROT[k][0]);b.addEventListener('mouseenter',()=>d.classList.add('vivo'));b.addEventListener('mouseleave',()=>d.classList.remove('vivo'));b.addEventListener('focus',()=>d.classList.add('vivo'));b.addEventListener('blur',()=>d.classList.remove('vivo'))});
@@ -120,7 +120,7 @@ function coloca(){const W=innerWidth,H=innerHeight,cab=cabecera(),m=cab.m,arriba
    if(m){const col=2,i=f*3+c,/* alto que queda: tres filas, dos huecos de 48, el título de la última (~34) y aire al final (~40) */ww=Math.min(W*.42,(alto-2*48-34-40)/3/1.25);w=ww;x=(i%col)*(W/2)+(W/2-ww)/2;y=arriba+2+Math.floor(i/col)*(ww*1.25+48)}
    else{const paso=W/3;w=Math.min(paso*.62,alto*.5*0.68);const cx=paso*(c+.5);const cy=arriba+alto*(f===0?.235:.69);x=cx-w/2;y=cy-w*1.25/2}}
   b.style.width=w+'px';b.style.height=(w*1.25)+'px';b.style.left=x+'px';b.style.top=y+'px';
-  if(k==='contacto'){const ib=document.getElementById('info-btn');if(ib){ib.style.left=(x-54)+'px';ib.style.top=(y+w*1.25/2-22)+'px'}}
+  if(k==='contacto'){const ib=document.getElementById('info-btn');if(ib){const d=m?28:44;ib.style.width=d+'px';ib.style.height=d+'px';ib.style.fontSize=(m?13:17)+'px';ib.style.left=(x-d-10)+'px';ib.style.top=(y+w*1.25/2-d/2)+'px'}}
   const r=rots[k];if(r){r.style.left=(x+w/2)+'px';const fila=m?Math.floor((SITIOS[k][0]*3+SITIOS[k][1])/2):SITIOS[k][0];const pieY=y+w*1.25*(pie[k]||.93);filas[fila]=Math.max(filas[fila]||0,pieY);r._fila=fila}});
  /* los títulos de una misma fila, todos a la misma altura (bajo el objeto que más baja) */
  Object.values(rots).forEach(r=>{r.style.top=(filas[r._fila]+(m?6:14))+'px'})}
