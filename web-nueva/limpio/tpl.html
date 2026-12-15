@@ -1,10 +1,11 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>GastroGoan</title>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>GastroGoan</title><meta name="theme-color" content="#ebe6d8"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2710%27 fill=%27%234a5d4e%27/%3E%3C/svg%3E">
 <style>
 @font-face{font-family:'Schibsted Grotesk';font-weight:400;src:url({{s4}}) format('woff2')}
 @font-face{font-family:'Schibsted Grotesk';font-weight:600;src:url({{s6}}) format('woff2')}
 :root{--cream:#ebe6d8;--tinta:#1c1a17;--oliva:#4a5d4e;--e:cubic-bezier(.83,0,.17,1)}
 html,body{margin:0;height:100%;background:var(--cream);overflow:hidden}
 /* el logo vive siempre centrado; la transición solo le cambia la escala y la altura */
+.marca:focus-visible{outline:2px solid var(--oliva);outline-offset:6px}
 .marca{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10;will-change:transform;cursor:pointer}
 .logo{font:400 clamp(56px,11vw,168px)/1 'Schibsted Grotesk',system-ui,sans-serif;letter-spacing:-.055em;color:var(--tinta);white-space:nowrap;display:flex;align-items:baseline}
 .logo b{font-weight:600}
@@ -34,7 +35,7 @@ html,body{margin:0;height:100%;background:var(--cream);overflow:hidden}
    Al pasar, las letras ruedan una tras otra (referencia: Codrops «Making Stagger Reveal Animations for Text», 2020)
    y una raya fina se dibuja debajo desde el centro. */
 .rot{position:absolute;z-index:3;transform:translateX(-50%);white-space:nowrap;pointer-events:none;opacity:0;text-align:center;color:var(--tinta)}
-.rot .k{display:block;font:400 10px/1 'Schibsted Grotesk',system-ui,sans-serif;letter-spacing:.32em;text-transform:uppercase;opacity:.5;margin:0 0 8px .32em}
+.rot .k{display:block;font:400 11px/1 'Schibsted Grotesk',system-ui,sans-serif;letter-spacing:.32em;text-transform:uppercase;opacity:.5;margin:0 0 8px .32em}
 .rot .n{display:inline-flex;align-items:baseline;font:400 21px/1.1 'Schibsted Grotesk',system-ui,sans-serif;letter-spacing:-.02em}
 .rot .ch{display:inline-block;position:relative;overflow:hidden;vertical-align:bottom;height:1.15em}
 .rot .ch b{display:block;font-weight:400;transition:transform .55s cubic-bezier(.76,0,.24,1);transition-delay:calc(var(--i)*22ms)}
@@ -44,7 +45,7 @@ html,body{margin:0;height:100%;background:var(--cream);overflow:hidden}
 .rot.vivo .n i{transform:scale(1.45)}
 .rot::after{content:'';display:block;width:34px;height:1px;margin:10px auto 0;background:var(--tinta);opacity:.3;transform:scaleX(.35);transition:transform .7s cubic-bezier(.16,1,.3,1),opacity .7s}
 .rot.vivo::after{transform:scaleX(1);opacity:.55}
-@media (max-width:768px){.rot .n{font-size:16px}.rot .k{font-size:9px;margin-bottom:6px}.rot::after{display:none}}
+@media (max-width:768px){.rot .n{font-size:16px}.rot .k{font-size:11px;letter-spacing:.24em;margin-bottom:6px}.rot::after{display:none}}
 /* la sección: se abre como un círculo desde el objeto (la tinta de la casa por dentro) */
 .seccion{position:fixed;inset:0;z-index:30;background:var(--tinta);color:var(--cream);display:none;clip-path:circle(0 at 50% 50%)}
 .seccion.abierta{display:block}
@@ -86,6 +87,7 @@ html,body{margin:0;height:100%;background:var(--cream);overflow:hidden}
 .raya{pointer-events:none}
 .info-btn{position:fixed;z-index:11;opacity:0;width:44px;height:44px;border-radius:50%;border:1px solid var(--tinta);background:transparent;color:var(--tinta);cursor:pointer;font:600 17px/1 'Schibsted Grotesk',system-ui,sans-serif;display:flex;align-items:center;justify-content:center;transition:background .35s,color .35s,transform .45s cubic-bezier(.34,1.56,.64,1)}
 .info-btn:hover{background:var(--oliva);border-color:var(--oliva);color:var(--cream);transform:rotate(-12deg) scale(1.08)}
+.info-btn::before{content:'';position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
 .info-btn:focus-visible{outline:2px solid var(--oliva);outline-offset:3px}
 </style></head><body>
 <canvas class="fondo" id="fondo" aria-hidden="true"></canvas><div class="penumbra" id="penumbra"></div><div class="lampara" id="lampara"></div>
@@ -93,7 +95,7 @@ html,body{margin:0;height:100%;background:var(--cream);overflow:hidden}
 <div class="mesa" id="mesa"></div>
 <button class="info-btn" id="info-btn" aria-label="Información">i</button>
 <div class="glo" id="glo" role="dialog" aria-modal="true" aria-label="Glosario" aria-hidden="true"><div class="glo-top"><span class="glo-kicker">Glosario</span><button class="glo-x" id="glo-x" aria-label="Cerrar">×</button></div><div class="glo-grid" id="glo-grid"></div></div>
-<div class="marca" id="marca" aria-label="GastroGoan" title="Ver la entrada otra vez"><div class="logo" id="logo"><span id="txt"></span><span class="punto" id="punto"></span></div></div>
+<div class="marca" id="marca" role="button" tabindex="0" aria-label="GastroGoan: ver la entrada otra vez" title="Ver la entrada otra vez"><div class="logo" id="logo"><span id="txt"></span><span class="punto" id="punto"></span></div></div>
 <section class="seccion" id="seccion" aria-hidden="true"><button class="sec-volver" id="sec-volver">← Volver</button><div class="sec-dentro"><p class="sec-kicker" id="sec-kicker"></p><h2 class="sec-titulo" id="sec-titulo"></h2></div><img class="sec-obj" id="sec-obj" alt=""></section>
 <script>
 (function(){
@@ -118,7 +120,11 @@ function coloca(){const W=innerWidth,H=innerHeight,cab=cabecera(),m=cab.m,arriba
   if(k==='contacto'){/* contacto: a la derecha del título, centrado con él */w=cab.wC;const h=w*1.25;x=W-w-(m?6:Math.max(16,W*.025));y=18+cab.alto/2-h/2+2;}
   else{const [f,c]=SITIOS[k];
    if(m){const col=2,i=f*3+c,/* alto que queda: tres filas, dos huecos de 48, el título de la última (~34) y aire al final (~40) */ww=Math.min(W*.42,(alto-2*48-34-40)/3/1.25);w=ww;x=(i%col)*(W/2)+(W/2-ww)/2;y=arriba+2+Math.floor(i/col)*(ww*1.25+48)}
-   else{const paso=W/3;w=Math.min(paso*.62,alto*.5*0.68);const cx=paso*(c+.5);const cy=arriba+alto*(f===0?.235:.69);x=cx-w/2;y=cy-w*1.25/2}}
+   else{const paso=W/3;w=Math.min(paso*.62,alto*.5*0.68);const cx=paso*(c+.5);let cy=arriba+alto*(f===0?.235:.69);
+    /* pantallas bajas (móvil apaisado): las dos filas con sus títulos no cabían y la de abajo se montaba y se cortaba.
+       Se encogen las piezas lo justo y las filas se reparten a partes iguales. En PC no cambia nada. */
+    if(H<560){const tit=58,maxw=(alto-2*tit-24)/2/1.25;w=Math.min(w,maxw);const bloque=w*1.25+tit,hueco=(alto-2*bloque)/3;cy=arriba+hueco+(f===0?0:bloque+hueco)+w*1.25/2}
+    x=cx-w/2;y=cy-w*1.25/2}}
   b.style.width=w+'px';b.style.height=(w*1.25)+'px';b.style.left=x+'px';b.style.top=y+'px';
   if(k==='contacto'){const ib=document.getElementById('info-btn');if(ib){const d=m?28:44;ib.style.width=d+'px';ib.style.height=d+'px';ib.style.fontSize=(m?13:17)+'px';ib.style.left=(x-d-10)+'px';ib.style.top=(y+w*1.25/2-d/2)+'px'}}
   const r=rots[k];if(r){r.style.left=(x+w/2)+'px';const fila=m?Math.floor((SITIOS[k][0]*3+SITIOS[k][1])/2):SITIOS[k][0];const pieY=y+w*1.25*(pie[k]||.93);filas[fila]=Math.max(filas[fila]||0,pieY);r._fila=fila}});
@@ -127,9 +133,9 @@ function coloca(){const W=innerWidth,H=innerHeight,cab=cabecera(),m=cab.m,arriba
 coloca();addEventListener('resize',coloca);
 const letras=[...'gastrogoan'].map((c,i)=>{const s=document.createElement(i>=6?'b':'span');s.className='l';s.textContent=c;txt.appendChild(s);return s});
 const E='cubic-bezier(.83,0,.17,1)',SUAVE='cubic-bezier(.2,.75,.2,1)',REBOTE='cubic-bezier(.34,1.56,.64,1)';
-const anims=[];/* persist(): si no, el navegador borra la entrada al animar encima (al entrar en un objeto) y al volver la mesa quedaba vacía */const an=(el,k,o)=>{const a=el.animate(k,Object.assign({fill:'forwards'},o));a.persist();anims.push(a);return a};
+const anims=[];let animMarca=null;/* persist(): si no, el navegador borra la entrada al animar encima (al entrar en un objeto) y al volver la mesa quedaba vacía */const an=(el,k,o)=>{const a=el.animate(k,Object.assign({fill:'forwards'},o));a.persist();anims.push(a);return a};
 /* destino: el título arriba, a 64 px de alto en PC y 40 en móvil (como el logo de Chef Masa) */
-function destino(){const r=logo.getBoundingClientRect();const cab=cabecera();const alto=cab.alto;const s=alto/r.height;const y=-(innerHeight/2)+18+(r.height*s)/2;/* en móvil el título se va a la izquierda y deja sitio al contacto */const x=cab.m?-(innerWidth/2)+cab.izq+(r.width*s)/2:0;return {s,y,x}}
+function destino(){/* tamaño SIN la escala aplicada (getBoundingClientRect la incluye y, al girar el móvil, el título salía gigante) */const r={width:logo.offsetWidth,height:logo.offsetHeight};const cab=cabecera();const alto=cab.alto;const s=alto/r.height;const y=-(innerHeight/2)+18+(r.height*s)/2;/* en móvil el título se va a la izquierda y deja sitio al contacto */const x=cab.m?-(innerWidth/2)+cab.izq+(r.width*s)/2:0;return {s,y,x}}
 function onda(){const r=punto.getBoundingClientRect();const cx=r.left+r.width/2,cy=r.top+r.height/2;const R=Math.hypot(Math.max(cx,innerWidth-cx),Math.max(cy,innerHeight-cy))*2.1;
  [0,.12,.24].forEach((d,i)=>{const o=document.createElement('div');o.className='onda';o.style.left=cx+'px';o.style.top=cy+'px';document.body.appendChild(o);
   const a=o.animate([{transform:'scale(1)',opacity:.55-i*.15},{transform:'scale('+(R/20)+')',opacity:0}],{duration:1500,delay:d*1000,easing:'cubic-bezier(.16,1,.3,1)',fill:'forwards'});a.onfinish=()=>o.remove()})}
@@ -144,7 +150,7 @@ function entrada(){
  setTimeout(()=>{an(punto,[{transform:'scale(1)'},{transform:'scale(1.35)'},{transform:'scale(1)'}],{duration:520,easing:'ease-in-out'});setTimeout(onda,180)},2050);
  // 4) el logo sube y se hace pequeño hasta quedarse de título (con un leve apretón de letras durante el viaje)
  setTimeout(()=>{const d=destino();
-  an(marca,[{transform:'translate(-50%,-50%)'},{transform:'translate(-50%,-50%) translate('+d.x+'px,'+d.y+'px) scale('+d.s+')'}],{duration:1300,easing:E});
+  animMarca=an(marca,[{transform:'translate(-50%,-50%)'},{transform:'translate(-50%,-50%) translate('+d.x+'px,'+d.y+'px) scale('+d.s+')'}],{duration:1300,easing:E});
   an(logo,[{letterSpacing:'-.055em'},{letterSpacing:'-.075em',offset:.5},{letterSpacing:'-.055em'}],{duration:1300,easing:E});
   // 5) la raya fina se abre bajo el título y aparece el espacio de abajo
   raya.style.top=(18+cabecera().alto+18)+'px';
@@ -192,17 +198,18 @@ function fondoPintar(t){if(!fondoVivo)return;const dt=Math.min(40,t-(ultimo||t))
   fx.save();fx.globalAlpha=1;fx.drawImage(p.im,p.x-p.tam/2,p.y-h/2,p.tam,h);fx.restore()}
  if(!reducido)requestAnimationFrame(fondoPintar)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){fondoVivo=false}else if(!abierto){fondoVivo=true;ultimo=0;requestAnimationFrame(fondoPintar)}});
-addEventListener('resize',()=>{fondoTam();if(reducido)fondoPintar(0)});
+addEventListener('resize',()=>{const eraMovil=FW<=768;fondoTam();if((FW<=768)!==eraMovil&&piezas.length)fondoSembrar();if(reducido)fondoPintar(0)});
 Promise.all(imgsF.map(im=>im.decode().catch(()=>{}))).then(()=>{fondoSembrar();requestAnimationFrame(fondoPintar)});
 
 /* Iconos de fondo: nombre de cada uno (orden de la hoja). Al tocar uno se abre el glosario con todos explicados y lleva al suyo, subrayado */
 const NOMBRES_ICONOS=['Avioneta','Gorro de chef','Hamburguesa','Brújula','Food truck','Bombilla','Pinzas','Cuchillo de afilar','Pluma estilográfica','Chef alien','Interrogación','Platillo volante','Libro con lupa','Carpetas','Moneda sonriente','Llave inglesa','Ticket de caja','GG','Sartén','Porcentaje','Impresora térmica','Cuchillo','Tenedor','Cuchara','Copa de cava','Brocheta','Tosta'];
 const glo=document.getElementById('glo'),gloGrid=document.getElementById('glo-grid');let gloListo=false;
 function gloConstruir(){gloGrid.innerHTML=ICF.map((o,k)=>'<article class="glo-item" data-k="'+k+'"><div class="glo-ico"><img src="'+o.url+'" alt=""></div><h3><span>'+NOMBRES_ICONOS[k]+'</span></h3><p>Texto pendiente.</p><p>Texto pendiente.</p><p>Texto pendiente.</p></article>').join('');gloListo=true}
-function abrirGlosario(k){if(!gloListo)gloConstruir();gloGrid.querySelectorAll('.sel').forEach(e=>e.classList.remove('sel'));glo.classList.add('abierto');glo.setAttribute('aria-hidden','false');const el=gloGrid.querySelector('[data-k="'+k+'"]');if(el){el.classList.add('sel');requestAnimationFrame(()=>el.scrollIntoView({block:'center'}))}document.getElementById('glo-x').focus({preventScroll:true})}
-function cerrarGlosario(){glo.classList.remove('abierto');glo.setAttribute('aria-hidden','true')}
+let gloVuelta=null;
+function abrirGlosario(k){gloVuelta=document.activeElement;if(!gloListo)gloConstruir();gloGrid.querySelectorAll('.sel').forEach(e=>e.classList.remove('sel'));glo.classList.add('abierto');glo.setAttribute('aria-hidden','false');const el=gloGrid.querySelector('[data-k="'+k+'"]');if(el){el.classList.add('sel');requestAnimationFrame(()=>el.scrollIntoView({block:'center'}))}document.getElementById('glo-x').focus({preventScroll:true})}
+function cerrarGlosario(){if(!glo.classList.contains('abierto'))return;glo.classList.remove('abierto');glo.setAttribute('aria-hidden','true');const v=gloVuelta&&gloVuelta!==document.body?gloVuelta:document.getElementById('info-btn');gloVuelta=null;v.focus({preventScroll:true})}
 document.getElementById('glo-x').addEventListener('click',cerrarGlosario);
-document.getElementById('info-btn').addEventListener('click',()=>{if(!gloListo)gloConstruir();gloGrid.querySelectorAll('.sel').forEach(e=>e.classList.remove('sel'));glo.classList.add('abierto');glo.setAttribute('aria-hidden','false');document.getElementById('glo-x').focus({preventScroll:true})});
+document.getElementById('info-btn').addEventListener('click',()=>{gloVuelta=document.getElementById('info-btn');if(!gloListo)gloConstruir();gloGrid.querySelectorAll('.sel').forEach(e=>e.classList.remove('sel'));glo.classList.add('abierto');glo.setAttribute('aria-hidden','false');document.getElementById('glo-x').focus({preventScroll:true})});
 addEventListener('keydown',e=>{if(e.key==='Escape')cerrarGlosario()});
 fondo.addEventListener('click',e=>{const x=e.clientX,y=e.clientY;for(let i=piezas.length-1;i>=0;i--){const p=piezas[i],h=p.tam*p.im._h/p.im._w,m=Math.max(22,p.tam/2);if(Math.abs(x-p.x)<=m&&Math.abs(y-p.y)<=Math.max(22,h/2)){abrirGlosario(p.k);return}}});
 /* Para las pruebas: posiciones actuales de los iconos (solo lectura) */
@@ -232,7 +239,7 @@ function abrir(b){if(abierto||document.body.classList.contains('viajando'))retur
  setTimeout(()=>mostrarSeccion(k,cx,cy,false),820);
 }
 function mostrarSeccion(k,cx,cy,rapido){secT.innerHTML=[...ROT[k][0]].map(c=>'<span>'+(c===' '?'&nbsp;':c)+'</span>').join('')+'<i class="p"></i>';secK.textContent=ROT[k][1];secO.src=TES[k];
- sec.classList.add('abierta');sec.setAttribute('aria-hidden','false');sec.style.setProperty('--cx',cx+'px');
+ sec.classList.add('abierta');sec.setAttribute('aria-hidden','false');
  const Rmax=Math.hypot(Math.max(cx,innerWidth-cx),Math.max(cy,innerHeight-cy));
  const a=sec.animate([{clipPath:'circle(0px at '+cx+'px '+cy+'px)'},{clipPath:'circle('+Rmax+'px at '+cx+'px '+cy+'px)'}],{duration:rapido?1:950,easing:OUT,fill:'forwards'});salida.push(a);
  if(!rapido){[...secT.children].forEach((c,i)=>c.animate([{opacity:0,transform:'translateY(.4em)'},{opacity:1,transform:'none'}],{duration:900,delay:260+i*45,easing:OUT,fill:'backwards'}));
@@ -262,7 +269,8 @@ secV.addEventListener('click',volver);addEventListener('keydown',e=>{if(e.key===
  function tam(){D=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D;c.style.width=W+'px';c.style.height=H+'px'}
  tam();addEventListener('resize',tam);
  let px=-200,py=-200,sx=-200,sy=-200,activo=false,sobre=0,sob=0,aroA=0,aroQ=null;
- const pts=[],manchas=[];const VIDA=2800,VIDA_MANCHA=3600,MAX_MANCHAS=140;
+ const pts=[],manchas=[];let limpio=true;
+ const CLARO={h:'104,128,96',c:'74,93,78',b:'240,246,190',m0:'88,110,90',m1:'74,93,78'},OSC={h:'235,230,216',c:'235,230,216',b:'255,255,255',m0:'235,230,216',m1:'200,194,178'};const VIDA=2800,VIDA_MANCHA=3600,MAX_MANCHAS=140;
  addEventListener('pointermove',e=>{px=e.clientX;py=e.clientY;activo=true;if(sx<-100){sx=px;sy=py}},{passive:true});
  root.addEventListener('mouseleave',()=>{activo=false});
  document.addEventListener('pointerover',e=>{const t=e.target;sobre=(t.closest&&t.closest('button,a,[role=button],input,select,textarea,label,.obj,.glo-item,.glo-x'))?1:0});
@@ -279,6 +287,15 @@ secV.addEventListener('click',volver);addEventListener('keydown',e=>{if(e.key===
   }
   while(pts.length&&t-pts[0].t>VIDA)pts.shift();
   while(manchas.length&&t-manchas[0].t>VIDA_MANCHA*1.4)manchas.shift();
+  // aro fino sobre el icono de fondo que hay bajo el ratón (se abre y se cierra con suavidad)
+  let hit=null;if(activo&&!abierto){for(const q of piezas){if(Math.hypot(px-q.x,py-q.y)<q.tam/2+8){hit=q;break}}}
+  if(hit)aroQ=hit;
+  aroA+=((hit?1:0)-aroA)*.18;
+  // nada vivo y el lienzo ya limpio: no se repinta (ahorra batería con el ratón quieto)
+  if(!pts.length&&!manchas.length&&aroA<0.01&&limpio){requestAnimationFrame(paso);return}
+  limpio=!pts.length&&!manchas.length&&aroA<0.01;
+  /* sobre la sección (fondo de tinta) el verde oscuro no se veía y el ratón desaparecía: allí la estela va en crema */
+  const P=abierto&&sec.classList.contains('abierta')?OSC:CLARO;
   x.setTransform(D,0,0,D,0,0);x.clearRect(0,0,W,H);
   x.lineCap='round';x.lineJoin='round';
   // manchas: se extienden y se apagan despacio
@@ -286,15 +303,11 @@ secV.addEventListener('click',volver);addEventListener('keydown',e=>{if(e.key===
    const e=(t-m.t)/m.vida;if(e>=1)continue;
    const k=1-e,r=m.r0*(1+e*1.4)*(1+sob*.3);
    const g=x.createRadialGradient(m.x,m.y,0,m.x,m.y,r);
-   g.addColorStop(0,'rgba(88,110,90,'+(0.6*k*k).toFixed(3)+')');
-   g.addColorStop(0.6,'rgba(74,93,78,'+(0.38*k*k).toFixed(3)+')');
-   g.addColorStop(1,'rgba(74,93,78,0)');
+   g.addColorStop(0,'rgba('+P.m0+','+(0.6*k*k).toFixed(3)+')');
+   g.addColorStop(0.6,'rgba('+P.m1+','+(0.38*k*k).toFixed(3)+')');
+   g.addColorStop(1,'rgba('+P.m1+',0)');
    x.fillStyle=g;x.beginPath();x.arc(m.x,m.y,r,0,6.283);x.fill();
   }
-  // aro fino sobre el icono de fondo que hay bajo el ratón (se abre y se cierra con suavidad)
-  let hit=null;if(activo&&window.ggFondoPiezas){for(const q of window.ggFondoPiezas()){if(Math.hypot(px-q.x,py-q.y)<q.tam/2+8){hit=q;break}}}
-  if(hit)aroQ=hit;
-  aroA+=((hit?1:0)-aroA)*.18;
   if(aroQ&&aroA>0.01){const r=aroQ.tam/2+9+(1-aroA)*6;x.beginPath();x.arc(aroQ.x,aroQ.y,r,0,6.283);x.strokeStyle='rgba(74,93,78,'+(aroA*0.9).toFixed(3)+')';x.lineWidth=1;x.stroke()}
   // trazo: capa ancha suave, cuerpo verde perejil y brillo fino
   const ensan=1+sob*.35;
@@ -302,18 +315,21 @@ secV.addEventListener('click',volver);addEventListener('keydown',e=>{if(e.key===
    const a=pts[i-1],b=pts[i],k=Math.max(0,1-(t-b.t)/VIDA);
    if(k<=0)continue;
    x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);
-   x.strokeStyle='rgba(104,128,96,'+(0.26*k*k).toFixed(3)+')';x.lineWidth=(20*k+3)*ensan;x.stroke();
+   x.strokeStyle='rgba('+P.h+','+(0.26*k*k).toFixed(3)+')';x.lineWidth=(20*k+3)*ensan;x.stroke();
    x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);
-   x.strokeStyle='rgba(74,93,78,'+(0.82*k*k).toFixed(3)+')';x.lineWidth=(6.5*k+0.8)*ensan;x.stroke();
+   x.strokeStyle='rgba('+P.c+','+(0.82*k*k).toFixed(3)+')';x.lineWidth=(6.5*k+0.8)*ensan;x.stroke();
    x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);
-   x.strokeStyle='rgba(240,246,190,'+(0.55*k*k).toFixed(3)+')';x.lineWidth=(1.6*k+0.3)*ensan;x.stroke();
+   x.strokeStyle='rgba('+P.b+','+(0.55*k*k).toFixed(3)+')';x.lineWidth=(1.6*k+0.3)*ensan;x.stroke();
   }
   requestAnimationFrame(paso);
  }
  requestAnimationFrame(paso);
 })();
-marca.addEventListener('click',()=>{if(!abierto)entrada()});
-addEventListener('resize',()=>{if(anims.length){const d=destino();marca.style.transform='';}});
+marca.addEventListener('click',()=>{if(!abierto)entrada()});marca.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!abierto){e.preventDefault();entrada()}});
+/* al girar el móvil o cambiar el tamaño: el título, la raya y el resto se recolocan (la entrada dejaba la posición fijada) */
+let tRes=0;addEventListener('resize',()=>{clearTimeout(tRes);tRes=setTimeout(()=>{const d=destino(),fin='translate(-50%,-50%) translate('+d.x+'px,'+d.y+'px) scale('+d.s+')';
+ if(animMarca&&animMarca.effect)animMarca.effect.setKeyframes([{transform:'translate(-50%,-50%)'},{transform:fin}]);else if(reducido)marca.style.transform=fin;
+ raya.style.top=(18+cabecera().alto+18)+'px'},120)});
 entrada();
 })();
 </script></body></html>
