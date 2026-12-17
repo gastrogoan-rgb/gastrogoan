@@ -1,5 +1,4 @@
-// Frases del día (js/frases.js): 365, una por día del año, sin repetir, con autor y fuente en los tres idiomas.
-// Las 8 últimas se añadieron con su cita comprobada en Wikiquote (obra y referencia en «f»).
+// Frases del día (js/frases.js): solo del sector gastronómico, con fuente, sin repetir, en los tres idiomas.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
@@ -12,35 +11,28 @@ function caso(nombre, fn){
 const src = readFileSync(new URL('../js/frases.js', import.meta.url), 'utf8');
 const { FRASES_DIA, fraseDelDia } = new Function(src + '\nreturn {FRASES_DIA, fraseDelDia};')();
 
-caso('hay 365 frases, una por día del año', () => {
-  assert.equal(FRASES_DIA.length, 365, 'son ' + FRASES_DIA.length);
-  return '365';
-});
+// 16/12 (bloque 1): solo gente del sector gastronómico y solo citas con fuente comprobada. Si no llegan a 365, el ciclo se repite.
+const NO_SECTOR = ['Shakespeare','Cervantes','Swift','Pope','Goethe','Chesterton','Rabelais','Herrick','Kimmerer','Woolf','Shaw','Tolkien','Wilde','Molière','Dickens','Hemingway','Agustín','Lincoln','Washington','Franklin','Emerson','Thoreau','Séneca','Marco Aurelio','Homero','Hebreos','Gusteau','Batali'];
+caso('hay al menos 250 frases', () => { assert.ok(FRASES_DIA.length >= 250, 'son ' + FRASES_DIA.length); return String(FRASES_DIA.length); });
 caso('cada frase tiene texto en es, ca y en, autor y fuente', () => {
-  FRASES_DIA.forEach((f, i) => {
-    for(const k of ['es', 'ca', 'en', 'a', 'f']) assert.ok(typeof f[k] === 'string' && f[k].trim().length > 0, `frase ${i + 1} sin «${k}»`);
-  });
+  FRASES_DIA.forEach((f, i) => { ['es','ca','en','a','f'].forEach(k => assert.ok(String(f[k] || '').trim(), 'falta ' + k + ' en la ' + i)); });
   return 'completas';
 });
-caso('ninguna frase se repite (castellano e inglés)', () => {
-  assert.equal(new Set(FRASES_DIA.map(f => f.es)).size, 365, 'hay frases repetidas en es');
-  assert.equal(new Set(FRASES_DIA.map(f => f.en)).size, 365, 'hay frases repetidas en en');
-  return 'únicas';
-});
-caso('fraseDelDia da 365 frases distintas en un año entero', () => {
-  const vistas = new Set();
-  for(let d = 0; d < 365; d++){
-    const fecha = new Date(2026, 0, 1 + d, 12);
-    vistas.add(fraseDelDia(fecha).es);
-  }
-  assert.equal(vistas.size, 365, 'el ciclo repite: ' + vistas.size + ' distintas');
-  return '365 en el año';
-});
-caso('las 8 añadidas están en su sitio con su fuente', () => {
-  const ultimas = FRASES_DIA.slice(-8).map(f => f.a);
-  assert.deepEqual(ultimas, ['Brian Stableford', 'Auguste Gusteau', 'Del Jones', 'Thomas Bailey Aldrich', 'Homero (trad. de Pope)', 'Hebreos 13:2', 'George Herbert', 'William Shakespeare']);
-  FRASES_DIA.slice(-8).forEach(f => assert.match(f.f, /wikiquote|Biblia/i, 'sin cita comprobable: ' + f.a));
+caso('ninguna frase sin fuente («aportada») ni de fuera del sector', () => {
+  FRASES_DIA.forEach(f => {
+    assert.ok(!/aportada/i.test(f.f), 'sin fuente: ' + f.a + ' · ' + f.es);
+    assert.ok(!NO_SECTOR.some(n => f.a.includes(n)), 'no es del sector: ' + f.a);
+  });
   return 'ok';
+});
+caso('ninguna frase se repite (castellano e inglés)', () => {
+  assert.equal(new Set(FRASES_DIA.map(f => f.es)).size, FRASES_DIA.length, 'repetidas en es');
+  assert.equal(new Set(FRASES_DIA.map(f => f.en)).size, FRASES_DIA.length, 'repetidas en en');
+});
+caso('en un año salen todas antes de repetir ninguna', () => {
+  const vistas = new Set();
+  for(let d = 0; d < FRASES_DIA.length; d++) vistas.add(fraseDelDia(new Date(2026, 0, 1 + d, 12)).es);
+  assert.equal(vistas.size, FRASES_DIA.length, 'solo ' + vistas.size + ' distintas');
 });
 
 console.log(fallos ? `\n❌ ${fallos} fallo(s)` : '\n✅ todas las frases del día pasaron');

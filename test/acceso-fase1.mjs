@@ -70,7 +70,7 @@ await caso('En el alta (primer cambio) NO se pide el PIN actual: acaba de teclea
   assert.equal(r, false);
 });
 await caso('GGGG sigue sin pedir el PIN actual (el código existe para quien no lo recuerda)', async () => {
-  const s = await pag.evaluate(() => confirmOwnerAccess.toString());
+  const s = await pag.evaluate(() => confirmOwnerAccessInterno.toString());
   const i = s.indexOf('MASTER_RESET_CODE'); const j = s.indexOf('changeOwnerAccessPin', i);
   assert.ok(i > 0 && j > i && !/owner-cur-pass|PIN actual/.test(s.slice(i, j)));
 });
