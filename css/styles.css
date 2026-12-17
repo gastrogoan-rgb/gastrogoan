@@ -7792,6 +7792,7 @@ input:focus,select:focus,textarea:focus,.field input:focus,.field select:focus,.
   #carta-editor-view > .toolbar > .btn.is-on,#menu-editor-view > .toolbar > .btn.is-on{order:2;margin-left:auto}
   #carta-editor-view > .toolbar > .oc-sucio,#menu-editor-view > .toolbar > .oc-sucio{order:3;flex:1 0 100%}
   #carta-editor-view .oc-nombre-in,#menu-editor-view .oc-nombre-in{order:4;flex:1 0 100%;min-width:0;max-width:none}
+  #carta-editor-view .oc-fcobj,#menu-editor-view .oc-fcobj{order:5;flex:1 0 100%}
 }
 /* ═══ COCINA · AJUSTES DE MÓVIL DEL 18/11 (vídeo en un Android real, ~360 px) ═══════════════════════════════════════
    Cuatro causas comunes, no cuatro parches: (1) el «?» de ayuda ocupaba una fila entera, (2) el texto escrito en un buscador
@@ -8054,3 +8055,12 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
 @media (max-width:1100px){.grid-kds.kds-masonry,.grid-kds.kds-masonry>.kds-col{gap:12px}}
 /* TPV: con «Avisar a cocina» la botonera pasa a 7-8 botones; en pantallas anchas van en 4 columnas (2 filas) para que la primera mesa se siga viendo sin bajar. */
 @media (min-width:701px){.tp-acciones.tp-botonera{grid-template-columns:repeat(4,minmax(0,1fr));flex:1 1 0;min-width:0}.tp-botonera .btn{padding-left:8px !important;padding-right:8px !important;font-size:12px !important}}
+
+
+/* ═══ Food cost objetivo por carta y menú (17/12) ═══ */
+.oc-fcobj{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}
+.oc-fcobj input{width:64px;min-width:0;text-align:right;font-family:var(--mono,monospace)}
+.oc-fc-resumen{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 12px;font-size:13px}
+.oc-fc-nota{font-size:12px;color:var(--muted)}
+.oc-fc.badge-green{background:var(--green-l);border-color:var(--green)}
+.oc-fc.badge-red{background:var(--red-l);border-color:var(--red)}

@@ -683,6 +683,7 @@ function saveCarta(){
   const malHorario = horarioIncompleto(horario);
   if(malHorario){ showToast(malHorario); return false; }
   cartaEdit.nombre = nombre.toUpperCase();
+  ocFcLeerCampo('carta', cartaEdit);
   // Asegura el área: una carta editada en Sala es de bebidas, en Cocina de comida.
   if(!cartaEdit.area) cartaEdit.area = currentArea();
   cartaEdit.horario = horario;
@@ -703,6 +704,70 @@ function saveCarta(){
   return true;
 }
 
+
+/* ═══ FOOD COST OBJETIVO POR CARTA Y POR MENÚ (17/12) ═══
+   Cada carta y cada menú puede llevar SU objetivo (`fcObjetivo`, en %); sin él manda el del negocio
+   (Tesorería). Al lado de cada plato, su food cost en verde (≤ objetivo) o rojo (> objetivo). El valor que se
+   compara es el que se VE (redondeado): «30 %» en rojo con objetivo 30 sería incomprensible. */
+function ocFcObjetivo(doc){
+  const v = doc ? parseFloat(doc.fcObjetivo) : NaN;
+  return v > 0 ? v : geFoodCostObjPct();
+}
+function ocFcRotulo(){ return currentArea() === 'sala' ? gl({es:'CB', ca:'CB', en:'PC'}) : 'FC'; }
+function ocFcBadge(pct, obj, extraTitle){
+  if(pct == null || !isFinite(pct)) return '';
+  const ok = Math.round(pct) <= obj;
+  const tit = gl({es:`Objetivo ${obj} %`, ca:`Objectiu ${obj} %`, en:`Target ${obj} %`}) + (extraTitle ? ' · ' + extraTitle : '');
+  return `<span class="badge ${ok ? 'badge-green' : 'badge-red'} oc-fc" style="flex:none" title="${escapeHtml(tit)}">${pct.toFixed(0)}% ${ocFcRotulo()}</span>`;
+}
+// Escribir el objetivo en el editor: se guarda en el borrador y se repintan solo los semáforos.
+function ocFcCambia(tipo, el){
+  const doc = tipo === 'carta' ? cartaEdit : menuEdit;
+  if(!doc) return;
+  const v = parseFloat(String(el.value).replace(',', '.'));
+  if(v > 0 && v < 100) doc.fcObjetivo = v; else delete doc.fcObjetivo;
+  if(tipo === 'carta') renderCartaSecciones(); else renderMenuGrupos();
+}
+function ocFcLeerCampo(tipo, doc){
+  const el = document.getElementById(tipo + '-f-fc');
+  const v = el ? parseFloat(String(el.value).replace(',', '.')) : NaN;
+  if(v > 0 && v < 100) doc.fcObjetivo = v; else delete doc.fcObjetivo;
+}
+function ocFcPonerCampo(tipo, doc){
+  const el = document.getElementById(tipo + '-f-fc');
+  if(!el) return;
+  el.value = doc && doc.fcObjetivo > 0 ? doc.fcObjetivo : '';
+  el.placeholder = String(geFoodCostObjPct());
+}
+// Coste por comensal de un menú: cada apartado aporta la MEDIA de sus opciones con receta; el peor caso, la más cara.
+function ocMenuFcDatos(m){
+  const pb = parseFloat((document.getElementById('menu-f-precio-base') || {}).value);
+  const base = pb > 0 ? pb : (m.precioBase != null ? m.precioBase : 0);
+  const iva = parseFloat((document.getElementById('menu-f-iva') || {}).value);
+  const ivaPct = isNaN(iva) ? (m.ivaPct || 0) : iva;
+  const grupos = (m.grupos || []).map(g => {
+    const costes = (g.opciones || []).map(o => { const r = o.recipeId ? getRecipe(o.recipeId) : null; return r ? recipeCost(r) : null; });
+    const conocidos = costes.filter(c => c != null);
+    return {costes, media: conocidos.length ? conocidos.reduce((a, b) => a + b, 0) / conocidos.length : null, max: conocidos.length ? Math.max(...conocidos) : null, sin: (g.opciones || []).length - conocidos.length};
+  });
+  return {base, ivaPct, grupos, hayPrecio: base > 0, mediaTotal: grupos.reduce((a, g) => a + (g.media || 0), 0), maxTotal: grupos.reduce((a, g) => a + (g.max || 0), 0), sinReceta: grupos.reduce((a, g) => a + g.sin, 0), conCoste: grupos.some(g => g.media != null)};
+}
+// Food cost de un menú si el cliente elige ESTA opción y en los demás apartados la media.
+function ocMenuOpcionFc(d, gi, oi, opcion){
+  const c = d.grupos[gi].costes[oi];
+  if(c == null || !d.hayPrecio) return null;
+  const otros = d.grupos.reduce((a, g, i) => a + (i === gi ? 0 : (g.media || 0)), 0);
+  const sup = (opcion.suplemento || 0) / (1 + d.ivaPct / 100);
+  return (c + otros) / (d.base + sup) * 100;
+}
+function ocMenuFcResumenHtml(m){
+  const d = ocMenuFcDatos(m), obj = ocFcObjetivo(m);
+  if(!d.conCoste || !d.hayPrecio) return '';
+  const media = d.mediaTotal / d.base * 100, peor = d.maxTotal / d.base * 100;
+  const nota = d.sinReceta ? ` <span class="oc-fc-nota">${gl({es:`${d.sinReceta} sin receta no cuentan`, ca:`${d.sinReceta} sense recepta no compten`, en:`${d.sinReceta} without recipe not counted`})}</span>` : '';
+  return `<div class="oc-fc-resumen"><b>${gl({es:'Food cost del menú', ca:'Food cost del menú', en:'Menu food cost'})}</b> ${ocFcBadge(media, obj, gl({es:'media de las opciones', ca:'mitjana de les opcions', en:'average choice'}))} <span class="oc-fc-nota">${gl({es:'media', ca:'mitjana', en:'average'})}</span> ${ocFcBadge(peor, obj, gl({es:'combinación más cara', ca:'combinació més cara', en:'most expensive combination'}))} <span class="oc-fc-nota">${gl({es:'peor combinación', ca:'pitjor combinació', en:'worst combination'})}</span>${nota}</div>`;
+}
+
 /* Cambios sin guardar de la carta y del menú: la «foto» del borrador al abrirlo (cartaBase/menuBase) frente a
    cómo está ahora, leyendo también lo que hay escrito en el formulario (nombre, horario). */
 let cartaBase = '';
@@ -712,14 +777,14 @@ function cartaSnapshot(){
   const n = document.getElementById('carta-f-nombre');
   let horario = cartaEdit.horario;
   if(document.getElementById('carta-hor-0-activo')){ try{ horario = readScheduleFromForm('carta'); }catch(e){} }
-  return JSON.stringify({n: n ? n.value.trim() : cartaEdit.nombre, h: horario, s: ocSinVivos(cartaEdit.secciones, 'platos')});
+  return JSON.stringify({n: n ? n.value.trim() : cartaEdit.nombre, fc: cartaEdit.fcObjetivo || '', h: horario, s: ocSinVivos(cartaEdit.secciones, 'platos')});
 }
 function menuSnapshot(){
   if(!menuEdit) return '';
   const v = id => { const e = document.getElementById(id); return e ? e.value : ''; };
   let horario = menuEdit.horario;
   if(document.getElementById('menu-hor-0-activo')){ try{ horario = readScheduleFromForm('menu'); }catch(e){} }
-  return JSON.stringify({n: v('menu-f-nombre').trim(), pb: v('menu-f-precio-base'), iva: v('menu-f-iva'), h: horario, g: ocSinVivos(menuEdit.grupos, 'opciones'), b: menuEdit.grupos.map(g => !!g.bebida)});
+  return JSON.stringify({n: v('menu-f-nombre').trim(), fc: menuEdit.fcObjetivo || '', pb: v('menu-f-precio-base'), iva: v('menu-f-iva'), h: horario, g: ocSinVivos(menuEdit.grupos, 'opciones'), b: menuEdit.grupos.map(g => !!g.bebida)});
 }
 function ofertaMarcarCambio(prefix){
   const el = document.getElementById(prefix + '-sucio');
@@ -750,6 +815,7 @@ ggRegistrarEditor('menu', {
 
 function renderCartaEditor(){
   document.getElementById('carta-f-nombre').value = cartaEdit.nombre || '';
+  ocFcPonerCampo('carta', cartaEdit);
   document.getElementById('carta-horario-section').innerHTML = renderScheduleSection('carta', cartaEdit.horario, 'label.daysAndSchedule', 'label.cartaScheduleHint');
   renderCartaSecciones();
 }
@@ -817,10 +883,9 @@ function renderCartaSecciones(){
         if(linkedRecipe && (linkedRecipe.deliverySupplement||null) !== (p.deliverySupplement||null)){
           p.deliverySupplement = linkedRecipe.deliverySupplement||null;
         }
-        // Semáforo de rentabilidad: mismos umbrales que en Escandallo (food cost sobre el precio de venta).
+        // Semáforo: verde si cumple el objetivo de ESTA carta (o el del negocio), rojo si se pasa.
         const fcPct = linkedRecipe ? recipeFoodCostPct(linkedRecipe) : null;
-        const marginDot = fcPct==null || !isFinite(fcPct) ? ''
-          : `<span class="badge ${fcPct>35?'badge-red':fcPct>28?'badge-amber':'badge-green'}" style="flex:none" title="${t('carta.foodCostHint')}">${fcPct.toFixed(0)}% FC</span>`;
+        const marginDot = ocFcBadge(fcPct, ocFcObjetivo(cartaEdit));
         const agotado = p.disponible === false;
         const nAler = (p.allergensManual||[]).length;
         return `
@@ -1588,6 +1653,7 @@ function saveMenu(){
   const malHorario = horarioIncompleto(horario);
   if(malHorario){ showToast(malHorario); return false; }
   menuEdit.nombre = nombre;
+  ocFcLeerCampo('menu', menuEdit);
   menuEdit.precio = precio;
   menuEdit.precioBase = precioBase;
   menuEdit.ivaPct = ivaPct;
@@ -1616,6 +1682,7 @@ function renderMenuEditor(){
   const isSala = currentArea()==='sala';
   document.getElementById('menu-editor-back-label').textContent = isSala ? t('tab.maridajes') : t('common.menus');
   document.getElementById('menu-f-nombre').value = menuEdit.nombre || '';
+  ocFcPonerCampo('menu', menuEdit);
   document.getElementById('menu-f-nombre').placeholder = isSala ? t('ph.maridajeName') : t('ph.menuName');
   document.getElementById('menu-f-precio-base').value = menuEdit.precioBase!=null ? menuEdit.precioBase : (menuEdit.precio||0);
   const ivaSel = document.getElementById('menu-f-iva');
@@ -1636,6 +1703,8 @@ function setMenuSearchQuery(val){
 }
 function renderMenuGrupos(){
   const box = document.getElementById('menu-grupos');
+  const resumenFc = document.getElementById('menu-fc-resumen');
+  if(resumenFc) resumenFc.innerHTML = ocMenuFcResumenHtml(menuEdit);
   const q = menuSearchQuery.trim().toLowerCase();
   // En sala esto son menús de BEBIDA: buscar "plato" y proponer grupos de "Primero, Segundo, Postre" no tiene
   // sentido en una carta de vinos.
@@ -1650,6 +1719,7 @@ function renderMenuGrupos(){
     return;
   }
   const grupos = menuEdit.grupos;
+  const fcd = ocMenuFcDatos(menuEdit);
   const rows = grupos.map((g, gi) => {
     const opciones = g.opciones || [];
     const grupoMatches = !q || g.nombre.toLowerCase().includes(q);
@@ -1678,7 +1748,7 @@ function renderMenuGrupos(){
         return `
         <div class="oc-plato plegable${agotado ? ' agotado' : ''}${ggPlegableAbierta('mo-' + g.id + '-' + o.id) ? ' is-abierta' : ''}" data-pl="mo-${g.id}-${o.id}" onclick="ggTogglePlegable(event, this)">
           <div class="oc-mover pl-extra">${reorderButtons(`moveMenuOpcion(${g.id},${oi},-1)`, `moveMenuOpcion(${g.id},${oi},1)`, oi===0, oi===opciones.length-1)}</div>
-          <div class="oc-plato-nom"><span class="carta-plato-name" title="${t('title.renameOption')}" onclick="if(ggSiPlegada(event,this))return;renameMenuOpcion(${g.id},${o.id})">${escapeHtml(o.nombre)} <i class="ti ti-pencil owner-only"></i></span>${ocEstadoPlegado(agotado, o.stock)}</div>
+          <div class="oc-plato-nom"><span class="carta-plato-name" title="${t('title.renameOption')}" onclick="if(ggSiPlegada(event,this))return;renameMenuOpcion(${g.id},${o.id})">${escapeHtml(o.nombre)} <i class="ti ti-pencil owner-only"></i></span>${ocFcBadge(ocMenuOpcionFc(fcd, gi, oi, o), ocFcObjetivo(menuEdit), gl({es:'si el cliente elige esta opción (media en los demás apartados)', ca:'si el client tria aquesta opció (mitjana als altres apartats)', en:'if the guest picks this option (average in the other courses)'}))}${ocEstadoPlegado(agotado, o.stock)}</div>
           ${o.suplemento ? `<span class="oc-precio">+${fmtMoney(o.suplemento)}</span>` : '<span class="oc-precio"></span>'}
           ${ocChevHtml()}
           <div class="oc-ctrl pl-extra">
