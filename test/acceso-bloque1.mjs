@@ -239,6 +239,27 @@ await caso('Sucursal · si el padre no tiene datos en este aparato, avisa ANTES 
   assert.equal(r.avisos, 1, 'debe avisar'); assert.equal(r.pidioCodigo, false, 'y no pedir el código si se cancela');
 });
 
+await caso('Nombre · el del negocio abierto manda: si la copia del selector se quedó atrás, se corrige al abrir el selector (y en la cuenta)', async () => {
+  const N = await aparato({});
+  const r = await N.evaluate(async u => {
+    const k = ggOwnerAuthKey(u, 'XYZ789'), tId = ggBizTenantId('MIO00009');
+    __nube.arbol = {gastrogoan: {ownerAuth: {[k]: {user: u, createdAt: 1, businesses: {[tId]: {code: 'MIO00009', name: 'Nuevo negocio'}}}}}};
+    setOwnerLogin(u, k, 'XYZ789');
+    localStorage.setItem(SLOTS_LS, JSON.stringify([{id: 'default', name: 'Nuevo negocio', code: 'MIO00009', ownerId: ggOwnerId(u)}]));
+    localStorage.setItem('gastrogoan_license_v1', JSON.stringify({code: 'MIO00009', tenantId: tId}));
+    localStorage.setItem('gastrogoan_access_session', JSON.stringify({type: 'owner', ts: Date.now()}));
+    DB.business.name = 'La Taberna de Ana';
+    window.refrescarListaDeNegociosSiToca = () => {};
+    showBusinessSelectScreen();
+    await vaciarOwnerListOutbox();
+    return {slot: getBusinessSlots()[0].name, nube: __nube.arbol.gastrogoan.ownerAuth[k].businesses[tId].name,
+            pantalla: (document.getElementById('business-select-screen') || {}).innerHTML || ''};
+  }, USER);
+  assert.equal(r.slot, 'La Taberna de Ana');
+  assert.equal(r.nube, 'La Taberna de Ana', 'la lista de la cuenta en la nube también');
+  assert.ok(r.pantalla.includes('La Taberna de Ana'), 'el selector enseña el nombre de Mi Negocio');
+});
+
 await caso('Ningún error de JavaScript', async () => { const e = paginas.flatMap(p => p.errs); assert.deepEqual(e, []); });
 await browser.close();
 console.log(fallos ? `\n❌ ${fallos} caso(s) fallaron` : '\n✅ todos los casos pasaron'); process.exit(fallos ? 1 : 0);

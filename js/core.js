@@ -1885,6 +1885,17 @@ function requestSwitchBusinessPin(){
   requestBusinessPinAction(t('title.switchBusiness'), t('msg.confirmSwitchBusiness'), () => showBusinessSelectScreen());
 }
 function showBusinessSelectScreen(){
+  /* 16/12 (norma del nombre): el nombre del negocio es el de Mi Negocio y es el mismo en todas partes. Si la copia del selector se quedó atrás (una
+     actualización perdida), el negocio abierto la corrige aquí, antes de pintar, y la lista de la cuenta en la nube también. */
+  try{
+    const real = String((DB && DB.business && DB.business.name) || '').trim();
+    const yo = getBusinessSlots().find(x => x.id === ACTIVE_SLOT);
+    if(real && yo && yo.code && yo.name !== real){
+      updateActiveSlotName(real);
+      const lic = typeof getLicense === 'function' ? getLicense() : null;
+      if(lic && lic.tenantId && getOwnerAuthKey()) renombrarNegocioEnCuenta(lic.tenantId, lic.code, real);
+    }
+  }catch(e){}
   // Email de recuperación: también aquí, por si la cuenta ya estaba abierta y no pasó por la entrada.
   try{ const l = getOwnerLogin(); if(l && l.authKey) setTimeout(() => ggOfrecerVincularEmail(l.authKey), 1500); }catch(e){}
   const screen = document.getElementById('business-select-screen');
