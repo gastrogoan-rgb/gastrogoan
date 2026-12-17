@@ -666,6 +666,14 @@ function avisosLista(){
         html: t('vacation.ownerPendingLine').replace('${name}', escapeHtml(emp ? emp.name : '?')).replace('${from}', escapeHtml(r.fromDate)).replace('${to}', escapeHtml(r.toDate)),
         acciones: [[t('common.accept'), `ownerRespondVacationRequest(${r.id}, true)`, true], [t('common.reject'), `ownerRespondVacationRequest(${r.id}, false)`]]});
     });
+    (DB.fichajeSolicitudes || []).filter(r => r.status === 'pending').forEach(r => {
+      const emp = (DB.employees || []).find(e => e.id === r.employeeId);
+      filas.push({id: 'fsol' + r.id, icon: 'ti-clock-edit', warn: true,
+        html: gl({es: '<strong>' + escapeHtml(emp ? emp.name : '?') + '</strong> se olvidó de fichar el ' + escapeHtml(r.fecha) + ' (' + escapeHtml(r.entrada) + '–' + escapeHtml(r.salida) + '): «' + escapeHtml(r.nota) + '»',
+                  ca: '<strong>' + escapeHtml(emp ? emp.name : '?') + '</strong> s\'ha oblidat de fitxar el ' + escapeHtml(r.fecha) + ' (' + escapeHtml(r.entrada) + '–' + escapeHtml(r.salida) + '): «' + escapeHtml(r.nota) + '»',
+                  en: '<strong>' + escapeHtml(emp ? emp.name : '?') + '</strong> forgot to clock on ' + escapeHtml(r.fecha) + ' (' + escapeHtml(r.entrada) + '–' + escapeHtml(r.salida) + '): "' + escapeHtml(r.nota) + '"'}),
+        acciones: [[t('common.accept'), `fichResolverSolicitud(${r.id}, true)`, true], [t('common.reject'), `fichResolverSolicitud(${r.id}, false)`]]});
+    });
     (DB.turnoSwapRequests || []).filter(r => r.status === 'pending_owner').forEach(r => {
       const de = (DB.employees || []).find(e => e.id === r.fromEmployeeId), a = (DB.employees || []).find(e => e.id === r.toEmployeeId);
       const turno = (DB.turnos || []).find(x => x.id === r.fromTurnoId);

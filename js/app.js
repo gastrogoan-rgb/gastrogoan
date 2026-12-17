@@ -5193,6 +5193,7 @@ function openPromoModal(id, fecha, prefill){
     </div>
   `);
   promoPrecioPrev();
+  ggSelectBuscable('promo-dish', gl({es:'Buscar plato o bebida…', ca:'Cercar plat o beguda…', en:'Search dish or drink…'}));
   const ta = document.getElementById('promo-descripcion'); if(ta && typeof lpAuto === 'function') lpAuto(ta);
 }
 function togglePromoDiscountFields(){

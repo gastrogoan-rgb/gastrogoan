@@ -7,7 +7,7 @@
 
 /* ───────── 1. ALARMA PERSISTENTE, SONIDO ACTIVADO Y PANTALLA ENCENDIDA (#1) ─────────
    Un único pitido corto se pierde con la cocina a mil. Mientras haya algo por atender (pedidos de la web pendientes, reservas por
-   confirmar) suena cada 8 s, parpadea la franja y el título de la pestaña cuenta cuántos hay. Los navegadores no dejan sonar sin un
+   confirmar) suena cada 8 s al principio y se va espaciando hasta callar (ver «Cuándo SUENA»), parpadea la franja y el título de la pestaña cuenta cuántos hay. Los navegadores no dejan sonar sin un
    toque previo: cualquier toque en la pantalla desbloquea el sonido y, si aún no ha habido ninguno, un botón lo dice claro. */
 const ENT_ALARMA_OFF_LS = 'gastrogoan_alarma_off';
 let entAudio = null, entWake = null, entTituloBase = null, entUltimoN = -1;
@@ -51,13 +51,76 @@ function entToggleAlarma(){
   try{ if(entAlarmaApagada()) localStorage.removeItem(ENT_ALARMA_OFF_LS); else localStorage.setItem(ENT_ALARMA_OFF_LS, '1'); }catch(e){}
   entAlarmaTick(); if(typeof renderTPV === 'function') renderTPV();
 }
-// Cuántas cosas esperan a que alguien decida: pedidos de la web por aceptar y reservas por confirmar.
-function entPendientesAtencion(){
+// Qué espera a que alguien decida: pedidos de la web por aceptar y reservas por confirmar (con su fecha).
+function entPendientesDetalle(){
+  const out = [];
   try{
-    if(typeof DB === 'undefined' || !DB || !DB.tpvOrders) return 0;
+    if(typeof DB === 'undefined' || !DB || !DB.tpvOrders) return out;
     const hoy = todayStr();
-    return getPendingOnlineOrders().length + (DB.reservations || []).filter(r => r && r.origen === 'publico' && r.status === 'pendiente' && (r.date || hoy) >= hoy).length;
-  }catch(e){ return 0; }
+    getPendingOnlineOrders().forEach(o => out.push({clave: 'o' + o.id, tipo: 'pedido', hoy: true, creado: o.createdAt}));
+    (DB.reservations || []).filter(r => r && r.origen === 'publico' && r.status === 'pendiente' && (r.date || hoy) >= hoy)
+      .forEach(r => out.push({clave: 'r' + r.id, tipo: 'reserva', hoy: (r.date || hoy) === hoy, creado: r.createdAt}));
+  }catch(e){}
+  return out;
+}
+function entPendientesAtencion(){ return entPendientesDetalle().length; }
+/* ─ Cuándo SUENA (17/12, queja de un cliente: «suena un pling todo el rato») ─
+   La alarma sonaba cada 8 s MIENTRAS hubiera algo pendiente, sin límite: una reserva de grupo por confirmar para el mes que
+   viene, o un pedido que nadie atendía, convertía la sala en un hilo musical hasta el día siguiente. Ahora el sonido
+   se gasta con la edad de lo pendiente (la franja roja y el título siguen hasta que alguien decide):
+     · menos de 2 min desde que llegó → cada 8 s  (la cocina a mil: que no se pierda)
+     · de 2 a 15 min                  → cada minuto (recordatorio)
+     · pasados 15 min                 → en silencio (ya lo ha visto todo el mundo; sigue la franja)
+   Las reservas solo suenan si son de HOY: una de otro día no es urgente de atender (su aviso de llegada ya sonó una vez). */
+const ENT_ALARMA_FASES = [{hasta: 2 * 60000, cada: 8000}, {hasta: 15 * 60000, cada: 60000}];
+const entVistoPrimero = {};
+let entUltimoSonido = null;
+function entAhora(){ return Date.now(); }
+function entAlarmaIntervalo(edadMs){
+  for(const f of ENT_ALARMA_FASES) if(edadMs < f.hasta) return f.cada;
+  return Infinity;
+}
+// ¿Toca sonar ahora? Decide solo con la edad del pendiente MÁS NUEVO: si llega algo nuevo, vuelve a sonar con ganas.
+function entAlarmaDecidir(edadesMs, ahora, ultimoSonido){
+  if(!edadesMs.length) return false;
+  const cada = entAlarmaIntervalo(Math.min(...edadesMs));
+  if(cada === Infinity) return false;
+  return ultimoSonido == null || ahora - ultimoSonido >= cada - 500;
+}
+const entSilenciados = new Set();   // lo que el usuario ha dado por visto con «Silenciar»: no suena ni sale el aviso hasta que llegue algo nuevo
+function entEdadesUrgentes(ahora){
+  const det = entPendientesDetalle(), vistos = new Set(), edades = [];
+  det.forEach(d => {
+    vistos.add(d.clave);
+    if(entVistoPrimero[d.clave] == null) entVistoPrimero[d.clave] = ahora;
+    if(!d.hoy || entSilenciados.has(d.clave)) return;   // una reserva de otro día no es urgente de atender
+    const c = d.creado ? Date.parse(d.creado) : NaN;
+    edades.push(Math.max(0, ahora - (isNaN(c) ? entVistoPrimero[d.clave] : c)));
+  });
+  Object.keys(entVistoPrimero).forEach(k => { if(!vistos.has(k)) delete entVistoPrimero[k]; });   // lo ya atendido se olvida
+  [...entSilenciados].forEach(k => { if(!vistos.has(k)) entSilenciados.delete(k); });
+  return edades;
+}
+/* Aviso con TEXTO (17/12): el cliente oía «una sirena» sin saber qué era ni dónde mirar, porque la franja roja solo existía dentro de
+   «Para llevar» del TPV. Ahora, estés donde estés, mientras algo espere y no lo hayas silenciado sale un cartel que dice QUÉ es. */
+function entAvisoPendientes(){
+  let el = document.getElementById('gg-alarma-pend');
+  const det = entAlarmaApagada() ? [] : entPendientesDetalle().filter(d => !entSilenciados.has(d.clave));
+  if(!det.length){ if(el) el.remove(); return; }
+  const np = det.filter(d => d.tipo === 'pedido').length, nr = det.length - np;
+  const partes = [];
+  if(np) partes.push(gl({es: np === 1 ? '1 pedido de la web por aceptar' : `${np} pedidos de la web por aceptar`, ca: np === 1 ? '1 comanda de la web per acceptar' : `${np} comandes de la web per acceptar`, en: np === 1 ? '1 web order to accept' : `${np} web orders to accept`}));
+  if(nr) partes.push(gl({es: nr === 1 ? '1 reserva por confirmar' : `${nr} reservas por confirmar`, ca: nr === 1 ? '1 reserva per confirmar' : `${nr} reserves per confirmar`, en: nr === 1 ? '1 booking to confirm' : `${nr} bookings to confirm`}));
+  if(!el){ el = document.createElement('div'); el.id = 'gg-alarma-pend'; el.setAttribute('role', 'alert'); document.body.appendChild(el); }
+  const destino = np ? 'tpv' : 'reservas';
+  const html = `<i class="ti ti-bell-ringing" aria-hidden="true"></i><span class="gg-ap-txt"><b>${escapeHtml(gl({es:'Es esta alarma:', ca:'És aquesta alarma:', en:'This is the alarm:'}))}</b> ${escapeHtml(partes.join(' · '))}</span>`
+    + `<button type="button" class="btn btn-sm btn-fino btn-toque" onclick="navigate('${destino}')">${escapeHtml(gl({es:'Ver', ca:'Veure', en:'View'}))}</button>`
+    + `<button type="button" class="btn btn-sm btn-fino btn-toque" onclick="entSilenciar()">${escapeHtml(gl({es:'Silenciar', ca:'Silenciar', en:'Mute'}))}</button>`;
+  if(el.dataset.h !== html){ el.innerHTML = html; el.dataset.h = html; }
+}
+function entSilenciar(){
+  entPendientesDetalle().forEach(d => entSilenciados.add(d.clave));
+  entAvisoPendientes();
 }
 function entAlarmaTick(){
   try{
@@ -68,9 +131,14 @@ function entAlarmaTick(){
       document.body.classList.toggle('ent-alarma', n > 0);
       document.title = n > 0 ? '(' + n + ') ' + gl({es:'¡Atiende!', ca:'Atén!', en:'Attend!'}) + ' — ' + entTituloBase : entTituloBase;
     }
+    entAvisoPendientes();
     if(n > 0){
-      entPitido(2);
-      try{ if(navigator.vibrate) navigator.vibrate([180, 90, 180]); }catch(e){}
+      const ahora = entAhora();
+      if(entAlarmaDecidir(entEdadesUrgentes(ahora), ahora, entUltimoSonido)){
+        entUltimoSonido = ahora;
+        entPitido(2);
+        try{ if(navigator.vibrate) navigator.vibrate([180, 90, 180]); }catch(e){}
+      }
     }
   }catch(e){}
 }

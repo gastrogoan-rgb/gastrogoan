@@ -1,6 +1,6 @@
 # Plan de trabajo de la app (dictado por el dueño el 12/12/2026)
 
-> **Estado: EN EJECUCIÓN desde el 16/12** (el dueño: «ponte a ello, crea el plan y ejecútalo»). Tanda 1 hecha; ver «Registro de avance».
+> **Estado: EN EJECUCIÓN desde el 16/12** (el dueño: «ponte a ello, crea el plan y ejecútalo»). Tandas 1-4 hechas y 5 en curso; ver «Registro de avance».
 > Este documento es el **encargo completo**, el **prompt de trabajo**, el **plan** y la **lista de comprobación**. Si algo de aquí contradice a `CLAUDE.md`, se pregunta antes de tocar; si no hay contradicción, manda este plan.
 
 ---
@@ -234,3 +234,13 @@ Orden recomendado: T1 → T3 → T9 → T10 (lo que más afecta al servicio) y e
   - Frases: 296 de 74 autores del sector, todas con fuente; fuera escritores/políticos y 68 atribuidas a chefs sin verificar; Batali fuera por riesgo de imagen (decisión del dueño pendiente).
   - Comprar licencia: el enlace responde (240 € + IVA, sin instalación); el dueño debe confirmar con un clic que Stripe lo tiene activo.
   - Pendiente del bloque 1 para el barrido con el dueño: lo que él encontró (no llegó al chat) y la revisión de permisos de empleados.
+
+- **17/12 · Tanda 2 (bloque 2: página inicial) — HECHA** (sello 17/12/2026 18:09). Idioma por aparato (`getLang` ya no lee `DB.business.lang`), indicador de nube con prueba real de ida y vuelta (`pruebaNubeIdaYVuelta`), Centro de ayuda con «Dudas grandes» (7 FAQs nuevas, índices de grupos corregidos), chat (no leído por negocio, DM abierto se marca leído) y campana. Pruebas: `idioma-por-aparato`, `nube-prueba-real`, `ayuda-grandes-dudas`, `chat-bloque2`.
+- **17/12 · Tanda 3 (cocina↔sala) — HECHA** (sello 17/12/2026 19:25). Avisos urgentes en pantalla (banner rojo persistente + sonido + vibración, solo canales visibles), «Avisar a cocina» desde Sala con su ticket impreso, Comandas de cocina sin huecos con tickets de distinta altura (`kdsAcomodar`). Pruebas: `aviso-cocina-sala`, `kds-sin-huecos`. **Queda para T9:** agotado y mensajes del TPV también por ticket.
+- **17/12 · Tanda 4 (iconos) — HECHA.** Decisión del dueño: **la web pública va SIN iconos de comida** (ni en carpetas ni en la entrada; el catálogo ya no viaja dentro de `reservagastrogoan.html`, ~95 KB menos) y los iconos internos se amplían: catálogo a 486 (aves y caza, cerdo, ternera, cordero, pulpo, despensa…), con grupos nuevos «Aves y caza» y «Despensa», y el icono de cada sección se adivina por el nombre (`ICONOS_PALABRAS`). El generador ya no escribe en la web pública y tolera glifos que SVGO no puede optimizar. Pruebas: `iconos-comida` (+1, y el caso de la web ahora exige cero iconos), `web-publica-pasos`.
+- **17/12 · Tanda 5 (Oferta, Proveedores, Mega Lista) — EN CURSO.**
+  - Food cost objetivo por carta y por menú (`fcObjetivo`, vacío = el del negocio): campo «Objetivo FC» en el editor, semáforo verde (≤) / rojo (>) en cada plato comparando el valor que se ve, y en el menú el food cost medio y el de la peor combinación, más el de cada opción «si el cliente la elige». Sala usa «CB» (coste de bebida). Prueba `food-cost-objetivo` (cuentas a mano).
+  - Buscador en los desplegables largos (`ggSelectBuscable`, js/menu.js): opción de menú (plato y bebida), cliente del vale regalo y plato de la promoción. Sin tildes, por carpeta, elige el único resultado.
+  - Mega Lista: el catálogo base no trae duplicados en es/ca/en ni entre cocina y sala, ids estables (GG-123 verificado). Prueba `megalista-seed-sin-duplicados`.
+  - Proveedores: nombre y cuatro botones (i · artículos · historial · ⋯) en una fila también en 360 px (probado a mano con la prueba de medidas; `proveedores.mjs` actualizada).
+  - I+D: revisado sin cambios (91 casos + simulación pasan; los errores de clave/cuota/modelo ya tienen mensaje propio).
