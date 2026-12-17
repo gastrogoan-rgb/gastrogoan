@@ -8085,36 +8085,36 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
 #gg-alarma-pend .btn{flex:none}
 
 /* ═══ Fichajes e incidencias (17/12) ═══ */
-.fi-barra{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 14px}
-.fi-barra select{min-width:180px;max-width:260px}
-.fi-chips{display:inline-flex;gap:6px}
-.fi-desc{margin-left:auto}
-.fi-cifras{margin-bottom:12px}
-.fi-nota{display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;font-size:13px;color:var(--muted)}
-.fi-card{margin-bottom:14px}
-.fi-n{font-family:var(--mono);font-size:12px;color:var(--muted);margin-left:6px}
-.fi-tabn{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;line-height:18px;text-align:center;margin-left:4px}
-.fi-fila{display:grid;grid-template-columns:minmax(150px,220px) 120px minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--hair)}
-.fi-quien{display:flex;flex-direction:column;gap:1px;min-width:0}
-.fi-fecha{font-size:12px;color:var(--muted)}
-.fi-chip{font-family:var(--mono);font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border:1px solid var(--hair);border-radius:3px;text-align:center;white-space:nowrap}
-.fi-chip-rojo{color:var(--red);background:var(--red-l);border-color:var(--red)}
-.fi-chip-ambar{color:#7A5200;background:#FBF1DA;border-color:#C9A24B}
-.fi-chip-gris{color:var(--muted)}
-.fi-detalle{font-size:13px;overflow-wrap:break-word;min-width:0}
-.fi-resumen{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
-.fi-emp{border:1px solid var(--hair);border-radius:3px;padding:12px 14px;background:#fff}
-.fi-emp h4{margin:0 0 8px;font-size:15px}
-.fi-emp-g{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
-.fi-emp-g div{display:flex;flex-direction:column;gap:1px;min-width:0}
-.fi-emp-g span{font-size:11px;color:var(--muted);font-family:var(--mono);letter-spacing:.04em;text-transform:uppercase}
-.fi-emp-g b{font-family:var(--mono);font-size:14px;font-weight:600}
-.fi-neg{color:var(--red)}
-.fi-sub{font-size:13px;color:var(--muted);margin:0 0 10px}
-.fi-aviso{display:flex;gap:6px;align-items:flex-start}
+.fj-barra{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 14px}
+.fj-barra select{min-width:180px;max-width:260px}
+.fj-chips{display:inline-flex;gap:6px}
+.fj-desc{margin-left:auto}
+.fj-cifras{margin-bottom:12px}
+.fj-nota{display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;font-size:13px;color:var(--muted)}
+.fj-card{margin-bottom:14px}
+.fj-n{font-family:var(--mono);font-size:12px;color:var(--muted);margin-left:6px}
+.fj-tabn{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;line-height:18px;text-align:center;margin-left:4px}
+.fj-fila{display:grid;grid-template-columns:minmax(150px,220px) 120px minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--hair)}
+.fj-quien{display:flex;flex-direction:column;gap:1px;min-width:0}
+.fj-fecha{font-size:12px;color:var(--muted)}
+.fj-chip{font-family:var(--mono);font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border:1px solid var(--hair);border-radius:3px;text-align:center;white-space:nowrap}
+.fj-chip-rojo{color:var(--red);background:var(--red-l);border-color:var(--red)}
+.fj-chip-ambar{color:#7A5200;background:#FBF1DA;border-color:#C9A24B}
+.fj-chip-gris{color:var(--muted)}
+.fj-detalle{font-size:13px;overflow-wrap:break-word;min-width:0}
+.fj-resumen{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.fj-emp{border:1px solid var(--hair);border-radius:3px;padding:12px 14px;background:#fff}
+.fj-emp h4{margin:0 0 8px;font-size:15px}
+.fj-emp-g{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+.fj-emp-g div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.fj-emp-g span{font-size:11px;color:var(--muted);font-family:var(--mono);letter-spacing:.04em;text-transform:uppercase}
+.fj-emp-g b{font-family:var(--mono);font-size:14px;font-weight:600}
+.fj-neg{color:var(--red)}
+.fj-sub{font-size:13px;color:var(--muted);margin:0 0 10px}
+.fj-aviso{display:flex;gap:6px;align-items:flex-start}
 @media (max-width:640px){
-  .fi-fila{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"quien chip" "det det" "btn btn"}
-  .fi-fila .fi-quien{grid-area:quien}.fi-fila .fi-chip{grid-area:chip}.fi-fila .fi-detalle{grid-area:det}.fi-fila > .btn{grid-area:btn;justify-self:start}
-  .fi-desc{margin-left:0;flex:1 1 100%}
-  .fi-barra select{max-width:none;flex:1 1 100%}
+  .fj-fila{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"quien chip" "det det" "btn btn"}
+  .fj-fila .fj-quien{grid-area:quien}.fj-fila .fj-chip{grid-area:chip}.fj-fila .fj-detalle{grid-area:det}.fj-fila > .btn{grid-area:btn;justify-self:start}
+  .fj-desc{margin-left:0;flex:1 1 100%}
+  .fj-barra select{max-width:none;flex:1 1 100%}
 }

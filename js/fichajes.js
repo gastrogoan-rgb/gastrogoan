@@ -139,26 +139,26 @@ function renderHorariosFichajes(){
   const sel = `<select id="fich-emp" aria-label="${escapeHtml(gl({es:'Empleado', ca:'Empleat', en:'Employee'}))}" onchange="fichSetEmp(this.value)"><option value="">${escapeHtml(gl({es:'Todo el equipo', ca:'Tot l\'equip', en:'Whole team'}))}</option>${C.empleados.map(x => `<option value="${x.e.id}"${String(x.e.id) === String(fichEmp) ? ' selected' : ''}>${escapeHtml(x.e.name)}</option>`).join('')}</select>`;
   const tot = C.empleados.reduce((a, x) => ({h: a.h + x.resumen.horas, p: a.p + x.resumen.previstas}), {h: 0, p: 0});
   box.innerHTML = `
-    <div class="fi-barra">
+    <div class="fj-barra">
       ${ggPeriodoHtml({anio: fichAnio, mes: fichMesN, cb: 'fichPeriodo', datos, anual: false})}
       ${sel}
-      <span class="fi-chips">${chip('inc', gl({es:'Incidencias', ca:'Incidències', en:'Incidents'}))}${chip('todo', gl({es:'Todo', ca:'Tot', en:'All'}))}</span>
-      <button type="button" class="btn btn-fino is-on fi-desc" onclick="fichDescargar('xlsx')"><i class="ti ti-download"></i> ${escapeHtml(gl({es:'Descargar para la nómina', ca:'Descarregar per a la nòmina', en:'Download for payroll'}))}</button>
+      <span class="fj-chips">${chip('inc', gl({es:'Incidencias', ca:'Incidències', en:'Incidents'}))}${chip('todo', gl({es:'Todo', ca:'Tot', en:'All'}))}</span>
+      <button type="button" class="btn btn-fino is-on fj-desc" onclick="fichDescargar('xlsx')"><i class="ti ti-download"></i> ${escapeHtml(gl({es:'Descargar para la nómina', ca:'Descarregar per a la nòmina', en:'Download for payroll'}))}</button>
       <button type="button" class="btn btn-fino" onclick="fichDescargar('csv')" aria-label="CSV">CSV</button>
     </div>
-    <div class="st-resumen fi-cifras">
+    <div class="st-resumen fj-cifras">
       <div class="st-cel"><span class="st-cel-et">${escapeHtml(gl({es:'Horas fichadas', ca:'Hores fitxades', en:'Hours clocked'}))}</span><b>${fmtDuracion(tot.h)}</b></div>
       <div class="st-cel"><span class="st-cel-et">${escapeHtml(gl({es:'Horas previstas', ca:'Hores previstes', en:'Planned hours'}))}</span><b>${fmtDuracion(tot.p)}</b></div>
       <div class="st-cel${abiertas ? ' is-bajo' : ''}"><span class="st-cel-et">${escapeHtml(gl({es:'Por resolver', ca:'Per resoldre', en:'To resolve'}))}</span><b>${abiertas}</b></div>
     </div>
-    ${abiertas ? `<p class="fi-nota"><i class="ti ti-info-circle"></i> ${escapeHtml(gl({es:'«Sin fichar» y «Sin salida» no cuentan horas hasta que las corrijas: la nómina saldría corta.', ca:'«Sense fitxar» i «Sense sortida» no compten hores fins que les corregeixis: la nòmina sortiria curta.', en:'"No clock-in" and "No clock-out" count no hours until you fix them: payroll would come out short.'}))}</p>` : ''}
-    <section class="es-card fi-card">
-      <h3 class="es-tit">${escapeHtml(gl({es:'Incidencias del mes', ca:'Incidències del mes', en:'Incidents this month'}))} <span class="fi-n">${lista.length}</span></h3>
-      <div class="fi-lista" id="fich-lista">${lista.length ? lista.map(fichFilaHtml).join('') : `<div class="empty"><i class="ti ti-circle-check"></i>${escapeHtml(gl({es:'Sin incidencias este mes. Todo cuadra con los turnos.', ca:'Sense incidències aquest mes. Tot quadra amb els torns.', en:'No incidents this month. Everything matches the shifts.'}))}</div>`}</div>
+    ${abiertas ? `<p class="fj-nota"><i class="ti ti-info-circle"></i> ${escapeHtml(gl({es:'«Sin fichar» y «Sin salida» no cuentan horas hasta que las corrijas: la nómina saldría corta.', ca:'«Sense fitxar» i «Sense sortida» no compten hores fins que les corregeixis: la nòmina sortiria curta.', en:'"No clock-in" and "No clock-out" count no hours until you fix them: payroll would come out short.'}))}</p>` : ''}
+    <section class="es-card fj-card">
+      <h3 class="es-tit">${escapeHtml(gl({es:'Incidencias del mes', ca:'Incidències del mes', en:'Incidents this month'}))} <span class="fj-n">${lista.length}</span></h3>
+      <div class="fj-lista" id="fich-lista">${lista.length ? lista.map(fichFilaHtml).join('') : `<div class="empty"><i class="ti ti-circle-check"></i>${escapeHtml(gl({es:'Sin incidencias este mes. Todo cuadra con los turnos.', ca:'Sense incidències aquest mes. Tot quadra amb els torns.', en:'No incidents this month. Everything matches the shifts.'}))}</div>`}</div>
     </section>
-    <section class="es-card fi-card">
+    <section class="es-card fj-card">
       <h3 class="es-tit">${escapeHtml(gl({es:'Resumen por empleado', ca:'Resum per empleat', en:'Summary by employee'}))}</h3>
-      <div class="fi-resumen">${C.empleados.filter(x => !fichEmp || String(x.e.id) === String(fichEmp)).map(fichResumenHtml).join('') || `<div class="empty">${escapeHtml(gl({es:'No hay empleados en esta área.', ca:'No hi ha empleats en aquesta àrea.', en:'No employees in this area.'}))}</div>`}</div>
+      <div class="fj-resumen">${C.empleados.filter(x => !fichEmp || String(x.e.id) === String(fichEmp)).map(fichResumenHtml).join('') || `<div class="empty">${escapeHtml(gl({es:'No hay empleados en esta área.', ca:'No hi ha empleats en aquesta àrea.', en:'No employees in this area.'}))}</div>`}</div>
     </section>`;
 }
 function fichFilaHtml(i){
@@ -167,23 +167,23 @@ function fichFilaHtml(i){
   const btn = i.tipo === 'sinfichar'
     ? `<button type="button" class="btn btn-sm btn-fino is-on" onclick="${quien}"><i class="ti ti-plus"></i> ${escapeHtml(gl({es:'Añadir fichaje', ca:'Afegir fitxatge', en:'Add clock-in'}))}</button>`
     : `<button type="button" class="btn btn-sm btn-fino${i.abierta ? ' is-on' : ''}" onclick="${quien}"><i class="ti ti-pencil"></i> ${escapeHtml(gl({es:'Corregir', ca:'Corregir', en:'Fix'}))}</button>`;
-  return `<div class="gg-fila fi-fila fi-${tp.c}" data-tipo="${i.tipo}">
-    <div class="gg-fila-nombre fi-quien"><b>${escapeHtml(i.nombre)}</b><span class="fi-fecha">${escapeHtml(fichFechaLegible(i.fecha))}</span></div>
-    <span class="fi-chip fi-chip-${tp.c}">${escapeHtml(gl(tp.l))}</span>
-    <div class="gg-fila-extra fi-detalle">${escapeHtml(i.detalle)}</div>
+  return `<div class="gg-fila fj-fila fj-${tp.c}" data-tipo="${i.tipo}">
+    <div class="gg-fila-nombre fj-quien"><b>${escapeHtml(i.nombre)}</b><span class="fj-fecha">${escapeHtml(fichFechaLegible(i.fecha))}</span></div>
+    <span class="fj-chip fj-chip-${tp.c}">${escapeHtml(gl(tp.l))}</span>
+    <div class="gg-fila-extra fj-detalle">${escapeHtml(i.detalle)}</div>
     ${btn}
   </div>`;
 }
 function fichResumenHtml(x){
   const R = x.resumen, dif = R.horas - R.previstas;
   const l = (es, ca, en, v) => `<div><span>${escapeHtml(gl({es, ca, en}))}</span><b>${v}</b></div>`;
-  return `<div class="fi-emp" data-emp="${x.e.id}">
+  return `<div class="fj-emp" data-emp="${x.e.id}">
     <h4>${escapeHtml(x.e.name)}</h4>
-    <div class="fi-emp-g">
+    <div class="fj-emp-g">
       ${l('Días fichados', 'Dies fitxats', 'Days clocked', R.diasFichados)}
       ${l('Horas fichadas', 'Hores fitxades', 'Hours clocked', fmtDuracion(R.horas))}
       ${l('Horas previstas', 'Hores previstes', 'Planned hours', fmtDuracion(R.previstas))}
-      ${l('Diferencia', 'Diferència', 'Difference', `<span class="${dif < -FICH_UMBRAL_H ? 'fi-neg' : ''}">${dif >= 0 ? '+' : '−'}${fmtDuracion(Math.abs(dif))}</span>`)}
+      ${l('Diferencia', 'Diferència', 'Difference', `<span class="${dif < -FICH_UMBRAL_H ? 'fj-neg' : ''}">${dif >= 0 ? '+' : '−'}${fmtDuracion(Math.abs(dif))}</span>`)}
       ${l('Horas de más', 'Hores de més', 'Extra hours', fmtDuracion(R.extra))}
       ${l('Sin fichar / sin salida', 'Sense fitxar / sense sortida', 'No in / no out', `${R.sinfichar} / ${R.sinsalida}`)}
       ${l('Llegadas tarde', 'Arribades tard', 'Late arrivals', R.tarde)}
@@ -208,7 +208,7 @@ function fichAbrirEditor(empId, fecha, fichajeId){
       <h3><i class="ti ti-${f ? 'edit' : 'clock-plus'}"></i> ${escapeHtml(gl(f ? {es:'Corregir fichaje', ca:'Corregir fitxatge', en:'Fix clock-in'} : {es:'Añadir fichaje', ca:'Afegir fitxatge', en:'Add clock-in'}))}</h3>
       <button class="modal-close" onclick="closeModal()">&times;</button>
     </div>
-    <p class="fi-sub"><b>${escapeHtml(e.name)}</b> · ${escapeHtml(fichFechaLegible(fecha))}${prev.turno ? ` · ${escapeHtml(gl({es:'turno', ca:'torn', en:'shift'}))} ${escapeHtml(turnoHorarioLabel(prev.turno))}` : ` · ${escapeHtml(gl({es:'sin turno planificado', ca:'sense torn planificat', en:'no planned shift'}))}`}</p>
+    <p class="fj-sub"><b>${escapeHtml(e.name)}</b> · ${escapeHtml(fichFechaLegible(fecha))}${prev.turno ? ` · ${escapeHtml(gl({es:'turno', ca:'torn', en:'shift'}))} ${escapeHtml(turnoHorarioLabel(prev.turno))}` : ` · ${escapeHtml(gl({es:'sin turno planificado', ca:'sense torn planificat', en:'no planned shift'}))}`}</p>
     <div class="field-row">
       <div class="field"><label for="fich-ent">${escapeHtml(gl({es:'Entrada', ca:'Entrada', en:'Clock-in'}))}</label><input type="time" id="fich-ent" value="${ent}"></div>
       <div class="field"><label for="fich-sal">${escapeHtml(gl({es:'Salida', ca:'Sortida', en:'Clock-out'}))}</label><input type="time" id="fich-sal" value="${sal}"></div>
@@ -218,8 +218,8 @@ function fichAbrirEditor(empId, fecha, fichajeId){
       <select id="fich-motivo">${FICH_MOTIVOS.map(m => `<option value="${m.k}"${m.k === motivoIni ? ' selected' : ''}>${escapeHtml(gl(m.l))}</option>`).join('')}</select>
     </div>
     <div class="field"><label for="fich-nota">${escapeHtml(gl({es:'Nota (obligatoria si eliges «Otro»)', ca:'Nota (obligatòria si tries «Altre»)', en:'Note (required for «Other»)'}))}</label><input type="text" id="fich-nota" maxlength="140" autocomplete="off"></div>
-    ${f && f.original ? `<p class="fi-sub">${escapeHtml(gl({es:'Fichado originalmente:', ca:'Fitxat originalment:', en:'Originally clocked:'}))} ${fichHoraTxt(f.original.entrada) || '—'} – ${fichHoraTxt(f.original.salida) || '—'}</p>` : ''}
-    <p class="fi-sub fi-aviso"><i class="ti ti-shield-check"></i> ${escapeHtml(gl({es:'Se guarda quién lo cambió, cuándo, la hora de antes y la de después.', ca:'Es guarda qui ho ha canviat, quan, l\'hora d\'abans i la de després.', en:'We keep who changed it, when, and the time before and after.'}))}</p>
+    ${f && f.original ? `<p class="fj-sub">${escapeHtml(gl({es:'Fichado originalmente:', ca:'Fitxat originalment:', en:'Originally clocked:'}))} ${fichHoraTxt(f.original.entrada) || '—'} – ${fichHoraTxt(f.original.salida) || '—'}</p>` : ''}
+    <p class="fj-sub fj-aviso"><i class="ti ti-shield-check"></i> ${escapeHtml(gl({es:'Se guarda quién lo cambió, cuándo, la hora de antes y la de después.', ca:'Es guarda qui ho ha canviat, quan, l\'hora d\'abans i la de després.', en:'We keep who changed it, when, and the time before and after.'}))}</p>
     <div class="modal-footer">
       <button class="btn btn-fino" onclick="closeModal()">${escapeHtml(t('common.cancel'))}</button>
       <button class="btn btn-fino is-on" onclick="fichGuardar()"><i class="ti ti-device-floppy"></i> ${escapeHtml(t('common.save'))}</button>

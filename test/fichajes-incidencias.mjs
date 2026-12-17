@@ -64,7 +64,7 @@ await caso('Un fichaje abierto de más de 16 h ya no cuenta horas «hasta ahora�
   assert.equal(r.viejo, 0); assert.ok(Math.abs(r.reciente - 2) < 0.01, JSON.stringify(r));
 });
 await caso('La pestaña «Fichajes» está en Horarios, con el número de pendientes, y lista las incidencias con su botón', async () => {
-  const r = await page.evaluate(() => ({tab: !!document.querySelector('.hr-tabs [onclick*="fichajes"]'), filas: document.querySelectorAll('#fich-lista .fi-fila').length, botones: [...document.querySelectorAll('#fich-lista .fi-fila[data-tipo="sinfichar"] .btn')].map(b => b.innerText.trim())}));
+  const r = await page.evaluate(() => ({tab: !!document.querySelector('.hr-tabs [onclick*="fichajes"]'), filas: document.querySelectorAll('#fich-lista .fj-fila').length, botones: [...document.querySelectorAll('#fich-lista .fj-fila[data-tipo="sinfichar"] .btn')].map(b => b.innerText.trim())}));
   assert.ok(r.tab && r.filas === 6 && /Añadir fichaje/.test(r.botones[0]), JSON.stringify(r));
 });
 await caso('Añadir el fichaje que se olvidó (03 de noviembre): entra con el turno ya puesto, exige motivo, queda marcado «añadido a mano» con rastro, y la incidencia desaparece', async () => {
@@ -112,7 +112,7 @@ await caso('Solo el propietario: con sesión de empleado la pestaña no deja ent
 });
 await caso('En 360 px no se sale de la pantalla y las filas se apilan', async () => {
   await page.setViewport({width:360, height:800}); await page.evaluate(() => { fichSoloInc = false; renderHorariosFichajes(); }); await esperar(300);
-  const r = await page.evaluate(() => ({ancho: document.documentElement.scrollWidth, vp: innerWidth, fila: (() => { const f = document.querySelector('.fi-fila'); const b = f.getBoundingClientRect(); return {w: Math.round(b.width), r: Math.round(b.right)}; })()}));
+  const r = await page.evaluate(() => ({ancho: document.documentElement.scrollWidth, vp: innerWidth, fila: (() => { const f = document.querySelector('.fj-fila'); const b = f.getBoundingClientRect(); return {w: Math.round(b.width), r: Math.round(b.right)}; })()}));
   assert.ok(r.ancho <= r.vp + 1 && r.fila.r <= r.vp, JSON.stringify(r));
   await page.setViewport({width:1280, height:900});
 });

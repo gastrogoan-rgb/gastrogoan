@@ -5512,7 +5512,7 @@ function renderHorarios(){
       <div class="left">
         <button type="button" class="btn btn-sm btn-fino ${horariosTab==='personal'?'is-on active':''}" onclick="setHorariosTab('personal')"><i class="ti ti-users"></i> ${t('label.staff')}</button>
         <button type="button" class="btn btn-sm btn-fino ${horariosTab==='calendario'?'is-on active':''}" onclick="setHorariosTab('calendario')"><i class="ti ti-calendar"></i> ${t('label.calendar')}</button>
-        <button type="button" class="btn btn-sm btn-fino owner-strict ${horariosTab==='fichajes'?'is-on active':''}" onclick="setHorariosTab('fichajes')"><i class="ti ti-clock-check"></i> ${gl({es:'Fichajes', ca:'Fitxatges', en:'Clock-ins'})}${(() => { const n = (typeof fichContarAbiertas === 'function') ? fichContarAbiertas(new Date().getFullYear(), new Date().getMonth()) : 0; return n ? ` <span class="fi-tabn">${n}</span>` : ''; })()}</button>
+        <button type="button" class="btn btn-sm btn-fino owner-strict ${horariosTab==='fichajes'?'is-on active':''}" onclick="setHorariosTab('fichajes')"><i class="ti ti-clock-check"></i> ${gl({es:'Fichajes', ca:'Fitxatges', en:'Clock-ins'})}${(() => { const n = (typeof fichContarAbiertas === 'function') ? fichContarAbiertas(new Date().getFullYear(), new Date().getMonth()) : 0; return n ? ` <span class="fj-tabn">${n}</span>` : ''; })()}</button>
       </div>
     </div>
     <div id="horarios-tab-content"></div>
