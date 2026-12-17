@@ -8131,3 +8131,7 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
 .pc-res-cat{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:10px;padding:4px 0;border-bottom:1px solid var(--ink);font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .pc-res-cat:first-child{margin-top:0}
 .pc-res-cat b{font-weight:600;color:var(--ink)}
+
+.merma-cant{display:flex;gap:8px;align-items:center}
+.merma-cant input{flex:1 1 auto;min-width:0}
+.merma-cant select{flex:0 0 84px}
