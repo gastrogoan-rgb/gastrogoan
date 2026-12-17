@@ -410,6 +410,71 @@ function entImprimirEtiquetas(orderId){
   printViaBrowser(h, ancho, gl({es:'Etiquetas de bolsa', ca:'Etiquetes de bossa', en:'Bag labels'}), {html: true});
 }
 
+/* ───────── RUTAS SUGERIDAS (17/12) ─────────
+   El reparto salía pedido a pedido: cada domicilio se asignaba solo y la «ruta» solo existía DESPUÉS de repartirlos (los de un mismo
+   repartidor). Ahora el panel de Repartos propone cómo juntar los que AÚN NO HAN SALIDO en vueltas razonables, sin coste (nada de APIs
+   de pago: solo código postal, hora prometida y un tope de paradas):
+     · misma zona: el mismo código postal o uno vecino (mismo prefijo de 3 cifras y diferencia ≤ 1);
+     · horas compatibles: la hora prometida de cada parada a menos de `ventanaRutaMin` (30 por defecto) de la primera de la ruta;
+     · capacidad: como mucho `maxParadasPorRuta` (4 por defecto) paradas;
+     · sin pisar a nadie: un pedido ya asignado solo se junta con los del MISMO repartidor.
+   Solo se enseñan las rutas de 2 o más paradas (un domicilio suelto no necesita sugerencia). «Asignar ruta» pone al repartidor elegido en todos
+   sus pedidos de una vez; «Abrir en Maps» abre la vuelta con las paradas ordenadas por hora. No cambia nada por sí sola. */
+function entCpVecinos(a, b){
+  const x = String(a || '').replace(/\D/g, ''), y = String(b || '').replace(/\D/g, '');
+  if(!x || !y) return false;
+  if(x === y) return true;
+  return x.length === 5 && y.length === 5 && x.slice(0, 3) === y.slice(0, 3) && Math.abs(parseInt(x) - parseInt(y)) <= 1;
+}
+function entHoraPrometida(o){
+  const v = (typeof ventanaPromesaPedido === 'function') ? ventanaPromesaPedido(o) : null;
+  const t0 = v ? new Date(v.desde).getTime() : NaN;
+  return isNaN(t0) ? new Date(o.createdAt || Date.now()).getTime() : t0;
+}
+function entRutasSugeridas(){
+  const p = (DB.business && DB.business.pedidos) || {};
+  const ventana = (p.ventanaRutaMin != null ? p.ventanaRutaMin : 30) * 60000, max = Math.max(2, p.maxParadasPorRuta != null ? p.maxParadasPorRuta : 4);
+  const pend = getActiveRepartosOrders().filter(o => o.entregaEstado !== 'encamino' && o.entregaEstado !== 'entregado' && o.clienteDireccion);
+  const clave = o => o.repartidorId ? 'emp:' + o.repartidorId : (o.repartidorCourierId ? 'courier:' + o.repartidorCourierId : '');
+  pend.sort((a, b) => entHoraPrometida(a) - entHoraPrometida(b));
+  const rutas = [];
+  pend.forEach(o => {
+    const t0 = entHoraPrometida(o), k = clave(o);
+    const r = rutas.find(x => x.orders.length < max && entCpVecinos(x.orders[0].clienteCodigoPostal, o.clienteCodigoPostal) && Math.abs(t0 - x.t0) <= ventana && (!x.k || !k || x.k === k));
+    if(r){ r.orders.push(o); if(k) r.k = k; }
+    else rutas.push({orders: [o], t0, k});
+  });
+  return rutas.filter(r => r.orders.length >= 2).map((r, i) => {
+    const horas = r.orders.map(entHoraPrometida), fmt = ms => new Date(ms).toTimeString().slice(0, 5);
+    const cps = [...new Set(r.orders.map(o => String(o.clienteCodigoPostal || '').trim()).filter(Boolean))];
+    return {n: i + 1, orders: r.orders, repartidor: r.k, zona: cps.join(' · '), desde: fmt(Math.min(...horas)), hasta: fmt(Math.max(...horas)), cobrar: r.orders.reduce((a, o) => a + (o.pagado ? 0 : orderTotal(o)), 0)};
+  });
+}
+function entRutasSugeridasHtml(){
+  const rutas = entRutasSugeridas();
+  if(!rutas.length) return '';
+  return `<h4 style="margin:6px 0"><i class="ti ti-route"></i> ${escapeHtml(gl({es:'Rutas sugeridas', ca:'Rutes suggerides', en:'Suggested routes'}))} (${rutas.length})</h4>
+    <p class="pr-ayuda" style="margin:0 0 8px">${escapeHtml(gl({es:'Domicilios que aún no han salido, juntos por zona y hora prometida. Solo es una propuesta: no cambia nada hasta que asignes la ruta.', ca:'Domicilis que encara no han sortit, junts per zona i hora promesa. Només és una proposta: no canvia res fins que assignis la ruta.', en:'Deliveries that have not left yet, grouped by area and promised time. It is only a suggestion: nothing changes until you assign the route.'}))}</p>
+    <div class="ent-rutas">${rutas.map(r => `
+      <div class="card ent-ruta" data-ruta="${r.n}">
+        <h3 style="justify-content:space-between;font-size:14px"><span><i class="ti ti-route"></i> ${escapeHtml(gl({es:'Ruta', ca:'Ruta', en:'Route'}))} ${r.n} · ${r.orders.length} ${escapeHtml(gl({es:'paradas', ca:'parades', en:'stops'}))}</span><span class="badge badge-gray">${escapeHtml(r.desde)}${r.hasta !== r.desde ? '–' + escapeHtml(r.hasta) : ''}</span></h3>
+        ${r.zona ? `<div class="txt-xs" style="color:var(--muted);margin-bottom:6px"><i class="ti ti-map-pin"></i> ${escapeHtml(r.zona)}${r.cobrar ? ` · ${escapeHtml(gl({es:'a cobrar', ca:'a cobrar', en:'to collect'}))} ${fmtMoney(r.cobrar)}` : ''}</div>` : ''}
+        <ol class="ent-ruta-paradas">${r.orders.map(o => `<li><b>${escapeHtml(o.clienteNombre || togoOrderLabel(o))}</b> <span class="txt-xs">${escapeHtml(o.clienteDireccion || '')}</span> <small>${escapeHtml(new Date(entHoraPrometida(o)).toTimeString().slice(0, 5))}</small></li>`).join('')}</ol>
+        <div class="ent-ruta-acc">
+          ${(DB.employees.some(e => (e.area || 'cocina') === 'sala') || ((DB.business && DB.business.ownCouriers) || []).length) ? `<span class="ent-ruta-sel">${renderRepartidorFieldHtml('ent-ruta-rep-' + r.n, r.repartidor || '')}</span><button type="button" class="btn btn-sm btn-fino is-on" onclick="entAsignarRuta(${r.n})"><i class="ti ti-user-check"></i> ${escapeHtml(gl({es:'Asignar ruta', ca:'Assignar ruta', en:'Assign route'}))}</button>` : ''}
+          <a class="btn btn-sm btn-fino" href="${escapeHtml(buildRouteMapsUrl(r.orders, {respetarOrden: true}) || '#')}" target="_blank" rel="noopener"><i class="ti ti-map-2"></i> ${escapeHtml(gl({es:'Abrir en Maps', ca:'Obrir a Maps', en:'Open in Maps'}))}</a>
+        </div>
+      </div>`).join('')}</div>`;
+}
+function entAsignarRuta(n){
+  const r = entRutasSugeridas().find(x => x.n === n); if(!r) return;
+  const raw = (document.getElementById('ent-ruta-rep-' + n) || {}).value || '';
+  if(!raw){ showToast(gl({es:'Elige a quién se la das.', ca:'Tria a qui li la dónes.', en:'Choose who gets it.'})); return; }
+  r.orders.forEach(o => assignRepartidorForOrder(o.id, raw));
+  showToast(gl({es:`Ruta de ${r.orders.length} paradas asignada`, ca:`Ruta de ${r.orders.length} parades assignada`, en:`${r.orders.length}-stop route assigned`}));
+  if(document.getElementById('repartos-control-modal-body') && typeof renderRepartosControlModalBody === 'function') renderRepartosControlModalBody();
+}
+
 /* ───────── 5. VISTA DEL REPARTIDOR (#15) ─────────
    Lo mínimo para quien va en moto: lista por hora prometida, un botón enorme por paso («Salgo», «Entregado»), dirección con Maps
    y Waze, teléfono, cuánto cobrar y con qué billete paga. Funciona sin conexión como el resto de la app. */

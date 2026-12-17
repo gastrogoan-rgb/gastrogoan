@@ -8191,3 +8191,11 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
 /* Pedido → Empaquetado → Reparto (17/12): con varias pestañas, «Pedido» no se estira a todo el ancho. */
 .tp-or-pest .tp-or-pestana.tp-or-pest-compacta{flex:0 1 auto !important;white-space:nowrap}
 .tp-or-pest-empaque .badge{margin-left:4px}
+
+/* Rutas sugeridas de reparto (17/12) */
+.ent-rutas{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-bottom:18px}
+.ent-ruta-paradas{margin:0 0 8px;padding-left:20px;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.ent-ruta-paradas small{font-family:var(--mono);color:var(--muted);margin-left:6px}
+.ent-ruta-acc{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.ent-ruta-sel{flex:1 1 160px;min-width:0}
+.ent-ruta-sel .field{margin:0}

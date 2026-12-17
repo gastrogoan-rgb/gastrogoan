@@ -261,6 +261,7 @@ function renderRepartosControlModalBody(){
     </div>
   `;};
   box.innerHTML = `
+    ${typeof entRutasSugeridasHtml === 'function' ? entRutasSugeridasHtml() : ''}
     <h4 style="margin:6px 0"><i class="ti ti-clock"></i> ${t('reparto.enCurso')} (${active.length})</h4>
     ${active.length ? `<div class="grid grid-3" style="margin-bottom:18px">${active.map(renderRow).join('')}</div>` : `<div class="empty" style="padding:14px;margin-bottom:14px">${t('reparto.emptyActive')}</div>`}
     <h4 style="margin:6px 0"><i class="ti ti-history"></i> ${t('reparto.historialHoy')} (${delivered.length})</h4>
