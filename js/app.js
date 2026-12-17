@@ -1382,7 +1382,7 @@ function promoOccursOn(p, ds){
    funciones: el TPV, la carta de la web, el aviso de Novedades y las etiquetas usan el MISMO cálculo. NO se ofrece «2×1»: el TPV
    fija el precio de cada línea al añadirla y un 2×1 depende de cuántas unidades acaban en la cuenta; mejor no prometer lo que la caja no haría. */
 function promoTieneDescuento(p){
-  if(!p || !p.menuItemName) return false;
+  if(!p || !(p.menuItemName || p.menuItemPlatoId != null)) return false;
   if(p.descTipo === 'fijo') return p.descImporte > 0;
   if(p.descTipo === 'precio') return p.precioEspecial >= 0 && p.precioEspecial != null && p.precioEspecial !== '';
   return p.discountPct > 0;
