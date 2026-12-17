@@ -55,14 +55,35 @@ for(const ancho of [1280, 360]){
     texto: c.innerText.replace(/\s+/g,' ').trim(),
   })));
 
-  await caso(`La tarjeta lleva el nombre, la ficha (i) y un menú de tres puntos con editar y eliminar (${ancho}px)`, async () => {
+  await caso(`La tarjeta lleva el nombre y CUATRO botones: ficha (i), artículos, historial y un menú de tres puntos con editar y eliminar (${ancho}px)`, async () => {
     const t = await tarjetas();
     assert.equal(t.length, 3);
     for(const c of t){
-      assert.deepEqual(c.botones, ['openProviderInfoModal','menu:openProviderModal+deleteProvider']);
-      assert.deepEqual(c.soloOwner, [false, true], 'la ficha la ve cualquiera; el menú de editar y eliminar, solo quien puede');
+      assert.deepEqual(c.botones, ['openProviderInfoModal','openSupplierIngredientsModal','openSupplierOrdersModal','menu:openProviderModal+deleteProvider']);
+      assert.deepEqual(c.soloOwner, [false, false, false, true], 'la ficha, los artículos y el historial los ve cualquiera; el menú de editar y eliminar, solo quien puede');
       assert.equal(c.texto, (c.nombre + ' ' + c.tipo).trim(), 'la tarjeta no debe llevar nada más que el nombre y su tipo: ' + c.texto);
     }
+  });
+
+  await caso(`El nombre y los cuatro botones van en UNA fila, y cada icono lleva su rótulo (${ancho}px)`, async () => {
+    const r = await page.evaluate(() => [...document.querySelectorAll('#proveedores-list .pv-card')].map(c => {
+      const n = c.querySelector('.pv-nombre').getBoundingClientRect(), bs = [...c.querySelectorAll('button')].map(b => b.getBoundingClientRect());
+      const cb = c.getBoundingClientRect();
+      return {misma: bs.every(b => Math.abs((b.top + b.height / 2) - (n.top + n.height / 2)) < Math.max(n.height / 2, 24)), dentro: bs.every(b => b.right <= cb.right + 1 && b.left >= cb.left - 1),
+              tips: [...c.querySelectorAll('button')].filter(b => !b.dataset.acc).every(b => b.dataset.tip && b.getAttribute('aria-label')), ancho: Math.round(n.width)};
+    }));
+    for(const x of r){ assert.ok(x.misma && x.dentro && x.tips, JSON.stringify(r)); assert.ok(x.ancho >= 90, 'al nombre le queda sitio: ' + JSON.stringify(r)); }
+  });
+
+  await caso(`Los botones de artículos e historial abren su ventana sin pasar por la ficha (${ancho}px)`, async () => {
+    const r = await page.evaluate(async () => {
+      const c = document.querySelector('#proveedores-list .pv-card'), bs = c.querySelectorAll('button');
+      bs[1].click(); await new Promise(r => setTimeout(r, 300)); const a = document.querySelector('.modal')?.innerText || ''; closeModal();
+      bs[2].click(); await new Promise(r => setTimeout(r, 300)); const h = document.querySelector('.modal')?.innerText || ''; closeModal();
+      return {a, h};
+    });
+    assert.ok(/Pescados Martínez \(1\)/.test(r.a), 'artículos: ' + r.a.slice(0, 120));
+    assert.ok(r.h.length > 10 && /2|Recibido|RECIBIDO|Pedido/i.test(r.h), 'historial: ' + r.h.slice(0, 120));
   });
 
   await caso(`Los botones son pequeños pero se pueden tocar (${ancho}px)`, async () => {

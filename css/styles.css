@@ -8067,3 +8067,10 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
 
 .gg-sel-buscar{margin-bottom:6px}
 .gg-sel-buscar .gg-sel-n{color:var(--muted);margin-left:8px}
+
+/* Proveedores (17/12): nombre y los CUATRO botones (info · artículos · historial · ⋯) en UNA fila, también en PC. */
+.pv-grid{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+.pv-card{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:12px 14px}
+.pv-card .pv-nombre{flex:1 1 120px;min-width:0}
+.pv-card .pv-acc{border-top:0;padding-top:0;margin-top:0;flex:none;flex-wrap:nowrap;gap:4px}
+@media (max-width:400px){.pv-grid{grid-template-columns:1fr}}
