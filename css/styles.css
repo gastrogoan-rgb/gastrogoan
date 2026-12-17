@@ -8035,3 +8035,22 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
   .ob-trim,.ob-barra-sup .pe-sel{width:100%}
   .ob-trim .ob-etq{flex:1}
 }
+
+/* ── Avisos urgentes en pantalla (17/12, tanda 3): «avisar a sala / a cocina», pase lleno, incidencia, ayuda. Se quedan hasta pulsar «Entendido». ── */
+#gg-avisos-urgentes{position:fixed;left:50%;top:calc(var(--vvt,0px) + 10px);transform:translateX(-50%);z-index:99990;width:min(620px,calc(100vw - 16px));display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.gg-aviso-urgente{pointer-events:auto;display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--red);color:#fff;border-radius:var(--r-s,3px);box-shadow:0 10px 28px -10px rgba(28,26,23,.55);border:1px solid rgba(255,255,255,.25)}
+.gg-aviso-urgente>i{font-size:24px;flex:none}
+.gg-au-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:break-word}
+.gg-au-txt strong{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;opacity:.9}
+.gg-au-txt span{font-size:16px;line-height:1.3;font-weight:600}
+.gg-aviso-urgente .gg-au-ok{flex:none;min-width:44px;min-height:44px !important;background:#fff !important;color:var(--red) !important;border-color:#fff !important}
+@media (prefers-reduced-motion:no-preference){.gg-aviso-urgente{animation:ggAuEntra .35s cubic-bezier(.16,1,.3,1)}}
+@keyframes ggAuEntra{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+
+/* ── Tickets de cocina sin huecos (17/12, tanda 3): cada ticket va a la columna más baja (kdsAcomodar, js/tpv.js). ── */
+.grid-kds.kds-masonry{display:flex;columns:auto;gap:22px;align-items:flex-start}
+.grid-kds.kds-masonry>.kds-col{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:22px}
+.grid-kds.kds-masonry>.kds-col>*{margin:0}
+@media (max-width:1100px){.grid-kds.kds-masonry,.grid-kds.kds-masonry>.kds-col{gap:12px}}
+/* TPV: con «Avisar a cocina» la botonera pasa a 7-8 botones; en pantallas anchas van en 4 columnas (2 filas) para que la primera mesa se siga viendo sin bajar. */
+@media (min-width:701px){.tp-acciones.tp-botonera{grid-template-columns:repeat(4,minmax(0,1fr));flex:1 1 0;min-width:0}.tp-botonera .btn{padding-left:8px !important;padding-right:8px !important;font-size:12px !important}}
