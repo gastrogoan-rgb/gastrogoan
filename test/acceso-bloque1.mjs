@@ -177,6 +177,68 @@ await caso('Selector · quitar el negocio ABIERTO deja abierto uno de ESTA cuent
   assert.ok(abierto && abierto.ownerId === r.yo && !abierto.code, 'debe abrirse un hueco vacío propio: ' + JSON.stringify(r));
 });
 
+// ── Abrir sucursal.
+const P = await aparato({});
+await P.evaluate(u => {
+  const yo = ggOwnerId(u);
+  setOwnerLogin(u, ggOwnerAuthKey(u, 'XYZ789'), 'XYZ789');
+  __nube.arbol = {gastrogoan: {ownerAuth: {[ggOwnerAuthKey(u, 'XYZ789')]: {user: u, createdAt: 1, businesses: {}}}}};
+  localStorage.setItem(SLOTS_LS, JSON.stringify([{id: 'default', name: 'Casa Paco', code: 'PADRE001', ownerId: yo}]));
+  Object.assign(DB.business, {name: 'Casa Paco', plan360Inicio: '2026-11-01', plan360Dias: {d1: {}}, plan360Servicio: {fase: 'mant'}, fiscalFijado: true, formaJuridica: 'sl'});
+  DB.cartas = [{id: 1, nombre: 'Carta', secciones: []}];
+  window.promptBusinessLicense = async () => ({code: 'HIJO0001', tenantId: ggBizTenantId('HIJO0001')});
+  window.promptText = async () => 'Casa Paco Playa';
+  window.switchToBusiness = id => { window.__abierto = id; };
+}, USER);
+await caso('Sucursal · NO copia el Plan 360 del padre ni su forma jurídica fijada (sí la carta)', async () => {
+  const r = await P.evaluate(async () => {
+    await addSucursal('default');
+    const d = await readSlotDB(window.__abierto);
+    return {claves: Object.keys(d.business), cartas: (d.cartas || []).length, nombre: d.business.name};
+  });
+  assert.ok(!r.claves.some(k => /^plan360/.test(k)), 'se copió algo del Plan 360: ' + r.claves.filter(k => /^plan360/.test(k)));
+  assert.ok(!r.claves.includes('fiscalFijado'), 'se copió fiscalFijado');
+  assert.equal(r.cartas, 1); assert.equal(r.nombre, 'Casa Paco Playa');
+});
+await caso('Sucursal · la lista de la cuenta guarda de quién es sucursal (parentCode)', async () => {
+  await P.evaluate(async () => { await vaciarOwnerListOutbox(); });
+  const r = await P.evaluate(u => {
+    const k = ggOwnerAuthKey(u, 'XYZ789');
+    const cola = ownerListOutboxLeer(); const nube = (((__nube.arbol.gastrogoan || {}).ownerAuth || {})[k] || {}).businesses || {};
+    return {cola, nube};
+  }, USER);
+  const op = r.cola.find(x => x.code === 'HIJO0001') || Object.values(r.nube).find(x => x.code === 'HIJO0001');
+  assert.ok(op, 'no hay rastro de la sucursal: ' + JSON.stringify(r));
+  assert.equal(op.parentCode, 'PADRE001');
+});
+await caso('Sucursal · OTRO aparato la recibe como sucursal del padre, no como negocio independiente', async () => {
+  const Q = await aparato({});
+  const r = await Q.evaluate(async u => {
+    const k = ggOwnerAuthKey(u, 'XYZ789');
+    __nube.arbol = {gastrogoan: {ownerAuth: {[k]: {user: u, createdAt: 1, businesses: {
+      // El hijo llega ANTES que el padre en el recorrido: tiene que engancharse igual.
+      [ggBizTenantId('HIJO0001')]: {code: 'HIJO0001', name: 'Casa Paco Playa', parentCode: 'PADRE001'},
+      [ggBizTenantId('PADRE001')]: {code: 'PADRE001', name: 'Casa Paco'}}}}}};
+    setOwnerLogin(u, k, 'XYZ789');
+    await syncOwnerBusinessList();
+    const sl = getBusinessSlots(); const padre = sl.find(x => x.code === 'PADRE001'), hijo = sl.find(x => x.code === 'HIJO0001');
+    return {padre: padre && padre.id, hijoPadre: hijo && hijo.parentId};
+  }, USER);
+  assert.ok(r.padre, 'no llegó el padre');
+  assert.equal(r.hijoPadre, r.padre, 'la sucursal no quedó enganchada a su padre: ' + JSON.stringify(r));
+});
+await caso('Sucursal · si el padre no tiene datos en este aparato, avisa ANTES de gastar el código', async () => {
+  const r = await P.evaluate(async () => {
+    localStorage.setItem(SLOTS_LS, JSON.stringify(getBusinessSlots().concat([{id: 'bvacio', name: 'Bar Sin Abrir', code: 'VACIO001', ownerId: currentOwnerId()}])));
+    let pidioCodigo = false, avisos = 0;
+    window.promptBusinessLicense = async () => { pidioCodigo = true; return null; };
+    window.confirmModal = async () => { avisos++; return false; };
+    await addSucursal('bvacio');
+    return {pidioCodigo, avisos};
+  });
+  assert.equal(r.avisos, 1, 'debe avisar'); assert.equal(r.pidioCodigo, false, 'y no pedir el código si se cancela');
+});
+
 await caso('Ningún error de JavaScript', async () => { const e = paginas.flatMap(p => p.errs); assert.deepEqual(e, []); });
 await browser.close();
 console.log(fallos ? `\n❌ ${fallos} caso(s) fallaron` : '\n✅ todos los casos pasaron'); process.exit(fallos ? 1 : 0);

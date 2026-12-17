@@ -1599,9 +1599,25 @@ async function writeSlotDB(slotId, data){
    parentSlotId: slot del que se copian los datos (el negocio "padre").
    Si no se pasa, usa el slot activo. */
 async function addSucursal(parentSlotId){
+  parentSlotId = parentSlotId || ACTIVE_SLOT;
+  /* 16/12: si el negocio padre nunca se ha abierto en ESTE aparato, aquí no están sus datos (bajan de la nube al abrirlo) y la sucursal nacía vacía sin
+     avisar. Se dice ANTES de gastar el código de la licencia. */
+  if(parentSlotId !== ACTIVE_SLOT){
+    let srcPrev = null;
+    try{ srcPrev = await readSlotDB(parentSlotId); }catch(e){}
+    const vacio = !srcPrev || (!(srcPrev.cartas || []).length && !(srcPrev.recipes || []).length && !(srcPrev.ingredients || []).length && !(srcPrev.providers || []).length);
+    if(vacio){
+      const pn = (getBusinessSlots().find(x => x.id === parentSlotId) || {}).name || '';
+      const sigue = await confirmModal(gl({
+        es: 'Este aparato todavía no tiene los datos de «' + pn + '» (nunca se ha abierto aquí), así que la sucursal nacería sin su carta, recetas ni proveedores. Lo mejor es abrir antes «' + pn + '» en este aparato, con internet, y volver a «Abrir sucursal». ¿Quieres seguir igualmente con la sucursal vacía?',
+        ca: 'Aquest aparell encara no té les dades de «' + pn + '» (mai s\'ha obert aquí), així que la sucursal naixeria sense la seva carta, receptes ni proveïdors. El millor és obrir abans «' + pn + '» en aquest aparell, amb internet, i tornar a «Obrir sucursal». Vols continuar igualment amb la sucursal buida?',
+        en: 'This device does not have the data of “' + pn + '” yet (it has never been opened here), so the branch would start without its menu, recipes or suppliers. Best open “' + pn + '” on this device first, online, and come back to “Open branch”. Do you want to continue with an empty branch anyway?'}),
+        {title: t('btn.openBranch'), icon: 'ti-building-store'});
+      if(!sigue) return;
+    }
+  }
   const lic = await promptBusinessLicense();
   if(!lic) return;
-  parentSlotId = parentSlotId || ACTIVE_SLOT;
   const slots = getBusinessSlots();
   const parentSlot = slots.find(s => s.id === parentSlotId);
   // Defensa en profundidad, por si algún día se llama desde otro sitio que
@@ -1702,6 +1718,11 @@ async function addSucursal(parentSlotId){
   // los tokens del QR de mesa y la cuenta de Stripe vista del padre: dos locales compartían buzón de reservas y claves. Cada sucursal estrena los suyos
   // (publicId se deriva de SU tenantId y las claves se generan al hacer falta).
   ['publicId', 'publicSlug', 'reqPub', 'reqPubV', 'reqPriv', 'qrMesa', 'stripeCuentaVista'].forEach(k => { delete snap.business[k]; });
+  /* 16/12 (barrido del bloque 1): tampoco es de la sucursal lo que es del local PADRE como servicio o como alta: el Plan 360 y el mantenimiento del coach
+     (`plan360*`: días, tareas, cuota, KPIs, libro de marca…) y la forma jurídica FIJADA por GastroGoan al dar de alta el código del padre. La sucursal tiene
+     su propia licencia: lo fiscal se lo pone SU código al canjearse (aplicarFiscalDeLicencia) y el Plan 360 se contrata aparte. */
+  Object.keys(snap.business).forEach(k => { if(/^plan360/.test(k)) delete snap.business[k]; });
+  delete snap.business.fiscalFijado;
 
   const newId = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 
@@ -1730,7 +1751,8 @@ async function addSucursal(parentSlotId){
   const nuevoSlot = { id: newId, name: nombre, parentId: parentSlotId, code: lic.code, ownerId: currentOwnerId() };
   slots.push(nuevoSlot); slotLogAnotar('sucursal', nuevoSlot);
   saveBusinessSlots(slots);
-  linkBusinessToOwnerAccount(lic.tenantId, lic.code, nombre);
+  // 16/12: la lista de la cuenta guarda de QUIÉN es sucursal (por código, que es igual en todos los aparatos; el id del hueco es de cada aparato).
+  linkBusinessToOwnerAccount(lic.tenantId, lic.code, nombre, parentSlot && parentSlot.code ? parentSlot.code : '');
   switchToBusiness(newId);
 }
 
@@ -11018,7 +11040,7 @@ function vaciarOwnerListOutbox(){
         }
         const valor = op.op === 'unlink'
           ? {code: op.code || '', name: op.name || '', deleted: true, deletedAt: op.ts}
-          : {code: op.code, name: op.name || ''};
+          : Object.assign({code: op.code, name: op.name || ''}, op.parentCode ? {parentCode: op.parentCode} : {});
         const hecho = await withTimeout(ref.set(valor).then(() => true), 12000);   // null = no contestó a tiempo
         if(hecho === true) ownerListOutboxEscribir(ownerListOutboxLeer().filter(x => !(x.authKey === op.authKey && x.tenantId === op.tenantId && x.ts === op.ts)));
       }
@@ -11032,10 +11054,10 @@ function vaciarOwnerListOutbox(){
 if(typeof window !== 'undefined') window.addEventListener('online', () => { vaciarOwnerListOutbox(); });
 
 // Añade (o actualiza el nombre de) un negocio en la lista de la cuenta.
-function linkBusinessToOwnerAccount(tenantId, code, name){
+function linkBusinessToOwnerAccount(tenantId, code, name, parentCode){
   const authKey = getOwnerAuthKey();
   if(!authKey || !tenantId || !code) return;
-  ownerListOutboxPoner({op: 'link', authKey, tenantId, code, name: name || '', ts: Date.now(), user: (getOwnerLogin() || {}).user || ''});
+  ownerListOutboxPoner({op: 'link', authKey, tenantId, code, name: name || '', parentCode: parentCode || '', ts: Date.now(), user: (getOwnerLogin() || {}).user || ''});
 }
 /* Solo cambia el NOMBRE de un negocio ya en la cuenta. A diferencia de `linkBusinessToOwnerAccount` (que escribe el nodo entero y es la
    operación del ALTA) no pisa una lápida puesta desde otro aparato, y no sustituye a un borrado o alta que aún espera en la cola. */
@@ -11113,10 +11135,12 @@ async function syncOwnerBusinessListInterno(){
         // negocio que el aparato ya conocía. Se aplica salvo que aquí haya un cambio de nombre SIN subir (manda el de este aparato) o la nube no traiga nombre.
         const nombreNube = String(info.name || '').trim();
         if(nombreNube && existente.name !== nombreNube && op !== 'rename' && op !== 'link'){ existente.name = nombreNube; changed = true; }
+        if(info.parentCode && !existente.parentId){ const padre = slotDeNegocio(slots, info.parentCode, null); if(padre && padre.id !== existente.id){ existente.parentId = padre.id; changed = true; } }
         return;
       }
       const newId = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2,6) + tId.slice(0,3);
       const nuevoSlot = { id: newId, name: info.name || t('bs.defaultBusinessName'), code: info.code, ownerId: currentOwnerId() };
+      if(info.parentCode){ const padre = slotDeNegocio(slots, info.parentCode, null); if(padre) nuevoSlot.parentId = padre.id; else nuevoSlot.parentCodePend = info.parentCode; }
       slots.push(nuevoSlot); slotLogAnotar('lista de la cuenta (nube)', nuevoSlot);
       localStorage.setItem(slotLicenseKey(newId), JSON.stringify({code: info.code, tenantId: tId}));
       changed = true;
@@ -11132,6 +11156,7 @@ async function syncOwnerBusinessListInterno(){
         renombrarNegocioEnCuenta(miT, enNube.code, nombreReal);
       }
     }catch(e){ console.error('autocuración del nombre', e); }
+    slots.forEach(x => { if(x.parentCodePend && !x.parentId){ const padre = slotDeNegocio(slots, x.parentCodePend, null); if(padre && padre.id !== x.id){ x.parentId = padre.id; delete x.parentCodePend; changed = true; } } });
     if(quitados.length){
       const ids = new Set(quitados.map(q => q.id));
       quitados.forEach(q => {
