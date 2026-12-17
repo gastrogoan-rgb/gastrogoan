@@ -734,9 +734,12 @@ function limpiezaTareaRowHtml(tarea, checks, monthKey, compacta){
         <span class="dp-txt">${escapeHtml(tarea.area)}${tarea.tipo==='puntual' ? ` <i class="ti ti-calendar-event lp-puntual" title="${escapeHtml(t('limpieza.recurrenceOnce'))}"></i>` : ''}</span>
         <span class="lp-tarea-sub">
           ${tarea.producto ? `<span><i class="ti ti-spray"></i> ${escapeHtml(tarea.producto)}</span>` : ''}
+          ${tarea.conQue ? `<span><i class="ti ti-tools"></i> ${escapeHtml(tarea.conQue)}</span>` : ''}
+          ${tarea.donde ? `<span><i class="ti ti-map-pin"></i> ${escapeHtml(tarea.donde)}</span>` : ''}
           ${resp ? `<span class="lp-resp"><i style="background:${escapeHtml(resp.color||'#DF7039')}"></i>${escapeHtml(resp.name)}</span>` : ''}
           ${quien ? `<span class="lp-hecha-por"><i class="ti ti-check"></i> ${quien}</span>` : ''}
         </span>
+        ${tarea.como ? `<details class="lp-como"><summary>${escapeHtml(gl({es:'Cómo se limpia', ca:'Com es neteja', en:'How to clean it'}))}</summary><p>${escapeHtml(tarea.como)}</p></details>` : ''}
       </div>
       ${ggMenuAcciones([
         {icono:'ti-pencil', texto:t('common.edit'), fn:`openLimpiezaTareaMesModal(${tarea.id})`, estricto:true},
@@ -913,6 +916,21 @@ function openLimpiezaTareaMesModal(id){
       <label for="new-limpieza-producto">${t('limpieza.cleaningProduct')}</label>
       <input type="text" id="new-limpieza-producto" value="${tarea?escapeHtml(tarea.producto||''):''}" placeholder="${t('limpieza.productPh')}">
     </div>
+    <!-- 17/12: una tarea de limpieza tiene que decir CÓMO se limpia, no solo qué: producto, con qué (utensilio o equipo), dónde y la forma. -->
+    <div class="field-row">
+      <div class="field">
+        <label for="new-limpieza-conque">${escapeHtml(gl({es:'Con qué (utensilio o equipo)', ca:'Amb què (estri o equip)', en:'With what (tool or equipment)'}))}</label>
+        <input type="text" id="new-limpieza-conque" maxlength="80" value="${tarea?escapeHtml(tarea.conQue||''):''}" placeholder="${escapeHtml(gl({es:'Ej.: bayeta azul, cepillo, vaporeta', ca:'Ex.: baieta blava, raspall, vaporeta', en:'E.g. blue cloth, brush, steamer'}))}">
+      </div>
+      <div class="field">
+        <label for="new-limpieza-donde">${escapeHtml(gl({es:'Dónde', ca:'On', en:'Where'}))}</label>
+        <input type="text" id="new-limpieza-donde" maxlength="80" value="${tarea?escapeHtml(tarea.donde||''):''}" placeholder="${escapeHtml(gl({es:'Ej.: sobre los fuegos, cámara 2', ca:'Ex.: sobre els fogons, cambra 2', en:'E.g. above the hob, fridge 2'}))}">
+      </div>
+    </div>
+    <div class="field">
+      <label for="new-limpieza-como">${escapeHtml(gl({es:'Cómo se limpia (paso a paso)', ca:'Com es neteja (pas a pas)', en:'How to clean it (step by step)'}))}</label>
+      <textarea id="new-limpieza-como" rows="3" maxlength="600" placeholder="${escapeHtml(gl({es:'Ej.: 1) apagar y esperar a que enfríe · 2) desmontar filtros · 3) desengrasante 10 min · 4) aclarar y secar', ca:'Ex.: 1) apagar i esperar que es refredi · 2) desmuntar filtres · 3) desgreixant 10 min · 4) aclarir i assecar', en:'E.g. 1) switch off and let cool · 2) remove filters · 3) degreaser 10 min · 4) rinse and dry'}))}">${tarea?escapeHtml(tarea.como||''):''}</textarea>
+    </div>
     <div class="field">
       <label for="new-limpieza-tipo">${t('limpieza.recurrence')}</label>
       <select id="new-limpieza-tipo" onchange="toggleLimpiezaTareaTipoFields(this.value)">
@@ -953,6 +971,17 @@ function confirmLimpiezaTareaMes(id){
   const area = document.getElementById('new-limpieza-area').value;
   if(!area || !area.trim()){ showToast(t('msg.writeAreaTask')); return; }
   const producto = document.getElementById('new-limpieza-producto').value || '';
+  const conQue = (document.getElementById('new-limpieza-conque') || {value:''}).value.trim();
+  const donde = (document.getElementById('new-limpieza-donde') || {value:''}).value.trim();
+  const como = (document.getElementById('new-limpieza-como') || {value:''}).value.trim();
+  // Producto y forma de limpiar son OBLIGATORIOS: sin ellos la tarea no dice cómo se hace (y una tarea que ya existía y se edita
+  // sin completarlos se deja guardar solo si no los tenía de antes: no se obliga a rellenar todo el histórico de golpe).
+  const antes = id ? DB.limpieza.tareas.find(x=>x.id===id) : null;
+  const heredaVacios = !!(antes && !antes.como && !antes.producto);
+  if(!heredaVacios){
+    if(!producto.trim()){ showToast(gl({es:'Indica con qué producto se limpia.', ca:'Indica amb quin producte es neteja.', en:'Say which product is used.'})); return; }
+    if(!como){ showToast(gl({es:'Explica cómo se limpia (aunque sea en una línea).', ca:'Explica com es neteja (encara que sigui en una línia).', en:'Explain how it is cleaned (even in one line).'})); return; }
+  }
   const tipo = document.getElementById('new-limpieza-tipo').value === 'puntual' ? 'puntual' : 'mensual';
   let dia = null, fecha = null;
   if(tipo === 'puntual'){
@@ -969,12 +998,12 @@ function confirmLimpiezaTareaMes(id){
     // Al cambiar de tipo se suelta el campo del tipo anterior (una tarea
     // puntual no debe arrastrar un diaMes viejo que la resucitaría cada mes
     // si algún día se le vuelve a cambiar el tipo, y viceversa).
-    Object.assign(tarea, {area: area.trim(), producto: producto.trim(), tipo, diaMes: dia, fecha, responsableId});
+    Object.assign(tarea, {area: area.trim(), producto: producto.trim(), conQue, donde, como, tipo, diaMes: dia, fecha, responsableId});
   } else {
     // Ojo: "area" aquí es el campo de texto libre ("Campana extractora"...);
     // el área de negocio (cocina/sala) se guarda aparte como zona, para poder
     // filtrar sin chocar con ese nombre de campo ya existente.
-    DB.limpieza.tareas.push({id: genId(), area: area.trim(), producto: producto.trim(), tipo, diaMes: dia, fecha, responsableId, zona: currentArea()});
+    DB.limpieza.tareas.push({id: genId(), area: area.trim(), producto: producto.trim(), conQue, donde, como, tipo, diaMes: dia, fecha, responsableId, zona: currentArea()});
   }
   saveDB();
   closeModal();
