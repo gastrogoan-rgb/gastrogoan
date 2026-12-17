@@ -9374,9 +9374,10 @@ function getLang(){
     const stored = localStorage.getItem(LANG_LS);
     if(stored && I18N[stored]) return stored;
   }catch(e){}
-  // Respaldo para los negocios que ya venían con el idioma guardado dentro
-  // del negocio, para que no se les cambie solo al actualizar.
-  return (DB && DB.business && DB.business.lang) || 'es';
+  /* 17/12 (dueño: «el idioma no se debe usar para todos los dispositivos: yo en catalán, mi compañero en castellano»). Aquí había un respaldo que leía
+     DB.business.lang —un campo que VIAJA a la nube con el negocio—: cualquier aparato que aún no hubiera elegido idioma heredaba el de otro. Ya no se
+     lee nunca. Un aparato sin elección propia arranca en castellano (el idioma base) y cada persona elige el suyo, que solo vive en SU aparato. */
+  return 'es';
 }
 // Para bloques largos de prosa (no cadenas cortas de UI): {es,ca,en} -> texto en el idioma activo.
 /* ¿El aparato principal es táctil (sin «pasar por encima»)? Los textos que hablan del ratón («pasa el ratón por…», «click para…») en un móvil
