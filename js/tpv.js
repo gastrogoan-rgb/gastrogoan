@@ -1272,6 +1272,7 @@ function openTableOrder(tableId, orderId){
   const abrirPedido = o => { tpvOrderMobilePane = (o && (o.items||[]).length) ? 'comanda' : 'carta'; };
   if(orderId){
     abrirPedido(DB.tpvOrders.find(o => o.id === orderId));
+    if(typeof tpvMarcarAvisosVistos === 'function') tpvMarcarAvisosVistos(DB.tpvOrders.find(o => o.id === orderId));
     renderTableOrderModal(orderId);
     return;
   }
@@ -1283,7 +1284,7 @@ function openTableOrder(tableId, orderId){
       const otro = (DB.employees || []).find(e => e.id === order.camareroId);
       if(otro) showToast(gl({es:'Esta mesa la lleva ' + otro.name + '. Puedes ayudar.', ca:'Aquesta taula la porta ' + otro.name + '. Pots ajudar.', en:'This table is ' + otro.name + '\'s. You can help out.'}));
     }
-    abrirPedido(order); renderTableOrderModal(order.id); return;
+    abrirPedido(order); if(typeof tpvMarcarAvisosVistos === 'function') tpvMarcarAvisosVistos(order); renderTableOrderModal(order.id); return;
   }
   tpvOrderMobilePane = 'carta';
   openNewOrderPaxModal(tableId);

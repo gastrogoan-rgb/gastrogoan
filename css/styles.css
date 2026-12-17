@@ -8176,3 +8176,13 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
 .gg-agotados > b{color:var(--red);font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
 .gg-ag-n{padding:2px 8px;border:1px solid var(--red);border-radius:3px;background:#fff;color:var(--ink)}
 .gg-ag-mas{color:var(--red);font-weight:600}
+
+/* La mesa que avisa sola (17/12): borde y fondo propios SIEMPRE; el parpadeo, solo si el aparato admite movimiento. */
+.tp-mesa.tp-pend{border-color:#B4432F !important;box-shadow:inset 4px 0 0 #B4432F;background-image:linear-gradient(0deg,rgba(180,67,47,.07),rgba(180,67,47,.07))}
+.tp-av.is-pase{background:#EDF1EC;border-color:var(--olive);color:var(--olive)}
+.tp-av.is-agotado{background:#FBF3DF;border-color:#D9B35A;color:#7A5200}
+.tp-av.pend{outline:2px solid #B4432F;outline-offset:1px}
+@media (prefers-reduced-motion:no-preference){
+  .tp-mesa.tp-pend{animation:mesa-avisa 1.8s ease-in-out infinite}
+  @keyframes mesa-avisa{0%,100%{box-shadow:inset 4px 0 0 #B4432F,0 0 0 0 rgba(180,67,47,0)}50%{box-shadow:inset 4px 0 0 #B4432F,0 0 0 4px rgba(180,67,47,.25)}}
+}

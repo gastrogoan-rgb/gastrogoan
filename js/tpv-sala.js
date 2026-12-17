@@ -183,6 +183,35 @@ function mesaPasaFiltro(table, est){
   return true;
 }
 
+/* LA MESA AVISA SOLA (17/12): en servicio nadie entra mesa por mesa a mirar si hay algo. Una mesa con algo que hacer o mirar DESTACA
+   (borde y fondo propios; parpadea suave si el aparato admite movimiento) y dice QUÉ con sus iconos: comida lista en el pase, un plato
+   suyo que se ha agotado, incidencia de cocina sin leer, lo que el cliente añadió o un pedido por QR. Al ENTRAR en la mesa se apaga
+   (`order.visto` guarda lo que ya se vio) y vuelve a encenderse solo si hay algo NUEVO (otro plato listo, otro agotado…). */
+function tpvAvisosMesa(order, table){
+  const out = [];
+  if(!order) return out;
+  const vis = order.visto || {};
+  const listos = (order.items || []).filter(l => !l.bebida && l.estado === 'entregado' && !l.recogidoAt);
+  if(listos.length){
+    const sig = listos.map(l => (l.lineId || l.name) + '@' + (l.entregadoAt || '')).sort().join('|');
+    out.push({k:'pase', ico:'ti-bell-ringing', tit: gl({es:'Comida lista en el pase', ca:'Menjar llest al pas', en:'Food ready at the pass'}), sig, pend: vis.pase !== sig});
+  }
+  const ago = (order.items || []).filter(l => (l.marchada || 0) < l.qty && l.platoId != null && (typeof findCartaPlatoById === 'function') && (findCartaPlatoById(l.platoId) || {}).disponible === false);
+  if(ago.length){
+    const sig = ago.map(l => l.platoId).sort().join(',');
+    out.push({k:'agotado', ico:'ti-flame-off', tit: gl({es:'Un plato de esta mesa se ha agotado: ' + ago.map(l => l.name).join(', '), ca:'Un plat d\'aquesta taula s\'ha esgotat: ' + ago.map(l => l.name).join(', '), en:'A dish on this table is sold out: ' + ago.map(l => l.name).join(', ')}), sig, pend: vis.agotado !== sig});
+  }
+  return out;
+}
+// Al abrir la mesa se da por visto lo que había (pase y agotado); el resto de avisos (incidencia, cliente, QR) ya tienen su propio «visto».
+function tpvMarcarAvisosVistos(order){
+  if(!order) return;
+  const av = tpvAvisosMesa(order), v = {};
+  av.forEach(a => { v[a.k] = a.sig; });
+  if(JSON.stringify(order.visto || {}) === JSON.stringify(v)) return;
+  order.visto = v;
+  saveDB();
+}
 function renderMesaCard(table){
   const est = tpvEstadoMesa(table);
   const order = est.order, phase = est.phase;
@@ -203,7 +232,10 @@ function renderMesaCard(table){
   const parpadeo = (chaosMode && mins !== null && mins >= 90) ? ' mesa-blink-urgent' : '';
   const nQr = (typeof pedidosMesaQrPendientes === 'function') ? pedidosMesaQrPendientes(table.id).length : 0;
   const incid = order && incidenciaAbierta(order);
+  const avMesa = tpvAvisosMesa(order, table);
+  const pendMesa = avMesa.some(a => a.pend) || !!nQr || !!(order && incid && incidenciaSinLeer(order, 'sala')) || !!hayNuevos;
   const avisos = [
+    ...avMesa.map(a => `<span class="tp-av is-${a.k}${a.pend ? ' pend' : ''}" title="${escapeHtml(a.tit)}"><i class="ti ${a.ico}"></i></span>`),
     nQr ? `<span class="tp-av is-qr" title="${escapeHtml(t('qrMesa.tpv.titulo'))}"><i class="ti ti-qrcode"></i>${nQr}</span>` : '',
     incid ? `<span class="tp-av is-inc${incidenciaSinLeer(order, 'sala') ? ' nuevo' : ''}" title="${escapeHtml(gl({es:'Incidencia en cocina', ca:'Incidència a cuina', en:'Kitchen incident'}))}"><i class="ti ti-alert-triangle"></i></span>` : '',
     hayNuevos ? `<span class="tp-av is-nuevo" title="${escapeHtml(t('label.newItemsFromClient'))}"><i class="ti ti-bell-ringing"></i></span>` : '',
@@ -215,7 +247,7 @@ function renderMesaCard(table){
   const estadoIc = order ? (phase ? phase.icon : 'ti-users') : 'ti-door-enter';
   const aria = `${nombre}, ${estadoTxt}${order ? ', ' + fmtMoney(total) : ''}${order && order.pax ? ', ' + order.pax + ' ' + t('common.persAbbr') : ''}${mins !== null ? ', ' + fmtDurMin(mins) : ''}`;
   return `
-  <button type="button" class="tp-mesa is-${est.key}${upcomingRes ? ' es-reservada' : ''}${mesaFria ? ' es-fria' : ''}${parpadeo}" data-mesa="${table.id}" onclick="openTableOrder(${table.id})" aria-label="${escapeHtml(aria)}">
+  <button type="button" class="tp-mesa is-${est.key}${upcomingRes ? ' es-reservada' : ''}${mesaFria ? ' es-fria' : ''}${pendMesa ? ' tp-pend' : ''}${parpadeo}" data-mesa="${table.id}" onclick="openTableOrder(${table.id})" aria-label="${escapeHtml(aria)}">
     <span class="tp-mesa-top">
       <b class="tp-mesa-nombre">${escapeHtml(nombre)}</b>
       ${mins !== null ? `<span class="tp-mesa-tiempo${claseTiempo}" title="${escapeHtml(t('label.timeOpen'))}"><i class="ti ti-clock"></i> ${fmtDurCorta(mins)}</span>` : ''}
