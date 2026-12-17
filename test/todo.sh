@@ -348,6 +348,7 @@ lanzar; node test/pedido-resumen-categorias.mjs > "$SALIDA/pedcat.txt" 2>&1 & PP
 lanzar; node test/merma-unidades.mjs > "$SALIDA/mermauni.txt" 2>&1 & PMUN=$!
 lanzar; node test/nota-turno-estado.mjs > "$SALIDA/notaturno.txt" 2>&1 & PNTE=$!
 lanzar; node test/limpieza-como.mjs > "$SALIDA/limpcomo.txt" 2>&1 & PLCO=$!
+lanzar; node test/promo-tipos-rango.mjs > "$SALIDA/promotipos.txt" 2>&1 & PPTR=$!
 lanzar; bash test/emulador/topes-reglas.sh > "$SALIDA/topesreglas.txt" 2>&1 & PTOPES=$!
 lanzar; node test/iconos.mjs > "$SALIDA/iconos.txt" 2>&1 & P87=$!
 lanzar; node test/sw-legal.mjs > "$SALIDA/sw-legal.txt" 2>&1 & P88=$!
@@ -633,6 +634,7 @@ espera $PPCA "Pedido a proveedor: el resumen agrupa por categoría con subtotale
 espera $PMUN "Anotar merma: buscador de producto y unidad de uso (g, cl, ml) convertida a la del producto, con su coste y su stock" "$SALIDA/mermauni.txt" "todos los casos pasaron"
 espera $PNTE "Nota para el siguiente turno: leída / hecha con quién y hora, sin romper aparatos antiguos; horas del mes en Mi puesto" "$SALIDA/notaturno.txt" "todos los casos pasaron"
 espera $PLCO "Limpieza: la tarea pide producto, con qué, dónde y cómo se limpia (producto y forma obligatorios; las antiguas se editan sin rellenarlos)" "$SALIDA/limpcomo.txt" "todos los casos pasaron"
+espera $PPTR "Promociones: rango de fechas (con días de la semana) y descuentos en %, € fijos, precio especial y gratis, igual en caja, en lo que se acepta del público y en la web de pedidos" "$SALIDA/promotipos.txt" "todos los casos pasaron"
 
 espera $PVM2 "Vídeo móvil, paquete 2 (TPV, Comandas Cocina, Reservas, Promoción, Clientes): cabecera de comanda, tiempos legibles, columna única en Cocina, calendarios y filtros a 320-430 px" "$SALIDA/videom2.txt" "casos pasaron"
 espera $PVM4 "Vídeo móvil, paquete 4 (Cocina): teclado numérico, cantidades pequeñas, plurales, Stock con etiqueta viva y orden fijo, Personal, Distribución, alérgenos que envuelven y fechas legibles" "$SALIDA/cocina-movil.txt" "Todo en orden"

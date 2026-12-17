@@ -1370,7 +1370,33 @@ function promoOccursOn(p, ds){
   if(p.recurrence === 'weekly' && ds > p.fecha && (!p.hasta || ds <= p.hasta)){
     return new Date(ds+'T00:00:00').getDay() === promoWeekday(p);
   }
+  // RANGO (17/12): «del 15 al 20 de agosto», todos los días o solo ciertos días de la semana (`dias`: 0=domingo…6=sábado; vacío = todos).
+  if(p.recurrence === 'range' && ds > p.fecha && ds <= (p.hasta || p.fecha)){
+    const dias = Array.isArray(p.dias) ? p.dias : [];
+    return !dias.length || dias.includes(new Date(ds+'T00:00:00').getDay());
+  }
   return false;
+}
+/* TIPOS DE DESCUENTO (17/12): hasta hoy solo «−N %». Ahora también «−N €» sobre el precio (`descTipo:'fijo'`, `descImporte`) y «a N €»
+   (`descTipo:'precio'`, `precioEspecial`: precio cerrado, nunca más caro que el normal). «Gratis» es un −100 %. Todo pasa por estas
+   funciones: el TPV, la carta de la web, el aviso de Novedades y las etiquetas usan el MISMO cálculo. NO se ofrece «2×1»: el TPV
+   fija el precio de cada línea al añadirla y un 2×1 depende de cuántas unidades acaban en la cuenta; mejor no prometer lo que la caja no haría. */
+function promoTieneDescuento(p){
+  if(!p || !p.menuItemName) return false;
+  if(p.descTipo === 'fijo') return p.descImporte > 0;
+  if(p.descTipo === 'precio') return p.precioEspecial >= 0 && p.precioEspecial != null && p.precioEspecial !== '';
+  return p.discountPct > 0;
+}
+function promoPrecioAplicado(p, precio){
+  const r2 = x => Math.round((x + Number.EPSILON) * 100) / 100;
+  if(p.descTipo === 'fijo') return r2(Math.max(0, precio - (p.descImporte || 0)));
+  if(p.descTipo === 'precio') return r2(Math.min(precio, Math.max(0, p.precioEspecial || 0)));
+  return r2(precio * (1 - (p.discountPct || 0) / 100));
+}
+function promoEtiquetaDescuento(p){
+  if(p.descTipo === 'fijo') return '−' + fmtMoney(p.descImporte || 0);
+  if(p.descTipo === 'precio') return gl({es:'a ', ca:'a ', en:'at '}) + fmtMoney(p.precioEspecial || 0);
+  return (p.discountPct >= 100 ? gl({es:'gratis', ca:'gratis', en:'free'}) : '−' + p.discountPct + '%');
 }
 function getPromosForDate(ds){
   return DB.promos.filter(p => promoOccursOn(p, ds));
@@ -1479,12 +1505,12 @@ function getActivePromoForDish(name, platoId){
   const today = todayStr();
   const usableNow = p => promoOccursOn(p, today) && promoTimeActiveNow(p) && !(p.maxUses && promoUsesToday(p) >= p.maxUses);
   if(platoId != null){
-    const byId = DB.promos.find(p => p.discountPct && p.menuItemPlatoId === platoId && usableNow(p));
+    const byId = DB.promos.find(p => promoTieneDescuento(p) && p.menuItemPlatoId === platoId && usableNow(p));
     if(byId) return byId;
   }
   if(!name) return null;
   const norm = stripAccents(name.trim().toLowerCase());
-  return DB.promos.find(p => p.discountPct && p.menuItemName && !p.menuItemPlatoId && usableNow(p) && stripAccents(p.menuItemName.trim().toLowerCase()) === norm) || null;
+  return DB.promos.find(p => promoTieneDescuento(p) && p.menuItemName && !p.menuItemPlatoId && usableNow(p) && stripAccents(p.menuItemName.trim().toLowerCase()) === norm) || null;
 }
 // Se llama justo después de que una promo se haya aplicado de verdad a una
 // línea (ver applyActivePromoToLine, js/tpv.js) para descontar del cupo
@@ -1508,7 +1534,7 @@ function pruneOldPromos(){
   cutoff.setMonth(cutoff.getMonth() - PROMO_RETENTION_MONTHS);
   const cutoffStr = dateStr(cutoff);
   const before = DB.promos.length;
-  DB.promos = DB.promos.filter(p => p.recurrence === 'weekly' || p.fecha >= cutoffStr);
+  DB.promos = DB.promos.filter(p => p.recurrence === 'weekly' || (p.recurrence === 'range' ? (p.hasta || p.fecha) : p.fecha) >= cutoffStr);
   if(DB.promos.length !== before) saveDB();
 }
 
@@ -4132,7 +4158,8 @@ function pmSumaDias(ds, n){
 // Etiquetas pequeñas de una acción (descuento, franja, usos, repetición).
 function pmEtiquetasHtml(p, ds){
   const et = [];
-  if(p.menuItemName) et.push(`<span class="pm-et is-dto"><i class="ti ti-discount-2"></i> ${escapeHtml(p.menuItemName)} −${p.discountPct}%</span>`);
+  if(p.menuItemName) et.push(`<span class="pm-et is-dto"><i class="ti ti-discount-2"></i> ${escapeHtml(p.menuItemName)} ${escapeHtml(promoEtiquetaDescuento(p))}</span>`);
+  if(p.recurrence === 'range' && p.hasta) et.push(`<span class="pm-et"><i class="ti ti-calendar-event"></i> ${escapeHtml(ggFechaCorta(p.fecha))} – ${escapeHtml(ggFechaCorta(p.hasta))}</span>`);
   if(p.menuItemName && p.horaInicio && p.horaFin) et.push(`<span class="pm-et"><i class="ti ti-clock"></i> ${escapeHtml(p.horaInicio)}–${escapeHtml(p.horaFin)}</span>`);
   if(p.menuItemName && p.maxUses) et.push(`<span class="pm-et" title="${escapeHtml(t('promo.modal.maxUsesHint'))}"><i class="ti ti-ticket"></i> ${ds === todayStr() ? promoUsesToday(p) : ((p.usedDates && p.usedDates[ds]) || 0)}/${p.maxUses}</span>`);
   if(p.recurrence === 'weekly') et.push(`<span class="pm-et" title="${escapeHtml(t('promo.modal.recurrenceHint'))}"><i class="ti ti-repeat"></i> ${escapeHtml(p.hasta ? gl({es:'Cada semana hasta el ', ca:'Cada setmana fins al ', en:'Weekly until '}) + new Date(p.hasta + 'T00:00:00').toLocaleDateString(localeActual(), {day:'numeric', month:'short'}) : gl({es:'Cada semana', ca:'Cada setmana', en:'Every week'}))}</span>`);
@@ -5145,11 +5172,11 @@ function promoPrecioPrev(){
   const out = document.getElementById('promo-precio-prev');
   if(!out) return;
   const nombre = (document.getElementById('promo-dish') || {}).value;
-  const pct = parseInt((document.getElementById('promo-discount-pct') || {}).value);
   const precio = nombre ? promoPrecioDePlato(nombre) : null;
-  if(!precio || !(pct > 0)){ out.textContent = ''; return; }
-  const nuevo = Math.round(precio * (1 - Math.min(100, pct) / 100) * 100) / 100;
-  out.innerHTML = `<i class="ti ti-tag"></i> ${escapeHtml(gl({es:'En carta', ca:'A la carta', en:'On the menu'}))}: <s>${fmtMoney(precio)}</s> → <b>${fmtMoney(nuevo)}</b>`;
+  const d = promoLeerDescuento();
+  if(!precio || !promoTieneDescuento({...d, menuItemName: nombre})){ out.textContent = ''; return; }
+  const nuevo = promoPrecioAplicado(d, precio);
+  out.innerHTML = `<i class="ti ti-tag"></i> ${escapeHtml(gl({es:'En carta', ca:'A la carta', en:'On the menu'}))}: <s>${fmtMoney(precio)}</s> → <b>${fmtMoney(nuevo)}</b>${d.descTipo === 'precio' && d.precioEspecial > precio ? ` <span style="color:var(--amber,#8A7440)">${escapeHtml(gl({es:'(más caro que el normal: no se aplica)', ca:'(més car que el normal: no s\'aplica)', en:'(dearer than normal: not applied)'}))}</span>` : ''}`;
 }
 
 // Guarda el ideaRef de la idea de contenido con la que se abrió el modal
@@ -5199,12 +5226,20 @@ function openPromoModal(id, fecha, prefill){
         </div>
       </div>
       <label class="pm-opcion owner-only">
-        <input type="checkbox" id="promo-recurrence" ${p.recurrence==='weekly'?'checked':''} ${dis} onchange="document.getElementById('promo-hasta-campo').hidden=!this.checked">
+        <input type="checkbox" id="promo-recurrence" ${p.recurrence==='weekly'?'checked':''} ${dis} onchange="promoRepetirCambia('weekly', this)">
         <span>${t('promo.modal.recurrenceLabel')}</span>
       </label>
       <p class="pr-ayuda owner-only">${t('promo.modal.recurrenceHint')}</p>
-      <div class="field" id="promo-hasta-campo" ${p.recurrence==='weekly' ? '' : 'hidden'}>
-        <label for="promo-hasta">${escapeHtml(gl({es:'Se repite hasta (opcional)', ca:'Es repeteix fins (opcional)', en:'Repeats until (optional)'}))}</label>
+      <label class="pm-opcion owner-only">
+        <input type="checkbox" id="promo-rango" ${p.recurrence==='range'?'checked':''} ${dis} onchange="promoRepetirCambia('range', this)">
+        <span>${escapeHtml(gl({es:'Varios días seguidos (de un día a otro)', ca:'Diversos dies seguits (d\'un dia a un altre)', en:'Several days in a row (from one day to another)'}))}</span>
+      </label>
+      <div class="field" id="promo-dias-campo" ${p.recurrence==='range' ? '' : 'hidden'}>
+        <label>${escapeHtml(gl({es:'Qué días de la semana (ninguno marcado = todos)', ca:'Quins dies de la setmana (cap marcat = tots)', en:'Which weekdays (none ticked = all)'}))}</label>
+        <div class="pm-dias">${[[1,'L','L','M'],[2,'M','M','T'],[3,'X','X','W'],[4,'J','J','T'],[5,'V','V','F'],[6,'S','S','S'],[0,'D','D','S']].map(([n, es, ca, en]) => `<label class="pm-dia"><input type="checkbox" class="promo-dia" value="${n}" ${(p.dias||[]).includes(n)?'checked':''} ${dis}><span>${gl({es, ca, en})}</span></label>`).join('')}</div>
+      </div>
+      <div class="field" id="promo-hasta-campo" ${(p.recurrence==='weekly' || p.recurrence==='range') ? '' : 'hidden'}>
+        <label for="promo-hasta">${escapeHtml(gl({es:'Hasta el día (obligatorio en varios días seguidos; opcional si se repite cada semana)', ca:'Fins al dia (obligatori en diversos dies seguits; opcional si es repeteix cada setmana)', en:'Until (required for several days in a row; optional for weekly)'}))}</label>
         <input type="date" id="promo-hasta" value="${escapeHtml(p.hasta||'')}" ${dis}>
         <small class="pr-ayuda">${escapeHtml(gl({es:'Vacío = sin fecha de fin. Pon una para una promo de temporada (verano, Navidad…).', ca:'Buit = sense data de fi. Posa\'n una per a una promo de temporada (estiu, Nadal…).', en:'Empty = no end date. Set one for a seasonal promo (summer, Christmas…).'}))}</small>
       </div>
@@ -5228,8 +5263,27 @@ function openPromoModal(id, fecha, prefill){
             ${p.menuItemName && !p.menuItemPlatoId ? `<small style="color:var(--amber,#8A7440)">${t('promo.modal.dishLinkedByNameHint')}</small>` : ''}
           </div>
           <div class="field">
+            <label for="promo-desc-tipo">${escapeHtml(gl({es:'Tipo de descuento', ca:'Tipus de descompte', en:'Discount type'}))}</label>
+            <select id="promo-desc-tipo" ${dis} onchange="promoTipoCambia()">
+              <option value="pct" ${(!p.descTipo || p.descTipo==='pct') && !(p.discountPct>=100) ? 'selected' : ''}>${escapeHtml(gl({es:'Porcentaje (−N %)', ca:'Percentatge (−N %)', en:'Percentage (−N %)'}))}</option>
+              <option value="fijo" ${p.descTipo==='fijo'?'selected':''}>${escapeHtml(gl({es:'Cantidad fija (−N €)', ca:'Quantitat fixa (−N €)', en:'Fixed amount (−N €)'}))}</option>
+              <option value="precio" ${p.descTipo==='precio'?'selected':''}>${escapeHtml(gl({es:'Precio especial (a N €)', ca:'Preu especial (a N €)', en:'Special price (at N €)'}))}</option>
+              <option value="gratis" ${(!p.descTipo || p.descTipo==='pct') && p.discountPct>=100 ? 'selected' : ''}>${escapeHtml(gl({es:'Gratis', ca:'Gratis', en:'Free'}))}</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field" id="promo-f-pct">
             <label for="promo-discount-pct">${t('promo.modal.discountPct')}</label>
-            <input type="number" id="promo-discount-pct" min="1" max="100" step="1" value="${p.discountPct||10}" ${dis} oninput="promoPrecioPrev()">
+            <input type="number" id="promo-discount-pct" min="1" max="100" step="1" value="${p.discountPct && p.discountPct < 100 ? p.discountPct : 10}" ${dis} oninput="promoPrecioPrev()">
+          </div>
+          <div class="field" id="promo-f-fijo" hidden>
+            <label for="promo-desc-importe">${escapeHtml(gl({es:'Cuánto se descuenta (€, IVA incluido)', ca:'Quant es descompta (€, IVA inclòs)', en:'Amount off (€, VAT included)'}))}</label>
+            <input type="number" id="promo-desc-importe" min="0.01" step="0.01" inputmode="decimal" value="${p.descImporte || ''}" ${dis} oninput="promoPrecioPrev()">
+          </div>
+          <div class="field" id="promo-f-precio" hidden>
+            <label for="promo-precio-especial">${escapeHtml(gl({es:'Precio final (€, IVA incluido)', ca:'Preu final (€, IVA inclòs)', en:'Final price (€, VAT included)'}))}</label>
+            <input type="number" id="promo-precio-especial" min="0" step="0.01" inputmode="decimal" value="${p.precioEspecial != null ? p.precioEspecial : ''}" ${dis} oninput="promoPrecioPrev()">
           </div>
         </div>
         <p class="pr-ayuda" id="promo-precio-prev"></p>
@@ -5258,9 +5312,32 @@ function openPromoModal(id, fecha, prefill){
       ${ro ? '' : `<button class="btn btn-primary" onclick="savePromo(${id||'null'})">${t("common.save")}</button>`}
     </div>
   `);
+  promoTipoCambia();
   promoPrecioPrev();
   ggSelectBuscable('promo-dish', gl({es:'Buscar plato o bebida…', ca:'Cercar plat o beguda…', en:'Search dish or drink…'}));
   const ta = document.getElementById('promo-descripcion'); if(ta && typeof lpAuto === 'function') lpAuto(ta);
+}
+// Todos los días que cubre un rango (tope de 400: una promo no dura más de un año largo).
+function fechasDeRango(p){ const out = []; let d = p.fecha, n = 0; while(d && d <= (p.hasta || p.fecha) && n++ < 400){ out.push(d); d = addDaysStr(d, 1); } return out; }
+function promoRepetirCambia(cual, el){
+  // «cada semana» y «varios días seguidos» son excluyentes entre sí.
+  const w = document.getElementById('promo-recurrence'), r = document.getElementById('promo-rango');
+  if(el.checked){ if(cual === 'weekly') r.checked = false; else w.checked = false; }
+  document.getElementById('promo-hasta-campo').hidden = !(w.checked || r.checked);
+  document.getElementById('promo-dias-campo').hidden = !r.checked;
+}
+function promoTipoCambia(){
+  const tipo = (document.getElementById('promo-desc-tipo') || {}).value || 'pct';
+  const m = {'promo-f-pct': tipo === 'pct', 'promo-f-fijo': tipo === 'fijo', 'promo-f-precio': tipo === 'precio'};
+  Object.keys(m).forEach(id => { const e = document.getElementById(id); if(e) e.hidden = !m[id]; });
+  if(typeof promoPrecioPrev === 'function') promoPrecioPrev();
+}
+function promoLeerDescuento(){
+  const tipo = (document.getElementById('promo-desc-tipo') || {}).value || 'pct';
+  if(tipo === 'fijo') return {descTipo:'fijo', descImporte: Math.round((parseFloat(String(document.getElementById('promo-desc-importe').value).replace(',', '.')) || 0) * 100) / 100, precioEspecial: null, discountPct: null};
+  if(tipo === 'precio'){ const v = parseFloat(String(document.getElementById('promo-precio-especial').value).replace(',', '.')); return {descTipo:'precio', precioEspecial: isNaN(v) ? null : Math.round(v * 100) / 100, descImporte: null, discountPct: null}; }
+  if(tipo === 'gratis') return {descTipo:'pct', discountPct: 100, descImporte: null, precioEspecial: null};
+  return {descTipo:'pct', discountPct: Math.max(1, Math.min(99, parseInt(document.getElementById('promo-discount-pct').value) || 10)), descImporte: null, precioEspecial: null};
 }
 function togglePromoDiscountFields(){
   const checked = document.getElementById('promo-has-discount').checked;
@@ -5273,13 +5350,16 @@ async function savePromo(id){
   const descripcion = document.getElementById('promo-descripcion').value.trim();
   const responsableIdRaw = document.getElementById('promo-responsable').value;
   const responsableId = responsableIdRaw ? parseInt(responsableIdRaw) : null;
-  const recurrence = document.getElementById('promo-recurrence').checked ? 'weekly' : null;
+  const esRango = !!(document.getElementById('promo-rango') || {}).checked;
+  const recurrence = esRango ? 'range' : (document.getElementById('promo-recurrence').checked ? 'weekly' : null);
+  const dias = esRango ? [...document.querySelectorAll('.promo-dia:checked')].map(x => parseInt(x.value)) : [];
   const hastaRaw = (document.getElementById('promo-hasta') || {}).value || '';
-  const hasta = recurrence && hastaRaw ? hastaRaw : null;
+  const hasta = recurrence && hastaRaw ? hastaRaw : null;   // (el rango lo exige más abajo)
   const hasDiscount = document.getElementById('promo-has-discount').checked;
   const menuItemName = hasDiscount ? (document.getElementById('promo-dish').value || null) : null;
   const menuItemPlatoId = hasDiscount ? getDishPlatoIdForName(menuItemName) : null;
-  const discountPct = hasDiscount ? Math.max(1, Math.min(100, parseInt(document.getElementById('promo-discount-pct').value)||10)) : null;
+  const desc = hasDiscount ? promoLeerDescuento() : {descTipo: null, discountPct: null, descImporte: null, precioEspecial: null};
+  const discountPct = desc.discountPct;
   const horaInicio = hasDiscount ? (document.getElementById('promo-hora-inicio').value || null) : null;
   const horaFin = hasDiscount ? (document.getElementById('promo-hora-fin').value || null) : null;
   const maxUsesRaw = hasDiscount ? parseInt(document.getElementById('promo-max-uses').value) : NaN;
@@ -5287,6 +5367,9 @@ async function savePromo(id){
 
   if(!titulo){ showToast(t('msg.indicateTitle')); return; }
   if(hasDiscount && !menuItemName){ showToast(t('msg.selectDish')); return; }
+  if(hasDiscount && desc.descTipo === 'fijo' && !(desc.descImporte > 0)){ showToast(gl({es:'Escribe cuánto se descuenta.', ca:'Escriu quant es descompta.', en:'Enter the amount off.'})); return; }
+  if(hasDiscount && desc.descTipo === 'precio' && desc.precioEspecial == null){ showToast(gl({es:'Escribe el precio final.', ca:'Escriu el preu final.', en:'Enter the final price.'})); return; }
+  if(esRango && !hasta){ showToast(gl({es:'Para varios días seguidos, indica el último día.', ca:'Per a diversos dies seguits, indica l\'últim dia.', en:'For several days in a row, set the last day.'})); return; }
   if(hasDiscount && (!!horaInicio !== !!horaFin)){ showToast(t('msg.promoHorarioIncompleto')); return; }
   // Una promo que termina antes de empezar no se vería nunca y nadie sabría por qué.
   if(hasta && hasta < fecha){ showToast(gl({es:'La fecha de fin no puede ser anterior al día de inicio.', ca:'La data de fi no pot ser anterior al dia d\'inici.', en:'The end date cannot be before the start day.'})); return; }
@@ -5306,10 +5389,11 @@ async function savePromo(id){
   // fechas (incluye recurrencia semanal) en vez de solo la fecha exacta.
   if(hasDiscount){
     const sameDish = p2 => menuItemPlatoId != null ? p2.menuItemPlatoId === menuItemPlatoId : p2.menuItemName === menuItemName;
+    const nueva = {fecha, recurrence, hasta, dias};
     const dayOverlaps = p2 => (recurrence==='weekly' && p2.recurrence==='weekly')
       ? new Date(fecha+'T00:00:00').getDay() === promoWeekday(p2)
-      : (promoOccursOn(p2, fecha) || promoOccursOn({fecha, recurrence, hasta}, p2.fecha));
-    const conflict = DB.promos.find(p2 => p2.id!==id && p2.discountPct && sameDish(p2) && dayOverlaps(p2)
+      : (promoOccursOn(p2, fecha) || promoOccursOn(nueva, p2.fecha) || (recurrence === 'range' && fechasDeRango(nueva).some(d => promoOccursOn(p2, d))) || (p2.recurrence === 'range' && fechasDeRango(p2).some(d => promoOccursOn(nueva, d))));
+    const conflict = DB.promos.find(p2 => p2.id!==id && promoTieneDescuento(p2) && sameDish(p2) && dayOverlaps(p2)
       && promoTimeRangesOverlap({horaInicio, horaFin}, p2));
     if(conflict && !(await confirmModal(t('promo.confirmDishDiscountConflict').replace('${dish}', menuItemName).replace('${title}', conflict.titulo)))){
       openPromoModal(conflict.id);
@@ -5320,9 +5404,9 @@ async function savePromo(id){
   if(id){
     const promo = DB.promos.find(x=>x.id===id);
     if(!promo){ showToast(t('msg.promoNotFound')); return; }
-    Object.assign(promo, {fecha, titulo, descripcion, responsableId, recurrence, hasta, menuItemName, menuItemPlatoId, discountPct, horaInicio, horaFin, maxUses});
+    Object.assign(promo, {fecha, titulo, descripcion, responsableId, recurrence, hasta, dias, menuItemName, menuItemPlatoId, discountPct, descTipo: desc.descTipo, descImporte: desc.descImporte, precioEspecial: desc.precioEspecial, horaInicio, horaFin, maxUses});
   }else{
-    DB.promos.push({id: genId(), fecha, titulo, descripcion, responsableId, recurrence, hasta, menuItemName, menuItemPlatoId, discountPct, horaInicio, horaFin, maxUses, usedDates:{}, done:false, doneAt:null, doneDates:{}, zona:'sala', ideaRef: pendingPromoIdeaRef});
+    DB.promos.push({id: genId(), fecha, titulo, descripcion, responsableId, recurrence, hasta, dias, menuItemName, menuItemPlatoId, discountPct, descTipo: desc.descTipo, descImporte: desc.descImporte, precioEspecial: desc.precioEspecial, horaInicio, horaFin, maxUses, usedDates:{}, done:false, doneAt:null, doneDates:{}, zona:'sala', ideaRef: pendingPromoIdeaRef});
   }
   pendingPromoIdeaRef = null;
   saveDB();

@@ -858,8 +858,7 @@ async function acceptOnlineOrder(orderId, auto){
       // precio base, y cualquier pedido con extras o suplemento de domicilio
       // «no cuadraba»: pagado con tarjeta, no entraba solo nunca.
       const dish = findActiveDishByName(l.name) || findActiveDishByName(String(l.name || '').replace(/\s*\(.*\)\s*$/, ''));
-      const pct = (dish && typeof promoPublicaDelPlato === 'function') ? promoPublicaDelPlato(dish.id) : 0;
-      const minimo = dish && typeof dish.precio === 'number' ? dish.precio * (1 - pct / 100) : 0;
+      const minimo = dish && typeof dish.precio === 'number' ? ((typeof promoPublicaPrecio === 'function') ? promoPublicaPrecio(dish.id, dish.precio) : dish.precio) : 0;
       if(!dish || dish.disponible === false || l.price + 0.01 < minimo){
         anyMismatch = true;
       }
@@ -4365,9 +4364,11 @@ function applyActivePromoToLine(line, dishName){
   const promo = getActivePromoForDish(dishName || line.name, line.platoId);
   if(!promo) return;
   line.originalPrice = line.price;
-  line.price = roundMoney(line.price * (1 - promo.discountPct/100));
+  line.price = promoPrecioAplicado(promo, line.price);
   line.promoId = promo.id;
-  line.promoPct = promo.discountPct;
+  // promoPct: lo que de verdad se rebaja, en %, para las pantallas que ya lo leen (badge de la comanda); equivale al −N % de siempre.
+  line.promoPct = (promo.descTipo === 'fijo' || promo.descTipo === 'precio') ? (line.originalPrice > 0 ? Math.round((1 - line.price / line.originalPrice) * 1000) / 10 : 0) : promo.discountPct;
+  if(promo.descTipo === 'fijo' || promo.descTipo === 'precio') line.promoTxt = promoEtiquetaDescuento(promo);
   registerPromoUse(promo.id);
 }
 

@@ -1203,7 +1203,7 @@ function novedadesConSegmento(seg){
 function promoAnunciar(id){
   const p = DB.promos.find(x => x.id === id);
   if(!p) return;
-  const dto = p.menuItemName ? `${p.menuItemName} −${p.discountPct}%` : p.titulo;
+  const dto = p.menuItemName ? `${p.menuItemName} ${promoEtiquetaDescuento(p)}` : p.titulo;
   const cond = [];
   if(p.horaInicio && p.horaFin) cond.push(gl({es:`De ${p.horaInicio} a ${p.horaFin} h`, ca:`De ${p.horaInicio} a ${p.horaFin} h`, en:`${p.horaInicio} to ${p.horaFin}`}));
   if(p.recurrence === 'weekly'){
@@ -1212,13 +1212,15 @@ function promoAnunciar(id){
     // un segundo sitio que mantener a mano al cambiar de idioma.
     const dia = new Date(p.fecha + 'T00:00:00').toLocaleDateString(localeActual(), {weekday:'long'});
     cond.push(gl({es:'Cada ' + dia, ca:'Cada ' + dia, en:'Every ' + dia}));
+  } else if(p.recurrence === 'range' && p.hasta){
+    cond.push(gl({es:`Del ${pmFechaLarga(p.fecha, true)} al ${pmFechaLarga(p.hasta, true)}`, ca:`Del ${pmFechaLarga(p.fecha, true)} al ${pmFechaLarga(p.hasta, true)}`, en:`From ${pmFechaLarga(p.fecha, true)} to ${pmFechaLarga(p.hasta, true)}`}));
   } else cond.push(pmFechaLarga(p.fecha, true));
   const c = nvCampanaVacia();
   nvAplicarTema(c, 'promo');
   c.titular = p.titulo;
   c.asunto = gl({es:'Una oferta para ti en {negocio}: ', ca:'Una oferta per a tu a {negocio}: ', en:'An offer for you at {negocio}: '}) + p.titulo;
   c.cuerpo = 'Hola {nombre},\n\n' + (p.descripcion ? p.descripcion + '\n\n' : '') + gl({es:'Enséñanos este mensaje al pedir y te aplicamos el descuento.', ca:'Ensenya\'ns aquest missatge en demanar i t\'apliquem el descompte.', en:'Show us this message when you order and we will apply the discount.'});
-  c.oferta = {on: true, titulo: dto, detalle: cond.join(' · '), codigo: '', hasta: p.recurrence === 'weekly' ? (p.hasta || '') : ''};
+  c.oferta = {on: true, titulo: dto, detalle: cond.join(' · '), codigo: '', hasta: (p.recurrence === 'weekly' || p.recurrence === 'range') ? (p.hasta || '') : ''};
   nvMem = c; nvToca();
   nvVista = 'nueva'; promoTab = 'novedades';
   if(!document.querySelector('#view-promocion.active')) navigate('promocion'); else renderPromocion();

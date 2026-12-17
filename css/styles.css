@@ -8146,3 +8146,10 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
 .lp-como{margin-top:4px;font-size:12px}
 .lp-como summary{cursor:pointer;color:var(--olive);font-weight:600;min-height:24px}
 .lp-como p{margin:4px 0 0;white-space:pre-wrap;color:var(--ink);line-height:1.45}
+
+/* Promoción: días de la semana de un rango (17/12) */
+.pm-dias{display:flex;gap:6px;flex-wrap:wrap}
+.pm-dia{display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:40px;border:1px solid var(--hair);border-radius:3px;cursor:pointer;font-family:var(--mono);font-size:12px;background:#fff;position:relative}
+.pm-dia input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0}
+.pm-dia:has(input:checked){background:var(--olive);color:#fff;border-color:var(--olive)}
+.pm-dia:has(input:focus-visible){outline:2px solid var(--olive);outline-offset:2px}
