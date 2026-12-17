@@ -102,6 +102,10 @@ await caso('Mi puesto enseña las horas de la semana Y del mes (fichaje de hoy 0
   assert.ok(t.some(x => /mes|month/i.test(x) && /4h 00m/.test(x)), JSON.stringify(t));
   assert.ok(t.some(x => /semana|week/i.test(x) && /4h 00m/.test(x)), JSON.stringify(t));
 });
+await caso('Manual del puesto: la plantilla completa trae los cuatro apartados con su explicación, en cocina y en sala, sin repetir frases', async () => {
+  const r = await q(() => ['cocina', 'sala'].map(a => { const L = dpManualPlantilla(a); const t = [...new Set(L.map(x => x.tipo))].sort(); return {a, n: L.length, tipos: t, conTexto: L.filter(x => x.texto).length, dup: L.length - new Set(L.map(x => x.titulo)).size, ids: new Set(L.map(x => x.id)).size === L.length}; }));
+  for(const x of r){ assert.ok(x.n >= 16 && x.conTexto >= 10 && x.dup === 0 && x.ids, JSON.stringify(x)); assert.deepEqual(x.tipos, ['norma', 'nota', 'obligacion', 'responsabilidad'], JSON.stringify(x)); }
+});
 await caso('Sin errores de JavaScript', async () => assert.deepEqual(page.erroresJs, [], page.erroresJs.join(' | ')));
 console.log('\n' + '═'.repeat(60) + '\n' + (fallos ? `❌ ${fallos} caso(s) fallaron` : '✅ todos los casos pasaron'));
 await browser.close(); process.exitCode = fallos ? 1 : 0;
