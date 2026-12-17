@@ -12533,6 +12533,24 @@ function reintentarNubeAhora(){
    comprobar por sí mismo si la nube funcionaba: solo mirar un punto de color
    en la cabecera e interpretarlo. Tocaba algo en Firebase, volvía a la app y
    se quedaba esperando a ver si el color cambiaba, sin saber cuándo. */
+/* 17/12 (dueño: «ver que la nube funcione de verdad»): la prueba antigua solo miraba el color del indicador. Esta ESCRIBE un valor único en un nodo propio
+   (`tenants/{id}/sonda/{nombre aleatorio}`, hermano de `db`: no dispara ningún oyente ni toca datos del negocio), lo LEE de vuelta del servidor y lo borra. Devuelve
+   'ok' | 'leeNoEscribe' (las reglas o el permiso rechazan escribir) | 'noVuelve' (escribe pero no lo devuelve) | 'sinRespuesta' | 'sinNube'. */
+async function pruebaNubeIdaYVuelta(){
+  if(!cloudRef || !cloudRef.parent) return 'sinNube';
+  try{
+    const ref = cloudRef.parent.child('sonda').child('p' + Math.random().toString(36).slice(2, 10));
+    const marca = Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+    const escrito = await withTimeout(ref.set({marca, ts: Date.now()}).then(() => true, () => false), 10000);
+    if(escrito === null) return 'sinRespuesta';
+    if(escrito === false) return 'leeNoEscribe';
+    const snap = await withTimeout(ref.once('value'), 10000);
+    if(snap === null) return 'sinRespuesta';
+    const v = snap.val();
+    try{ await withTimeout(ref.remove(), 5000); }catch(e){}
+    return v && v.marca === marca ? 'ok' : 'noVuelve';
+  }catch(e){ return 'sinRespuesta'; }
+}
 function probarNubeDesdeElModal(){
   if(!reintentarNubeAhora()){ showToast(t('gate.testCloudNoLicense')); return; }
   showToast(t('gate.testCloudRunning'));
@@ -12554,9 +12572,14 @@ function probarNubeDesdeElModal(){
     Promise.resolve()
       .then(() => { if(espejoEnNubePropia === null) return comprobarEspejoEnNubePropia(); })
       .catch(() => {})
-      .then(() => {
-        if(lastSyncErrorCode || lastSyncBadgeState === 'error'){
+      .then(async () => {
+        const ida = await pruebaNubeIdaYVuelta();
+        if(ida === 'leeNoEscribe' || ida === 'noVuelve'){
+          showToast(gl({es:'La nube contesta, pero NO guarda lo que se le envía (' + (ida === 'leeNoEscribe' ? 'rechaza escribir: revisa las reglas de tu Firebase' : 'lo escrito no vuelve') + '). Lo que haces aquí no llega a tus otros aparatos.', ca:'El núvol contesta, però NO desa el que se li envia (' + (ida === 'leeNoEscribe' ? 'rebutja escriure: revisa les regles del teu Firebase' : 'el que s\'escriu no torna') + '). El que fas aquí no arriba als teus altres aparells.', en:'The cloud answers, but does NOT keep what is sent to it (' + (ida === 'leeNoEscribe' ? 'it refuses writes: check your Firebase rules' : 'what was written does not come back') + '). What you do here does not reach your other devices.'}), 12000);
+        } else if(lastSyncErrorCode || lastSyncBadgeState === 'error'){
           showToast(t('gate.testCloudFail'));
+        } else if(lastSyncBadgeState === 'online' && espejoEnNubePropia !== false && ida === 'ok'){
+          showToast(gl({es:'La nube funciona de verdad: se escribió, se leyó de vuelta y llega a tus otros aparatos.', ca:'El núvol funciona de debò: s\'ha escrit, s\'ha llegit de tornada i arriba als teus altres aparells.', en:'The cloud really works: a value was written, read back, and reaches your other devices.'}), 7000);
         } else if(lastSyncBadgeState === 'online' && espejoEnNubePropia !== false){
           showToast(t('gate.testCloudOk'));
         } else if(lastSyncBadgeState === 'online'){
@@ -13959,9 +13982,7 @@ function openCloudWizard(){
     `);
     return;
   }
-  const link = getPublicClientLinkPretty();
-  const qrUrl = qrImagenUrl(link, 180);
-  const otrosServicios = (DB.business?.tiposServicio?.takeaway !== false || DB.business?.tiposServicio?.delivery !== false) ? t('mn.online.andOrder') : '';
+  /* 17/12 (dueño): aquí solo va si la NUBE funciona de verdad. El enlace y el QR de reservas y pedidos online viven en Mi Negocio, no en este aviso. */
   openModal(`
     <div class="modal-header">
       <h3><i class="ti ti-cloud"></i> ${t('gate.cloudModalTitle')}</h3>
@@ -14000,19 +14021,6 @@ function openCloudWizard(){
         }</div>`
       : `<div class="nb-aviso is-ok"><div class="nb-estado"><i class="ti ti-cloud-check"></i> ${t('gate.cloudConnected')}</div></div>`}
     <p class="nb-p"><strong>${t('gate.connectMoreDevices')}</strong> ${t('gate.connectMoreDevicesBody').replace('${key}', licenciaOcultaHtml(lic.code, 'code'))}</p>
-    <hr class="nb-hr">
-    <p class="nb-sub"><i class="ti ti-device-mobile"></i> ${t('mn.online.title')}</p>
-    <p class="nb-ayuda">${t('mn.online.shareDesc')}${otrosServicios}${t('mn.online.shareDescEnd')}</p>
-    <div class="nb-qrfila">
-      <img src="${qrUrl}" alt="${t('mn.online.qrAlt')}" class="nb-qr">
-      <div class="field nb-enlace">
-        <textarea id="cloud-public-link" rows="3" readonly class="nb-mono" onclick="this.select()">${link}</textarea>
-      </div>
-    </div>
-    <div class="nb-fila">
-      <button class="btn btn-toque" onclick="copyPublicLinkFrom('cloud-public-link')"><i class="ti ti-copy"></i> ${t('mn.online.copyLink')}</button>
-      <a class="btn btn-primary nb-wa" href="https://wa.me/?text=${encodeURIComponent(t('mn.online.whatsappMsg').replace('${name}', DB.business?.name || t('mn.online.ourRestaurant')) + link)}" target="_blank" rel="noopener"><i class="ti ti-brand-whatsapp"></i> WhatsApp</a>
-    </div>
     <hr class="nb-hr">
     <details${lastSyncErrorCode ? ' open' : ''}>
       <summary class="nb-resumen"><i class="ti ti-settings"></i> ${t('gate.changeFirebaseConfig')}</summary>
