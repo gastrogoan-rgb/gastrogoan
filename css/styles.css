@@ -8121,3 +8121,8 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
 .fj-acc{display:inline-flex;gap:6px;flex-wrap:wrap}
 .fj-sol{border-top:2px solid var(--olive)}
 @media (max-width:640px){.fj-fila .fj-acc{grid-column:1/-1}}
+
+/* Fichas (17/12): temperatura exacta, botones de la elaboración base */
+.fi-temp-exacta{margin-top:6px;width:100%;max-width:150px}
+.fi-base-acc{display:inline-flex;gap:4px;margin-left:8px;vertical-align:middle}
+.fi-base-bt{min-width:32px;padding:0 6px}
