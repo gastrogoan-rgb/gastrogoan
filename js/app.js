@@ -1987,6 +1987,8 @@ function renderDistDetail(){
   // ---- Próximos turnos + semana en cifras ----
   const proximos = (DB.turnos||[]).filter(x => x.employeeId === emp.id && x.fecha > hoy && ['M','T','P','C'].includes(x.tipo)).sort((a,b) => a.fecha.localeCompare(b.fecha)).slice(0, 4);
   const horasSem = employeeHoursInRange(emp.id, getWeekDates(0).map(dateStr));
+  // Horas del MES (17/12): hasta hoy, las que ficha de verdad (un fichaje abierto de más de 16 h no cuenta: ver fichajeHoras).
+  const horasMes = (() => { const d = new Date(), n = d.getDate(), ds = []; for(let i = 1; i <= n; i++) ds.push(dateStr(new Date(d.getFullYear(), d.getMonth(), i))); return employeeHoursInRange(emp.id, ds); })();
   const ventas = isSala ? camareroSalesInRange(emp.id, getWeekDates(0).map(dateStr)) : null;
   const turnosCard = `
     <section class="dp-card">
@@ -1998,6 +2000,7 @@ function renderDistDetail(){
       }).join('')}</div>` : `<p class="pr-ayuda">${gl({es:'No hay turnos asignados en los próximos días.', ca:'No hi ha torns assignats els propers dies.', en:'No shifts assigned in the coming days.'})}</p>`}
       <div class="dp-cifras">
         <div><span class="st-cel-et">${t('hr2.hoursThisWeek')}</span><b>${fmtDuracion(horasSem)}</b></div>
+        <div><span class="st-cel-et">${t('hr2.hoursThisMonth')}</span><b>${fmtDuracion(horasMes)}</b></div>
         <div><span class="st-cel-et">${gl({es:'Tareas de la semana', ca:'Tasques de la setmana', en:'Tasks this week'})}</span><b>${semHoy.hechas} / ${semHoy.total}</b></div>
         ${ventas ? `<div><span class="st-cel-et">${t('hr2.salesServedWeek')}</span><b>${ventas.count} · ${fmtMoney(ventas.total)}</b></div>` : ''}
       </div>
@@ -2009,6 +2012,7 @@ function renderDistDetail(){
     <section class="dp-card">
       <h3 class="dp-h"><i class="ti ti-notes"></i> ${t('handoff.label')}</h3>
       <textarea id="dp-nota-turno" rows="3" maxlength="500" placeholder="${escapeHtml(t('handoff.placeholder'))}" aria-label="${escapeHtml(t('handoff.label'))}" onchange="saveShiftHandoffNote('${escapeJsAttr(areaEmp)}', this.value)">${escapeHtml(getShiftHandoffNote(areaEmp))}</textarea>
+      ${shiftHandoffEstadoHtml(areaEmp)}
     </section>`;
 
   box.innerHTML = `

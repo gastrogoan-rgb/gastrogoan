@@ -346,6 +346,7 @@ lanzar; node test/fichas-t6.mjs > "$SALIDA/fichast6.txt" 2>&1 & PFT6=$!
 lanzar; node test/escandallo-ordenar.mjs > "$SALIDA/escordenar.txt" 2>&1 & PESO=$!
 lanzar; node test/pedido-resumen-categorias.mjs > "$SALIDA/pedcat.txt" 2>&1 & PPCA=$!
 lanzar; node test/merma-unidades.mjs > "$SALIDA/mermauni.txt" 2>&1 & PMUN=$!
+lanzar; node test/nota-turno-estado.mjs > "$SALIDA/notaturno.txt" 2>&1 & PNTE=$!
 lanzar; bash test/emulador/topes-reglas.sh > "$SALIDA/topesreglas.txt" 2>&1 & PTOPES=$!
 lanzar; node test/iconos.mjs > "$SALIDA/iconos.txt" 2>&1 & P87=$!
 lanzar; node test/sw-legal.mjs > "$SALIDA/sw-legal.txt" 2>&1 & P88=$!
@@ -629,6 +630,7 @@ espera $PFT6 "Fichas técnicas: temperatura exacta a mano, conservación y detal
 espera $PESO "Escandallo: ordenar por precio, food cost, margen y coste (sin precio siempre al final) y margen en cada tarjeta" "$SALIDA/escordenar.txt" "todos los casos pasaron"
 espera $PPCA "Pedido a proveedor: el resumen agrupa por categoría con subtotales y cataloga solos los productos sin categoría" "$SALIDA/pedcat.txt" "todos los casos pasaron"
 espera $PMUN "Anotar merma: buscador de producto y unidad de uso (g, cl, ml) convertida a la del producto, con su coste y su stock" "$SALIDA/mermauni.txt" "todos los casos pasaron"
+espera $PNTE "Nota para el siguiente turno: leída / hecha con quién y hora, sin romper aparatos antiguos; horas del mes en Mi puesto" "$SALIDA/notaturno.txt" "todos los casos pasaron"
 
 espera $PVM2 "Vídeo móvil, paquete 2 (TPV, Comandas Cocina, Reservas, Promoción, Clientes): cabecera de comanda, tiempos legibles, columna única en Cocina, calendarios y filtros a 320-430 px" "$SALIDA/videom2.txt" "casos pasaron"
 espera $PVM4 "Vídeo móvil, paquete 4 (Cocina): teclado numérico, cantidades pequeñas, plurales, Stock con etiqueta viva y orden fijo, Personal, Distribución, alérgenos que envuelven y fechas legibles" "$SALIDA/cocina-movil.txt" "Todo en orden"
