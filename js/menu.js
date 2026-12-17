@@ -1827,6 +1827,44 @@ function getCartaBebidaDishes(){
   });
   return dishes;
 }
+/* ═══ SELECT CON BUSCADOR (17/12) ═══
+   Norma del dueño: donde hay mucha información, un buscador, no un listado entero. Un <select> de decenas de platos
+   se queda como está (lo leen las funciones de siempre por su id) y se le pone encima una caja: al escribir, el
+   desplegable se rehace con lo que coincide (Safari ignora `hidden` en <option>, por eso se reconstruye). Si solo
+   queda un resultado, queda elegido; si no hay ninguno, lo dice y el valor queda vacío (las funciones que lo leen
+   ya avisan de «elige un plato»). */
+function ggSelectBuscable(selectId, placeholder){
+  const sel = document.getElementById(selectId);
+  if(!sel || sel.dataset.buscable || sel.disabled) return;
+  sel.dataset.buscable = '1';
+  const original = [...sel.children].map(el => el.tagName === 'OPTGROUP'
+    ? {grupo: el.label, opciones: [...el.children].map(o => ({v: o.value, t: o.textContent}))}
+    : {grupo: null, opciones: [{v: el.value, t: el.textContent}]});
+  const total = original.reduce((a, g) => a + g.opciones.length, 0);
+  if(total < 8) return;   // con pocas opciones el desplegable solo ya se maneja
+  const norm = x => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const caja = document.createElement('div');
+  caja.className = 'oc-buscar gg-sel-buscar';
+  caja.innerHTML = `<i class="ti ti-search" aria-hidden="true"></i><input type="text" autocomplete="off" aria-label="${escapeHtml(placeholder)}" placeholder="${escapeHtml(placeholder)}">`;
+  sel.parentNode.insertBefore(caja, sel);
+  const inp = caja.querySelector('input');
+  const pintar = () => {
+    const q = norm(inp.value.trim());
+    let hay = 0;
+    const html = original.map(g => {
+      const ops = g.opciones.filter(o => !q || norm(o.t).includes(q) || (g.grupo && norm(g.grupo).includes(q)));
+      hay += ops.length;
+      const lis = ops.map(o => `<option value="${escapeHtml(o.v)}">${escapeHtml(o.t)}</option>`).join('');
+      return !ops.length ? '' : (g.grupo != null ? `<optgroup label="${escapeHtml(g.grupo)}">${lis}</optgroup>` : lis);
+    }).join('');
+    sel.innerHTML = hay ? html : `<option value="" disabled selected>${escapeHtml(gl({es:'Sin resultados', ca:'Sense resultats', en:'No results'}))}</option>`;
+    if(hay) sel.selectedIndex = 0;
+    sel.dispatchEvent(new Event('change', {bubbles:true}));   // quien escuche el desplegable (precio previsto…) se entera
+  };
+  inp.addEventListener('input', pintar);
+  inp.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); sel.focus(); } });
+}
+
 function addMenuOpcion(grupoId){
   const g = menuEdit.grupos.find(x=>x.id===grupoId);
   if(g && g.bebida){
@@ -1864,6 +1902,7 @@ function addMenuOpcion(grupoId){
       </div>
     `);
     if(!bebidas.length) document.getElementById('new-menu-opcion-tipo').value = 'manual';
+    ggSelectBuscable('new-menu-opcion-plato', t('ph.searchDrink'));
     setTimeout(()=>document.getElementById('new-menu-opcion-nombre')?.focus(), 50);
     return;
   }
@@ -1904,6 +1943,7 @@ function addMenuOpcion(grupoId){
     </div>
   `);
   if(!areaRecipes.length) document.getElementById('new-menu-opcion-tipo').value = 'manual';
+  ggSelectBuscable('new-menu-opcion-recipe', currentArea()==='sala' ? t('ph.searchDrink') : t('ph.searchDish'));
   setTimeout(()=>document.getElementById('new-menu-opcion-nombre')?.focus(), 50);
 }
 function toggleMenuOpcionTipo(){

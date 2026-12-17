@@ -8064,3 +8064,6 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
 .oc-fc-nota{font-size:12px;color:var(--muted)}
 .oc-fc.badge-green{background:var(--green-l);border-color:var(--green)}
 .oc-fc.badge-red{background:var(--red-l);border-color:var(--red)}
+
+.gg-sel-buscar{margin-bottom:6px}
+.gg-sel-buscar .gg-sel-n{color:var(--muted);margin-left:8px}

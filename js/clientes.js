@@ -488,6 +488,7 @@ function openGiftVouchersModal(prefill){
     </div>
   `);
   renderGiftVoucherFormFields();
+  ggSelectBuscable('voucher-cliente', gl({es:'Buscar cliente…', ca:'Cercar client…', en:'Search customer…'}));
 }
 function valeAutoPara(){
   const id = parseInt(document.getElementById('voucher-cliente').value, 10);

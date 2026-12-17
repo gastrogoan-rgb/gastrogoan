@@ -103,6 +103,26 @@ await caso('Sala: el rótulo es «CB» (coste de bebida) y no «FC»', async () 
   const r = await page.evaluate(() => { const a = currentArea; window.currentArea = () => 'sala'; const x = ocFcRotulo(); window.currentArea = a; return x; });
   assert.equal(r, 'CB');
 });
+await caso('Añadir una opción a un menú: con muchos platos sale un BUSCADOR que filtra el desplegable (con tildes), elige el único resultado y avisa si no hay ninguno', async () => {
+  await page.evaluate(() => {
+    const L = {type:'ingredient', ingredientId:1, qty:0.1, merma:0};
+    ['Croquetas', 'Tortilla', 'Jamón ibérico', 'Ensaladilla', 'Pulpo gallega', 'Calamares', 'Chuletón', 'Solomillo', 'Arroz negro', 'Fideuá', 'Flan', 'Tarta de queso'].forEach((n, i) =>
+      DB.recipes.push({id:100 + i, name:n, price:11, priceBase:10, ivaPct:10, consumiblesPct:0, area:'cocina', isBase:false, category:i < 6 ? 'Entrantes' : 'Platos', ingredients:[L]}));
+    openMenu(5); addMenuOpcion(51);
+  }); await esperar(400);
+  const f = txt => page.evaluate(txt => { const i = document.querySelector('.gg-sel-buscar input'); i.value = txt; i.dispatchEvent(new Event('input', {bubbles:true}));
+    const s = document.getElementById('new-menu-opcion-recipe'); return {n: [...s.options].filter(o => o.value).length, sel: s.selectedOptions[0] ? s.selectedOptions[0].textContent : '', valor: s.value}; }, txt);
+  assert.ok(await page.evaluate(() => !!document.querySelector('.gg-sel-buscar input')), 'tiene que haber caja de búsqueda');
+  assert.ok((await f('')).n >= 12, 'sin escribir, están todos');
+  let r = await f('jamon'); assert.deepEqual([r.n, r.sel], [1, 'Jamón ibérico'], JSON.stringify(r));   // sin tilde encuentra «Jamón»
+  r = await f('ar'); assert.ok(r.n >= 2 && r.n < 12, JSON.stringify(r));
+  r = await f('zzz'); assert.deepEqual([r.n, r.valor], [0, ''], JSON.stringify(r));
+  r = await f('entrantes'); assert.equal(r.n, 6, 'también busca por el nombre de la carpeta: ' + JSON.stringify(r));
+  await f('pulpo');
+  await page.evaluate(() => confirmAddMenuOpcion(51)); await esperar(200);
+  assert.equal(await page.evaluate(() => menuEdit.grupos[0].opciones.at(-1).nombre), 'Pulpo gallega');
+  if(process.env.SHOTS){ await page.setViewport({width:360, height:800}); await page.evaluate(() => { addMenuOpcion(51); const i = document.querySelector('.gg-sel-buscar input'); i.value = 'ar'; i.dispatchEvent(new Event('input', {bubbles:true})); }); await esperar(300); await page.screenshot({path: process.env.SHOTS + '/modal-360.png'}); await page.setViewport({width:1280, height:900}); await page.evaluate(() => closeModal()); }
+});
 if(process.env.SHOTS){
   for(const w of [1280, 360]){
     await page.setViewport({width:w, height:900}); await esperar(300);
