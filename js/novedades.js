@@ -81,6 +81,7 @@ function nvSegmentosDef(){
     {id:'riesgo', ic:'ti-alert-triangle', et: gl({es:'En riesgo', ca:'En risc', en:'At risk'}), ay: gl({es:'Venían con ritmo y han dejado de aparecer', ca:'Venien amb ritme i han deixat d\'aparèixer', en:'They used to come regularly and have stopped'})},
     {id:'cumple', ic:'ti-cake', et: gl({es:'Cumpleaños este mes', ca:'Aniversari aquest mes', en:'Birthday this month'}), ay: gl({es:'Cumplen años en el mes en curso', ca:'Fan anys aquest mes', en:'Their birthday is this month'})},
     {id:'mejores', ic:'ti-trophy', et: gl({es:'Mejores clientes', ca:'Millors clients', en:'Best customers'}), ay: gl({es:'El 20 % que más ha gastado este año (3 visitas o más): los VIP', ca:'El 20 % que més ha gastat aquest any (3 visites o més): els VIP', en:'The top 20% by spend this year'})},
+    {id:'edad', ic:'ti-cake-roll', et: gl({es:'Por edad', ca:'Per edat', en:'By age'}), ay: gl({es:'Los de un tramo de edad (por su fecha de nacimiento)', ca:'Els d\'un tram d\'edat (per la seva data de naixement)', en:'Those in an age band (from their birth date)'})},
     {id:'cp', ic:'ti-map-pin', et: gl({es:'Por código postal', ca:'Per codi postal', en:'By postcode'}), ay: gl({es:'Los de una zona', ca:'Els d\'una zona', en:'Those in one area'})},
     {id:'elegir', ic:'ti-checkbox', et: gl({es:'Elegir uno a uno', ca:'Triar un a un', en:'Pick one by one'}), ay: gl({es:'Marcas tú a quién', ca:'Marques tu a qui', en:'You tick who'})},
   ];
@@ -107,10 +108,11 @@ function nvCalcular(c){
     cumple: x => mesDeCumple(x) === mesActual,
     mejores: x => clEsVip(x, stats.get(x.id)),
     cp: x => !!cp && String(x.cp || '').trim() === cp,
+    edad: x => !!c.seg.edad && clEnEdad(x, c.seg.edad),
     elegir: x => (c.incluidos || []).includes(x.id),
   };
   const conteos = {};
-  Object.keys(pertenece).forEach(k => { conteos[k] = k === 'cp' ? 0 : todos.filter(pertenece[k]).length; });
+  Object.keys(pertenece).forEach(k => { conteos[k] = (k === 'cp' || k === 'edad') ? 0 : todos.filter(pertenece[k]).length; });
   // Códigos postales que hay y cuántos clientes tiene cada uno.
   const cps = {};
   todos.forEach(x => { const k = String(x.cp || '').trim(); if(k) cps[k] = (cps[k] || 0) + 1; });
@@ -463,12 +465,16 @@ function nvEditorHtml(c){
   const num = n => `<span class="nv-num" aria-hidden="true">${n}</span>`;
   const segBtn = s => `
     <button type="button" class="nv-seg${c.seg.tipo === s.id ? ' is-on' : ''}" aria-pressed="${c.seg.tipo === s.id}" title="${escapeHtml(s.ay)}" onclick="nvSegmento('${s.id}')">
-      <i class="ti ${s.ic}"></i><span class="nv-seg-et">${escapeHtml(s.et)}</span>${s.id === 'cp' || s.id === 'elegir' ? '' : `<b class="nv-seg-n">${calc.conteos[s.id]}</b>`}
+      <i class="ti ${s.ic}"></i><span class="nv-seg-et">${escapeHtml(s.et)}</span>${s.id === 'cp' || s.id === 'edad' || s.id === 'elegir' ? '' : `<b class="nv-seg-n">${calc.conteos[s.id]}</b>`}
     </button>`;
   const cpSel = c.seg.tipo === 'cp' ? `
     <div class="field nv-cp"><label for="nv-cp">${escapeHtml(gl({es:'Código postal', ca:'Codi postal', en:'Postcode'}))}</label>
     ${Object.keys(calc.cps).length ? `<select id="nv-cp" onchange="nvSetCp(this.value)"><option value="">${escapeHtml(gl({es:'Elige uno…', ca:'Tria\'n un…', en:'Choose one…'}))}</option>${Object.keys(calc.cps).sort().map(k => `<option value="${escapeHtml(k)}" ${c.seg.cp === k ? 'selected' : ''}>${escapeHtml(k)} (${calc.cps[k]})</option>`).join('')}</select>`
       : `<p class="pr-ayuda">${escapeHtml(gl({es:'Ningún cliente tiene código postal. Se rellena en su ficha, en Clientes.', ca:'Cap client té codi postal. S\'omple a la seva fitxa, a Clients.', en:'No customer has a postcode yet. Add it on their card, in Customers.'}))}</p>`}</div>` : '';
+  const edadSel = c.seg.tipo === 'edad' ? `
+    <div class="field nv-cp"><label for="nv-edad">${escapeHtml(gl({es:'Tramo de edad', ca:'Tram d\'edat', en:'Age band'}))}</label>
+    <select id="nv-edad" onchange="nvSetEdad(this.value)"><option value="">${escapeHtml(gl({es:'Elige uno…', ca:'Tria\'n un…', en:'Choose one…'}))}</option>${CL_EDADES.filter(d => d[0] !== 'sin').map(d => `<option value="${d[0]}"${c.seg.edad === d[0] ? ' selected' : ''}>${escapeHtml(gl(d[1]))} (${calc.todos.filter(x => clEnEdad(x, d[0])).length})</option>`).join('')}</select>
+    <p class="pr-ayuda">${escapeHtml(gl({es:'La edad sale de la fecha de nacimiento de cada ficha: los clientes sin ella no entran.', ca:'L\'edat surt de la data de naixement de cada fitxa: els clients sense ella no hi entren.', en:'Age comes from each customer card\'s birth date: customers without it are left out.'}))}</p></div>` : '';
   const elegirBt = c.seg.tipo === 'elegir' ? `<button type="button" class="btn btn-sm btn-fino" onclick="nvElegirModal()"><i class="ti ti-checkbox"></i> ${escapeHtml(gl({es:`Elegir clientes (${(c.incluidos || []).length})`, ca:`Triar clients (${(c.incluidos || []).length})`, en:`Choose customers (${(c.incluidos || []).length})`}))}</button>` : '';
 
   const temas = NV_TEMAS.map(tm => `
@@ -489,6 +495,7 @@ function nvEditorHtml(c){
       <h3 class="es-tit">${num(1)} ${escapeHtml(gl({es:'A quién se la envías', ca:'A qui l\'envies', en:'Who you send it to'}))}</h3>
       <div class="nv-segs" role="group" aria-label="${escapeHtml(gl({es:'Grupo de clientes', ca:'Grup de clients', en:'Customer group'}))}">${segs.map(segBtn).join('')}</div>
       ${cpSel}
+      ${edadSel}
       <div class="nv-alcance" aria-live="polite">
         <div><b class="nv-alcance-n">${calc.destinatarios.length}</b> ${escapeHtml(gl({es:'clientes', ca:'clients', en:'customers'}))} <span class="nv-alcance-det">· ${calc.conEmail.length} email · ${calc.conWa.length} WhatsApp</span></div>
         <div class="nv-alcance-bt">${elegirBt}<button type="button" class="btn btn-sm btn-fino" onclick="nvDestinatariosModal()" ${calc.elegidos.length ? '' : 'disabled'}><i class="ti ti-list-check"></i> ${escapeHtml(gl({es:'Ver destinatarios', ca:'Veure destinataris', en:'See recipients'}))}</button></div>
@@ -575,6 +582,7 @@ function nvSegmento(id){
   if(id === 'elegir' && !(c.incluidos || []).length){ nvToca(); renderNovedades(); nvElegirModal(); return; }
   nvToca(); renderNovedades();
 }
+function nvSetEdad(v){ const c = nvC(); c.seg.edad = v; c.excluidos = []; nvToca(); renderNovedades(); }
 function nvSetCp(v){ const c = nvC(); c.seg.cp = v; c.excluidos = []; nvToca(); renderNovedades(); }
 async function nvElegirTema(id){
   const c = nvC();
