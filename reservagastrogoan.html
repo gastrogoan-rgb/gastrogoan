@@ -1048,15 +1048,27 @@
   .ent-acc .btn{min-height:48px}
   .ent-pin{margin:12px 0 0;padding:12px;border:2px dashed var(--olive);border-radius:var(--r,6px);text-align:center}
   .ent-pin b{display:block;font-family:var(--mono,monospace);font-size:32px;letter-spacing:.3em}
-  .tv-board{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:16px 0;min-height:60vh}
-  .tv-board h2{font-size:clamp(20px,3vw,34px);margin:0 0 12px}
-  .tv-board ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:12px}
-  .tv-board li{font-family:var(--mono,monospace);font-size:clamp(28px,6vw,64px);font-weight:700;padding:10px 18px;border:2px solid var(--line,#D8D3C8);border-radius:var(--r,6px);background:#fff}
-  .tv-listos li{background:#E7EEDB;border-color:var(--olive)}
-  .tv-board li small{display:block;font-size:14px;font-weight:400;color:var(--red,#8A4A3B)}
-  .tv-board li.tv-tarde{border-color:var(--red,#8A4A3B)}
-  .tv-board li.tv-vacio{border:0;background:none;color:var(--muted)}
-  @media (max-width:700px){.tv-board{grid-template-columns:1fr}}
+  /* TABLERO DE LISTOS (17/12): se mira DESDE LEJOS. Pantalla completa en tinta, números enormes, «Listos» a la derecha y más grande que
+     «En preparación», cabecera con el nombre y la hora, y un destello cuando entra un número nuevo (solo con movimiento permitido). */
+  .tv-board{position:fixed;inset:0;z-index:9999;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);grid-template-rows:auto 1fr;gap:0;padding:0;min-height:0;background:var(--ink,#1C1A17);color:#FAF8F4}
+  .tv-cab{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:20px;padding:clamp(12px,2.2vw,28px) clamp(16px,3vw,44px);border-bottom:2px solid rgba(250,248,244,.18)}
+  .tv-cab b{font-size:clamp(20px,3.6vw,52px);letter-spacing:-.02em;font-weight:700}
+  .tv-cab span{font-family:var(--mono,monospace);font-size:clamp(18px,3vw,44px);color:#BFD1A8}
+  .tv-board section{padding:clamp(14px,2.4vw,36px) clamp(16px,3vw,44px);overflow:hidden;min-width:0}
+  .tv-board section + section{border-left:2px solid rgba(250,248,244,.18)}
+  .tv-board h2{display:flex;align-items:center;gap:14px;font-size:clamp(20px,3.2vw,46px);margin:0 0 clamp(10px,1.6vw,24px);font-weight:600;color:#D9D4C8;letter-spacing:-.01em}
+  .tv-board h2 em{font-style:normal;font-family:var(--mono,monospace);font-size:.7em;background:rgba(250,248,244,.14);border-radius:999px;padding:2px 14px}
+  .tv-board ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:clamp(10px,1.6vw,22px);align-content:flex-start}
+  .tv-board li{font-family:var(--mono,monospace);font-size:clamp(34px,7vw,110px);line-height:1;font-weight:700;padding:.16em .32em;border:3px solid rgba(250,248,244,.35);border-radius:6px;background:rgba(250,248,244,.06);color:#FAF8F4}
+  .tv-listos h2{color:#BFD1A8}
+  .tv-listos li{font-size:clamp(48px,11vw,170px);background:#4A5D4E;border-color:#BFD1A8;color:#fff}
+  .tv-listos .tv-sub{margin:clamp(10px,1.4vw,18px) 0 0;font-size:clamp(16px,2.2vw,30px);color:#D9D4C8}
+  .tv-board li small{display:block;font-family:inherit;font-size:clamp(14px,1.6vw,26px);font-weight:500;color:#F1C1B2;margin-top:.3em}
+  .tv-board li.tv-tarde{border-color:#E39A85;background:#6A3A2C}
+  .tv-board li.tv-nuevo{box-shadow:0 0 0 0 rgba(191,209,168,.9)}
+  @media (prefers-reduced-motion:no-preference){.tv-board li.tv-nuevo{animation:tv-destello 1.2s ease-out 4}@keyframes tv-destello{0%{box-shadow:0 0 0 0 rgba(191,209,168,.9);transform:scale(1.06)}100%{box-shadow:0 0 0 40px rgba(191,209,168,0);transform:scale(1)}}}
+  .tv-board li.tv-vacio{border:0;background:none;font-family:inherit;font-size:clamp(18px,2.4vw,34px);font-weight:400;color:#8F8A7F;padding:0}
+  @media (max-width:700px){.tv-board{grid-template-columns:1fr;grid-template-rows:auto auto 1fr;overflow:auto}.tv-board section + section{border-left:0;border-top:2px solid rgba(250,248,244,.18)}.tv-cab{order:-2}.tv-listos{order:-1}}
   .ent-cesta{margin-top:6px}.ent-cesta button{font:inherit;font-size:13px;color:var(--olive);background:none;border:0;text-decoration:underline;cursor:pointer;min-height:36px}
 
   /* ═══ MÓVIL (14/11, revisión visual): lo elegido en oliva, cabecera compacta dentro de un pedido/reserva, chips en línea, bandeja que no desborda ═══ */
@@ -1645,7 +1657,7 @@ Object.keys(I18N_WZ).forEach(l => Object.assign(I18N[l], I18N_WZ[l]));
 /* ============ PARA LLEVAR Y DELIVERY (13/11, plan reports/Delivery y take away sublimes.md) ============ */
 const I18N_ENT = {
   es:{
-    'ent.tv.prep':'En preparación','ent.tv.listos':'Listos para recoger','ent.tv.lleva':'lleva %d min','ent.cesta.compartir':'Compartir mi cesta','ent.cesta.ok':'Enlace copiado',
+    'ent.tv.prep':'En preparación','ent.tv.titulo':'Pedidos para recoger','ent.tv.vacioPrep':'Nada en preparación','ent.tv.vacioListos':'Aún no hay pedidos listos','ent.tv.recoge':'Recógelo en el mostrador','ent.tv.listos':'Listos para recoger','ent.tv.lleva':'lleva %d min','ent.cesta.compartir':'Compartir mi cesta','ent.cesta.ok':'Enlace copiado',
     'ent.codigo':'Código promocional (si tienes uno)','ent.codigo.ok':'Código aplicado','ent.codigo.no':'Ese código no existe','ent.codigo.caducado':'Ese código ha caducado','ent.codigo.agotado':'Ese código ya se ha agotado','ent.codigo.minimo':'Ese código pide un pedido mínimo de %s','ent.codigo.linea':'Código %s',
     'ent.noVisto':'Ahora mismo el restaurante no está mirando su pantalla: tu pedido le llegará en cuanto la abra. Si es urgente, llámale.',
     'track.head.encamino':'Va de camino','track.desc.encamino':'El repartidor ya ha salido con tu pedido.','track.step.encamino':'En camino',
@@ -1667,7 +1679,7 @@ const I18N_ENT = {
     'ent.pin':'Código de entrega','ent.pin.d':'Dícteselo al repartidor al recibirlo.','ent.mandar':'Enviado'
   },
   en:{
-    'ent.tv.prep':'Being prepared','ent.tv.listos':'Ready for pickup','ent.tv.lleva':'waiting %d min','ent.cesta.compartir':'Share my basket','ent.cesta.ok':'Link copied',
+    'ent.tv.prep':'Being prepared','ent.tv.titulo':'Orders for pickup','ent.tv.vacioPrep':'Nothing being prepared','ent.tv.vacioListos':'No orders ready yet','ent.tv.recoge':'Collect it at the counter','ent.tv.listos':'Ready for pickup','ent.tv.lleva':'waiting %d min','ent.cesta.compartir':'Share my basket','ent.cesta.ok':'Link copied',
     'ent.codigo':'Promo code (if you have one)','ent.codigo.ok':'Code applied','ent.codigo.no':'That code does not exist','ent.codigo.caducado':'That code has expired','ent.codigo.agotado':'That code has run out','ent.codigo.minimo':'That code needs a minimum order of %s','ent.codigo.linea':'Code %s',
     'ent.noVisto':'The restaurant is not looking at its screen right now: your order will reach them as soon as they open it. If it is urgent, give them a call.',
     'track.head.encamino':'On its way','track.desc.encamino':'The rider has left with your order.','track.step.encamino':'On its way',
@@ -1689,7 +1701,7 @@ const I18N_ENT = {
     'ent.pin':'Delivery code','ent.pin.d':'Tell it to the rider when you receive it.','ent.mandar':'Sent'
   },
   ca:{
-    'ent.tv.prep':'En preparació','ent.tv.listos':'Llestos per recollir','ent.tv.lleva':'fa %d min','ent.cesta.compartir':'Compartir la meva cistella','ent.cesta.ok':'Enllaç copiat',
+    'ent.tv.prep':'En preparació','ent.tv.titulo':'Comandes per recollir','ent.tv.vacioPrep':'Res en preparació','ent.tv.vacioListos':'Encara no hi ha comandes llestes','ent.tv.recoge':'Recull-la al taulell','ent.tv.listos':'Llestos per recollir','ent.tv.lleva':'fa %d min','ent.cesta.compartir':'Compartir la meva cistella','ent.cesta.ok':'Enllaç copiat',
     'ent.codigo':'Codi promocional (si en tens un)','ent.codigo.ok':'Codi aplicat','ent.codigo.no':'Aquest codi no existeix','ent.codigo.caducado':'Aquest codi ha caducat','ent.codigo.agotado':'Aquest codi ja s\'ha esgotat','ent.codigo.minimo':'Aquest codi demana una comanda mínima de %s','ent.codigo.linea':'Codi %s',
     'ent.noVisto':'Ara mateix el restaurant no està mirant la seva pantalla: la teva comanda li arribarà quan l\'obri. Si és urgent, truca\'l.',
     'track.head.encamino':'Va de camí','track.desc.encamino':'El repartidor ja ha sortit amb la teva comanda.','track.step.encamino':'En camí',
@@ -5516,19 +5528,35 @@ function renderListosBoard(){
   if(listosAttached) return; listosAttached = true;
   document.getElementById('app').innerHTML = '<div class="empty"><div class="spinner"></div></div>';
   db.ref('gastrogoan/public/' + publicId + '/orderStatus').on('value', snap => { listosDatos = snap.val() || {}; pintarListos(); }, () => { listosDatos = {}; pintarListos(); });
-  listosTimer = setInterval(pintarListos, 30000);
+  listosTimer = setInterval(pintarListos, 15000);
 }
+let listosVistos = null;   // números que ya estaban listos: solo lo que ENTRA después destella (y suena)
 function pintarListos(){
   const app = document.getElementById('app'); if(!app) return;
   const lim = Date.now() - 12 * 3600000;
   const filas = Object.keys(listosDatos).map(tok => Object.assign({tok}, listosDatos[tok])).filter(v => v && v.tipo === 'takeaway' && ['aceptado', 'preparando', 'listo'].includes(v.status) && new Date(v.updatedAt || 0).getTime() > lim);
   const prep = filas.filter(v => v.status !== 'listo'), listos = filas.filter(v => v.status === 'listo').sort((a, b) => new Date(a.listoAt || a.updatedAt) - new Date(b.listoAt || b.updatedAt));
+  const ids = new Set(listos.map(v => v.tok));
+  const nuevos = listosVistos ? listos.filter(v => !listosVistos.has(v.tok)).map(v => v.tok) : [];
+  listosVistos = ids;
   const cod = v => `<li>${escapeHtml(shortCode(v.tok))}</li>`;
-  const listoLi = v => { const min = v.listoAt ? Math.floor((Date.now() - new Date(v.listoAt).getTime()) / 60000) : 0; return `<li${min >= 10 ? ' class="tv-tarde"' : ''}>${escapeHtml(shortCode(v.tok))}${min >= 10 ? `<small>${escapeHtml(t('ent.tv.lleva').replace('%d', min))}</small>` : ''}</li>`; };
-  app.innerHTML = `<div class="tv-board">
-    <section><h2>${escapeHtml(t('ent.tv.prep'))}</h2><ol>${prep.map(cod).join('') || `<li class="tv-vacio">—</li>`}</ol></section>
-    <section class="tv-listos"><h2>${escapeHtml(t('ent.tv.listos'))}</h2><ol>${listos.map(listoLi).join('') || `<li class="tv-vacio">—</li>`}</ol></section>
+  const listoLi = v => { const min = v.listoAt ? Math.floor((Date.now() - new Date(v.listoAt).getTime()) / 60000) : 0; return `<li class="${min >= 10 ? 'tv-tarde' : ''}${nuevos.includes(v.tok) ? ' tv-nuevo' : ''}">${escapeHtml(shortCode(v.tok))}${min >= 10 ? `<small>${escapeHtml(t('ent.tv.lleva').replace('%d', min))}</small>` : ''}</li>`; };
+  const hora = new Date().toLocaleTimeString(undefined, {hour: '2-digit', minute: '2-digit'});
+  app.innerHTML = `<div class="tv-board" role="main">
+    <div class="tv-cab"><b>${escapeHtml((DB.business || {}).name || '')}</b><span>${escapeHtml(t('ent.tv.titulo'))} · ${escapeHtml(hora)}</span></div>
+    <section><h2>${escapeHtml(t('ent.tv.prep'))} <em>${prep.length}</em></h2><ol>${prep.map(cod).join('') || `<li class="tv-vacio">${escapeHtml(t('ent.tv.vacioPrep'))}</li>`}</ol></section>
+    <section class="tv-listos" aria-live="polite"><h2>${escapeHtml(t('ent.tv.listos'))} <em>${listos.length}</em></h2><ol>${listos.map(listoLi).join('') || `<li class="tv-vacio">${escapeHtml(t('ent.tv.vacioListos'))}</li>`}</ol>${listos.length ? `<p class="tv-sub">${escapeHtml(t('ent.tv.recoge'))}</p>` : ''}</section>
   </div>`;
+  if(nuevos.length) listosAviso();
+}
+// Un pitido corto cuando entra un número nuevo (si el navegador deja sonar sin un toque previo; si no, el destello basta).
+function listosAviso(){
+  try{
+    const C = window.AudioContext || window.webkitAudioContext; if(!C) return;
+    const c = new C(); if(c.state === 'suspended'){ c.close(); return; }
+    [880, 1175].forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.0001, c.currentTime + i * 0.25); g.gain.exponentialRampToValueAtTime(0.25, c.currentTime + i * 0.25 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + i * 0.25 + 0.22); o.connect(g); g.connect(c.destination); o.start(c.currentTime + i * 0.25); o.stop(c.currentTime + i * 0.25 + 0.24); });
+    setTimeout(() => c.close(), 900);
+  }catch(e){}
 }
 
 /* ============ COMPARTIR MI CESTA (14/11, plan delivery #30, versión ligera) ============
