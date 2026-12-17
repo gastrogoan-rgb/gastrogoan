@@ -2940,6 +2940,37 @@ function renderChaosCocinaHtml(allOrders){
   return cabecera + pase + vistas + `<div class="cz-grid">${tarjetas}</div>`;
 }
 
+/* 17/12 (dueño: «aunque haya tickets de distintas medidas que no queden espacios huecos»). Con columnas CSS (`columns`) un ticket alto que no cabe al final de una
+   columna salta a la siguiente y deja un HUECO debajo de la anterior. Ahora cada ticket va a la columna MÁS BAJA en ese momento (el orden de llegada se respeta:
+   el más antiguo arriba a la izquierda): las columnas acaban casi a la misma altura sea cual sea el alto de cada ticket. En móvil (una columna) no hace nada.
+   Se coloca moviendo los propios nodos: sus botones y su estado siguen siendo los mismos. */
+function kdsAcomodar(){
+  document.querySelectorAll('#comandascocina-content .grid-kds').forEach(g => {
+    const items = [...g.querySelectorAll(':scope > .kds-col > *')].concat([...g.querySelectorAll(':scope > *:not(.kds-col)')]);
+    // El orden original es el del DOM antes de colocar: si ya está en columnas, se reconstruye por posición de llegada (data-kds-i).
+    items.forEach((it, i) => { if(it.dataset.kdsI === undefined) it.dataset.kdsI = String(i); });
+    items.sort((x, y) => Number(x.dataset.kdsI) - Number(y.dataset.kdsI));
+    const w = innerWidth, movil = w <= 600;
+    const gap = w <= 1100 ? 12 : 22, minCol = w <= 1100 ? 310 : 340;
+    const ancho = g.clientWidth || g.parentElement.clientWidth || w;
+    const n = movil ? 1 : Math.max(1, Math.floor((ancho + gap) / (minCol + gap)));
+    const hechas = g.querySelectorAll(':scope > .kds-col').length;
+    if(n === 1 || movil){
+      if(hechas){ items.forEach(it => g.appendChild(it)); g.querySelectorAll(':scope > .kds-col').forEach(c => c.remove()); }
+      g.classList.remove('kds-masonry'); return;
+    }
+    if(hechas === n && g.classList.contains('kds-masonry') && items.length === g.querySelectorAll(':scope > .kds-col > *').length && g.__kdsN === n && !g.__kdsRehacer) return;
+    g.classList.add('kds-masonry'); g.__kdsN = n; g.__kdsRehacer = false;
+    g.querySelectorAll(':scope > .kds-col').forEach(c => c.remove());
+    const cols = Array.from({length: n}, () => { const c = document.createElement('div'); c.className = 'kds-col'; g.appendChild(c); return c; });
+    items.forEach(it => { const baja = cols.reduce((m, c) => (c.offsetHeight < m.offsetHeight ? c : m), cols[0]); baja.appendChild(it); });
+  });
+}
+if(typeof window !== 'undefined' && !window.__kdsResize){
+  window.__kdsResize = true;
+  let t = 0;
+  window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { document.querySelectorAll('#comandascocina-content .grid-kds').forEach(g => { g.__kdsRehacer = true; }); kdsAcomodar(); }, 150); });
+}
 function renderComandasCocina(){
   const box = document.getElementById('comandascocina-content');
   if(!box) return;
@@ -2947,7 +2978,7 @@ function renderComandasCocina(){
      contenido, y como los tickets entran con una animación de aparición, cada 3 s la pantalla entera
      «parpadeaba». Ahora solo se toca el DOM si el HTML ha cambiado de verdad (un minuto más, un plato
      marcado, un pedido nuevo); si es idéntico no se hace nada. */
-  const pintar = html => { if(box.__ultimoHtml !== html){ box.innerHTML = html; box.__ultimoHtml = html; } };
+  const pintar = html => { if(box.__ultimoHtml !== html){ box.innerHTML = html; box.__ultimoHtml = html; kdsAcomodar(); } };
 
   /* Red de seguridad, además de que acceptOnlineOrder ya no marcha las líneas
      de un pedido programado: un pedido para dentro de dos semanas no puede
@@ -3389,41 +3420,71 @@ function resolverIncidencia(orderId, lado){
   showToast(gl({es:'Incidencia resuelta', ca:'Incidència resolta', en:'Incident resolved'}));
 }
 
-/* «Avisar a sala» de la barra: un mensaje rápido a TODA la sala, no a una comanda. Va al chat de sala como
-   urgente (suena y avisa), con frases hechas para no escribir en pleno servicio. */
+/* «Avisar a sala» (desde cocina) y «Avisar a cocina» (desde sala, 17/12): un mensaje rápido a TODO el otro equipo, no a una comanda. Va al chat del otro
+   canal como urgente y, en el aparato que lo recibe, sale una franja que se queda hasta «Entendido» (avisoUrgenteEnPantalla, js/core.js). Frases hechas para no
+   escribir en pleno servicio. NORMA PANTALLA = TICKET: con la impresión activada, el aviso sale también por la impresora del equipo al que va. */
 const AVISOS_SALA = [
   {es:'Pase lleno: venid a recoger ya', ca:'Pas ple: veniu a recollir ja', en:'Pass is full: come and collect now'},
   {es:'Cocina saturada: id más despacio con las comandas', ca:'Cuina saturada: aneu més a poc a poc amb les comandes', en:'Kitchen is slammed: slow down the orders'},
   {es:'Se está acabando un producto: mirad Marcar agotado', ca:'S\'està acabant un producte: mireu Marcar esgotat', en:'Running out of something: check Mark as out'},
   {es:'Necesito ayuda en el pase', ca:'Necessito ajuda al pas', en:'I need help at the pass'}
 ];
-function openAvisoSalaModal(){
+const AVISOS_COCINA = [
+  {es:'Mesa con prisa: sacad su comanda ya', ca:'Taula amb pressa: serviu la seva comanda ja', en:'Table in a hurry: send their order out now'},
+  {es:'Hay una alergia en una mesa: revisad la comanda', ca:'Hi ha una al·lèrgia en una taula: reviseu la comanda', en:'There is an allergy at a table: check the order'},
+  {es:'Hay que repetir un plato', ca:'Cal repetir un plat', en:'A dish has to be remade'},
+  {es:'Necesito ayuda en cocina con una mesa', ca:'Necessito ajuda a cuina amb una taula', en:'I need help from the kitchen with a table'}
+];
+const AVISO_A = {
+  sala:   {canal: 'sala',   emoji: '🍳', lista: () => AVISOS_SALA,   titulo: {es:'Avisar a sala', ca:'Avisar la sala', en:'Alert the dining room'},
+           ayuda: {es:'Llega a todo el equipo de sala como aviso urgente. Para hablar de una mesa concreta usa «Incidencia» en su comanda.', ca:'Arriba a tot l\'equip de sala com a avís urgent. Per parlar d\'una taula concreta fes servir «Incidència» a la seva comanda.', en:'It reaches the whole floor team as an urgent alert. For a specific table use «Incident» on its order.'},
+           enviado: {es:'Aviso enviado a sala', ca:'Avís enviat a la sala', en:'Alert sent to the dining room'}, vale: {es:'AVISO A SALA', ca:'AVÍS A SALA', en:'ALERT TO FLOOR'}, impresoras: ['bebida', 'todo']},
+  cocina: {canal: 'cocina', emoji: '🔔', lista: () => AVISOS_COCINA, titulo: {es:'Avisar a cocina', ca:'Avisar la cuina', en:'Alert the kitchen'},
+           ayuda: {es:'Llega a todo el equipo de cocina como aviso urgente. Para hablar de una mesa concreta usa «Incidencia» en su comanda.', ca:'Arriba a tot l\'equip de cuina com a avís urgent. Per parlar d\'una taula concreta fes servir «Incidència» a la seva comanda.', en:'It reaches the whole kitchen team as an urgent alert. For a specific table use «Incident» on its order.'},
+           enviado: {es:'Aviso enviado a cocina', ca:'Avís enviat a la cuina', en:'Alert sent to the kitchen'}, vale: {es:'AVISO A COCINA', ca:'AVÍS A CUINA', en:'ALERT TO KITCHEN'}, impresoras: ['comida', 'todo']}
+};
+function openAvisoModal(hacia){
+  const d = AVISO_A[hacia]; if(!d) return;
   openModal(`
     <div class="modal-header">
-      <h3><i class="ti ti-bell-ringing"></i> ${gl({es:'Avisar a sala', ca:'Avisar la sala', en:'Alert the dining room'})}</h3>
+      <h3><i class="ti ti-bell-ringing"></i> ${gl(d.titulo)}</h3>
       <button class="modal-close" onclick="closeModal()">&times;</button>
     </div>
-    <p class="inc-ayuda">${gl({es:'Llega a todo el equipo de sala como aviso urgente. Para hablar de una mesa concreta usa «Incidencia» en su comanda.', ca:'Arriba a tot l\'equip de sala com a avís urgent. Per parlar d\'una taula concreta fes servir «Incidència» a la seva comanda.', en:'It reaches the whole floor team as an urgent alert. For a specific table use «Incident» on its order.'})}</p>
-    <div class="dishout-lista">${AVISOS_SALA.map((x, i) => `<button type="button" class="dishout-fila" onclick="enviarAvisoSala(${i})"><span class="dishout-ico"><i class="ti ti-send"></i></span><span class="dishout-txt"><strong>${escapeHtml(gl(x))}</strong></span></button>`).join('')}</div>
-    <textarea id="aviso-sala-texto" class="inc-texto" rows="2" placeholder="${escapeHtml(gl({es:'O escribe otro aviso…', ca:'O escriu un altre avís…', en:'Or write another alert…'}))}"></textarea>
+    <p class="inc-ayuda">${gl(d.ayuda)}</p>
+    <div class="dishout-lista">${d.lista().map((x, i) => `<button type="button" class="dishout-fila" onclick="enviarAviso('${hacia}',${i})"><span class="dishout-ico"><i class="ti ti-send"></i></span><span class="dishout-txt"><strong>${escapeHtml(gl(x))}</strong></span></button>`).join('')}</div>
+    <textarea id="aviso-texto" class="inc-texto" rows="2" placeholder="${escapeHtml(gl({es:'O escribe otro aviso…', ca:'O escriu un altre avís…', en:'Or write another alert…'}))}"></textarea>
     <div class="modal-footer">
       <button class="btn btn-fino" onclick="closeModal()">${t('common.close')}</button>
-      <button class="btn btn-fino is-on" onclick="enviarAvisoSala(-1)"><i class="ti ti-send"></i> ${gl({es:'Enviar', ca:'Enviar', en:'Send'})}</button>
+      <button class="btn btn-fino is-on" onclick="enviarAviso('${hacia}',-1)"><i class="ti ti-send"></i> ${gl({es:'Enviar', ca:'Enviar', en:'Send'})}</button>
     </div>`);
 }
-function enviarAvisoSala(i){
-  const texto = i >= 0 ? gl(AVISOS_SALA[i]) : (document.getElementById('aviso-sala-texto')?.value || '').trim();
+function openAvisoSalaModal(){ openAvisoModal('sala'); }
+function openAvisoCocinaModal(){ openAvisoModal('cocina'); }
+/* Con «Imprimir» activado en Mi Negocio, el aviso sale por la(s) impresora(s) del equipo al que va (cocina: comida/todo; sala o barra: bebida/todo). */
+function printAvisoIfEnabled(hacia, texto, autor){
+  const d = AVISO_A[hacia];
+  const modo = (DB.business && DB.business.comandas && DB.business.comandas.modo) || 'pantalla';
+  if(!d || modo !== 'impresion') return 0;
+  const printers = (typeof ensureComandaPrinters === 'function' ? ensureComandaPrinters() : []).filter(p => p.activo && d.impresoras.includes(p.contenido));
+  printers.forEach(p => printComandaTicket(p.nombre, '🔔 ' + gl(d.vale) + ' · ' + autor, [{qty: '', name: texto, notas: ''}], p.anchoTicket, null, p.id));
+  return printers.length;
+}
+function enviarAviso(hacia, i){
+  const d = AVISO_A[hacia]; if(!d) return;
+  const texto = i >= 0 ? gl(d.lista()[i]) : (document.getElementById('aviso-texto')?.value || '').trim();
   if(!texto) return;
   const authorId = getChatAuthor();
   const autor = getChatAuthorName(authorId);
-  const msg = '🍳 ' + texto;
-  DB.chatMessages.push({id: genId(), channel: 'sala', authorId, authorName: autor, text: msg, ...(i >= 0 ? {sys: {k: 'avisoSala', i}} : {}), ts: new Date().toISOString(), urgent: true});
+  const msg = d.emoji + ' ' + texto;
+  DB.chatMessages.push({id: genId(), channel: d.canal, authorId, authorName: autor, text: msg, ...(i >= 0 ? {sys: {k: hacia === 'sala' ? 'avisoSala' : 'avisoCocina', i}} : {}), ts: new Date().toISOString(), urgent: true});
   saveDB();
   if(typeof flushCloudSync === 'function') flushCloudSync();
-  if(typeof sendPushToAll === 'function') sendPushToAll('🍳 ' + autor, texto);
+  if(typeof sendPushToAll === 'function') sendPushToAll(d.emoji + ' ' + autor, texto);
+  try{ printAvisoIfEnabled(hacia, texto, autor); }catch(e){ console.error(e); }
   closeModal();
-  showToast(gl({es:'Aviso enviado a sala', ca:'Avís enviat a la sala', en:'Alert sent to the dining room'}));
+  showToast(gl(d.enviado));
 }
+function enviarAvisoSala(i){ enviarAviso('sala', i); }
 
 function findCartaPlato(secId, platoId){
   for(const c of getActiveCartas()){

@@ -10444,7 +10444,7 @@ function buildComandaText(destino, titulo, lineas, alergenos, anchoTicket){
   if(alergenos){ lines.push('-'.repeat(width)); lines.push('! ' + alergenos.toUpperCase()); }
   lines.push('-'.repeat(width));
   lineas.forEach(l => {
-    lines.push(`${l.qty}x ${l.name}`);
+    lines.push(l.qty === '' ? String(l.name) : `${l.qty}x ${l.name}`);
     if(l.notas) lines.push(`  > ${l.notas}`);
   });
   return lines.join('\n');
@@ -10457,7 +10457,7 @@ function printComandaTicket(destino, titulo, lineas, anchoTicket, alergenos, pri
   if(!lineas || !lineas.length) return;
   const ancho = anchoTicket == 58 ? 58 : 80;
   const hora = new Date().toLocaleTimeString(localeActual(), {hour:'2-digit', minute:'2-digit'});
-  const filas = lineas.map(l => `<div style="font-size:15px;font-weight:700;margin-bottom:3px">${escapeHtml(l.qty)}× ${escapeHtml(l.name)}</div>${l.notas?`<div style="font-size:12px;margin:0 0 4px 10px">▸ ${escapeHtml(l.notas)}</div>`:''}`).join('');
+  const filas = lineas.map(l => `<div style="font-size:15px;font-weight:700;margin-bottom:3px">${l.qty === '' ? '' : escapeHtml(l.qty) + '× '}${escapeHtml(l.name)}</div>${l.notas?`<div style="font-size:12px;margin:0 0 4px 10px">▸ ${escapeHtml(l.notas)}</div>`:''}`).join('');
   // Alérgenos de la mesa (independiente de cualquier cliente vinculado): se
   // imprime destacado arriba del todo, en grande, para que no pase
   // desapercibido entre las líneas del pedido.
