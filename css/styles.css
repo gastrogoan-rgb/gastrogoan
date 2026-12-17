@@ -8154,8 +8154,9 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
 .pm-dia:has(input:checked){background:var(--olive);color:#fff;border-color:var(--olive)}
 .pm-dia:has(input:focus-visible){outline:2px solid var(--olive);outline-offset:2px}
 
-.cl-seg{display:inline-flex;gap:8px;flex-wrap:wrap}
-.cl-seg select{min-width:150px}
+.cl-seg{display:inline-flex;gap:8px;flex-wrap:wrap;max-width:100%;min-width:0}
+.cl-seg select{min-width:0;flex:1 1 150px;max-width:100%}
+@media (max-width:640px){.cl-seg{display:flex;width:100%}.cl-seg select{flex:1 1 140px}}
 
 #view-tpv .tp-linea-txt,.tp-linea-txt{-webkit-user-select:none;user-select:none;touch-action:manipulation}
 
