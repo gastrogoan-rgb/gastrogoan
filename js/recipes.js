@@ -288,6 +288,51 @@ async function deleteRecipeCategory(key){
   showToast(t('msg.categoryDeleted'));
 }
 
+/* ORDENAR el Escandallo (17/12): por nombre (como siempre), precio, food cost, margen o coste, de menor a mayor y al revés. Solo sale
+   cuando se está viendo una lista de platos (dentro de una carpeta o buscando): en la vista de carpetas no habría nada que ordenar.
+   Los platos sin precio van SIEMPRE al final, ordenes como ordenes (su food cost no existe: un «infinito» los pondría de peores). */
+let escandalloOrden = 'creacion';   // por defecto, como están guardados (el orden de siempre); el alfabético es una opción más
+const ES_ORDENES = [
+  ['creacion', {es:'Como los creaste', ca:'Com els vas crear', en:'As created'}],
+  ['nombre', {es:'Nombre A-Z', ca:'Nom A-Z', en:'Name A-Z'}],
+  ['precio-asc', {es:'Precio: menor a mayor', ca:'Preu: de menor a major', en:'Price: low to high'}],
+  ['precio-desc', {es:'Precio: mayor a menor', ca:'Preu: de major a menor', en:'Price: high to low'}],
+  ['fc-asc', {es:'Food cost: mejor primero', ca:'Food cost: millor primer', en:'Food cost: best first'}],
+  ['fc-desc', {es:'Food cost: peor primero', ca:'Food cost: pitjor primer', en:'Food cost: worst first'}],
+  ['margen-desc', {es:'Margen: mayor a menor', ca:'Marge: de major a menor', en:'Margin: high to low'}],
+  ['margen-asc', {es:'Margen: menor a mayor', ca:'Marge: de menor a major', en:'Margin: low to high'}],
+  ['coste-desc', {es:'Coste: mayor a menor', ca:'Cost: de major a menor', en:'Cost: high to low'}],
+  ['coste-asc', {es:'Coste: menor a mayor', ca:'Cost: de menor a major', en:'Cost: low to high'}]
+];
+function esSetOrden(v){ escandalloOrden = v; renderEscandallo(); }
+function esPrecioBaseDe(r){ return r.priceBase != null ? r.priceBase : (r.ivaPct != null && r.price ? r.price / (1 + r.ivaPct / 100) : (r.price || 0)); }
+function esMargenDe(r){ return esPrecioBaseDe(r) - recipeCost(r); }
+function esOrdenar(lista, orden){
+  const [campo, sentido] = String(orden || 'nombre').split('-');
+  const cmpNombre = (a, b) => a.name.localeCompare(b.name, undefined, {sensitivity:'base'});
+  if(campo === 'creacion') return lista.slice();
+  if(campo === 'nombre') return lista.slice().sort(cmpNombre);
+  const valor = r => campo === 'precio' ? (r.price || 0) : campo === 'fc' ? recipeFoodCostPct(r) : campo === 'margen' ? esMargenDe(r) : recipeCost(r);
+  const sinPrecio = r => !r.isBase && !(r.price > 0);
+  const k = sentido === 'desc' ? -1 : 1;
+  return lista.slice().sort((a, b) => {
+    const sa = sinPrecio(a), sb = sinPrecio(b);
+    if(sa !== sb && (campo === 'fc' || campo === 'margen' || campo === 'precio')) return sa ? 1 : -1;
+    const d = (valor(a) - valor(b)) * k;
+    return isFinite(d) && d !== 0 ? d : cmpNombre(a, b);
+  });
+}
+function esPintarOrden(visible){
+  const sel = document.getElementById('escandallo-orden'); if(!sel) return;
+  sel.hidden = !visible;
+  const isElab = escandalloTab === 'elaboraciones';
+  // En elaboraciones no hay precio de venta: solo nombre y coste.
+  const ops = ES_ORDENES.filter(([k]) => !isElab || k === 'creacion' || k === 'nombre' || k.startsWith('coste'));
+  if(!ops.some(([k]) => k === escandalloOrden)) escandalloOrden = 'creacion';
+  const html = ops.map(([k, l]) => `<option value="${k}"${k === escandalloOrden ? ' selected' : ''}>${escapeHtml(gl(l))}</option>`).join('');
+  if(sel.dataset.h !== html){ sel.innerHTML = html; sel.dataset.h = html; }
+  sel.value = escandalloOrden;
+}
 function renderEscandallo(){
   maybeShowCategoryIconHint();
   const isElab = escandalloTab === 'elaboraciones';
@@ -336,6 +381,7 @@ function renderEscandallo(){
   const nombreDe = key => key === '__none__' ? t('label.noCategory') : key;
   const unidades = n => isElab ? (n===1 ? tA('label.oneElaboration').replace(/^1 /,'') : tA('label.nElaborations').replace('${n} ','')) : currentArea()==='sala' ? (n===1 ? t('noun.drink') : t('noun.drinks')) : (n===1 ? t('noun.dish') : t('noun.dishes'));
 
+  esPintarOrden(searching || escandalloFolder !== null);
   if(!searching && escandalloFolder === null){
     // Vista de carpetas por categoría (mismas tarjetas que las de Mega Lista)
     const folders = getEscandalloFolders(areaRecipes);
@@ -369,9 +415,9 @@ function renderEscandallo(){
     return;
   }
 
-  const visibleRecipes = (!searching && escandalloFolder !== null)
+  const visibleRecipes = esOrdenar((!searching && escandalloFolder !== null)
     ? recipes.filter(r => (r.category || '__none__') === escandalloFolder)
-    : recipes;
+    : recipes, escandalloOrden);
 
   if(!visibleRecipes.length){
     box.innerHTML = backBtn + `<div class="empty"><i class="ti ti-search-off"></i>${t('common.noResults')}</div>`;
@@ -407,7 +453,7 @@ function esTarjetaHtml(r){
   const k = (et, v) => `<span class="es-cifra"><i>${et}</i><b>${v}</b></span>`;
   const cifras = r.isBase
     ? k(t('label.totalCost'), fmtMoney(bd.total)) + k(t('label.yieldShort'), `${fmtNum(r.baseYield||1)} ${escapeHtml(r.baseUnit||'L')}`)
-    : k(t('label.totalCost'), fmtMoney(bd.total)) + k(t('label.salePriceShort'), fmtMoney(r.price||0));
+    : k(t('label.totalCost'), fmtMoney(bd.total)) + k(t('label.salePriceShort'), fmtMoney(r.price||0)) + (r.price > 0 ? k(t('label.margin'), fmtMoney(esMargenDe(r))) : '');
   return `
     <article class="es-plato" role="button" tabindex="0" onclick="openEscandalloRecipe(${r.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openEscandalloRecipe(${r.id})}">
       <div class="es-plato-cab">
