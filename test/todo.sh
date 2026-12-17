@@ -341,6 +341,7 @@ lanzar; node test/cobro-misma-mesa.mjs > "$SALIDA/cobromisma.txt" 2>&1 & P208=$!
 lanzar; node test/food-cost-objetivo.mjs > "$SALIDA/fcobjetivo.txt" 2>&1 & PFCO=$!
 lanzar; node test/megalista-seed-sin-duplicados.mjs > "$SALIDA/mlseed.txt" 2>&1 & PMLS=$!
 lanzar; node test/alarma-no-satura.mjs > "$SALIDA/alarmanosatura.txt" 2>&1 & PALN=$!
+lanzar; node test/fichajes-incidencias.mjs > "$SALIDA/fichincid.txt" 2>&1 & PFIN=$!
 lanzar; bash test/emulador/topes-reglas.sh > "$SALIDA/topesreglas.txt" 2>&1 & PTOPES=$!
 lanzar; node test/iconos.mjs > "$SALIDA/iconos.txt" 2>&1 & P87=$!
 lanzar; node test/sw-legal.mjs > "$SALIDA/sw-legal.txt" 2>&1 & P88=$!
@@ -619,6 +620,7 @@ espera $P208 "Dos aparatos cobrando la MISMA mesa (efectivo y tarjeta): se conse
 espera $PFCO "Oferta: food cost objetivo por carta y por menú (verde si cumple, rojo si se pasa; media y peor combinación del menú; el objetivo se guarda)" "$SALIDA/fcobjetivo.txt" "todos los casos pasaron"
 espera $PMLS "Mega Lista: el catálogo base de una licencia nueva no trae productos repetidos (es/ca/en, cocina y sala), ids estables y la detección de duplicados funciona" "$SALIDA/mlseed.txt" "todos los casos pasaron"
 espera $PALN "Alarma de pedidos y reservas pendientes: se espacia y calla a los 15 min, las reservas de otro día no suenan, cartel con texto y «Silenciar»" "$SALIDA/alarmanosatura.txt" "todos los casos pasaron"
+espera $PFIN "Fichajes e incidencias: detecta sin fichar, sin salida, tarde, horas de más y sin turno; añadir o corregir con motivo y rastro; resumen y descarga para la nómina; solo propietario" "$SALIDA/fichincid.txt" "todos los casos pasaron"
 
 espera $PVM2 "Vídeo móvil, paquete 2 (TPV, Comandas Cocina, Reservas, Promoción, Clientes): cabecera de comanda, tiempos legibles, columna única en Cocina, calendarios y filtros a 320-430 px" "$SALIDA/videom2.txt" "casos pasaron"
 espera $PVM4 "Vídeo móvil, paquete 4 (Cocina): teclado numérico, cantidades pequeñas, plurales, Stock con etiqueta viva y orden fijo, Personal, Distribución, alérgenos que envuelven y fechas legibles" "$SALIDA/cocina-movil.txt" "Todo en orden"

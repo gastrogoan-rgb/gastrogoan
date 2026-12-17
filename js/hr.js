@@ -5512,6 +5512,7 @@ function renderHorarios(){
       <div class="left">
         <button type="button" class="btn btn-sm btn-fino ${horariosTab==='personal'?'is-on active':''}" onclick="setHorariosTab('personal')"><i class="ti ti-users"></i> ${t('label.staff')}</button>
         <button type="button" class="btn btn-sm btn-fino ${horariosTab==='calendario'?'is-on active':''}" onclick="setHorariosTab('calendario')"><i class="ti ti-calendar"></i> ${t('label.calendar')}</button>
+        <button type="button" class="btn btn-sm btn-fino owner-strict ${horariosTab==='fichajes'?'is-on active':''}" onclick="setHorariosTab('fichajes')"><i class="ti ti-clock-check"></i> ${gl({es:'Fichajes', ca:'Fitxatges', en:'Clock-ins'})}${(() => { const n = (typeof fichContarAbiertas === 'function') ? fichContarAbiertas(new Date().getFullYear(), new Date().getMonth()) : 0; return n ? ` <span class="fi-tabn">${n}</span>` : ''; })()}</button>
       </div>
     </div>
     <div id="horarios-tab-content"></div>
@@ -5521,6 +5522,7 @@ function renderHorarios(){
 function setHorariosTab(tab){ horariosTab = tab; renderHorarios(); }
 function renderHorariosTab(){
   if(horariosTab === 'personal') renderHorariosPersonal();
+  else if(horariosTab === 'fichajes') renderHorariosFichajes();
   else renderHorariosCalendario();
 }
 
@@ -6958,8 +6960,11 @@ function fmtDuracion(hours){
 function getOpenFichaje(employeeId){
   return (DB.fichajes||[]).find(f => f.employeeId===employeeId && !f.salida);
 }
+// Un fichaje sin salida de más de 16 h NO cuenta horas «hasta ahora»: era un olvido de fichar la salida y sumaba días enteros a la nómina.
+const FICH_ABIERTO_MAX_H = 16;
 function fichajeHoras(f){
   if(!f.entrada) return 0;
+  if(!f.salida && (Date.now() - new Date(f.entrada).getTime()) > FICH_ABIERTO_MAX_H * 3600000) return 0;
   // Si el fichaje sigue abierto (sin salida), cuenta hasta ahora mismo, para
   // que las horas de esta semana/mes no ignoren un turno que está en curso.
   const salida = f.salida ? new Date(f.salida) : new Date();
