@@ -350,6 +350,7 @@ lanzar; node test/nota-turno-estado.mjs > "$SALIDA/notaturno.txt" 2>&1 & PNTE=$!
 lanzar; node test/limpieza-como.mjs > "$SALIDA/limpcomo.txt" 2>&1 & PLCO=$!
 lanzar; node test/promo-tipos-rango.mjs > "$SALIDA/promotipos.txt" 2>&1 & PPTR=$!
 lanzar; node test/clientes-segmentos.mjs > "$SALIDA/cliseg.txt" 2>&1 & PCSG=$!
+lanzar; node test/tpv-doble-toque.mjs > "$SALIDA/tpvdoble.txt" 2>&1 & PTDT=$!
 lanzar; bash test/emulador/topes-reglas.sh > "$SALIDA/topesreglas.txt" 2>&1 & PTOPES=$!
 lanzar; node test/iconos.mjs > "$SALIDA/iconos.txt" 2>&1 & P87=$!
 lanzar; node test/sw-legal.mjs > "$SALIDA/sw-legal.txt" 2>&1 & P88=$!
@@ -637,6 +638,7 @@ espera $PNTE "Nota para el siguiente turno: leída / hecha con quién y hora, si
 espera $PLCO "Limpieza: la tarea pide producto, con qué, dónde y cómo se limpia (producto y forma obligatorios; las antiguas se editan sin rellenarlos)" "$SALIDA/limpcomo.txt" "todos los casos pasaron"
 espera $PPTR "Promociones: rango de fechas (con días de la semana) y descuentos en %, € fijos, precio especial y gratis, igual en caja, en lo que se acepta del público y en la web de pedidos" "$SALIDA/promotipos.txt" "todos los casos pasaron"
 espera $PCSG "Clientes: filtrar por código postal y por edad (sumados al filtro de arriba) y enviar una novedad a ese segmento; Novedades «Por edad»" "$SALIDA/cliseg.txt" "todos los casos pasaron"
+espera $PTDT "TPV: doble toque sobre un plato con ×2 o más quita uno (con ×1 no; marchado, pide PIN)" "$SALIDA/tpvdoble.txt" "todos los casos pasaron"
 
 espera $PVM2 "Vídeo móvil, paquete 2 (TPV, Comandas Cocina, Reservas, Promoción, Clientes): cabecera de comanda, tiempos legibles, columna única en Cocina, calendarios y filtros a 320-430 px" "$SALIDA/videom2.txt" "casos pasaron"
 espera $PVM4 "Vídeo móvil, paquete 4 (Cocina): teclado numérico, cantidades pequeñas, plurales, Stock con etiqueta viva y orden fijo, Personal, Distribución, alérgenos que envuelven y fechas legibles" "$SALIDA/cocina-movil.txt" "Todo en orden"

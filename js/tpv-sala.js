@@ -416,6 +416,16 @@ function renderMenuSelectorInline(order, menu){
 
 // Una línea de menú que llega de la web viene como «Menú (Grupo: opción, Grupo: opción)». Se pinta el menú y, debajo, las opciones sin repetir
 // el nombre del grupo cuando coincide con el del menú («Plato único (Plato único: Rodaballo…)» salía con el nombre dos veces, 18/11).
+// DOBLE TOQUE para quitar uno (17/12): si el plato lleva ×2 o más, un doble clic/toque sobre su nombre quita una unidad (igual que el «−»).
+// Con ×1 NO hace nada: quitar el plato entero de un doble toque sin querer es peor que tener que pulsar el aspa. Sobre un botón o un
+// campo no actúa (esos ya tienen su función).
+function tpvQuitarUnoDobleToque(ev, orderId, idx){
+  if(ev && ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, [data-acc]')) return;
+  const o = (DB.tpvOrders || []).find(x => x.id === orderId), l = o && o.items && o.items[idx];
+  if(!l || !(l.qty >= 2)) return;
+  if(ev && ev.preventDefault) ev.preventDefault();
+  changeOrderItemQty(orderId, idx, -1);
+}
 function tpvLineaNombreHtml(line){
   const nombre = String(line.name || '');
   const m = nombre.match(/^(.*?) \((.*: .*)\)$/);
@@ -491,7 +501,7 @@ function renderTandaGroupCard(order, g, isMenu, ocultarNombreMenuEnCabecera){
         <b class="tp-q-n" aria-label="${escapeHtml(gl({es:'Cantidad', ca:'Quantitat', en:'Quantity'}))}">${line.qty}</b>
         <button type="button" class="tp-q" aria-label="${escapeHtml(gl({es:'Añadir uno', ca:'Afegir-ne un', en:'Add one'}))}" onclick="changeOrderItemQty(${order.id}, ${idx}, 1)"><i class="ti ti-plus"></i></button>`}
       </div>
-      <div class="tp-linea-txt">${tpvLineaNombreHtml(line)}${lineStatus}${menuBadge}${tpvLineaInsigniasHtml(line)}${nota}</div>
+      <div class="tp-linea-txt"${(soloLectura || line.qty < 2) ? '' : ` ondblclick="tpvQuitarUnoDobleToque(event, ${order.id}, ${idx})" title="${escapeHtml(gl({es:'Doble toque: quitar uno', ca:'Doble toc: treure\'n un', en:'Double tap: remove one'}))}"`}>${tpvLineaNombreHtml(line)}${lineStatus}${menuBadge}${tpvLineaInsigniasHtml(line)}${nota}</div>
       <div class="tp-linea-pre">${fmtMoney(line.price * line.qty)}</div>
       ${soloLectura ? '' : `<div class="tp-linea-acc">${ggMenuAcciones([
         {icono:'ti-note', texto:t('common.notes'), fn:`openLineNotesModal(${order.id}, ${idx})`},

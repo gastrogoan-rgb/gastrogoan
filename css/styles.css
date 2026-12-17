@@ -8156,3 +8156,5 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
 
 .cl-seg{display:inline-flex;gap:8px;flex-wrap:wrap}
 .cl-seg select{min-width:150px}
+
+#view-tpv .tp-linea-txt,.tp-linea-txt{-webkit-user-select:none;user-select:none;touch-action:manipulation}
