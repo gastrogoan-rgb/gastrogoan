@@ -24,6 +24,7 @@ const FICH_MOTIVOS = [
   {k:'olvido-ambos', l:{es:'Olvidó fichar (entrada y salida)', ca:'Va oblidar fitxar (entrada i sortida)', en:'Forgot to clock (in and out)'}},
   {k:'fallo', l:{es:'Fallo del aparato o de la conexión', ca:'Error de l\'aparell o de la connexió', en:'Device or connection failure'}},
   {k:'cambio', l:{es:'Cambio de turno acordado', ca:'Canvi de torn acordat', en:'Agreed shift change'}},
+  {k:'solicitud', l:{es:'Lo pidió el empleado', ca:'Ho va demanar l\'empleat', en:'Requested by the employee'}},
   {k:'otro', l:{es:'Otro (explícalo)', ca:'Altre (explica\'l)', en:'Other (explain)'}}
 ];
 let fichAnio = new Date().getFullYear(), fichMesN = new Date().getMonth(), fichEmp = '', fichSoloInc = true;
@@ -116,7 +117,7 @@ function fichCalcular(anio, mes){
   return {empleados, incidencias};
 }
 function fichContarAbiertas(anio, mes){
-  try{ return fichCalcular(anio, mes).incidencias.filter(i => i.abierta).length; }catch(e){ return 0; }
+  try{ return fichCalcular(anio, mes).incidencias.filter(i => i.abierta).length + fichSolicitudesPendientes().length; }catch(e){ return 0; }
 }
 
 /* ───────── La pestaña ───────── */
@@ -151,6 +152,7 @@ function renderHorariosFichajes(){
       <div class="st-cel"><span class="st-cel-et">${escapeHtml(gl({es:'Horas previstas', ca:'Hores previstes', en:'Planned hours'}))}</span><b>${fmtDuracion(tot.p)}</b></div>
       <div class="st-cel${abiertas ? ' is-bajo' : ''}"><span class="st-cel-et">${escapeHtml(gl({es:'Por resolver', ca:'Per resoldre', en:'To resolve'}))}</span><b>${abiertas}</b></div>
     </div>
+    ${fichSolicitudesHtml()}
     ${abiertas ? `<p class="fj-nota"><i class="ti ti-info-circle"></i> ${escapeHtml(gl({es:'«Sin fichar» y «Sin salida» no cuentan horas hasta que las corrijas: la nómina saldría corta.', ca:'«Sense fitxar» i «Sense sortida» no compten hores fins que les corregeixis: la nòmina sortiria curta.', en:'"No clock-in" and "No clock-out" count no hours until you fix them: payroll would come out short.'}))}</p>` : ''}
     <section class="es-card fj-card">
       <h3 class="es-tit">${escapeHtml(gl({es:'Incidencias del mes', ca:'Incidències del mes', en:'Incidents this month'}))} <span class="fj-n">${lista.length}</span></h3>
@@ -225,36 +227,109 @@ function fichAbrirEditor(empId, fecha, fichajeId){
       <button class="btn btn-fino is-on" onclick="fichGuardar()"><i class="ti ti-device-floppy"></i> ${escapeHtml(t('common.save'))}</button>
     </div>`);
 }
-function fichGuardar(){
-  const c = fichEditCtx; if(!c || !isOwnerSession()) return;
-  const ev = document.getElementById('fich-ent').value, sv = document.getElementById('fich-sal').value;
-  const motivo = document.getElementById('fich-motivo').value, nota = document.getElementById('fich-nota').value.trim();
-  if(!ev || !sv){ showToast(t('msg.indicateBothTimes')); return; }
-  if(motivo === 'otro' && !nota){ showToast(gl({es:'Escribe una nota: con «Otro» el motivo es obligatorio.', ca:'Escriu una nota: amb «Altre» el motiu és obligatori.', en:'Write a note: «Other» needs an explanation.'})); return; }
-  const entrada = new Date(`${c.fecha}T${ev}:00`);
-  let salida = new Date(`${c.fecha}T${sv}:00`);
+// Núcleo común (el dueño corrige / aprueba la petición de un empleado): crea el fichaje o corrige el que ya hay ese día, con rastro.
+// Devuelve {ok, motivoError} y NO guarda ni repinta: lo hace quien llama.
+function fichAplicar(empId, fecha, ev, sv, motivo, nota, fichajeId){
+  if(!ev || !sv) return {ok:false, error: t('msg.indicateBothTimes')};
+  if(motivo === 'otro' && !nota) return {ok:false, error: gl({es:'Escribe una nota: con «Otro» el motivo es obligatorio.', ca:'Escriu una nota: amb «Altre» el motiu és obligatori.', en:'Write a note: «Other» needs an explanation.'})};
+  const entrada = new Date(`${fecha}T${ev}:00`);
+  let salida = new Date(`${fecha}T${sv}:00`);
   if(salida <= entrada) salida = new Date(salida.getTime() + 24 * 3600000);   // turno de noche: sale al día siguiente (igual que al fichar)
-  if((salida - entrada) / 3600000 > 20){ showToast(gl({es:'Más de 20 horas seguidas: revisa las horas.', ca:'Més de 20 hores seguides: revisa les hores.', en:'More than 20 hours: check the times.'})); return; }
+  if((salida - entrada) / 3600000 > 20) return {ok:false, error: gl({es:'Más de 20 horas seguidas: revisa las horas.', ca:'Més de 20 hores seguides: revisa les hores.', en:'More than 20 hours: check the times.'})};
   const por = (typeof loggedInEmployeeId === 'function' && loggedInEmployeeId() != null) ? loggedInEmployeeId() : 'owner';
   const ahora = new Date().toISOString();
-  let f = c.fichajeId != null ? (DB.fichajes || []).find(x => x.id === c.fichajeId) : null;
+  let f = fichajeId != null ? (DB.fichajes || []).find(x => x.id === fichajeId) : null;
   if(f){
     if(!f.original) f.original = {entrada: f.entrada || null, salida: f.salida || null};
     (f.historial = f.historial || []).push({ts: ahora, por, antes: {entrada: f.entrada || null, salida: f.salida || null}, despues: {entrada: entrada.toISOString(), salida: salida.toISOString()}, motivo, nota});
     f.entrada = entrada.toISOString(); f.salida = salida.toISOString();
   } else {
     if(!DB.fichajes) DB.fichajes = [];
-    const e = DB.employees.find(x => x.id === c.empId);
-    f = {id: genId(), employeeId: c.empId, fecha: c.fecha, entrada: entrada.toISOString(), salida: salida.toISOString(), manual: true, original: null,
+    const e = DB.employees.find(x => x.id === empId);
+    f = {id: genId(), employeeId: empId, fecha, entrada: entrada.toISOString(), salida: salida.toISOString(), manual: true, original: null,
          empleadoNombre: e ? e.name : '', historial: [{ts: ahora, por, antes: null, despues: {entrada: entrada.toISOString(), salida: salida.toISOString()}, motivo, nota}]};
     DB.fichajes.push(f);
   }
   f.editado = ahora; f.editadoPor = por; f.motivo = motivo; f.motivoNota = nota || '';
+  return {ok:true, f};
+}
+function fichGuardar(){
+  const c = fichEditCtx; if(!c || !isOwnerSession()) return;
+  const r = fichAplicar(c.empId, c.fecha, document.getElementById('fich-ent').value, document.getElementById('fich-sal').value,
+    document.getElementById('fich-motivo').value, document.getElementById('fich-nota').value.trim(), c.fichajeId);
+  if(!r.ok){ showToast(r.error); return; }
   saveDB();
   closeModal();
   showToast(gl({es:'Fichaje guardado y registrado', ca:'Fitxatge desat i registrat', en:'Clock-in saved and recorded'}));
   fichEditCtx = null;
   renderHorarios();
+}
+
+/* ───────── «Olvidé fichar»: la petición del empleado (lo que hacen Factorial, Sesame…) ─────────
+   El empleado no toca su registro: pide el cambio con la fecha, las horas y el porqué, y el propietario lo aprueba o lo rechaza.
+   Aprobada, se convierte en un fichaje (o corrige el de ese día) con motivo «Lo pidió el empleado» y rastro; rechazada, queda anotada. */
+function fichSolicitudesPendientes(){ return (DB.fichajeSolicitudes || []).filter(r => r.status === 'pending'); }
+function fichSolicitar(empId){
+  const e = DB.employees.find(x => x.id === empId); if(!e) return;
+  const hoy = todayStr(), min = addDaysStr(hoy, -31);
+  const mias = (DB.fichajeSolicitudes || []).filter(r => r.employeeId === empId).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')).slice(0, 4);
+  const est = r => r.status === 'pending' ? gl({es:'pendiente', ca:'pendent', en:'pending'}) : r.status === 'approved' ? gl({es:'aprobada', ca:'aprovada', en:'approved'}) : gl({es:'rechazada', ca:'rebutjada', en:'rejected'});
+  openModal(`
+    <div class="modal-header">
+      <h3><i class="ti ti-clock-edit"></i> ${escapeHtml(gl({es:'Me olvidé de fichar', ca:'M\'he oblidat de fitxar', en:'I forgot to clock'}))}</h3>
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+    </div>
+    <p class="fj-sub">${escapeHtml(gl({es:'Indica cuándo trabajaste de verdad. El propietario lo revisa antes de que cuente.', ca:'Indica quan has treballat de veritat. El propietari ho revisa abans que compti.', en:'Say when you really worked. The owner reviews it before it counts.'}))}</p>
+    <div class="field"><label for="fsol-fecha">${escapeHtml(gl({es:'Día', ca:'Dia', en:'Day'}))}</label><input type="date" id="fsol-fecha" value="${hoy}" min="${min}" max="${hoy}"></div>
+    <div class="field-row">
+      <div class="field"><label for="fsol-ent">${escapeHtml(gl({es:'Entrada', ca:'Entrada', en:'Clock-in'}))}</label><input type="time" id="fsol-ent"></div>
+      <div class="field"><label for="fsol-sal">${escapeHtml(gl({es:'Salida', ca:'Sortida', en:'Clock-out'}))}</label><input type="time" id="fsol-sal"></div>
+    </div>
+    <div class="field"><label for="fsol-nota">${escapeHtml(gl({es:'¿Qué pasó?', ca:'Què ha passat?', en:'What happened?'}))}</label><input type="text" id="fsol-nota" maxlength="140" autocomplete="off" placeholder="${escapeHtml(gl({es:'Ej.: la tablet no cargaba', ca:'Ex.: la tauleta no carregava', en:'E.g. the tablet would not load'}))}"></div>
+    ${mias.length ? `<p class="fj-sub">${mias.map(r => `${escapeHtml(r.fecha)} ${escapeHtml(r.entrada)}–${escapeHtml(r.salida)}: <b>${escapeHtml(est(r))}</b>`).join(' · ')}</p>` : ''}
+    <div class="modal-footer">
+      <button class="btn btn-fino" onclick="closeModal()">${escapeHtml(t('common.cancel'))}</button>
+      <button class="btn btn-fino is-on" onclick="fichEnviarSolicitud(${empId})"><i class="ti ti-send"></i> ${escapeHtml(gl({es:'Enviar', ca:'Enviar', en:'Send'}))}</button>
+    </div>`);
+}
+function fichEnviarSolicitud(empId){
+  const fecha = document.getElementById('fsol-fecha').value, ent = document.getElementById('fsol-ent').value, sal = document.getElementById('fsol-sal').value, nota = document.getElementById('fsol-nota').value.trim();
+  const hoy = todayStr();
+  if(!fecha || fecha > hoy || fecha < addDaysStr(hoy, -31)){ showToast(gl({es:'Elige un día de los últimos 31 (no futuro).', ca:'Tria un dia dels últims 31 (no futur).', en:'Pick a day in the last 31 (not future).'})); return; }
+  if(!ent || !sal){ showToast(t('msg.indicateBothTimes')); return; }
+  if(!nota){ showToast(gl({es:'Cuenta brevemente qué pasó.', ca:'Explica breument què ha passat.', en:'Briefly say what happened.'})); return; }
+  if((DB.fichajeSolicitudes || []).some(r => r.employeeId === empId && r.fecha === fecha && r.status === 'pending')){ showToast(gl({es:'Ya tienes una petición pendiente para ese día.', ca:'Ja tens una petició pendent per a aquest dia.', en:'You already have a pending request for that day.'})); return; }
+  if(!DB.fichajeSolicitudes) DB.fichajeSolicitudes = [];
+  DB.fichajeSolicitudes.push({id: genId(), employeeId: empId, fecha, entrada: ent, salida: sal, nota, status: 'pending', createdAt: new Date().toISOString()});
+  saveDB();
+  closeModal();
+  showToast(gl({es:'Petición enviada: la revisará el propietario', ca:'Petició enviada: la revisarà el propietari', en:'Request sent: the owner will review it'}));
+  if(typeof avisosProgramar === 'function') try{ avisosProgramar(); }catch(e){}
+}
+function fichResolverSolicitud(id, ok){
+  if(!isOwnerSession()) return;
+  const r = (DB.fichajeSolicitudes || []).find(x => x.id === id); if(!r || r.status !== 'pending') return;
+  if(ok){
+    const previo = (DB.fichajes || []).find(f => f.employeeId === r.employeeId && f.fecha === r.fecha);
+    const res = fichAplicar(r.employeeId, r.fecha, r.entrada, r.salida, 'solicitud', r.nota, previo ? previo.id : null);
+    if(!res.ok){ showToast(res.error); return; }
+  }
+  r.status = ok ? 'approved' : 'rejected'; r.decidedAt = new Date().toISOString(); r.decidedBy = 'owner';
+  saveDB();
+  showToast(ok ? gl({es:'Aprobada: el fichaje queda registrado', ca:'Aprovada: el fitxatge queda registrat', en:'Approved: the clock-in is recorded'}) : gl({es:'Rechazada', ca:'Rebutjada', en:'Rejected'}));
+  if(document.getElementById('fich-lista')) renderHorariosFichajes(); else if(typeof renderHorarios === 'function' && document.getElementById('horarios-content')) renderHorarios();
+  if(typeof avisosProgramar === 'function') try{ avisosProgramar(); }catch(e){}
+}
+function fichSolicitudesHtml(){
+  const L = fichSolicitudesPendientes();
+  if(!L.length) return '';
+  return `<section class="es-card fj-card fj-sol"><h3 class="es-tit">${escapeHtml(gl({es:'Peticiones de los empleados', ca:'Peticions dels empleats', en:'Employee requests'}))} <span class="fj-n">${L.length}</span></h3>
+    ${L.map(r => { const e = DB.employees.find(x => x.id === r.employeeId); return `<div class="gg-fila fj-fila fj-sol-f" data-sol="${r.id}">
+      <div class="gg-fila-nombre fj-quien"><b>${escapeHtml(e ? e.name : '?')}</b><span class="fj-fecha">${escapeHtml(fichFechaLegible(r.fecha))}</span></div>
+      <span class="fj-chip fj-chip-ambar">${escapeHtml(r.entrada)}–${escapeHtml(r.salida)}</span>
+      <div class="gg-fila-extra fj-detalle">${escapeHtml(r.nota)}</div>
+      <span class="fj-acc"><button type="button" class="btn btn-sm btn-fino is-on" onclick="fichResolverSolicitud(${r.id}, true)"><i class="ti ti-check"></i> ${escapeHtml(t('common.accept'))}</button><button type="button" class="btn btn-sm btn-fino" onclick="fichResolverSolicitud(${r.id}, false)">${escapeHtml(t('common.reject'))}</button></span>
+    </div>`; }).join('')}</section>`;
 }
 
 /* ───────── Descarga para la nómina ───────── */

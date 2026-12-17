@@ -101,6 +101,42 @@ await caso('Descarga: tres hojas (Resumen, Incidencias, Registro) con las cifras
   assert.equal(reg.length, 1); assert.match(reg[0][7], /Olvidó fichar \(entrada y salida\)/);
   assert.ok(h[1].filas.length > 3);
 });
+await caso('«Me olvidé de fichar»: el empleado pide día, horas y el porqué (obligatorio); no cuenta hasta que el propietario aprueba; aprobada crea el fichaje con motivo «Lo pidió el empleado»; rechazada no toca nada', async () => {
+  const r = await page.evaluate(async () => {
+    const out = {}; const F = addDaysStr(todayStr(), -3), F2 = addDaysStr(todayStr(), -4);
+    fichSolicitar(2); await new Promise(r => setTimeout(r, 200));
+    document.getElementById('fsol-fecha').value = F; document.getElementById('fsol-ent').value = '10:00'; document.getElementById('fsol-sal').value = '14:00';
+    fichEnviarSolicitud(2); out.sinNota = (DB.fichajeSolicitudes || []).length;
+    document.getElementById('fsol-nota').value = 'La tablet no cargaba'; fichEnviarSolicitud(2);
+    out.pendiente = (DB.fichajeSolicitudes || []).length; out.fichajesAntes = DB.fichajes.filter(f => f.employeeId === 2 && f.fecha === F).length;
+    fichSolicitar(2); await new Promise(r => setTimeout(r, 200));
+    document.getElementById('fsol-fecha').value = F; document.getElementById('fsol-ent').value = '10:00'; document.getElementById('fsol-sal').value = '11:00'; document.getElementById('fsol-nota').value = 'otra'; fichEnviarSolicitud(2);
+    out.duplicada = (DB.fichajeSolicitudes || []).length;
+    horariosTab = 'fichajes'; renderHorariosFichajes(); out.bloque = !!document.querySelector('.fj-sol [data-sol]');
+    const campana = (typeof avisosDeLaApp === 'function'); out.campana = campana;
+    const id = DB.fichajeSolicitudes[0].id;
+    fichResolverSolicitud(id, true);
+    const f = DB.fichajes.find(x => x.employeeId === 2 && x.fecha === F);
+    out.f = f && {manual: f.manual, motivo: f.motivo, nota: f.motivoNota, h: fichajeHoras(f)}; out.estado = DB.fichajeSolicitudes[0].status;
+    DB.fichajeSolicitudes.push({id: 99, employeeId: 2, fecha: F2, entrada: '10:00', salida: '12:00', nota: 'x', status: 'pending', createdAt: new Date().toISOString()});
+    const n0 = DB.fichajes.length; fichResolverSolicitud(99, false);
+    out.rechazo = {estado: DB.fichajeSolicitudes.find(x => x.id === 99).status, igual: DB.fichajes.length === n0};
+    return out;
+  });
+  assert.equal(r.sinNota, 0, 'sin explicación no se envía'); assert.equal(r.pendiente, 1); assert.equal(r.duplicada, 1, 'una sola petición pendiente por día');
+  assert.equal(r.fichajesAntes, 0, 'pendiente: todavía no existe el fichaje'); assert.ok(r.bloque, 'el propietario la ve en la pestaña');
+  assert.deepEqual(r.f, {manual: true, motivo: 'solicitud', nota: 'La tablet no cargaba', h: 4}, JSON.stringify(r.f)); assert.equal(r.estado, 'approved');
+  assert.deepEqual(r.rechazo, {estado: 'rejected', igual: true});
+});
+await caso('La petición pendiente sale en la campana del propietario con Aceptar/Rechazar y cuenta en la pestaña Fichajes', async () => {
+  const r = await page.evaluate(() => {
+    DB.fichajeSolicitudes.push({id: 100, employeeId: 1, fecha: '2026-11-06', entrada: '09:00', salida: '17:00', nota: 'olvido', status: 'pending', createdAt: new Date().toISOString()});
+    const fila = avisosLista().find(f => f.id === 'fsol100');
+    return {fila: !!fila, acc: fila ? fila.acciones.map(a => a[1]) : [], html: fila ? fila.html : '', tab: fichContarAbiertas(2026, 10) >= 1};
+  });
+  assert.ok(r.fila && r.tab, JSON.stringify(r));
+  assert.deepEqual(r.acc, ['fichResolverSolicitud(100, true)', 'fichResolverSolicitud(100, false)']); assert.match(r.html, /Ana Pérez.*se olvidó de fichar/);
+});
 await caso('Solo el propietario: con sesión de empleado la pestaña no deja entrar ni corregir', async () => {
   const r = await page.evaluate(() => {
     const sesion = isOwnerSession; window.isOwnerSession = () => false;

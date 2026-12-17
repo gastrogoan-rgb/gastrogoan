@@ -8118,3 +8118,6 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
   .fj-desc{margin-left:0;flex:1 1 100%}
   .fj-barra select{max-width:none;flex:1 1 100%}
 }
+.fj-acc{display:inline-flex;gap:6px;flex-wrap:wrap}
+.fj-sol{border-top:2px solid var(--olive)}
+@media (max-width:640px){.fj-fila .fj-acc{grid-column:1/-1}}

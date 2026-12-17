@@ -6936,6 +6936,7 @@ function reallyDeleteEmployee(id, pin){
   DB.turnoSwapRequests = (DB.turnoSwapRequests||[]).filter(r => r.employeeId!==id && r.toEmployeeId!==id);
   DB.vacationRequests = (DB.vacationRequests||[]).filter(r => r.employeeId!==id);
   DB.pedidoSolicitudes = (DB.pedidoSolicitudes||[]).filter(r => r.employeeId!==id);
+  DB.fichajeSolicitudes = (DB.fichajeSolicitudes||[]).filter(r => r.employeeId!==id);   // sus fichajes NO se borran (registro de jornada, 4 años); las peticiones pendientes sí
   saveDB();
   closeModal();
   const active = document.querySelector('.view.active');
@@ -7187,6 +7188,7 @@ function openEmployeeFicharModal(employeeId){
         ${asOwner ? '' : `
         <button type="button" class="btn btn-sm btn-fino" onclick="openTurnoSwapRequestModal(${e.id})"><i class="ti ti-replace"></i> ${t('swap.requestBtn')}</button>
         <button type="button" class="btn btn-sm btn-fino" onclick="openVacationRequestModal(${e.id})"><i class="ti ti-beach"></i> ${t('vacation.requestBtn')}</button>
+        <button type="button" class="btn btn-sm btn-fino" onclick="fichSolicitar(${e.id})"><i class="ti ti-clock-edit"></i> ${gl({es:'Me olvidé de fichar', ca:'M\'he oblidat de fitxar', en:'I forgot to clock'})}</button>
         `}
       </div>
       ${asOwner ? '' : renderIncomingSwapRequestsHtml(e.id)}
