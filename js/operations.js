@@ -3059,26 +3059,61 @@ function pcAccionesHtml(){
    El cálculo es el mismo que usa pedidoTotalConIva() para los pedidos ya
    guardados: el precio del ingrediente es la base sin IVA y cada línea suma
    el suyo, que puede ser distinto por producto. */
+/* CATEGORÍA EFECTIVA de un producto (17/12): el resumen del pedido agrupa por categoría, pero muchos productos llegan SIN ella
+   (los que el hostelero dio de alta a mano: «Pollo de corral», «Huevos camperos»…). Para que no caigan todos en «Sin categoría»,
+   si no la tiene se busca en el catálogo base por el nombre —sin tildes ni plurales, y que contenga el nombre del catálogo
+   entero, el más largo gana— y solo si no hay nada se queda sin categoría. NO escribe nada en el producto: es solo para agrupar. */
+let _catPorNombre = null, _catPorCabeza = null;
+function ocNombreNorm(x){ return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(' ').filter(Boolean).map(w => (w.length > 3 && w.endsWith('s')) ? w.slice(0, -1) : w).join(' '); }
+function ingCategoriaEfectiva(ing){
+  if(ing && ing.category) return ing.category;
+  if(!_catPorNombre){
+    _catPorNombre = [];
+    [typeof BASE_INGREDIENTS_CATALOG !== 'undefined' ? BASE_INGREDIENTS_CATALOG : null, typeof BASE_INGREDIENTS_CATALOG_SALA !== 'undefined' ? BASE_INGREDIENTS_CATALOG_SALA : null].forEach(cat => {
+      Object.keys(cat || {}).forEach(c => (cat[c].items || []).forEach(it => _catPorNombre.push({n: ocNombreNorm(it[0]), c})));
+    });
+    _catPorNombre.sort((x, y) => y.n.length - x.n.length);
+    // «Huevos camperos» no contiene «huevo de gallina docena»: pero empieza por la misma palabra clave (la primera del nombre del catálogo).
+    _catPorCabeza = {};
+    _catPorNombre.forEach(x => { const h = x.n.split(' ')[0]; if(h.length >= 4 && !_catPorCabeza[h]) _catPorCabeza[h] = x.c; });
+  }
+  const nombre = ocNombreNorm(ing && ing.name);
+  if(!nombre) return '';
+  const hit = _catPorNombre.find(x => x.n === nombre) || _catPorNombre.find(x => (' ' + nombre + ' ').includes(' ' + x.n + ' '));
+  if(hit) return hit.c;
+  const cabeza = nombre.split(' ').find(w => _catPorCabeza[w]);
+  return cabeza ? _catPorCabeza[cabeza] : '';
+}
 function orderSummaryHtml(){
   const items = orderModalLines.filter(l => l.cantidad > 0);
   if(!items.length) return `<div class="empty es-vacio"><i class="ti ti-basket"></i>${t('empty.noArticlesYet')}</div>`;
   let base = 0, iva = 0, sinPrecio = 0;
-  const filas = items.map(l => {
+  const grupos = {};
+  items.forEach(l => {
     const ing = getIngredient(l.ingredientId);
-    if(!ing) return '';
+    if(!ing) return;
     const precio = ing.price || 0;
     const importe = (l.cantidad||0) * precio;
     const ivaPct = ing.iva != null ? ing.iva : 0;
     base += importe;
     iva += importe * ivaPct / 100;
     if(!precio) sinPrecio++;
-    return `
+    const cat = ingCategoriaEfectiva(ing) || '';
+    const g = grupos[cat] = grupos[cat] || {importe: 0, filas: []};
+    g.importe += importe;
+    g.filas.push(`
       <div class="pc-res-linea">
         <span class="pc-res-n">${escapeHtml(ing.name)}</span>
         <span class="pc-res-q">${fmtNum(l.cantidad)} ${escapeHtml(ing.unit)}${precio ? ` × ${pcPrecio(precio)}` : ''}</span>
         <b>${precio ? fmtMoney(importe) : '—'}</b>
-      </div>`;
-  }).join('');
+      </div>`);
+  });
+  // Categorías en el orden en que las tiene el negocio; «Sin categoría» al final. Con UNA sola categoría no hace falta cabecera.
+  const orden = (DB.ingredientCategories || []).map(c => typeof c === 'object' ? c.name : c);
+  const claves = Object.keys(grupos).sort((a, b) => (a === '') - (b === '') || ((orden.indexOf(a) < 0 ? 999 : orden.indexOf(a)) - (orden.indexOf(b) < 0 ? 999 : orden.indexOf(b))) || a.localeCompare(b));
+  const filas = claves.length === 1 && claves[0] === ''
+    ? grupos[''].filas.join('')
+    : claves.map(k => `<div class="pc-res-cat" data-cat="${escapeHtml(k)}"><span>${escapeHtml(k ? (typeof ingredientCategoryLabel === 'function' ? ingredientCategoryLabel(k) : k) : gl({es:'Sin categoría', ca:'Sense categoria', en:'No category'}))}</span><b>${fmtMoney(grupos[k].importe)}</b></div>` + grupos[k].filas.join('')).join('');
 
   // Un ingrediente sin precio en la Mega Lista no puede sumar, y callarlo
   // daría un total que parece completo sin serlo.

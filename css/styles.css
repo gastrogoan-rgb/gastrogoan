@@ -8126,3 +8126,8 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
 .fi-temp-exacta{margin-top:6px;width:100%;max-width:150px}
 .fi-base-acc{display:inline-flex;gap:4px;margin-left:8px;vertical-align:middle}
 .fi-base-bt{min-width:32px;padding:0 6px}
+
+/* Pedido: resumen agrupado por categoría (17/12) */
+.pc-res-cat{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:10px;padding:4px 0;border-bottom:1px solid var(--ink);font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.pc-res-cat:first-child{margin-top:0}
+.pc-res-cat b{font-weight:600;color:var(--ink)}

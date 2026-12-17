@@ -344,6 +344,7 @@ lanzar; node test/alarma-no-satura.mjs > "$SALIDA/alarmanosatura.txt" 2>&1 & PAL
 lanzar; node test/fichajes-incidencias.mjs > "$SALIDA/fichincid.txt" 2>&1 & PFIN=$!
 lanzar; node test/fichas-t6.mjs > "$SALIDA/fichast6.txt" 2>&1 & PFT6=$!
 lanzar; node test/escandallo-ordenar.mjs > "$SALIDA/escordenar.txt" 2>&1 & PESO=$!
+lanzar; node test/pedido-resumen-categorias.mjs > "$SALIDA/pedcat.txt" 2>&1 & PPCA=$!
 lanzar; bash test/emulador/topes-reglas.sh > "$SALIDA/topesreglas.txt" 2>&1 & PTOPES=$!
 lanzar; node test/iconos.mjs > "$SALIDA/iconos.txt" 2>&1 & P87=$!
 lanzar; node test/sw-legal.mjs > "$SALIDA/sw-legal.txt" 2>&1 & P88=$!
@@ -625,6 +626,7 @@ espera $PALN "Alarma de pedidos y reservas pendientes: se espacia y calla a los 
 espera $PFIN "Fichajes e incidencias: detecta sin fichar, sin salida, tarde, horas de más y sin turno; añadir o corregir con motivo y rastro; resumen y descarga para la nómina; solo propietario" "$SALIDA/fichincid.txt" "todos los casos pasaron"
 espera $PFT6 "Fichas técnicas: temperatura exacta a mano, conservación y detalles, elaboración base con enlace a su ficha y copia de sus pasos" "$SALIDA/fichast6.txt" "todos los casos pasaron"
 espera $PESO "Escandallo: ordenar por precio, food cost, margen y coste (sin precio siempre al final) y margen en cada tarjeta" "$SALIDA/escordenar.txt" "todos los casos pasaron"
+espera $PPCA "Pedido a proveedor: el resumen agrupa por categoría con subtotales y cataloga solos los productos sin categoría" "$SALIDA/pedcat.txt" "todos los casos pasaron"
 
 espera $PVM2 "Vídeo móvil, paquete 2 (TPV, Comandas Cocina, Reservas, Promoción, Clientes): cabecera de comanda, tiempos legibles, columna única en Cocina, calendarios y filtros a 320-430 px" "$SALIDA/videom2.txt" "casos pasaron"
 espera $PVM4 "Vídeo móvil, paquete 4 (Cocina): teclado numérico, cantidades pequeñas, plurales, Stock con etiqueta viva y orden fijo, Personal, Distribución, alérgenos que envuelven y fechas legibles" "$SALIDA/cocina-movil.txt" "Todo en orden"
