@@ -4200,10 +4200,23 @@ function reallyCancelSale(saleId, pin){
   showToast(t('msg.saleVoided'));
 }
 
+/* ANULACIONES POR DÍA (17/12): el historial agrupaba todo el mes en una tabla; para revisar la caja de un día había que leer fila a fila.
+   Ahora, sobre la tabla, una tira con los DÍAS del mes que tienen anulaciones (y cuántas) y un toque filtra ese día; «Todo el mes»
+   vuelve. El día elegido solo vale dentro del mes que se está mirando (al cambiar de mes se limpia). */
+let tpvVoidDia = '';
+function tpvVoidSetDia(d){ tpvVoidDia = d || ''; openVoidLogModal(true); }
 function openVoidLogModal(keep){
-  if(keep !== true) tpvHistReset();
+  if(keep !== true){ tpvHistReset(); tpvVoidDia = ''; }
   const todas = [...(DB.voidLog||[])].reverse();
-  const log = tpvHistFiltra(todas, e => e.fecha);
+  const delMes = tpvHistFiltra(todas, e => e.fecha);
+  const dias = {};
+  delMes.forEach(e => { const d = dias[e.fecha] = dias[e.fecha] || {n: 0, unid: 0}; d.n++; d.unid += (Number(e.cantidad) || 0); });
+  if(tpvVoidDia && !dias[tpvVoidDia]) tpvVoidDia = '';
+  const log = tpvVoidDia ? delMes.filter(e => e.fecha === tpvVoidDia) : delMes;
+  const diasHtml = Object.keys(dias).length ? `<div class="tp-void-dias" role="group" aria-label="${escapeHtml(gl({es:'Anulaciones por día', ca:'Anul·lacions per dia', en:'Voids by day'}))}">
+      <button type="button" class="btn btn-sm btn-fino${tpvVoidDia ? '' : ' is-on'}" aria-pressed="${!tpvVoidDia}" onclick="tpvVoidSetDia('')">${escapeHtml(gl({es:'Todo el mes', ca:'Tot el mes', en:'Whole month'}))} <b>${delMes.length}</b></button>
+      ${Object.keys(dias).sort().reverse().map(d => `<button type="button" class="btn btn-sm btn-fino${tpvVoidDia === d ? ' is-on' : ''}" aria-pressed="${tpvVoidDia === d}" data-dia="${d}" onclick="tpvVoidSetDia('${d}')">${escapeHtml(fechaLegibleCorta(d))} <b>${dias[d].n}</b></button>`).join('')}
+    </div>` : '';
   const selectorPeriodo = ggPeriodoHtml({anio: tpvHistPeriodo.anio, mes: tpvHistPeriodo.mes, cb: 'tpvHistCbVoids', datos: tpvHistDatos(todas, e => e.fecha), anual: true});
   openModal(`
     <div class="modal-header">
@@ -4211,6 +4224,8 @@ function openVoidLogModal(keep){
       <button class="modal-close" onclick="closeModal()">&times;</button>
     </div>
     <div class="tp-hist-per">${selectorPeriodo}</div>
+    ${diasHtml}
+    ${tpvVoidDia ? `<p class="tp-void-res">${escapeHtml(gl({es:`${log.length} ${log.length === 1 ? 'anulación' : 'anulaciones'} el ${fechaLegibleCorta(tpvVoidDia)} · ${dias[tpvVoidDia].unid} ${dias[tpvVoidDia].unid === 1 ? 'unidad' : 'unidades'}`, ca:`${log.length} ${log.length === 1 ? 'anul·lació' : 'anul·lacions'} el ${fechaLegibleCorta(tpvVoidDia)} · ${dias[tpvVoidDia].unid} ${dias[tpvVoidDia].unid === 1 ? 'unitat' : 'unitats'}`, en:`${log.length} ${log.length === 1 ? 'void' : 'voids'} on ${fechaLegibleCorta(tpvVoidDia)} · ${dias[tpvVoidDia].unid} ${dias[tpvVoidDia].unid === 1 ? 'unit' : 'units'}`}))}</p>` : ''}
     <div class="table-wrap">
       <table class="table-cards">
         <thead><tr><th>${t('common.date')}</th><th>${t('th.time')}</th><th>${t('label.tables')}</th><th>${t('label.dishElaboration')}</th><th>${t('label.quantity')}</th><th>${t('label.responsible')}</th><th>${t('label.voidReason')}</th></tr></thead>

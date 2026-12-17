@@ -706,7 +706,7 @@ function tpvHistDatos(items, fechaDe){
   return d;
 }
 function tpvHistCbCash(anio, mes){ tpvHistPeriodo = {anio, mes}; openCashClosureHistory(true); }
-function tpvHistCbVoids(anio, mes){ tpvHistPeriodo = {anio, mes}; openVoidLogModal(true); }
+function tpvHistCbVoids(anio, mes){ tpvHistPeriodo = {anio, mes}; tpvVoidDia = ''; openVoidLogModal(true); }
 
 function openCashClosureHistory(keep){
   if(keep !== true) tpvHistReset();
