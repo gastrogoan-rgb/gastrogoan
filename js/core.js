@@ -525,7 +525,14 @@ async function marcarPinYaCambiadoSiLaCuentaLoDice(authKey){
     if(snap && snap.val() === true) localStorage.setItem(OWNER_PASS_PROMPTED_LS, '1');
   }catch(e){ /* sin conexión: se ofrecerá como siempre */ }
 }
+/* 16/12: un doble Enter (o dos toques) lanzaba DOS comprobaciones a la vez: dos ventanas de «nueva contraseña» con GGGG, dos entradas seguidas. */
+let ownerAccessEnCurso = false;
 async function confirmOwnerAccess(){
+  if(ownerAccessEnCurso) return;
+  ownerAccessEnCurso = true;
+  try{ return await confirmOwnerAccessInterno(); } finally { ownerAccessEnCurso = false; }
+}
+async function confirmOwnerAccessInterno(){
   const user = (document.getElementById('acc-owner-user')?.value || '').trim();
   const pin = (document.getElementById('acc-owner-pin')?.value || '').trim();
   const errEl = document.getElementById('acc-owner-error');
@@ -546,7 +553,7 @@ async function confirmOwnerAccess(){
     // recupera desde cualquier aparato donde ya hubiera entrado, y el nuevo
     // le vale también en el resto.
     const res = await changeOwnerAccessPin(newPin.trim());
-    if(!res.ok){ showErr(res.reason === 'offline' ? 'access.pinChangeOffline' : res.reason === 'taken' ? 'access.pinTaken' : 'access.badCredentials'); return; }
+    if(!res.ok){ if(res.reason === 'moved'){ try{ localStorage.removeItem(OWNER_LOGIN_LS); }catch(e){} } showErr(res.reason === 'offline' ? 'access.pinChangeOffline' : res.reason === 'taken' ? 'access.pinTaken' : res.reason === 'moved' ? 'access.pinChangedElsewhere' : 'access.badCredentials'); return; }
     showToast(t('access.passwordReset'));
     enterAsOwner();
     return;
@@ -703,9 +710,9 @@ async function ggEmailAlVolver(){
   const oldNode = await app.database().ref('gastrogoan/ownerAuth/' + oldKey).once('value');
   const user = oldNode.exists() && oldNode.val().user ? oldNode.val().user : (pend.user || '');
   if(!user){ showToast(t('access.linkBad')); return; }
-  setOwnerLogin(user, oldKey, '');
-  const res = await changeOwnerAccessPin(pin.trim());
-  if(!res.ok){ showToast(res.reason === 'taken' ? t('access.pinTaken') : t('access.pinChangeOffline')); return; }
+  // 16/12: se muda la cuenta indicando de dónde viene, sin pisar antes la entrada guardada en este aparato (si fallaba, se quedaba un PIN vacío).
+  const res = await changeOwnerAccessPin(pin.trim(), {user: user, authKey: oldKey});
+  if(!res.ok){ showToast(res.reason === 'taken' ? t('access.pinTaken') : res.reason === 'moved' ? t('access.linkStale') : t('access.pinChangeOffline')); return; }
   try{
     const nuevaKey = getOwnerLogin().authKey;
     await app.database().ref('gastrogoan/ownerByUid/' + uid).set(nuevaKey);
@@ -794,8 +801,14 @@ async function comprobarVigenciaDelAcceso(){
 
    Exige internet: es lo que permite que el PIN nuevo funcione también en el
    móvil del socio o en la tablet de la barra. Devuelve {ok, reason}. */
-async function changeOwnerAccessPin(newPin){
-  const login = getOwnerLogin();
+/* 16/12 (barrido del bloque 1): `desde` = {user, authKey} permite mudar una cuenta SIN tocar antes la entrada guardada en el aparato (la recuperación por
+   email la pisaba con un PIN vacío antes de saber si el cambio salía bien, y si fallaba el aparato se quedaba sin poder entrar). Además:
+   · la ruta vieja que ya NO existe (la cuenta se mudó en otro aparato) no se «muda»: creaba una cuenta VACÍA, sin su lista de negocios → 'moved';
+   · la ruta nueva ocupada por ESTA misma mudanza (se cortó la conexión justo después de crearla y se reintenta) no es «PIN en uso»: se termina;
+   · ninguna escritura espera sin tope (el `set` colgado dejaba el botón en «comprobando» para siempre);
+   · lo que la cola de la lista de negocios tuviera pendiente para la ruta vieja pasa a la nueva (si no, al vaciarse resucitaba la ruta vieja = PIN viejo). */
+async function changeOwnerAccessPin(newPin, desde){
+  const login = desde && desde.user && desde.authKey ? {user: ggOwnerUser(desde.user), authKey: desde.authKey} : getOwnerLogin();
   if(!login || !login.user) return {ok: false, reason: 'nologin'};
   const newAuthKey = ggOwnerAuthKey(login.user, newPin);
   if(!newAuthKey) return {ok: false, reason: 'badpin'};
@@ -809,7 +822,16 @@ async function changeOwnerAccessPin(newPin){
   try{
     const oldRef = app.database().ref('gastrogoan/ownerAuth/' + login.authKey);
     const snap = await withTimeout(oldRef.once('value'), 12000);
-    const payload = (snap && snap.val()) || {createdAt: Date.now()};
+    if(!snap) return {ok: false, reason: 'offline'};
+    const nuevaRef = app.database().ref('gastrogoan/ownerAuth/' + newAuthKey);
+    if(!snapExiste(snap)){
+      // ¿Es una mudanza a medias de este mismo cambio (la ruta vieja ya se borró)? Entonces solo falta guardar la entrada nueva aquí.
+      const ya = await withTimeout(nuevaRef.once('value'), 12000);
+      const v = ya && snapExiste(ya) ? ya.val() : null;
+      if(v && v.user === login.user && v.movedFrom === login.authKey){ setOwnerLogin(login.user, newAuthKey, newPin); ownerMarcarVerificado(); ownerListOutboxMudar(login.authKey, newAuthKey); return {ok: true}; }
+      return {ok: false, reason: 'moved'};
+    }
+    const payload = snap.val() || {createdAt: Date.now()};
     payload.user = login.user; // por si el nodo viniera sin él
     payload.pinCambiado = true;   // la cuenta ya no tiene el PIN de la compra: en un aparato nuevo no se vuelve a ofrecer cambiarlo
     /* GG-015 (B1): la ruta nueva declara de qué ruta viene. Las reglas propuestas (reglas/propuesta-plataforma-b1.json) solo dejan CREAR una cuenta a quien
@@ -818,12 +840,20 @@ async function changeOwnerAccessPin(newPin){
     payload.movedFrom = login.authKey;
     // Las reglas solo dejan CREAR en una ruta libre: si ese PIN ya lo usa esta cuenta u otra, el set falla. Se comprueba antes para decirlo tal cual
     // («en uso»), no como «sin conexión», que era lo que salía y parecía que la app ignoraba el PIN (30/11).
-    const ocupada = await withTimeout(app.database().ref('gastrogoan/ownerAuth/' + newAuthKey).once('value'), 12000);
-    if(ocupada && typeof ocupada.exists === 'function' && ocupada.exists()) return {ok: false, reason: 'taken'};
-    await app.database().ref('gastrogoan/ownerAuth/' + newAuthKey).set(payload);
+    const ocupada = await withTimeout(nuevaRef.once('value'), 12000);
+    if(!ocupada) return {ok: false, reason: 'offline'};
+    if(snapExiste(ocupada)){
+      const v = ocupada.val() || {};
+      // Ocupada por esta misma mudanza (reintento): se sigue. Ocupada por otra cosa: «en uso».
+      if(!(v.user === login.user && v.movedFrom === login.authKey)) return {ok: false, reason: 'taken'};
+    } else {
+      const hecho = await withTimeout(nuevaRef.set(payload).then(() => true), 15000);
+      if(hecho !== true) return {ok: false, reason: 'offline'};
+    }
     setOwnerLogin(login.user, newAuthKey, newPin);
     ownerMarcarVerificado();
-    try{ await oldRef.remove(); }
+    ownerListOutboxMudar(login.authKey, newAuthKey);
+    try{ const borrado = await withTimeout(oldRef.remove().then(() => true), 12000); if(borrado !== true) throw new Error('sin respuesta al borrar la ruta antigua'); }
     catch(e){
       // Si no se borra, el PIN ANTIGUO sigue valiendo en cualquier aparato nuevo. Se apunta y se reintenta al abrir la app.
       console.error('No se pudo borrar la ruta antigua de la cuenta', e);
@@ -1800,7 +1830,16 @@ function reallyRemoveBusinessSlot(slotId, yaEsperado){
   saveBusinessSlots(remaining.length ? remaining : [{id:'default', name:'Mi negocio'}]);
 
   if(slotId === ACTIVE_SLOT){
-    const fallback = remaining.length ? remaining[0].id : 'default';
+    /* 16/12: el negocio que queda abierto tiene que ser de ESTA cuenta. Antes era `remaining[0]`, que podía ser el de otro dueño del aparato. Si no
+       queda ninguno propio, se abre un hueco vacío nuevo, suyo (donde canjear), en vez de caer en el «default», que puede ser ajeno. */
+    const me = currentOwnerId();
+    const propios = remaining.filter(s => !me || s.ownerId === me || (!s.code && (!s.ownerId || s.ownerId === me)));
+    let fallback = (propios.find(s => s.code) || propios[0] || {}).id;
+    if(!fallback){
+      fallback = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+      const hueco = {id: fallback, name: t('bs.defaultBusinessName'), ownerId: me};
+      saveBusinessSlots(remaining.concat([hueco])); slotLogAnotar('quitar el negocio activo (no quedaba ninguno propio)', hueco);
+    }
     localStorage.setItem(ACTIVE_SLOT_LS, fallback);
     location.reload();
   }else{
@@ -2048,6 +2087,7 @@ async function confirmChangeOwnerPassword(){
   const {ok, reason} = await changeOwnerAccessPin(p1);
   if(btn){ btn.disabled = false; btn.textContent = t('common.save'); }
   if(!ok){
+    if(reason === 'moved'){ closeModal(); try{ localStorage.removeItem(OWNER_LOGIN_LS); }catch(e){} exitToAccessScreen(); setTimeout(() => showToast(t('access.pinChangedElsewhere')), 300); return; }   // 16/12: la cuenta ya cambió de PIN en otro aparato
     showToast(t(reason === 'offline' ? 'access.pinChangeOffline' : reason === 'taken' ? 'access.pinTaken' : 'access.badCredentials'));
     if(oblig && reason === 'offline'){ const b = document.getElementById('owner-pin-skip-btn'); if(b) b.style.display = ''; }   // la nube no contesta: se le deja pasar esta vez
     return;
@@ -2064,9 +2104,10 @@ function closeOwnerPassPrompt(){
 
 function renderBsGroups(allSlots){
   if(!allSlots.length) return `<div style="text-align:center;padding:16px;color:var(--muted);font-size:14px">${t('common.noResults')}</div>`;
-  const total = getBusinessSlots().length;
+  /* 16/12: los totales y las sucursales salen de los negocios de ESTA cuenta, no de todos los del aparato. */
+  const allDB = slotsVisiblesDelDueno();
+  const total = allDB.length;
   const roots = allSlots.filter(s => !s.parentId);
-  const allDB = getBusinessSlots();
 
   return roots.map(root => {
     const sucursales = allDB.filter(s => s.parentId === root.id);
@@ -2146,13 +2187,13 @@ function toggleBsGroup(rootId){
   if(_bsOpenGroups.has(rootId)) _bsOpenGroups.delete(rootId);
   else _bsOpenGroups.add(rootId);
   const list = document.getElementById('bs-list');
-  if(list) list.innerHTML = renderBsGroups(getBusinessSlots());
+  if(list) list.innerHTML = renderBsGroups(slotsVisiblesDelDueno());   // 16/12: antes getBusinessSlots() enseñaba los negocios de OTRA cuenta del aparato
 }
 
 function filterBusinessSlots(query){
   const list = document.getElementById('bs-list');
   if(!list) return;
-  const allSlots = getBusinessSlots();
+  const allSlots = slotsVisiblesDelDueno();   // 16/12: buscar tampoco puede sacar negocios de otra cuenta
   const q = query.trim().toLowerCase();
   if(!q){ list.innerHTML = renderBsGroups(allSlots); return; }
   const matchIds = new Set();
@@ -10921,6 +10962,15 @@ function ownerListOutboxPoner(op){
   ownerListOutboxEscribir(l);
   vaciarOwnerListOutbox();
 }
+/* ¿Hay algo en esa ruta? Vale para la foto de Firebase y para cualquier copia que solo tenga val(). */
+function snapExiste(sn){ return !!sn && (typeof sn.exists === 'function' ? sn.exists() : (typeof sn.val === 'function' && sn.val() != null)); }
+/* 16/12: al cambiar el PIN la cuenta se muda de ruta; lo pendiente para la ruta vieja se pasa a la nueva. */
+function ownerListOutboxMudar(deKey, aKey){
+  if(!deKey || !aKey || deKey === aKey) return;
+  const l = ownerListOutboxLeer();
+  if(!l.some(x => x.authKey === deKey)) return;
+  ownerListOutboxEscribir(l.map(x => x.authKey === deKey ? Object.assign({}, x, {authKey: aKey}) : x));
+}
 let ownerListVaciando = null;
 function vaciarOwnerListOutbox(){
   if(ownerListVaciando) return ownerListVaciando;
@@ -10931,7 +10981,28 @@ function vaciarOwnerListOutbox(){
     try{
       const app = await getPlatformFirebaseApp();
       if(!app) return;
-      for(const op of ownerListOutboxLeer()){
+      /* 16/12 (barrido del bloque 1): escribir en `ownerAuth/{ruta}/businesses` de una ruta que ya NO existe (la cuenta se mudó al cambiar el PIN en
+         otro aparato) volvía a crear esa ruta, y con ella el PIN ANTIGUO volvía a valer. Antes de escribir se comprueba que la cuenta sigue ahí; si no,
+         la operación se pasa a la ruta vigente de este aparato (mismo usuario) o se descarta. */
+      const vivas = {};
+      const cuentaViva = async k => {
+        if(k in vivas) return vivas[k];
+        const sn = await withTimeout(app.database().ref('gastrogoan/ownerAuth/' + k + '/user').once('value'), 12000);
+        vivas[k] = sn ? snapExiste(sn) : null;
+        return vivas[k];
+      };
+      for(const op0 of ownerListOutboxLeer()){
+        let op = op0;
+        const viva = await cuentaViva(op.authKey);
+        if(viva === null) continue;   // sin respuesta: se queda en la cola
+        if(viva === false){
+          const actual = getOwnerAuthKey();
+          const quitar = () => ownerListOutboxEscribir(ownerListOutboxLeer().filter(x => !(x.authKey === op0.authKey && x.tenantId === op0.tenantId && x.ts === op0.ts)));
+          if(actual && actual !== op.authKey && op.user && getOwnerLogin() && op.user === getOwnerLogin().user && (await cuentaViva(actual)) === true){
+            quitar(); op = Object.assign({}, op, {authKey: actual});
+            ownerListOutboxEscribir(ownerListOutboxLeer().concat([op]));
+          } else { quitar(); continue; }
+        }
         const ref = app.database().ref('gastrogoan/ownerAuth/' + op.authKey + '/businesses/' + op.tenantId);
         if(op.op === 'rename'){
           // Un cambio de NOMBRE no puede resucitar un negocio que otro aparato borró (lápida) ni inventar uno que no está: se lee antes
@@ -10964,7 +11035,7 @@ if(typeof window !== 'undefined') window.addEventListener('online', () => { vaci
 function linkBusinessToOwnerAccount(tenantId, code, name){
   const authKey = getOwnerAuthKey();
   if(!authKey || !tenantId || !code) return;
-  ownerListOutboxPoner({op: 'link', authKey, tenantId, code, name: name || '', ts: Date.now()});
+  ownerListOutboxPoner({op: 'link', authKey, tenantId, code, name: name || '', ts: Date.now(), user: (getOwnerLogin() || {}).user || ''});
 }
 /* Solo cambia el NOMBRE de un negocio ya en la cuenta. A diferencia de `linkBusinessToOwnerAccount` (que escribe el nodo entero y es la
    operación del ALTA) no pisa una lápida puesta desde otro aparato, y no sustituye a un borrado o alta que aún espera en la cola. */
@@ -10977,14 +11048,14 @@ function renombrarNegocioEnCuenta(tenantId, code, name){
     return;   // borrado pendiente: manda el borrado
   }
   const l = ownerListOutboxLeer().filter(x => !(x.authKey === authKey && x.tenantId === tenantId));
-  l.push({op: 'rename', authKey, tenantId, code: code || '', name: name || '', ts: Date.now()});
+  l.push({op: 'rename', authKey, tenantId, code: code || '', name: name || '', ts: Date.now(), user: (getOwnerLogin() || {}).user || ''});
   ownerListOutboxEscribir(l);
   vaciarOwnerListOutbox();
 }
 function unlinkBusinessFromOwnerAccount(tenantId, code, name){
   const authKey = getOwnerAuthKey();
   if(!authKey || !tenantId) return;
-  ownerListOutboxPoner({op: 'unlink', authKey, tenantId, code: code || '', name: name || '', ts: Date.now()});
+  ownerListOutboxPoner({op: 'unlink', authKey, tenantId, code: code || '', name: name || '', ts: Date.now(), user: (getOwnerLogin() || {}).user || ''});
 }
 // Tras entrar como propietario, trae los negocios de la cuenta que este
 // dispositivo todavía no conozca y los da de alta como "fichas" ligeras
