@@ -2585,6 +2585,48 @@ function marcarTandaRecogidaDesdeSala(orderId, tanda, vale){
 // avisar de que algo se había terminado era decírselo a alguien con
 // acceso. Este toggle actúa directamente sobre DB.cartas (no pasa por el
 // borrador del editor de Carta, cartaEdit) y se guarda al instante.
+/* AGOTADO AVISA A TODOS (17/12): marcar un plato como agotado (o devolverlo) lo veía solo quien lo marcaba, hasta que sincronizaba la carta.
+   Ahora, lo marque cocina o sala: (1) un aviso en el chat general (con banner urgente cuando se agota), (2) una franja «Agotado ahora»
+   siempre a la vista en el TPV y en la pantalla de cocina, y (3) si el negocio imprime, un vale en cada impresora de comandas. */
+function agotadosAhora(){
+  const out = [];
+  getActiveCartas().forEach(c => (c.secciones || []).forEach(sec => (sec.platos || []).forEach(p => { if(p.disponible === false) out.push(tItem(p)); })));
+  (DB.menus || []).forEach(m => {
+    if(m.disponible === false) out.push(tItem(m));
+    (m.grupos || []).forEach(g => (g.opciones || []).forEach(o => { if(o.disponible === false) out.push(`${tItem(o)} (${tItem(m)})`); }));
+  });
+  return [...new Set(out)];
+}
+function agotadosFranjaHtml(){
+  const L = agotadosAhora();
+  if(!L.length) return '';
+  const ver = L.slice(0, 10).map(n => `<span class="gg-ag-n">${escapeHtml(n)}</span>`).join('');
+  return `<div class="gg-agotados" role="status"><i class="ti ti-flame-off" aria-hidden="true"></i><b>${escapeHtml(gl({es:'Agotado ahora', ca:'Esgotat ara', en:'Sold out now'}))}</b>${ver}${L.length > 10 ? `<span class="gg-ag-mas">+${L.length - 10}</span>` : ''}</div>`;
+}
+// La franja «Agotado ahora» tiene que cambiar en cuanto se marca, no al repintar la pantalla por otra causa.
+function agotadosRefrescar(){
+  try{
+    const a = document.querySelector('.view.active');
+    if(!a) return;
+    if(a.id === 'view-tpv' && typeof renderTPV === 'function') renderTPV();
+    else if(a.id === 'view-comandascocina') renderComandasCocina();
+  }catch(e){}
+}
+function avisarAgotado(nombre, agotado){
+  try{
+    const authorId = getChatAuthor(), autor = getChatAuthorName(authorId);
+    if(!DB.chatMessages) DB.chatMessages = [];
+    const txt = (agotado ? '🚫 Agotado: ' : '✅ Vuelve a haber: ') + nombre;
+    DB.chatMessages.push({id: genId(), channel: 'general', authorId, authorName: autor, text: txt, sys: {k: 'agotado', nombre, agotado: !!agotado}, ts: new Date().toISOString(), ...(agotado ? {urgent: true} : {})});
+    if(agotado && typeof sendPushToAll === 'function') sendPushToAll('🚫 ' + autor, txt);
+    setTimeout(agotadosRefrescar, 0);
+    const modo = (DB.business && DB.business.comandas && DB.business.comandas.modo) || 'pantalla';
+    if(modo === 'impresion' && typeof ensureComandaPrinters === 'function'){
+      const titulo = (agotado ? gl({es:'AGOTADO', ca:'ESGOTAT', en:'SOLD OUT'}) : gl({es:'DISPONIBLE DE NUEVO', ca:'DISPONIBLE DE NOU', en:'BACK IN STOCK'})) + ' · ' + autor;
+      ensureComandaPrinters().filter(p => p.activo).forEach(p => printComandaTicket(p.nombre, (agotado ? '🚫 ' : '✅ ') + titulo, [{qty: '', name: nombre, notas: ''}], p.anchoTicket, null, p.id));
+    }
+  }catch(e){ console.error('avisarAgotado', e); }
+}
 function quickToggleDishAvailability(cartaId, secId, platoId){
   const carta = (DB.cartas||[]).find(c => c.id === cartaId);
   const sec = carta && (carta.secciones||[]).find(s => s.id === secId);
@@ -2592,6 +2634,7 @@ function quickToggleDishAvailability(cartaId, secId, platoId){
   if(!p) return;
   p.disponible = p.disponible === false ? true : false;
   logAudit('availability', t(p.disponible===false ? 'audit.dishMarkedOut' : 'audit.dishMarkedAvailable').replace('${name}', tItem(p)));
+  avisarAgotado(tItem(p), p.disponible === false);
   saveDB();
   renderMarkDishOutModal();
   const active = document.querySelector('.view.active');
@@ -2609,6 +2652,7 @@ function quickToggleMenuOptionAvailability(menuId, grupoId, opcionId){
   const o = g && (g.opciones||[]).find(x => x.id === opcionId);
   if(!o) return;
   o.disponible = o.disponible === false ? true : false;
+  avisarAgotado(`${tItem(o)} (${tItem(m)})`, o.disponible === false);
   saveDB();
   renderMarkDishOutModal();
 }
@@ -2616,6 +2660,7 @@ function quickToggleMenuAvailability(menuId){
   const m = (DB.menus||[]).find(x => x.id === menuId);
   if(!m) return;
   m.disponible = m.disponible === false ? true : false;
+  avisarAgotado(tItem(m), m.disponible === false);
   saveDB();
   renderMarkDishOutModal();
 }
@@ -3050,6 +3095,7 @@ function renderComandasCocina(){
       <button class="btn btn-sm btn-fino kds-toolbar-caos ${chaosCocina?'is-on':''}" onclick="toggleChaosCocina()" title="${t('kitchen.chaos.hint')}"><i class="ti ti-flame"></i> ${t('tpv.chaos.btn')}</button>
       <button class="btn btn-sm btn-fino" onclick="openMarkDishOutModal()"><i class="ti ti-flame-off"></i> ${t('btn.markDishOut')}</button>
     </div>
+    ${agotadosFranjaHtml()}
   `;
 
   if(comandasCocinaTab === 'cerradas'){

@@ -118,6 +118,7 @@ function renderTPV(){
   const tiposServicio = (DB.business && DB.business.tiposServicio) || {mesa:true, takeaway:true, delivery:true};
   box.innerHTML = `
     ${tpvBarraHtml()}
+    ${agotadosFranjaHtml()}
     ${renderLastCallBanner()}
     ${renderQrMesaPendientes()}
     <div id="tpv-mesas-section">${renderTpvMesas(tiposServicio)}</div>

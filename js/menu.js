@@ -1123,6 +1123,7 @@ function toggleCartaPlato(secId, platoId){
   if(vivo && vivo !== p){
     vivo.disponible = p.disponible;
     logAudit('availability', t(p.disponible===false ? 'audit.dishMarkedOut' : 'audit.dishMarkedAvailable').replace('${name}', tItem(p)));
+    if(typeof avisarAgotado === 'function') avisarAgotado(tItem(p), p.disponible === false);
     saveDB();
   }
   renderCartaSecciones();
