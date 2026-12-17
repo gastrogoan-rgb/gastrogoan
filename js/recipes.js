@@ -669,7 +669,7 @@ function esPintarLineas(){
     return;
   }
   cont.innerHTML = `
-    <div class="es-lcab"><span>${t('label.ingredient')}</span><span>${t('label.netQty')}</span><span>${t('th.mermaPct')}</span><span>${t('common.cost')}</span><span>${t('hr.platos.pctOfTotal')}</span><span></span></div>
+    <div class="es-lcab"><span>${t('label.ingredient')}</span><span>${t('label.netQty')}</span><span>${t('th.mermaPct')}</span><span>${t('label.grossQty')}</span><span>${t('common.cost')}</span><span>${t('hr.platos.pctOfTotal')}</span><span></span></div>
     ${recipeModalLines.map((line, idx) => {
       const label = renderEscandalloLineLabel(line);
       const ingRef = line.type !== 'base' ? getIngredient(line.ingredientId) : null;
@@ -681,6 +681,7 @@ function esPintarLineas(){
         <div class="es-l-coste" data-et="${escapeHtml(t('common.cost'))}"><b id="es-lc-${idx}">—</b></div>
         <button type="button" class="pl-chev" aria-expanded="${ggPlegableAbierta('esl-' + idx)}" aria-label="${escapeHtml(gl({es:'Ver el resto', ca:'Veure la resta', en:'Show more'}))}" onclick="event.stopPropagation();ggTogglePlegable(event, this.closest('.plegable'))"><i class="ti ti-chevron-down"></i></button>
         <div class="es-l-merma pl-extra" data-et="${escapeHtml(t('th.mermaPct'))}"><input type="number" class="es-in" value="${line.merma||0}" step="1" min="0" max="99" aria-label="${escapeHtml(t('th.mermaPct'))}" oninput="esLineaMerma(${idx}, this.value)"></div>
+        <div class="es-l-bruto pl-extra" data-et="${escapeHtml(t('label.grossQty'))}" title="${escapeHtml(t('label.grossQtyHint'))}"><b id="es-lb-${idx}">—</b><span class="es-l-u">${label ? escapeHtml(label.unit) : ''}</span></div>
         <div class="es-l-pct pl-extra" data-et="${escapeHtml(t('hr.platos.pctOfTotal'))}"><span id="es-lp-${idx}">—</span></div>
         <div class="es-l-acc pl-extra">${ggMenuAcciones([{icono:'ti-trash', texto:gl({es:'Quitar de la receta', ca:'Treure de la recepta', en:'Remove from recipe'}), fn:`removeRecipeLine(${idx})`, peligro:true}])}</div>
       </div>`;
@@ -701,6 +702,7 @@ function esRecalcular(){
   recipeModalLines.forEach((line, i) => {
     const c = recipeIngredientCost(line);
     set('es-lc-' + i, fmtMoney(c));
+    set('es-lb-' + i, fmtNum(Math.round(mermaBruto(line) * 1000) / 1000));
     set('es-lp-' + i, bd.total > 0 ? fmtPct1(c / bd.total * 100) + '%' : '0,0%');
   });
   if(escandalloHoja.isBase){
