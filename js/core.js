@@ -15536,9 +15536,13 @@ async function printToThermalPrinter(text, printerId, opts){
   }
 }
 
+let _ultimoGenId = 0;
 function genId(){
-  // Id único incluso si varios dispositivos crean datos a la vez
-  const id = Date.now() * 1000 + Math.floor(Math.random() * 1000);
+  // Id único incluso si varios dispositivos crean datos a la vez. Y dentro de ESTE aparato, nunca repetido: con el azar solo (0-999
+  // sobre el mismo milisegundo) una plantilla de 19 frases creadas en bucle chocaba en uno de cada seis intentos (17/12).
+  let id = Date.now() * 1000 + Math.floor(Math.random() * 1000);
+  if(id <= _ultimoGenId) id = _ultimoGenId + 1;
+  _ultimoGenId = id;
   DB.nextId = Math.max(DB.nextId || 1, id + 1);
   return id;
 }

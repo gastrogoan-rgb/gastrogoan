@@ -102,6 +102,10 @@ await caso('Mi puesto enseña las horas de la semana Y del mes (fichaje de hoy 0
   assert.ok(t.some(x => /mes|month/i.test(x) && /4h 00m/.test(x)), JSON.stringify(t));
   assert.ok(t.some(x => /semana|week/i.test(x) && /4h 00m/.test(x)), JSON.stringify(t));
 });
+await caso('genId nunca repite un id dentro del aparato (5.000 seguidos, mismo milisegundo incluido)', async () => {
+  const r = await q(() => { const s = new Set(); for(let i = 0; i < 5000; i++) s.add(genId()); return s.size; });
+  assert.equal(r, 5000);
+});
 await caso('Manual del puesto: la plantilla completa trae los cuatro apartados con su explicación, en cocina y en sala, sin repetir frases', async () => {
   const r = await q(() => ['cocina', 'sala'].map(a => { const L = dpManualPlantilla(a); const t = [...new Set(L.map(x => x.tipo))].sort(); return {a, n: L.length, tipos: t, conTexto: L.filter(x => x.texto).length, dup: L.length - new Set(L.map(x => x.titulo)).size, ids: new Set(L.map(x => x.id)).size === L.length}; }));
   for(const x of r){ assert.ok(x.n >= 16 && x.conTexto >= 10 && x.dup === 0 && x.ids, JSON.stringify(x)); assert.deepEqual(x.tipos, ['norma', 'nota', 'obligacion', 'responsabilidad'], JSON.stringify(x)); }
