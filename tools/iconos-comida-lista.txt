@@ -464,3 +464,28 @@ utensilios | gorro-chef-3 | m:chef-hat-outline | Gorro de chef (otro) | Gorra de
 utensilios | anfora-2 | f:amphora | Ánfora (otra) | Àmfora (altra) | Amphora (alt)
 utensilios | sal-2 | f:salt | Salero | Saler | Salt shaker
 utensilios | cocina-dorada | f:cooking | Huevo en sartén | Ou a la paella | Pan with egg
+# --- Tanda 3 (17/12): despensa y carnes por animal. Pedido del dueño: aves, cerdo, ternera, cordero, pescados, harinas, legumbres, arroces, pastas... ---
+ave | pollo-ave | f:chicken | Pollo (ave entera) | Pollastre (au sencera) | Chicken (whole bird)
+ave | pavo | f:turkey | Pavo | Gall dindi | Turkey
+ave | pato | f:duck | Pato | Ànec | Duck
+ave | conejo | f:rabbit-face | Conejo | Conill | Rabbit
+ave | conejo-linea | c:rabbit-line | Conejo (trazo) | Conill (traç) | Rabbit (line)
+ave | venado | f:deer | Venado, ciervo | Cérvol | Venison, deer
+ave | jabali | f:boar | Jabalí | Senglar | Wild boar
+carne | cerdo | f:pig-face | Cerdo | Porc | Pork
+carne | cerdo-linea | c:pig-line | Cerdo (trazo) | Porc (traç) | Pork (line)
+carne | vaca-b | f:cow-face | Ternera, vacuno | Vedella, boví | Beef, veal
+carne | cordero | f:ram | Cordero | Be | Lamb
+carne | cabrito | f:goat | Cabrito, cabra | Cabrit, cabra | Kid, goat
+carne | hueso-linea | c:bone-line | Hueso, caldo | Os, brou | Bone, stock
+pescado | pulpo | f:octopus | Pulpo | Pop | Octopus
+pescado | pescado-f | f:fish | Pescado | Peix | Fish
+pescado | pez-globo | f:blowfish | Pescado de roca (fugu) | Peix de roca (fugu) | Blowfish
+pescado | medusa | f:jellyfish | Medusa, marisco raro | Medusa | Jellyfish
+despensa | despensa | m:grocery-outline | Despensa, harinas y secos | Rebost, farines i secs | Pantry, flour and dry goods
+despensa | azucar | t:cube | Azúcar | Sucre | Sugar
+despensa | espiga-arroz | f:sheaf-of-rice | Arroz en grano | Arròs en gra | Rice grain
+despensa | hierbas | f:herb | Hierbas aromáticas | Herbes aromàtiques | Herbs
+huevo | huevo-linea | c:egg-line | Huevo (trazo) | Ou (traç) | Egg (line)
+verdura | ensalada-verde | f:green-salad | Ensalada | Amanida | Green salad
+fruta | lima | f:lime | Lima | Llima | Lime
