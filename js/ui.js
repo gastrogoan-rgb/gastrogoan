@@ -1823,19 +1823,28 @@ function sendUrgentHelpAlert(){
 function markChatRead(channel){
   let hasta = new Date().toISOString();
   (DB.chatMessages || []).forEach(m => { if(m.channel === channel && m.ts > hasta) hasta = m.ts; });
-  localStorage.setItem('chatLastRead_'+channel, hasta);
+  localStorage.setItem(chatLeidoClave(channel), hasta);
   if(typeof avisosProgramar === 'function') avisosProgramar();   // leer un chat apaga su aviso en la campana
 }
 /* Lo que ya estaba leído al ENTRAR en cada canal: lo posterior se pinta resaltado («Nuevo») mientras dure esta visita,
    también lo que llegue con el panel abierto. Al volver a entrar ya cuenta como leído. */
 const chatLeidoAlEntrar = {};
-function chatRecordarLeido(channel){ chatLeidoAlEntrar[channel] = localStorage.getItem('chatLastRead_'+channel) || ''; }
+/* 17/12: «leído hasta» es de ESTE aparato Y de este negocio (lsClaveDeNegocio): con dos negocios en el mismo aparato, leer el chat de uno daba por leído el del otro.
+   El negocio por defecto conserva la clave de siempre, así que no se pierde lo ya guardado. */
+function chatLeidoClave(channel){ return lsClaveDeNegocio('chatLastRead_' + channel); }
+function chatRecordarLeido(channel){ chatLeidoAlEntrar[channel] = localStorage.getItem(chatLeidoClave(channel)) || ''; }
 let chatPintados = -1;
 /* Llega algo de la nube: el contador se recalcula SIN que nadie toque nada y, si el chat está abierto, se pinta lo nuevo. */
 function chatAlLlegarDeLaNube(){
   const n = (DB.chatMessages || []).length;
   const panel = document.getElementById('chat-panel');
   if(panel && panel.classList.contains('active') && n !== chatPintados) renderChatMessages();
+  /* 17/12: con la ventana de mensajes directos abierta, lo que llega de otro aparato se pinta al momento (antes solo al cerrarla y volver a abrirla) y, como se
+     está mirando, cuenta como leído (si no, la respuesta que estabas viendo salía luego como «sin leer»). */
+  if(typeof dmChatEmployeeId !== 'undefined' && dmChatEmployeeId != null && document.getElementById('dm-chat-messages')){
+    renderDirectChatMessages();
+    markChatRead(directChatChannel(dmChatEmployeeId));
+  }
   updateChatBadge();
 }
 function updateChatBadge(){
@@ -1849,7 +1858,7 @@ function updateChatBadge(){
   const panelAbierto = !!(document.getElementById('chat-panel') && document.getElementById('chat-panel').classList.contains('active'));
   visibleChatChannels().forEach(c => {
     if(panelAbierto && c === currentChatChannel){ markChatRead(c); return; }
-    const lastRead = localStorage.getItem('chatLastRead_'+c);
+    const lastRead = localStorage.getItem(chatLeidoClave(c));
     const count = (DB.chatMessages||[]).filter(m => m.channel===c && String(m.authorId) !== String(yo) && (!lastRead || m.ts > lastRead)).length;
     unread += count;
   });
@@ -1882,7 +1891,7 @@ let dmChatEmployeeId = null;
 let dmChatAsOwner = false;
 function directChatUnreadCount(employeeId, asOwner){
   const channel = directChatChannel(employeeId);
-  const lastRead = localStorage.getItem('chatLastRead_'+channel);
+  const lastRead = localStorage.getItem(chatLeidoClave(channel));
   const otherAuthor = asOwner ? String(employeeId) : 'owner';
   return (DB.chatMessages||[]).filter(m => m.channel===channel && String(m.authorId)===otherAuthor && (!lastRead || m.ts > lastRead)).length;
 }
@@ -1935,6 +1944,7 @@ function sendDirectChatMessage(){
   saveDB();
   input.value = '';
   renderDirectChatMessages();
+  markChatRead(directChatChannel(dmChatEmployeeId));
 }
 
 /* ============== Áreas de trabajo ============== */

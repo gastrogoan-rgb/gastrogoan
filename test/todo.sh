@@ -309,6 +309,7 @@ lanzar; node test/acceso-bloque1.mjs > "$SALIDA/accesob1.txt" 2>&1 & PACCB1=$!
 lanzar; node test/idioma-por-aparato.mjs > "$SALIDA/idiomaap.txt" 2>&1 & PIDAP=$!
 lanzar; node test/nube-prueba-real.mjs > "$SALIDA/nubereal.txt" 2>&1 & PNUBER=$!
 lanzar; node test/ayuda-grandes-dudas.mjs > "$SALIDA/ayudagd.txt" 2>&1 & PAYGD=$!
+lanzar; node test/chat-bloque2.mjs > "$SALIDA/chatb2.txt" 2>&1 & PCHATB2=$!
 lanzar; node test/sincronia-global.mjs > "$SALIDA/sincronia-global.txt" 2>&1 & PSINCGLO=$!
 lanzar; node test/pin-h3.mjs > "$SALIDA/pinh3.txt" 2>&1 & PPINH3=$!
 lanzar; node test/tpv-scroll.mjs > "$SALIDA/tpvscroll.txt" 2>&1 & PTPVSC=$!
@@ -660,6 +661,7 @@ espera $PACCB1 "Acceso y cuentas (bloque 1): cambio de PIN sin cuenta vacía ni 
 espera $PIDAP "Idioma por aparato: cada aparato el suyo, nunca heredado de la nube" "$SALIDA/idiomaap.txt" "todos los casos pasaron"
 espera $PNUBER "Prueba real de la nube (ida y vuelta) y sin reservas/pedidos online en su aviso" "$SALIDA/nubereal.txt" "todos los casos pasaron"
 espera $PAYGD "Centro de ayuda: dudas grandes, cada tema abre su pregunta, tres idiomas, sin PIN de Gestión" "$SALIDA/ayudagd.txt" "todos los casos pasaron"
+espera $PCHATB2 "Chat: leído por negocio y mensaje directo que llega con la ventana abierta" "$SALIDA/chatb2.txt" "todos los casos pasaron"
 espera $PSINCGLO "Sincronía global (Y6): «Visto» y aviso de archivar por negocio, lápida de negocio no pisada, área de empleado, espejo público tras la nube, huella de nube por negocio" "$SALIDA/sincronia-global.txt" "todos los casos pasaron"
 espera $PTOPES "Reglas permisivas (sonda de topes, emulador): con las reglas actuales no avisa; con las de antes del endurecimiento avisa sin degradar el espejo; sin residuos; red caída y fallos que no son permiso no avisan" "$SALIDA/topesreglas.txt" "las tres variantes en orden"
 espera $PPINH3 "PIN con H3 (PBKDF2): migración perezosa y compatible (H2 se queda), versión vieja sigue entrando, sin WebCrypto, GGGG y aviso de PIN corto" "$SALIDA/pinh3.txt" "los [0-9]+ casos pasaron"
