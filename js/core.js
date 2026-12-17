@@ -2399,9 +2399,12 @@ function vgCalcular(periodo){
       personal += k.personal * parteDias;
       resultado += netasR - comprasR - comisR - restoFijos * parteDias;
     });
-    tickets = ventas.length;
+    // 16/12: un asiento de plataforma (Glovo, Uber Eats… apuntado al cerrar caja) son N pedidos, no uno: igual que el Panel y la Cuenta de Resultados.
+    tickets = ventas.reduce((s, v) => s + (typeof ventaNTickets === 'function' ? ventaNTickets(v) : 1), 0);
   }
   const hoy = todayStr();
+  // 16/12: de cuándo es el último dato que tiene este aparato (los otros negocios se leen de lo guardado aquí la última vez que se abrieron).
+  const ultimoDato = activeSales().reduce((m, v) => (v.date && v.date > m ? v.date : m), '');
   const reservasHoy = (DB.reservations||[]).filter(x => x.date === hoy && x.status !== 'cancelada' && x.status !== 'no_show');
   const stockBajo = (DB.ingredients||[]).filter(i => { const s = DB.stock && DB.stock[i.id]; return s && (parseFloat(s.min)||0) > 0 && (parseFloat(s.qty)||0) < parseFloat(s.min); }).length;
   return {
@@ -2414,6 +2417,8 @@ function vgCalcular(periodo){
     reservasHoy: reservasHoy.length,
     paxHoy: reservasHoy.reduce((s,x)=>s+(parseInt(x.pax||x.people||x.comensales)||0), 0),
     stockBajo,
+    ultimoDato,
+    mesEnCurso: !!(r.mes && periodo === 'mes'),
   };
 }
 
@@ -2465,7 +2470,7 @@ function renderVisionGlobal(){
       else if(x.data) k = vgCalcularConDB(x.data, vgPeriodo);
     }catch(e){ console.error('Visión global: no se pudo calcular', x.slot.id, e); }
     const nombre = (x.activo ? DB.business && DB.business.name : x.data && x.data.business && x.data.business.name) || x.slot.name || t('bs.defaultBusinessName');
-    return {slot: x.slot, nombre, k};
+    return {slot: x.slot, nombre, k, activo: x.activo};
   });
   const conDatos = filas.filter(f => f.k);
   const tot = conDatos.reduce((a,f) => { ['netas','brutas','tickets','compras','personal','resultado','reservasHoy','paxHoy','stockBajo'].forEach(c => a[c] += f.k[c]||0); return a; },
@@ -2485,6 +2490,10 @@ function renderVisionGlobal(){
   // Una cifra = rótulo en mono mayúsculas + valor en mono (mismo lenguaje que las tarjetas de Gestión Económica).
   const celda = (lab, val, st) => `<div class="vg-cifra"><div class="l">${lab}</div><div class="v" style="${st||''}">${val}</div></div>`;
   const pie = k => `<i class="ti ti-calendar-event"></i> ${t('bs.globalBookingsToday')}: <b>${k.reservasHoy}</b>${k.paxHoy ? ` (${k.paxHoy} pax)` : ''} <span class="vg-sep">·</span> <span style="${k.stockBajo ? 'color:var(--red)' : ''}"><i class="ti ti-package"></i> ${t('bs.globalLowStock')}: <b>${k.stockBajo}</b></span>`;
+  /* 16/12: un negocio que NO es el abierto se ve con lo que este aparato guardó la última vez que se abrió aquí. Si eso fue hace días, sus cifras
+     están a medias y parecía que iba fatal: se dice de cuándo son. */
+  const atrasado = f => !f.activo && f.k && f.k.ultimoDato && f.k.ultimoDato < todayStr()
+    ? `<div class="vg-pie" style="color:var(--amber)"><i class="ti ti-clock-exclamation"></i> ${gl({es:'Datos de este aparato hasta el ', ca:'Dades d\'aquest aparell fins al ', en:'Data on this device up to '})}${escapeHtml(fechaImpresaLegible(f.k.ultimoDato))}${gl({es:': ábrelo para ponerlo al día.', ca:': obre\'l per posar-lo al dia.', en:': open it to bring it up to date.'})}</div>` : '';
   const tarjeta = (f, i) => {
     const k = f.k;
     const parte = tot.netas > 0 ? Math.max(0, k.netas/tot.netas*100) : 0;
@@ -2505,6 +2514,7 @@ function renderVisionGlobal(){
       </div>
       <div class="vg-barra" aria-hidden="true"><i style="width:${parte.toFixed(1)}%"></i></div>
       <div class="vg-pie">${t('bs.globalShare')}: <b>${fmtNum(r1(parte))}%</b> <span class="vg-sep">·</span> ${pie(k)}</div>
+      ${atrasado(f)}
     </div>`;
   };
   const totalHtml = `<div class="card vg-total" id="vg-total">
@@ -2524,13 +2534,14 @@ function renderVisionGlobal(){
       <div class="vg-pie"><i class="ti ti-device-tablet"></i> ${t('bs.globalNoLocal')}</div>
     </div>`).join('');
   const estimado = conDatos.some(f => f.k.estimado);
+  const mesEnCurso = conDatos.some(f => f.k.mesEnCurso);
   openModal(`
     <div class="modal-header"><h3><i class="ti ti-chart-bar"></i> ${t('bs.globalTitle')}</h3><button class="modal-close" onclick="closeModal()">&times;</button></div>
     <div class="vg-per">${pestanas}</div>
     ${totalHtml}
     ${conDatos.map(tarjeta).join('')}
     ${sinHtml}
-    <p class="vg-nota">${t('bs.globalNote')}${estimado ? ' ' + t('bs.globalEstimated') : ''}</p>
+    <p class="vg-nota">${t('bs.globalNote')}${estimado ? ' ' + t('bs.globalEstimated') : ''}${mesEnCurso ? ' ' + gl({es:'El mes en curso lleva ya los gastos fijos del mes enteros, como la Cuenta de Resultados: el resultado mejora a medida que avanza el mes.', ca:'El mes en curs ja porta les despeses fixes del mes senceres, com el Compte de Resultats: el resultat millora a mesura que avança el mes.', en:'The current month already carries the whole month\'s fixed costs, like the Income Statement: the result improves as the month goes on.'}) : ''}</p>
   `, {xl:true});
 }
 

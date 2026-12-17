@@ -183,6 +183,35 @@ await caso('Un empleado no la ve', async () => {
   assert.equal(r, false);
 });
 
+// 16/12 (bloque 1 del plan de trabajo).
+await caso('Hoy/semana: un asiento de plataforma (12 pedidos de Glovo) cuenta 12 tickets, no 1', async () => {
+  const r = await page.evaluate(() => {
+    const hoy = todayStr();
+    const d = Object.assign(JSON.parse(JSON.stringify(defaultData())), {sales: [
+      {id: 1, date: hoy, time: '13:00', total: 110, status: 'cobrada', tipo: 'mesa', items: [{name: 'Menú', price: 110, qty: 1, ivaPct: 10}]},
+      {id: 2, date: hoy, time: '23:00', total: 330, status: 'cobrada', tipo: 'delivery', origen: 'plataforma-manual', pedidosN: 12, metodoPago: 'Plataforma', plataforma: 'Glovo', items: [{name: 'Glovo', price: 330, qty: 1, ivaPct: 10}]}]});
+    return vgCalcularConDB(d, 'hoy').tickets;
+  });
+  assert.equal(r, 13);
+});
+await caso('Un negocio con datos de días atrás en este aparato dice hasta cuándo son', async () => {
+  const r = await page.evaluate(() => {
+    const ant = new Date(); ant.setDate(ant.getDate() - 3); const f = dateStr(ant);
+    const x = vgSnapshots.find(s => s.slot.id === 'b3');
+    x.data.sales.forEach(v => { v.date = f; });
+    vgSetPeriodo('mes');
+    const tarj = document.querySelector('#modal-box .vg-negocio[data-slot="b3"]');
+    const activa = document.querySelector('#modal-box .vg-negocio[data-slot="default"]');
+    return {b3: tarj ? tarj.textContent : '(sin datos este mes)', sin: [...document.querySelectorAll('#modal-box .vg-sin-datos')].map(e => e.textContent).join(), activa: activa.textContent, legible: fechaImpresaLegible(f)};
+  });
+  if(r.b3 !== '(sin datos este mes)') assert.ok(r.b3.includes(r.legible), 'no dice de cuándo son los datos: ' + r.b3);
+  assert.ok(!/hasta el/.test(r.activa), 'el negocio abierto está al día: no lleva el aviso');
+});
+await caso('«Este mes» explica que lleva los gastos fijos del mes enteros', async () => {
+  const txt = await page.evaluate(() => { vgSetPeriodo('mes'); return document.querySelector('#modal-box .vg-nota').textContent; });
+  assert.match(txt, /gastos fijos del mes enteros/);
+});
+
 await caso('Sin errores de página', async () => { assert.deepEqual(errs, []); });
 
 await browser.close();
