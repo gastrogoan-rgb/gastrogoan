@@ -31,7 +31,7 @@ await caso('Están las dudas grandes: empezar, la nube roja, aparato nuevo, sin 
 const ESPERADO = {0:'grupo', 1:'abrir mesa', 2:'reserva', 3:'añadir plato', 4:'extra', 5:'nota', 6:'editar nota', 7:'tanda', 8:'comandas cocina', 9:'cobrar', 10:'take away', 11:'delivery', 12:'pedido online', 13:'cierre de caja',
   14:'carta', 15:'agotado', 16:'configurar extra', 17:'importar', 18:'menu', 19:'crear reserva', 20:'asignar mesa', 21:'llegada', 22:'cliente', 23:'puntos', 24:'mega lista', 25:'ficha tecnica', 26:'stock', 27:'horario del personal', 28:'limpieza',
   29:'promocion', 30:'panel de control', 31:'gestion economica', 32:'pin', 33:'nube', 34:'idioma', 35:'licencia', 36:'tour', 37:'enlace publico', 38:'aforo', 39:'verifactu', 40:'empleado', 41:'reserva no se confirma', 42:'objetivos', 43:'recibo domiciliado', 44:'cambios descartados',
-  45:'empezar', 46:'no sincroniza', 47:'nuevo aparato', 48:'sin internet', 49:'varios locales', 50:'impuestos', 51:'anular venta'};
+  45:'empezar', 46:'no sincroniza', 47:'nuevo aparato', 48:'sin internet', 49:'varios locales', 50:'impuestos', 51:'anular venta', 52:'olvido de fichaje'};
 await caso('Cada tema del índice abre la pregunta correcta (no la de al lado)', async () => {
   const r = await page.evaluate(esp => { const mal = []; HELP_TOPIC_GROUPS.forEach(g => g.items.forEach(it => { const f = HELP_FAQS[it.idx]; const e = esp[it.idx]; if(!f || !e || !(f.keywords.es || []).some(k => k.includes(e))) mal.push(it.idx + ' «' + it.label.es + '» → ' + (f ? f.keywords.es[0] : 'no existe')); })); return mal; }, ESPERADO);
   assert.deepEqual(r, []);

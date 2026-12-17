@@ -114,8 +114,8 @@ function entAvisoPendientes(){
   if(!el){ el = document.createElement('div'); el.id = 'gg-alarma-pend'; el.setAttribute('role', 'alert'); document.body.appendChild(el); }
   const destino = np ? 'tpv' : 'reservas';
   const html = `<i class="ti ti-bell-ringing" aria-hidden="true"></i><span class="gg-ap-txt"><b>${escapeHtml(gl({es:'Es esta alarma:', ca:'És aquesta alarma:', en:'This is the alarm:'}))}</b> ${escapeHtml(partes.join(' · '))}</span>`
-    + `<button type="button" class="btn btn-sm btn-fino" onclick="navigate('${destino}')">${escapeHtml(gl({es:'Ver', ca:'Veure', en:'View'}))}</button>`
-    + `<button type="button" class="btn btn-sm btn-fino" onclick="entSilenciar()">${escapeHtml(gl({es:'Silenciar', ca:'Silenciar', en:'Mute'}))}</button>`;
+    + `<button type="button" class="btn btn-sm btn-fino btn-toque" onclick="navigate('${destino}')">${escapeHtml(gl({es:'Ver', ca:'Veure', en:'View'}))}</button>`
+    + `<button type="button" class="btn btn-sm btn-fino btn-toque" onclick="entSilenciar()">${escapeHtml(gl({es:'Silenciar', ca:'Silenciar', en:'Mute'}))}</button>`;
   if(el.dataset.h !== html){ el.innerHTML = html; el.dataset.h = html; }
 }
 function entSilenciar(){
