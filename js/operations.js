@@ -999,7 +999,9 @@ function renderProveedores(){
     <div class="pv-card">
       <div class="pv-nombre"><i class="ti ti-building-factory-2"></i><div class="pv-nom-txt"><span class="pv-nom">${escapeHtml(p.nombre)}</span>${p.tipo ? `<span class="pv-tipo">${escapeHtml(providerTipoLabel(p.tipo))}</span>` : ''}</div></div>
       <div class="pv-acc">
-        <button type="button" class="btn btn-fino" title="${escapeHtml(t('prov.info'))}" aria-label="${escapeHtml(t('prov.info'))}" onclick="openProviderInfoModal(${p.id})"><i class="ti ti-info-circle"></i></button>
+        <button type="button" class="btn btn-fino" data-tip="${escapeHtml(t('prov.info'))}" aria-label="${escapeHtml(t('prov.info'))}" onclick="openProviderInfoModal(${p.id})"><i class="ti ti-info-circle"></i></button>
+        <button type="button" class="btn btn-fino" data-tip="${escapeHtml(t('label.ingredientsFromSupplier'))}" aria-label="${escapeHtml(t('label.ingredientsFromSupplier'))}" onclick="openSupplierIngredientsModal(${p.id}, '')"><i class="ti ti-list"></i></button>
+        <button type="button" class="btn btn-fino" data-tip="${escapeHtml(t('tab.orderHistory'))}" aria-label="${escapeHtml(t('tab.orderHistory'))}" onclick="openSupplierOrdersModal(${p.id})"><i class="ti ti-history"></i></button>
         ${ggMenuAcciones([
           {icono:'ti-pencil', texto:t('common.edit'), fn:`openProviderModal(${p.id})`, owner:true},
           {icono:'ti-trash', texto:t('common.delete'), fn:`deleteProvider(${p.id})`, peligro:true, owner:true}

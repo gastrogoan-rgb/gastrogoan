@@ -10,6 +10,22 @@
 const EMOJI_A_ICONO = { '☕':'cafe', '⚗️':'botella', '❄️':'nevera', '🌶️':'pimiento', '🌽':'trigo-2', '🌾':'trigo', '🌿':'hoja', '🍄':'seta', '🍅':'ensalada', '🍆':'planta', '🍇':'uvas', '🍈':'melon', '🍊':'citricos', '🍋':'limon', '🍍':'carambola', '🍎':'manzana', '🍏':'manzana-2', '🍐':'manzana-2', '🍑':'cerezas', '🍓':'cerezas-2', '🍖':'carne', '🍗':'muslo', '🍚':'cuenco-palillos', '🍛':'cuenco-cuchara', '🍝':'cuenco-palillos', '🍞':'pan', '🍫':'chocolate', '🍮':'porcion', '🍯':'caramelo-2', '🍰':'porcion', '🍲':'cazuela', '🍳':'huevo-frito', '🍴':'cubiertos', '🍵':'tetera', '🍶':'botella', '🍷':'copa-vino', '🍸':'coctel', '🍹':'ginebra', '🍺':'cerveza', '🍻':'cerveza-2', '🍼':'leche', '🍽️':'cubiertos-cruz', '🍾':'botella-vino', '🏺':'anfora', '🐚':'concha', '🐟':'pescado', '📖':'cubiertos-cruz', '🛢️':'barrica', '🥂':'copa-champagne', '🥃':'botella', '🥄':'cazo', '🥑':'aguacate', '🥒':'hojas', '🥓':'carne', '🥔':'planta', '🥕':'zanahoria', '🥖':'baguette', '🥗':'ensalada', '🥘':'cazuela', '🥚':'huevo', '🥛':'leche-2', '🥤':'refresco', '🥥':'carambola', '🥧':'tarta', '🥩':'ternera', '🥬':'hojas', '🥭':'carambola', '🥯':'pan', '🦐':'gamba', '🦑':'pescado-3', '🦞':'gamba', '🦪':'concha', '🧀':'queso', '🧂':'sal', '🧃':'licuadora', '🧄':'brote', '🧅':'ensalada-2', '🧈':'queso', '🧉':'martini', '🧊':'agua', '🧋':'bubble-tea', '🫐':'cerezas', '🫑':'pimiento', '🫒':'tapas', '🫓':'pan', '🫕':'cazuela', '🫖':'tetera', '🫗':'copa-llena', '🫘':'trigo', '🫙':'botella', '🥣':'cuenco-cuchara', '🍕':'pizza', '🌭':'salchicha', '🍤':'gamba', '🍢':'espatula', '🥝':'citricos', '🍉':'melon', '🍌':'platano', '🍒':'cerezas', '🥦':'hojas', '🍠':'zanahoria', '🥜':'frutos-secos', '🌰':'frutos-secos', '🍣':'pescado-2', '🐠':'pescado-2', '🐡':'pescado-2', '🦀':'gamba', '🐙':'pescado-3', '🧁':'cupcake', '🍩':'donut', '🍪':'galleta', '🍦':'helado-cono', '🍨':'helado-copa', '🍧':'polo', '🍡':'caramelo', '🍬':'caramelo-2', '🍭':'piruleta', '🎂':'tarta', '🍔':'hamburguesa', '🥪':'bocadillo', '🌮':'bocadillo', '🌯':'bocadillo', '🥙':'bocadillo', '🥟':'empanadilla', '🍜':'cuenco-palillos', '🍙':'cuenco-palillos', '🍘':'galleta', '🧆':'empanadilla', '🥫':'botella', '🍿':'palomitas', '🥞':'brazo', '🧇':'brazo', '🥐':'croissant', '🥨':'pan' };
 const ICONOS_PALABRAS = [
   // Con los iconos nuevos (7/11) lo específico va PRIMERO: «Sushi» ya no es un cuenco de palillos.
+  // Tanda 3 (17/12): carnes por animal y despensa — antes todo «carne» caía en la misma ternera.
+  [['pavo','gall dindi','turkey'],'pavo'],
+  [['pato','anec','ànec','duck'],'pato'],
+  [['pollo','pollastre','chicken','aves'],'pollo-ave'],
+  [['conejo','conill','rabbit'],'conejo'],
+  [['cordero','xai','lamb'],'cordero'],
+  [['cabrito','cabra','cabrit','goat'],'cabrito'],
+  [['cerdo','porc','pork','cochinillo'],'cerdo'],
+  [['ternera','vedella','vacuno','bovi','boví','beef','veal','buey'],'vaca-b'],
+  [['jabali','jabalí','senglar','boar'],'jabali'],
+  [['venado','ciervo','cérvol','venison','caza','caça','game'],'venado'],
+  [['pulpo','octopus'],'pulpo'],
+  [['harina','farina','flour'],'despensa'],
+  [['azucar','azúcar','sucre','sugar'],'azucar'],
+  [['hierba','herba','herb','aromatic'],'hierbas'],
+  [['despensa','rebost','pantry'],'despensa'],
   [['sushi','nigiri','maki','sashimi'],'sushi'],
   [['ramen','udon','noodle'],'ramen'],
   [['taco','burrito','mexican','tex-mex','nacho','quesadilla'],'taco'],

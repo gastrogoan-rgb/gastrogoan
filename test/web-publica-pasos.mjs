@@ -184,10 +184,10 @@ await caso('Cada plato de la carta y cada opción de menú lleva su «i» con al
   assert.ok(o.hoja && /Sulfitos|Alérgenos/i.test(o.txt), JSON.stringify(o));
   await page.evaluate(() => { closeInfoModal(); wzReset(); });
 });
-await caso('Efectos «gran cadena»: banda de marca con iconos del propio negocio, el plato «vuela» al carrito, confeti al confirmar, y nada se mueve con «reducir movimiento»', async () => {
+await caso('Efectos «gran cadena»: banda de marca (sin iconos de comida: decisión del dueño 17/12), el plato «vuela» al carrito, confeti al confirmar, y nada se mueve con «reducir movimiento»', async () => {
   await arrancar(); await w(300);
   const e = await page.evaluate(() => { const h = document.querySelector('.hero-top'); return {banda: !!h && getComputedStyle(h).backgroundColor !== 'rgba(0, 0, 0, 0)', iconos: document.querySelectorAll('.hero-ghosts .hg svg').length, tiles: document.querySelectorAll('.svc-tile').length}; });
-  assert.ok(e.banda && e.iconos >= 3 && e.tiles === 3, JSON.stringify(e));
+  assert.ok(e.banda && e.iconos === 0 && e.tiles === 3, JSON.stringify(e));
   await abrirTab('takeaway');
   await page.evaluate(() => { menuSetModo('carta'); openMenuFolder('1:1'); }); await w(300);
   const v = await page.evaluate(async () => {

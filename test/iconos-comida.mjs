@@ -108,16 +108,28 @@ await caso('Elegir un icono lo guarda como «ic:…»; «Sin icono» guarda «ic
   assert.equal(r.ninguno, 'ic:none'); assert.ok(r.sinDibujo, JSON.stringify(r));
 });
 
-await caso('La web pública pinta lo mismo: mismo catálogo y mismo resultado para cada tipo de valor', async () => {
-  const app = await page.evaluate(()=>({n: Object.keys(ICONOS_COMIDA).length, pizza: iconoSeccionHtml('ic:pizza','x',22), viejo: iconoSeccionHtml('🍰','x',22), ninguno: iconoSeccionHtml('ic:none','x',22), auto: iconoSeccionHtml('', 'Cafés', 22)}));
+await caso('La web pública NO lleva iconos de comida (decisión del dueño, 17/12): ni catálogo, ni iconos en carpetas, ni fantasmas en la entrada', async () => {
   const web = await browser.newPage();
   await web.setRequestInterception(true);
   web.on('request', r => /firebase|firebaseio|gstatic|googleapis|qrserver/.test(r.url()) ? r.abort() : r.continue());
   await web.goto('http://localhost:8950/dist/reservagastrogoan.html', {waitUntil:'domcontentloaded'});
   await esperar(1500);
-  const pub = await web.evaluate(()=>({n: Object.keys(ICONOS_COMIDA).length, pizza: menuFolderIcon({icono:'ic:pizza'},'x'), viejo: menuFolderIcon({icono:'🍰'},'x'), ninguno: menuFolderIcon({icono:'ic:none'},'x'), auto: menuFolderIcon({}, 'Cafés')}));
+  const pub = await web.evaluate(()=>({catalogo: typeof ICONOS_COMIDA, fantasmas: !!document.querySelector('.hero-ghosts'), svgComida: document.querySelectorAll('.ic-comida').length}));
   await web.close();
-  assert.deepEqual(pub, app, 'la web pública tiene que pintar igual que la app');
+  assert.deepEqual(pub, {catalogo:'undefined', fantasmas:false, svgComida:0}, JSON.stringify(pub));
+});
+
+await caso('Catálogo ampliado (17/12): cada animal y la despensa tienen su icono y se adivinan por el nombre de la sección', async () => {
+  const r = await page.evaluate(() => {
+    const casos = {'Pollo asado':'pollo-ave','Pavo':'pavo','Pato confitado':'pato','Conejo':'conejo','Cordero lechal':'cordero','Cerdo ibérico':'cerdo','Ternera':'vaca-b','Venado':'venado','Pulpo a la gallega':'pulpo','Harinas':'despensa','Azúcar':'azucar','Hierbas':'hierbas'};
+    const mal = Object.entries(casos).filter(([n, k]) => iconoComidaPorNombre(n) !== k).map(([n, k]) => n + '→' + iconoComidaPorNombre(n) + ' (esperaba ' + k + ')');
+    const grupos = ICONOS_COMIDA_GRUPOS.map(g => g[0]);
+    const trad = Object.entries(ICONOS_COMIDA).filter(([k, v]) => !v[1] || !v[2] || !v[3]).map(([k]) => k);
+    return {mal, n: Object.keys(ICONOS_COMIDA).length, ave: grupos.includes('ave'), despensa: grupos.includes('despensa'), trad};
+  });
+  assert.deepEqual(r.mal, [], JSON.stringify(r.mal));
+  assert.ok(r.n >= 480 && r.ave && r.despensa, JSON.stringify(r));
+  assert.deepEqual(r.trad, [], 'faltan nombres es/ca/en: ' + r.trad);
 });
 
 await caso('Ningún error de JavaScript', async () => {

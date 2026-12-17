@@ -59,7 +59,9 @@ if(process.env.SVGO){
   const { optimize } = createRequire(path.join(process.env.SVGO, 'package.json'))('svgo');
   svgoOptimizar = (body, ancho, src) => {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ancho} ${ancho}">${body}</svg>`;
-    const r = optimize(svg, {floatPrecision: src === 'f' ? 1 : 2, plugins: ['preset-default', 'convertPathData']});
+    let r;
+    try{ r = optimize(svg, {floatPrecision: src === 'f' ? 1 : 2, plugins: ['preset-default', 'convertPathData']}); }
+    catch(e){ return body; } // algún glifo hace fallar a SVGO: se queda sin optimizar, pesa más pero se ve igual
     return r.data.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
   };
 }
@@ -97,6 +99,8 @@ const NOMBRES_GRUPO = {
   carne: ['Carnes y brasa', 'Carns i brasa', 'Meat and grill'],
   pescado: ['Pescado y marisco', 'Peix i marisc', 'Fish and seafood'],
   arroz: ['Arroces, sopas y guisos', 'Arrossos, sopes i guisats', 'Rice, soups and stews'],
+  ave: ['Aves y caza', 'Aus i caça', 'Poultry and game'],
+  despensa: ['Despensa, harinas y legumbres', 'Rebost, farines i llegums', 'Pantry, flour and pulses'],
   huevo: ['Huevos y lácteos', 'Ous i làctics', 'Eggs and dairy'],
   postre: ['Postres y dulces', 'Postres i dolços', 'Desserts and sweets'],
   fruta: ['Fruta', 'Fruita', 'Fruit'],
@@ -119,15 +123,5 @@ ${Object.entries(iconos).map(([k, [svg, es, ca, en, g]]) => `  ${q(k)}:[${q(svg)
 const ICONOS_COMIDA_GRUPOS = [${grupos.map(g => `[${q(g)},${q(NOMBRES_GRUPO[g][0])},${q(NOMBRES_GRUPO[g][1])},${q(NOMBRES_GRUPO[g][2])}]`).join(',')}];
 `;
 fs.writeFileSync('js/iconos-comida.js', out);
-// La web pública (reservagastrogoan.html) tiene que poder abrirse suelta, sin pasar por el build, así que el
-// catálogo y su código van COPIADOS dentro, entre dos marcas. Esto las rellena.
-const uso = fs.readFileSync('js/iconos-comida-uso.js', 'utf8');
-const pub = 'reservagastrogoan.html';
-let html = fs.readFileSync(pub, 'utf8');
-const ini = '/*ICONOS_COMIDA:INICIO — lo escribe tools/generar-iconos-comida.mjs, no editar a mano*/';
-const fin = '/*ICONOS_COMIDA:FIN*/';
-const a = html.indexOf(ini), b = html.indexOf(fin);
-if(a < 0 || b < 0) throw new Error('Faltan las marcas ICONOS_COMIDA en ' + pub);
-html = html.slice(0, a) + ini + '\n' + out + '\n' + uso + '\n' + html.slice(b);
-fs.writeFileSync(pub, html);
+// La web pública NO lleva iconos de comida (decisión del dueño, 17/12): el catálogo vive solo en js/.
 console.log(`✅ js/iconos-comida.js: ${filas.length} iconos, ${(out.length / 1024).toFixed(1)} KB, ${grupos.length} grupos`);

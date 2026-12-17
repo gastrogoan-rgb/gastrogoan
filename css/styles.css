@@ -2954,7 +2954,7 @@ button.kt-cn.recoge:hover{background:#E3EDE6;border-color:var(--olive)}
 .es-usos .ti{color:var(--olive)}
 .es-lineas{border-top:1px solid var(--hair)}
 .es-vacio{padding:24px 12px}
-.es-lcab,.es-linea{display:grid;grid-template-columns:minmax(150px,1fr) 150px 84px 88px 62px 44px;gap:8px 14px;align-items:center;padding:0 2px}
+.es-lcab,.es-linea{display:grid;grid-template-columns:minmax(150px,1fr) 150px 84px 104px 88px 62px 44px;gap:8px 14px;align-items:center;padding:0 2px}
 .es-lcab{min-height:36px;border-bottom:1px solid var(--ink);font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .es-linea{padding-top:6px;padding-bottom:6px;border-bottom:1px solid var(--hair)}
 .es-linea:hover{background:var(--brand-cream)}
@@ -2963,11 +2963,13 @@ button.kt-cn.recoge:hover{background:#E3EDE6;border-color:var(--olive)}
 .es-l-nom b{font-weight:600}
 .es-l-qty{grid-column:2;display:flex;align-items:center;gap:6px}
 .es-l-merma{grid-column:3}
-.es-l-coste{grid-column:4;font-family:var(--mono);font-size:13px}
+.es-l-bruto{grid-column:4;display:flex;align-items:baseline;gap:6px;font-family:var(--mono);font-size:13px}
+.es-l-bruto b{font-weight:600}
+.es-l-coste{grid-column:5;font-family:var(--mono);font-size:13px}
 .es-l-coste b{font-weight:600}
-.es-l-pct{grid-column:5;font-family:var(--mono);font-size:12px;color:var(--muted)}
-.es-l-acc{grid-column:6;display:flex;justify-content:flex-end}
-.es-l-qty,.es-l-merma,.es-l-coste,.es-l-pct,.es-l-acc{grid-row:1}
+.es-l-pct{grid-column:6;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.es-l-acc{grid-column:7;display:flex;justify-content:flex-end}
+.es-l-qty,.es-l-merma,.es-l-bruto,.es-l-coste,.es-l-pct,.es-l-acc{grid-row:1}
 .es-in{width:100%;min-width:0;min-height:38px;padding:2px 8px;font-family:var(--mono);font-size:13px}
 .es-l-u{font-family:var(--mono);font-size:12px;color:var(--muted);min-width:22px}
 .es-anadir{display:flex;gap:8px;align-items:center;margin-top:14px}
@@ -3002,15 +3004,16 @@ button.kt-cn.recoge:hover{background:#E3EDE6;border-color:var(--olive)}
   .es-hoja.lat-ultimo .es-lateral{order:5 !important}
   .es-hoja .es-cab{order:1}.es-hoja .es-lateral{order:2}.es-hoja .es-principal > .es-card:last-child{order:3}
   /* Plegada: ingrediente, cantidad y coste. Merma, % del total y quitar, de un toque. */
-  .es-linea{grid-template-columns:minmax(0,1fr) 112px 44px;grid-template-areas:"nom qty chev" "coste coste coste" "merma merma merma" "pct pct pct" "acc acc acc";gap:2px 8px;padding:6px 0 6px 2px}
+  .es-linea{grid-template-columns:minmax(0,1fr) 112px 44px;grid-template-areas:"nom qty chev" "coste coste coste" "merma merma merma" "bruto bruto bruto" "pct pct pct" "acc acc acc";gap:2px 8px;padding:6px 0 6px 2px}
   .es-l-nom{grid-area:nom}.es-l-qty{grid-area:qty;grid-column:auto;grid-row:auto}.es-linea .pl-chev{grid-area:chev}
   .es-l-coste{grid-area:coste;grid-column:auto;grid-row:auto;font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:baseline}
   .es-l-coste::before{content:attr(data-et) ':';font-size:11px;letter-spacing:.05em;text-transform:uppercase}
-  .es-l-merma{grid-area:merma;grid-column:auto;grid-row:auto}.es-l-pct{grid-area:pct;grid-column:auto;grid-row:auto}.es-l-acc{grid-area:acc;grid-column:auto;grid-row:auto;justify-content:flex-start}
+  .es-l-merma{grid-area:merma;grid-column:auto;grid-row:auto}.es-l-bruto{grid-area:bruto;grid-column:auto;grid-row:auto}.es-l-pct{grid-area:pct;grid-column:auto;grid-row:auto}.es-l-acc{grid-area:acc;grid-column:auto;grid-row:auto;justify-content:flex-start}
   .es-linea:not(.is-abierta) .pl-extra{display:none}
   .es-linea.is-abierta{background:var(--brand-cream)}
   .es-linea.is-abierta .pl-extra{padding:8px 44px 0 0;border-top:1px solid var(--hair);margin-top:6px}
   .es-linea .pl-extra[data-et]::before{content:attr(data-et);display:block;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+  .es-linea .es-l-bruto{display:block}
   .es-anadir{flex-wrap:wrap}
   .es-anadir-buscar{flex:1 1 100%}
   .es-anadir-qty{flex:1}
@@ -7792,6 +7795,7 @@ input:focus,select:focus,textarea:focus,.field input:focus,.field select:focus,.
   #carta-editor-view > .toolbar > .btn.is-on,#menu-editor-view > .toolbar > .btn.is-on{order:2;margin-left:auto}
   #carta-editor-view > .toolbar > .oc-sucio,#menu-editor-view > .toolbar > .oc-sucio{order:3;flex:1 0 100%}
   #carta-editor-view .oc-nombre-in,#menu-editor-view .oc-nombre-in{order:4;flex:1 0 100%;min-width:0;max-width:none}
+  #carta-editor-view .oc-fcobj,#menu-editor-view .oc-fcobj{order:5;flex:1 0 100%}
 }
 /* ═══ COCINA · AJUSTES DE MÓVIL DEL 18/11 (vídeo en un Android real, ~360 px) ═══════════════════════════════════════
    Cuatro causas comunes, no cuatro parches: (1) el «?» de ayuda ocupaba una fila entera, (2) el texto escrito en un buscador
@@ -8054,3 +8058,66 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
 @media (max-width:1100px){.grid-kds.kds-masonry,.grid-kds.kds-masonry>.kds-col{gap:12px}}
 /* TPV: con «Avisar a cocina» la botonera pasa a 7-8 botones; en pantallas anchas van en 4 columnas (2 filas) para que la primera mesa se siga viendo sin bajar. */
 @media (min-width:701px){.tp-acciones.tp-botonera{grid-template-columns:repeat(4,minmax(0,1fr));flex:1 1 0;min-width:0}.tp-botonera .btn{padding-left:8px !important;padding-right:8px !important;font-size:12px !important}}
+
+
+/* ═══ Food cost objetivo por carta y menú (17/12) ═══ */
+.oc-fcobj{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}
+.oc-fcobj input{width:64px;min-width:0;text-align:right;font-family:var(--mono,monospace)}
+.oc-fc-resumen{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 12px;font-size:13px}
+.oc-fc-nota{font-size:12px;color:var(--muted)}
+.oc-fc.badge-green{background:var(--green-l);border-color:var(--green)}
+.oc-fc.badge-red{background:var(--red-l);border-color:var(--red)}
+
+.gg-sel-buscar{margin-bottom:6px}
+.gg-sel-buscar .gg-sel-n{color:var(--muted);margin-left:8px}
+
+/* Proveedores (17/12): nombre y los CUATRO botones (info · artículos · historial · ⋯) en UNA fila, también en PC. */
+.pv-grid{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+.pv-card{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:12px 14px}
+.pv-card .pv-nombre{flex:1 1 120px;min-width:0}
+.pv-card .pv-acc{border-top:0;padding-top:0;margin-top:0;flex:none;flex-wrap:nowrap;gap:4px}
+@media (max-width:400px){.pv-grid{grid-template-columns:1fr}}
+
+/* Aviso con texto de la alarma de pendientes (17/12): estés donde estés, dice QUÉ suena. */
+#gg-alarma-pend{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--vvt,0px) + 62px);z-index:9000;display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:min(680px,calc(100vw - 24px));padding:10px 14px;background:var(--red-l);border:1px solid var(--red);color:var(--red);border-radius:3px;font-size:14px;box-shadow:0 6px 18px rgba(28,26,23,.14)}
+#gg-alarma-pend .ti{font-size:20px;flex:none}
+#gg-alarma-pend .gg-ap-txt{flex:1 1 200px;min-width:0;color:var(--ink)}
+#gg-alarma-pend .btn{flex:none}
+
+/* ═══ Fichajes e incidencias (17/12) ═══ */
+.fj-barra{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 14px}
+.fj-barra select{min-width:180px;max-width:260px}
+.fj-chips{display:inline-flex;gap:6px}
+.fj-desc{margin-left:auto}
+.fj-cifras{margin-bottom:12px}
+.fj-nota{display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;font-size:13px;color:var(--muted)}
+.fj-card{margin-bottom:14px}
+.fj-n{font-family:var(--mono);font-size:12px;color:var(--muted);margin-left:6px}
+.fj-tabn{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;line-height:18px;text-align:center;margin-left:4px}
+.fj-fila{display:grid;grid-template-columns:minmax(150px,220px) 120px minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--hair)}
+.fj-quien{display:flex;flex-direction:column;gap:1px;min-width:0}
+.fj-fecha{font-size:12px;color:var(--muted)}
+.fj-chip{font-family:var(--mono);font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border:1px solid var(--hair);border-radius:3px;text-align:center;white-space:nowrap}
+.fj-chip-rojo{color:var(--red);background:var(--red-l);border-color:var(--red)}
+.fj-chip-ambar{color:#7A5200;background:#FBF1DA;border-color:#C9A24B}
+.fj-chip-gris{color:var(--muted)}
+.fj-detalle{font-size:13px;overflow-wrap:break-word;min-width:0}
+.fj-resumen{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.fj-emp{border:1px solid var(--hair);border-radius:3px;padding:12px 14px;background:#fff}
+.fj-emp h4{margin:0 0 8px;font-size:15px}
+.fj-emp-g{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+.fj-emp-g div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.fj-emp-g span{font-size:11px;color:var(--muted);font-family:var(--mono);letter-spacing:.04em;text-transform:uppercase}
+.fj-emp-g b{font-family:var(--mono);font-size:14px;font-weight:600}
+.fj-neg{color:var(--red)}
+.fj-sub{font-size:13px;color:var(--muted);margin:0 0 10px}
+.fj-aviso{display:flex;gap:6px;align-items:flex-start}
+@media (max-width:640px){
+  .fj-fila{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"quien chip" "det det" "btn btn"}
+  .fj-fila .fj-quien{grid-area:quien}.fj-fila .fj-chip{grid-area:chip}.fj-fila .fj-detalle{grid-area:det}.fj-fila > .btn{grid-area:btn;justify-self:start}
+  .fj-desc{margin-left:0;flex:1 1 100%}
+  .fj-barra select{max-width:none;flex:1 1 100%}
+}
+.fj-acc{display:inline-flex;gap:6px;flex-wrap:wrap}
+.fj-sol{border-top:2px solid var(--olive)}
+@media (max-width:640px){.fj-fila .fj-acc{grid-column:1/-1}}

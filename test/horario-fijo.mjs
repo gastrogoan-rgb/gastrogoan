@@ -147,7 +147,7 @@ await caso('El modal de horario fijo pinta los 7 días de la semana con sus sele
   await page.evaluate(() => closeModal());
 });
 
-await caso('Solo 2 pestañas en Horarios (Personal y Calendario), con Día/Semana/Mes como interruptor dentro de Calendario', async () => {
+await caso('Solo 3 pestañas en Horarios (Personal, Calendario y, solo para el propietario, Fichajes), con Día/Semana/Mes como interruptor dentro de Calendario', async () => {
   const r = await page.evaluate(() => {
     setHorariosTab('personal');
     const tabsPersonal = [...document.querySelectorAll('#horarios-content .hr-tabs .left button')].map(b => b.textContent.trim());
@@ -155,7 +155,7 @@ await caso('Solo 2 pestañas en Horarios (Personal y Calendario), con Día/Seman
     const toggle = [...document.querySelectorAll('#horarios-content .cal-modos button')].map(b => b.textContent.trim());
     return {tabsPersonal, toggle};
   });
-  assert.equal(r.tabsPersonal.length, 2, 'deben ser solo 2 pestañas arriba: ' + JSON.stringify(r.tabsPersonal));
+  assert.deepEqual(r.tabsPersonal.map(x => x.replace(/\s*\d+$/, '')), ['Personal', 'Calendario', 'Fichajes'], 'las pestañas de arriba: ' + JSON.stringify(r.tabsPersonal));
   assert.equal(r.toggle.length, 3, 'Día/Semana/Mes deben ser el interruptor dentro de Calendario: ' + JSON.stringify(r.toggle));
 });
 
