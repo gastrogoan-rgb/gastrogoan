@@ -8162,3 +8162,10 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
 .tp-void-dias{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .tp-void-dias b{font-family:var(--mono);margin-left:4px}
 .tp-void-res{margin:0 0 8px;font-size:13px;color:var(--muted)}
+
+/* Lista de espera: puesto, cronómetro con color y resumen (17/12) */
+.wl-resumen{margin:0 0 10px;font-size:13px;color:var(--muted)}
+.wl-n{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font-family:var(--mono);font-size:12px;margin-right:6px}
+.wl-t{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:2px 8px;border:1px solid var(--hair);border-radius:3px;color:var(--muted)}
+.wl-t-ambar{color:#7A5200;background:#FBF1DA;border-color:#C9A24B}
+.wl-t-rojo{color:var(--red);background:var(--red-l);border-color:var(--red);font-weight:600}
