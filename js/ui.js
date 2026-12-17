@@ -927,51 +927,51 @@ const HELP_FAQS = [
       ca:['promocio','marketing','xarxes socials','promocions','descompte a promocio'],
       en:['promotion','marketing','social media','promotions','discount in promotion']},
     answers:{
-      es:'En <strong>Promoción</strong> puedes preparar contenido y campañas de marketing, y también crear promociones con <strong>efecto real en el TPV</strong>: marca "Aplica un descuento real", elige un plato/bebida y un %, y ese descuento se aplicará solo al pedirlo ese día (durante todo el día, no por franja horaria). Puedes marcar "Se repite cada semana" para que no haga falta recrearla. Si dos promociones con descuento coinciden en el mismo plato y fecha, la app avisa al guardar para que no compitan sin que te enteres. (Este módulo solo lo puede abrir el propietario, con el PIN de Gestión.)',
-      ca:'A <strong>Promoció</strong> pots preparar contingut i campanyes de màrqueting, i també crear promocions amb <strong>efecte real al TPV</strong>: marca "Aplica un descompte real", tria un plat/beguda i un %, i aquest descompte s\'aplicarà sol en demanar-lo aquell dia (tot el dia, no per franja horària). Pots marcar "Es repeteix cada setmana" perquè no calgui recrear-la. Si dues promocions amb descompte coincideixen en el mateix plat i data, l\'app avisa en desar perquè no competeixin sense que te n\'adonis. (Aquest mòdul només el pot obrir el propietari, amb el PIN de Gestió.)',
-      en:'In <strong>Promotion</strong> you can prepare marketing content and campaigns, and also create promotions with a <strong>real effect at the till</strong>: tick "Applies a real discount", pick a dish/drink and a %, and that discount is applied automatically when it\'s ordered that day (all day long, not a specific time slot). You can tick "Repeats every week" so you don\'t have to recreate it. If two discounted promotions target the same dish on the same date, the app warns you when saving so they don\'t silently compete. (Only the owner can open this module, using the Management PIN.)' } },
+      es:'En <strong>Promoción</strong> puedes preparar contenido y campañas de marketing, y también crear promociones con <strong>efecto real en el TPV</strong>: marca "Aplica un descuento real", elige un plato/bebida y un %, y ese descuento se aplicará solo al pedirlo ese día (durante todo el día, no por franja horaria). Puedes marcar "Se repite cada semana" para que no haga falta recrearla. Si dos promociones con descuento coinciden en el mismo plato y fecha, la app avisa al guardar para que no compitan sin que te enteres. (Este módulo solo lo puede abrir el propietario.)',
+      ca:'A <strong>Promoció</strong> pots preparar contingut i campanyes de màrqueting, i també crear promocions amb <strong>efecte real al TPV</strong>: marca "Aplica un descompte real", tria un plat/beguda i un %, i aquest descompte s\'aplicarà sol en demanar-lo aquell dia (tot el dia, no per franja horària). Pots marcar "Es repeteix cada setmana" perquè no calgui recrear-la. Si dues promocions amb descompte coincideixen en el mateix plat i data, l\'app avisa en desar perquè no competeixin sense que te n\'adonis. (Aquest mòdul només el pot obrir el propietari.)',
+      en:'In <strong>Promotion</strong> you can prepare marketing content and campaigns, and also create promotions with a <strong>real effect at the till</strong>: tick "Applies a real discount", pick a dish/drink and a %, and that discount is applied automatically when it\'s ordered that day (all day long, not a specific time slot). You can tick "Repeats every week" so you don\'t have to recreate it. If two discounted promotions target the same dish on the same date, the app warns you when saving so they don\'t silently compete. (Only the owner can open this module.)' } },
   { keywords:{es:['panel de control','dashboard','kpi','resumen del negocio','indicadores'],
       ca:['tauler de control','dashboard','kpi','resum del negoci','indicadors'],
       en:['dashboard','kpi','business overview','indicators']},
     answers:{
-      es:'El <strong>Panel de Control</strong> muestra de un vistazo cómo va tu negocio: ventas del día, comparativas, resultado del mes, punto de equilibrio y alertas automáticas. (Este módulo solo lo puede abrir el propietario, con el PIN de Gestión.)',
-      ca:'El <strong>Tauler de Control</strong> mostra d\'una ullada com va el teu negoci: vendes del dia, comparatives, resultat del mes, punt d\'equilibri i alertes automàtiques. (Aquest mòdul només el pot obrir el propietari, amb el PIN de Gestió.)',
-      en:'The <strong>Dashboard</strong> shows at a glance how your business is doing: daily sales, comparisons, monthly result, break-even point and automatic alerts. (Only the owner can open this module, using the Management PIN.)' } },
+      es:'El <strong>Panel de Control</strong> muestra de un vistazo cómo va tu negocio: ventas del día, comparativas, resultado del mes, punto de equilibrio y alertas automáticas. (Este módulo solo lo puede abrir el propietario.)',
+      ca:'El <strong>Tauler de Control</strong> mostra d\'una ullada com va el teu negoci: vendes del dia, comparatives, resultat del mes, punt d\'equilibri i alertes automàtiques. (Aquest mòdul només el pot obrir el propietari.)',
+      en:'The <strong>Dashboard</strong> shows at a glance how your business is doing: daily sales, comparisons, monthly result, break-even point and automatic alerts. (Only the owner can open this module.)' } },
   { keywords:{es:['gasto','ingreso','gestion economica','punto de equilibrio','resultado del mes','gastos e ingresos'],
       ca:['despesa','ingres','gestio economica','punt d\'equilibri','resultat del mes','despeses i ingressos'],
       en:['expense','income','financial management','break-even point','monthly result','expenses and income']},
     answers:{
-      es:'En <strong>Gestión Económica</strong> registras gastos e ingresos. La app calcula automáticamente tu cuenta de resultados y tu punto de equilibrio (cuánto necesitas vender para cubrir costes). (Este módulo solo lo puede abrir el propietario, con el PIN de Gestión.)',
-      ca:'A <strong>Gestió Econòmica</strong> registres despeses i ingressos. L\'app calcula automàticament el teu compte de resultats i el teu punt d\'equilibri (quant necessites vendre per cobrir costos). (Aquest mòdul només el pot obrir el propietari, amb el PIN de Gestió.)',
-      en:'In <strong>Financial Management</strong> you record expenses and income. The app automatically calculates your profit and loss statement and break-even point (how much you need to sell to cover costs). (Only the owner can open this module, using the Management PIN.)' } },
+      es:'En <strong>Gestión Económica</strong> registras gastos e ingresos. La app calcula automáticamente tu cuenta de resultados y tu punto de equilibrio (cuánto necesitas vender para cubrir costes). (Este módulo solo lo puede abrir el propietario.)',
+      ca:'A <strong>Gestió Econòmica</strong> registres despeses i ingressos. L\'app calcula automàticament el teu compte de resultats i el teu punt d\'equilibri (quant necessites vendre per cobrir costos). (Aquest mòdul només el pot obrir el propietari.)',
+      en:'In <strong>Financial Management</strong> you record expenses and income. The app automatically calculates your profit and loss statement and break-even point (how much you need to sell to cover costs). (Only the owner can open this module.)' } },
   { keywords:{es:['pin','contraseña','bloquear','clave de acceso','cambiar pin','modo edicion','tipos de pin','cuantos pin'],
       ca:['pin','contrasenya','bloquejar','clau d\'acces','canviar pin','mode edicio','tipus de pin'],
       en:['pin','password','lock','access code','change pin','edit mode','types of pin']},
     answers:{
-      es:'GastroGoan usa <strong>tres claves distintas</strong>, cada una para una cosa: 1) tu <strong>usuario y PIN de propietario</strong> (6-12 letras o números), con el que entras tú y que es lo único que da acceso a Gestión (Mi Negocio y Gestión Económica); 2) el <strong>PIN de cada empleado</strong> (4 dígitos), para entrar en su área y fichar; y 3) el <strong>modo edición</strong> de Cocina/Sala, que el propietario delega a un empleado concreto marcando «Puede entrar en modo edición» en su ficha — así ese empleado edita turnos y stock de su propia área con su propio PIN, sin entrar nunca a Gestión. Si pierdes el PIN, escribe el código maestro que te dio GastroGoan en el campo del PIN, en un dispositivo donde ya hayas entrado.',
-      ca:'GastroGoan fa servir <strong>tres claus diferents</strong>, cadascuna per a una cosa: 1) el teu <strong>usuari i PIN de propietari</strong> (6-12 lletres o números), amb què entres tu i que és l\'únic que dona accés a Gestió (El Meu Negoci i Gestió Econòmica); 2) el <strong>PIN de cada empleat</strong> (4 dígits), per entrar a la seva àrea i fitxar; i 3) el <strong>mode edició</strong> de Cuina/Sala, que el propietari delega a un empleat concret marcant «Pot entrar en mode edició» a la seva fitxa — així aquest empleat edita torns i estoc de la seva pròpia àrea amb el seu propi PIN, sense entrar mai a Gestió. Si perds el PIN, escriu el codi mestre que et va donar GastroGoan al camp del PIN, en un dispositiu on ja hagis entrat.',
-      en:'GastroGoan uses <strong>three different keys</strong>, each for one thing: 1) your <strong>owner username and PIN</strong> (6-12 letters or numbers), which you use to sign in and which is the only thing that opens Management (My Business and Financial Management); 2) each <strong>employee\'s PIN</strong> (4 digits), to enter their area and clock in; and 3) the Kitchen/Floor <strong>edit mode</strong>, which the owner delegates to a specific employee by ticking «Can unlock edit mode» on their record — that employee edits shifts and stock of their own area with their own PIN, never entering Management. If you lose the PIN, type the master code GastroGoan gave you in the PIN field, on a device where you have already signed in.' } },
+      es:'GastroGoan usa <strong>tres claves distintas</strong>, cada una para una cosa: 1) tu <strong>usuario y PIN de propietario</strong> (6-12 letras o números), con el que entras tú y que es lo único que da acceso a Gestión (Mi Negocio y Gestión Económica); 2) el <strong>PIN de cada empleado</strong> (4 dígitos), para entrar en su área y fichar; y 3) el <strong>modo edición</strong> de Cocina/Sala, que el propietario delega a un empleado concreto marcando «Puede entrar en modo edición» en su ficha — así ese empleado edita turnos y stock de su propia área con su propio PIN, sin entrar nunca a Gestión. <strong>Si olvidas tu PIN:</strong> en la pantalla de entrada pulsa <strong>«¿Olvidaste tu PIN?»</strong>, escribe el email que vinculaste a tu cuenta y abre el enlace que te llega: ahí eliges un PIN nuevo, que vale en todos tus aparatos. Si nunca vinculaste un email, escribe el código maestro que te dio GastroGoan en el campo del PIN, en un aparato donde ya hayas entrado.',
+      ca:'GastroGoan fa servir <strong>tres claus diferents</strong>, cadascuna per a una cosa: 1) el teu <strong>usuari i PIN de propietari</strong> (6-12 lletres o números), amb què entres tu i que és l\'únic que dona accés a Gestió (El Meu Negoci i Gestió Econòmica); 2) el <strong>PIN de cada empleat</strong> (4 dígits), per entrar a la seva àrea i fitxar; i 3) el <strong>mode edició</strong> de Cuina/Sala, que el propietari delega a un empleat concret marcant «Pot entrar en mode edició» a la seva fitxa — així aquest empleat edita torns i estoc de la seva pròpia àrea amb el seu propi PIN, sense entrar mai a Gestió. <strong>Si oblides el PIN:</strong> a la pantalla d\'entrada prem <strong>«Has oblidat el teu PIN?»</strong>, escriu l\'email que vas vincular al teu compte i obre l\'enllaç que t\'arriba: allà tries un PIN nou, que val a tots els teus aparells. Si mai no vas vincular cap email, escriu el codi mestre que et va donar GastroGoan al camp del PIN, en un aparell on ja hagis entrat.',
+      en:'GastroGoan uses <strong>three different keys</strong>, each for one thing: 1) your <strong>owner username and PIN</strong> (6-12 letters or numbers), which you use to sign in and which is the only thing that opens Management (My Business and Financial Management); 2) each <strong>employee\'s PIN</strong> (4 digits), to enter their area and clock in; and 3) the Kitchen/Floor <strong>edit mode</strong>, which the owner delegates to a specific employee by ticking «Can unlock edit mode» on their record — that employee edits shifts and stock of their own area with their own PIN, never entering Management. <strong>If you forget your PIN:</strong> on the sign-in screen press <strong>"Forgot your PIN?"</strong>, type the email you linked to your account and open the link you receive: there you choose a new PIN, which works on all your devices. If you never linked an email, type the master code GastroGoan gave you in the PIN field, on a device where you have already signed in.' } },
   { keywords:{es:['nube','firebase','sincronizar','copia de seguridad','conectar la nube','base de datos propia'],
       ca:['nuvol','firebase','sincronitzar','copia de seguretat','connectar el nuvol','base de dades propia'],
       en:['cloud','firebase','sync','backup','connect cloud','own database']},
     answers:{
-      es:'En <strong>Mi Negocio</strong> conectas tu propia nube (Firebase) para sincronizar y respaldar automáticamente todos tus datos entre dispositivos. Es obligatorio configurarla la primera vez que usas la app. (Mi Negocio solo lo puede abrir el propietario, con el PIN de Gestión — salvo esta configuración inicial, que se pide antes de tener PIN.)',
-      ca:'A <strong>El Meu Negoci</strong> connectes el teu propi núvol (Firebase) per sincronitzar i fer còpia de seguretat automàtica de totes les teves dades entre dispositius. És obligatori configurar-lo la primera vegada que uses l\'app. (El Meu Negoci només el pot obrir el propietari, amb el PIN de Gestió — excepte aquesta configuració inicial, que es demana abans de tenir PIN.)',
-      en:'In <strong>My Business</strong> you connect your own cloud (Firebase) to automatically sync and back up all your data across devices. It must be set up the first time you use the app. (Only the owner can open My Business, using the Management PIN — except this initial setup, which is requested before any PIN exists.)' } },
+      es:'En <strong>Mi Negocio</strong> conectas tu propia nube (Firebase) para sincronizar y respaldar automáticamente todos tus datos entre dispositivos. Es obligatorio configurarla la primera vez que usas la app. Para saber si funciona de verdad, pulsa el indicador <strong>«Nube conectada»</strong> de la cabecera y luego <strong>«Probar mi nube ahora»</strong>: escribe un dato, lo lee de vuelta y te dice si llega. Si algo falla, sale una franja roja bajo la cabecera. (Mi Negocio solo lo puede abrir el propietario.)',
+      ca:'A <strong>El Meu Negoci</strong> connectes el teu propi núvol (Firebase) per sincronitzar i fer còpia de seguretat automàtica de totes les teves dades entre dispositius. És obligatori configurar-lo la primera vegada que uses l\'app. Per saber si funciona de debò, prem l\'indicador <strong>«Núvol connectat»</strong> de la capçalera i després <strong>«Provar el meu núvol ara»</strong>: escriu una dada, la llegeix de tornada i et diu si arriba. Si alguna cosa falla, surt una franja vermella sota la capçalera. (El Meu Negoci només el pot obrir el propietari.)',
+      en:'In <strong>My Business</strong> you connect your own cloud (Firebase) to automatically sync and back up all your data across devices. It must be set up the first time you use the app. To know whether it really works, press the <strong>"Cloud connected"</strong> indicator in the header and then <strong>"Test my cloud now"</strong>: it writes a value, reads it back and tells you whether it arrives. If something fails, a red strip appears under the header. (Only the owner can open My Business.)' } },
   { keywords:{es:['idioma','cambiar idioma','language','catalan','ingles','castellano'],
       ca:['idioma','canviar idioma','llengua','catala','angles','castella'],
       en:['language','change language','spanish','catalan','english']},
     answers:{
-      es:'Puedes cambiar el idioma de la app desde el selector de idioma en la cabecera, o desde <strong>Mi Negocio</strong>. Está disponible en castellano, català y English.',
-      ca:'Pots canviar l\'idioma de l\'app des del selector d\'idioma a la capçalera, o des de <strong>El Meu Negoci</strong>. Està disponible en castellà, català i English.',
-      en:'You can change the app\'s language from the language selector in the header, or from <strong>My Business</strong>. It\'s available in Spanish, Catalan and English.' } },
+      es:'Cambia el idioma con el selector <strong>ES · CA · EN</strong> de la cabecera. <strong>El idioma es de cada aparato y de cada persona</strong>: si tú pones la app en catalán, tu compañero puede seguir viéndola en castellano en el suyo; no se sincroniza ni cambia el de nadie más. Está disponible en castellano, català y English.',
+      ca:'Canvia l\'idioma amb el selector <strong>ES · CA · EN</strong> de la capçalera. <strong>L\'idioma és de cada aparell i de cada persona</strong>: si tu poses l\'app en català, el teu company pot seguir veient-la en castellà al seu; no se sincronitza ni canvia el de ningú més. Està disponible en castellà, català i English.',
+      en:'Change the language with the <strong>ES · CA · EN</strong> selector in the header. <strong>The language belongs to each device and each person</strong>: if you set the app to Catalan, your colleague can keep seeing it in Spanish on theirs; it is not synced and never changes anyone else\'s. It\'s available in Spanish, Catalan and English.' } },
   { keywords:{es:['licencia','codigo de activacion','activar licencia','clave de licencia'],
       ca:['llicencia','codi d\'activacio','activar llicencia','clau de llicencia'],
       en:['license','activation code','activate license','license key']},
     answers:{
-      es:'La primera vez que abres la app debes introducir tu <strong>código de activación</strong> (licencia). Una vez activada, no necesitas volver a introducirla en ese dispositivo. (Esto se pide al principio, antes de tener PIN de Gestión; una vez dentro, solo el propietario puede volver a verla en Mi Negocio.)',
-      ca:'La primera vegada que obres l\'app has d\'introduir el teu <strong>codi d\'activació</strong> (llicència). Un cop activada, no l\'has de tornar a introduir en aquest dispositiu. (Això es demana al principi, abans de tenir PIN de Gestió; un cop dins, només el propietari la pot tornar a veure a El Meu Negoci.)',
-      en:'The first time you open the app you must enter your <strong>activation code</strong> (license). Once activated, you don\'t need to enter it again on that device. (This is requested at the start, before any Management PIN exists; once inside, only the owner can view it again in My Business.)' } },
+      es:'La primera vez que abres la app debes introducir tu <strong>código de activación</strong> (licencia). Una vez activada, no necesitas volver a introducirla en ese dispositivo. (Esto se pide al principio; una vez dentro, solo el propietario puede volver a verla en Mi Negocio.)',
+      ca:'La primera vegada que obres l\'app has d\'introduir el teu <strong>codi d\'activació</strong> (llicència). Un cop activada, no l\'has de tornar a introduir en aquest dispositiu. (Això es demana al principi; un cop dins, només el propietari la pot tornar a veure a El Meu Negoci.)',
+      en:'The first time you open the app you must enter your <strong>activation code</strong> (license). Once activated, you don\'t need to enter it again on that device. (This is requested at the start; once inside, only the owner can view it again in My Business.)' } },
   { keywords:{es:['tour','ver tour','repetir tour','tutorial','volver a ver el tour'],
       ca:['tour','veure tour','repetir tour','tutorial','tornar a veure el tour'],
       en:['tour','view tour','replay tour','tutorial','watch the tour again']},
@@ -983,9 +983,9 @@ const HELP_FAQS = [
       ca:['enllac public','codi qr','qr','web de reserves','pagina web','web publica'],
       en:['public link','qr code','qr','reservations website','website','public website']},
     answers:{
-      es:'Con la licencia activada, en <strong>Mi Negocio</strong> tienes tu <strong>enlace público</strong> y un <strong>código QR</strong> para que tus clientes reserven mesa o hagan pedidos online sin que tengas que programar nada. (Mi Negocio solo lo puede abrir el propietario, con el PIN de Gestión.)',
-      ca:'Amb la llicència activada, a <strong>El Meu Negoci</strong> tens el teu <strong>enllaç públic</strong> i un <strong>codi QR</strong> perquè els teus clients reservin taula o facin comandes en línia sense que hagis de programar res. (El Meu Negoci només el pot obrir el propietari, amb el PIN de Gestió.)',
-      en:'With the license activated, in <strong>My Business</strong> you have your <strong>public link</strong> and a <strong>QR code</strong> so your customers can book a table or place online orders without you having to program anything. (Only the owner can open My Business, using the Management PIN.)' } },
+      es:'Con la licencia activada, en <strong>Mi Negocio</strong> tienes tu <strong>enlace público</strong> y un <strong>código QR</strong> para que tus clientes reserven mesa o hagan pedidos online sin que tengas que programar nada. (Mi Negocio solo lo puede abrir el propietario.)',
+      ca:'Amb la llicència activada, a <strong>El Meu Negoci</strong> tens el teu <strong>enllaç públic</strong> i un <strong>codi QR</strong> perquè els teus clients reservin taula o facin comandes en línia sense que hagis de programar res. (El Meu Negoci només el pot obrir el propietari.)',
+      en:'With the license activated, in <strong>My Business</strong> you have your <strong>public link</strong> and a <strong>QR code</strong> so your customers can book a table or place online orders without you having to program anything. (Only the owner can open My Business.)' } },
   { keywords:{es:['aforo','plazas por turno','capacidad','limite de mesas','lista de espera','turno lleno','cancelar reserva'],
       ca:['aforament','places per torn','capacitat','limit de taules','llista d\'espera','torn ple','cancel·lar reserva'],
       en:['capacity','seats per shift','venue capacity','table limit','waitlist','full shift','cancel reservation']},
@@ -1035,67 +1035,130 @@ const HELP_FAQS = [
       es:'<strong>«Se descartó un cambio tuyo en…»</strong> (campana): dos aparatos tocaron lo mismo a la vez y ganó la versión de uno. Pulsa el aviso para ver, en <strong>Cambios descartados por conflicto</strong>, qué se descartó y qué ganó; repite el cambio si hace falta y pulsa <strong>Marcar como visto</strong>. Si es dinero, revisa los importes. <strong>«Tu nube aún no protege la ficha pública…»</strong>: son reglas de Firebase antiguas; todo funciona igual, y se quita con <strong>Actualizar mis reglas</strong> o con <strong>Visto</strong>. Y si en la Mega Lista ves <strong>Posibles duplicados</strong>, pulsa <strong>Revisar</strong> y <strong>Fusionar</strong>: se pide confirmación y los repetidos van a la papelera.',
       ca:'<strong>«S\'ha descartat un canvi teu a…»</strong> (campana): dos aparells han tocat el mateix alhora i ha guanyat la versió d\'un. Prem l\'avís per veure, a <strong>Canvis descartats per conflicte</strong>, què s\'ha descartat i què ha guanyat; repeteix el canvi si cal i prem <strong>Marcar com a vist</strong>. Si és diners, revisa els imports. <strong>«El teu núvol encara no protegeix la fitxa pública…»</strong>: són regles de Firebase antigues; tot funciona igual, i es treu amb <strong>Actualitzar les meves regles</strong> o amb <strong>Vist</strong>. I si a la Mega Llista veus <strong>Possibles duplicats</strong>, prem <strong>Revisar</strong> i <strong>Fusionar</strong>: es demana confirmació i els repetits van a la paperera.',
       en:'<strong>"A change of yours in … was discarded"</strong> (bell): two devices touched the same thing at once and one version won. Tap the notice to see, in <strong>Changes discarded by conflict</strong>, what was discarded and what won; redo the change if needed and press <strong>Mark as seen</strong>. If it is money, check the amounts. <strong>"Your cloud does not yet protect the public listing…"</strong>: these are old Firebase rules; everything works the same, and it goes away with <strong>Update my rules</strong> or <strong>Seen</strong>. And if you see <strong>Possible duplicates</strong> in the Master List, press <strong>Review</strong> and <strong>Merge</strong>: it asks for confirmation and the duplicates go to the bin.' } },
+  /* 17/12 (plan de trabajo, tanda 2): las DUDAS GRANDES de un negocio. Antes casi todo era «cómo se hace X»; faltaba qué hacer cuando algo va mal o cómo empezar. */
+  { keywords:{es:['empezar','primer dia','primer servicio','por donde empiezo','configurar mi negocio','como empiezo','puesta en marcha'],
+      ca:['comencar','primer dia','primer servei','per on començo','configurar el meu negoci','com començo','posada en marxa'],
+      en:['get started','first day','first service','where do i start','set up my business','how do i start']},
+    answers:{
+      es:'Para el primer servicio, en este orden: 1) <strong>Mi Negocio</strong>: nombre, horario, mesas y plazas. 2) <strong>Mega Lista</strong>: tus ingredientes con su precio de compra. 3) <strong>Escandallo</strong>: tus platos con su receta y precio. 4) <strong>Oferta Gastronómica</strong>: crea tu carta con esos platos. 5) <strong>Personal</strong>: da de alta a tu equipo, cada uno con su PIN. 6) Con eso ya puedes abrir una mesa en el <strong>TPV</strong>, tomar nota y cobrar. Lo demás (stock, reservas, limpieza, Gestión Económica) lo vas añadiendo cuando te haga falta. Si te pierdes, el <strong>tour guiado</strong> te lo enseña pantalla a pantalla.',
+      ca:'Per al primer servei, en aquest ordre: 1) <strong>El Meu Negoci</strong>: nom, horari, taules i places. 2) <strong>Mega Llista</strong>: els teus ingredients amb el preu de compra. 3) <strong>Escandall</strong>: els teus plats amb la recepta i el preu. 4) <strong>Oferta Gastronòmica</strong>: crea la teva carta amb aquests plats. 5) <strong>Personal</strong>: dona d\'alta el teu equip, cadascú amb el seu PIN. 6) Amb això ja pots obrir una taula al <strong>TPV</strong>, prendre nota i cobrar. La resta (estoc, reserves, neteja, Gestió Econòmica) ho vas afegint quan et faci falta. Si et perds, el <strong>tour guiat</strong> t\'ho ensenya pantalla a pantalla.',
+      en:'For your first service, in this order: 1) <strong>My Business</strong>: name, opening hours, tables and seats. 2) <strong>Master List</strong>: your ingredients with their purchase price. 3) <strong>Costing</strong>: your dishes with recipe and price. 4) <strong>Menu</strong>: build your menu with those dishes. 5) <strong>Staff</strong>: add your team, each with their own PIN. 6) That is enough to open a table in the <strong>POS</strong>, take the order and charge. The rest (stock, reservations, cleaning, Financial Management) you add when you need it. If you get lost, the <strong>guided tour</strong> shows you screen by screen.' } },
+  { keywords:{es:['no sincroniza','no se sincroniza','franja roja','nube roja','otro aparato no ve','no llegan los datos','sin sincronizar','borrar datos del navegador'],
+      ca:['no sincronitza','no es sincronitza','franja vermella','nuvol vermell','l\'altre aparell no veu','no arriben les dades','sense sincronitzar','esborrar dades del navegador'],
+      en:['not syncing','does not sync','red strip','red cloud','other device does not see','data not arriving','unsynced','clear browser data']},
+    answers:{
+      es:'Si la nube falla, la app te lo dice <strong>en rojo bajo la cabecera</strong> (en ámbar si solo es que no hay internet: todo se guarda en el aparato y sube al volver). Qué hacer: 1) pulsa <strong>Reintentar</strong>; 2) pulsa el indicador de nube y <strong>«Probar mi nube ahora»</strong>: te dice si la nube guarda de verdad; 3) si dice que rechaza escribir, revisa las reglas de tu Firebase con <strong>«Actualizar mis reglas»</strong>; 4) si no se arregla, <strong>«Copiar diagnóstico»</strong> y mándalo a soporte. <strong>Nunca borres los datos del navegador</strong> sin comprobar antes que todo está en la nube: lo que solo existe en un aparato se pierde.',
+      ca:'Si el núvol falla, l\'app t\'ho diu <strong>en vermell sota la capçalera</strong> (en ambre si només és que no hi ha internet: tot es desa a l\'aparell i puja en tornar). Què fer: 1) prem <strong>Reintentar</strong>; 2) prem l\'indicador de núvol i <strong>«Provar el meu núvol ara»</strong>: et diu si el núvol desa de debò; 3) si diu que rebutja escriure, revisa les regles del teu Firebase amb <strong>«Actualitzar les meves regles»</strong>; 4) si no es resol, <strong>«Copiar diagnòstic»</strong> i envia\'l a suport. <strong>Mai esborris les dades del navegador</strong> sense comprovar abans que tot és al núvol: el que només existeix en un aparell es perd.',
+      en:'If the cloud fails, the app tells you <strong>in red under the header</strong> (amber if it is only that there is no internet: everything is kept on the device and uploads when it returns). What to do: 1) press <strong>Retry</strong>; 2) press the cloud indicator and <strong>"Test my cloud now"</strong>: it tells you whether the cloud really saves; 3) if it says it refuses writes, check your Firebase rules with <strong>"Update my rules"</strong>; 4) if it does not fix, <strong>"Copy diagnostics"</strong> and send it to support. <strong>Never clear the browser data</strong> without first checking that everything is in the cloud: what exists only on one device is lost.' } },
+  { keywords:{es:['nuevo aparato','otra tablet','otro movil','cambiar de tablet','entrar desde otro dispositivo','instalar en otro','mi equipo entra'],
+      ca:['nou aparell','una altra tauleta','un altre mobil','canviar de tauleta','entrar des d\'un altre dispositiu','instal·lar en un altre','el meu equip entra'],
+      en:['new device','another tablet','another phone','switch tablet','sign in from another device','my team signs in']},
+    answers:{
+      es:'<strong>Tú (propietario):</strong> abre la app en el aparato nuevo, <strong>Acceso Propietarios</strong>, tu usuario y PIN: tus negocios aparecen solos y sus datos bajan de la nube (necesita internet la primera vez). <strong>Tu equipo:</strong> <strong>Acceso Empleados</strong> con su nombre, su PIN y el <strong>código del negocio</strong> (lo ves en Mi Negocio). Cada persona elige su idioma en su aparato. Si un aparato se pierde o lo deja alguien, cambia tu PIN y el de los empleados afectados.',
+      ca:'<strong>Tu (propietari):</strong> obre l\'app a l\'aparell nou, <strong>Accés Propietaris</strong>, el teu usuari i PIN: els teus negocis apareixen sols i les seves dades baixen del núvol (necessita internet la primera vegada). <strong>El teu equip:</strong> <strong>Accés Empleats</strong> amb el seu nom, el seu PIN i el <strong>codi del negoci</strong> (el veus a El Meu Negoci). Cada persona tria el seu idioma al seu aparell. Si un aparell es perd o el deixa algú, canvia el teu PIN i el dels empleats afectats.',
+      en:'<strong>You (owner):</strong> open the app on the new device, <strong>Owner access</strong>, your username and PIN: your businesses appear on their own and their data comes down from the cloud (it needs internet the first time). <strong>Your team:</strong> <strong>Employee access</strong> with their name, their PIN and the <strong>business code</strong> (you see it in My Business). Each person picks their own language on their device. If a device is lost or someone leaves, change your PIN and that of the employees affected.' } },
+  { keywords:{es:['sin internet','se va internet','sin conexion','sin wifi','offline','se cae internet','cortes de internet'],
+      ca:['sense internet','se\'n va internet','sense connexio','sense wifi','offline','cau internet','talls d\'internet'],
+      en:['no internet','internet down','offline','no wifi','connection lost','internet cut']},
+    answers:{
+      es:'<strong>La app sigue funcionando sin internet</strong>: abrir mesas, tomar nota, cobrar y cerrar caja se guardan en el aparato y suben solos al volver la conexión. Lo que sí necesita internet: <strong>entrar por primera vez</strong> en un aparato nuevo, canjear una licencia, cambiar el PIN, las reservas y pedidos que llegan de la web, y que otros aparatos vean lo que haces al momento. Si hay varios aparatos y se va internet, cada uno trabaja con lo suyo y se fusiona al volver; evita tocar la misma mesa en dos aparatos a la vez. Pasados 7 días sin poder comprobar tu cuenta, la app te pedirá conexión (con una entrada de emergencia de 24 h).',
+      ca:'<strong>L\'app continua funcionant sense internet</strong>: obrir taules, prendre nota, cobrar i tancar caixa es desen a l\'aparell i pugen sols en tornar la connexió. El que sí necessita internet: <strong>entrar per primera vegada</strong> en un aparell nou, bescanviar una llicència, canviar el PIN, les reserves i comandes que arriben de la web, i que altres aparells vegin el que fas a l\'instant. Si hi ha diversos aparells i se\'n va internet, cadascun treballa amb el seu i es fusiona en tornar; evita tocar la mateixa taula en dos aparells alhora. Passats 7 dies sense poder comprovar el teu compte, l\'app et demanarà connexió (amb una entrada d\'emergència de 24 h).',
+      en:'<strong>The app keeps working without internet</strong>: opening tables, taking orders, charging and closing the till are saved on the device and upload by themselves when the connection returns. What does need internet: <strong>signing in for the first time</strong> on a new device, redeeming a license, changing the PIN, reservations and orders coming from the web, and other devices seeing what you do instantly. With several devices, if the internet drops each works with its own data and they merge when it returns; avoid touching the same table on two devices at once. After 7 days without being able to check your account, the app will ask for a connection (with a 24 h emergency entry).' } },
+  { keywords:{es:['varios locales','segundo local','sucursal','otro negocio','abrir sucursal','comprar otra licencia','mas de un negocio','cambiar de negocio'],
+      ca:['diversos locals','segon local','sucursal','un altre negoci','obrir sucursal','comprar una altra llicencia','mes d\'un negoci','canviar de negoci'],
+      en:['several venues','second venue','branch','another business','open branch','buy another license','more than one business','switch business']},
+    answers:{
+      es:'Con el botón <strong>Negocios</strong> de la cabecera ves todos los tuyos y cambias de uno a otro. Cada local necesita <strong>su propia licencia</strong> (otro código). <strong>Nuevo independiente</strong>: un negocio aparte y vacío, con su propia nube. <strong>Abrir sucursal</strong>: copia del local que elijas su carta, recetas, ingredientes, proveedores y protocolos (no mesas, empleados ni ventas) y hereda su nube; abre antes el local padre en ese aparato para que haya datos que copiar. El nombre de cada negocio es el que pones en <strong>Mi Negocio</strong>. Con 2 o más negocios tienes <strong>Visión global</strong>: sus cifras juntas.',
+      ca:'Amb el botó <strong>Negocis</strong> de la capçalera veus tots els teus i canvies de l\'un a l\'altre. Cada local necessita <strong>la seva pròpia llicència</strong> (un altre codi). <strong>Nou independent</strong>: un negoci a part i buit, amb el seu propi núvol. <strong>Obrir sucursal</strong>: copia del local que triïs la seva carta, receptes, ingredients, proveïdors i protocols (no taules, empleats ni vendes) i hereta el seu núvol; obre abans el local pare en aquest aparell perquè hi hagi dades que copiar. El nom de cada negoci és el que poses a <strong>El Meu Negoci</strong>. Amb 2 o més negocis tens <strong>Visió global</strong>: les seves xifres juntes.',
+      en:'With the <strong>Businesses</strong> button in the header you see all of yours and switch between them. Each venue needs <strong>its own license</strong> (another code). <strong>New independent</strong>: a separate, empty business with its own cloud. <strong>Open branch</strong>: copies from the venue you choose its menu, recipes, ingredients, suppliers and protocols (not tables, employees or sales) and inherits its cloud; open the parent venue on that device first so there is data to copy. Each business name is the one you set in <strong>My Business</strong>. With 2 or more businesses you get <strong>Overview</strong>: their figures together.' } },
+  { keywords:{es:['impuestos','iva','irpf','modelo 303','gestor','enviar al gestor','estimacion de impuestos','cuanto pagare de impuestos','hacienda'],
+      ca:['impostos','iva','irpf','model 303','gestor','enviar al gestor','estimacio d\'impostos','quant pagare d\'impostos','hisenda'],
+      en:['taxes','vat','income tax','form 303','accountant','send to accountant','tax estimate','how much tax will i pay']},
+    answers:{
+      es:'La app <strong>ordena tus números como los pide un gestor</strong> y estima impuestos (IVA, retenciones, pagos a cuenta, impuesto del ejercicio) según la <strong>forma jurídica y el régimen</strong> que fijó GastroGoan al darte de alta, la comunidad y el año; cada cifra dice si es <strong>estimada</strong> o devengada. <strong>No es una gestoría</strong>: presentar los modelos lo hace tu gestor, y lo que no se puede verificar no se presenta como certeza. En <strong>Gestión Económica</strong> ves la Cuenta de Resultados, Tesorería («dinero que no es tuyo», calendario de pagos a Hacienda) y Beneficio y caja; con <strong>Exportar → Enviar al gestor</strong> le mandas en un ZIP los libros de ingresos y gastos, el Excel, las facturas y un LEEME. Si algo de tu situación no encaja (otra forma jurídica, otra comunidad), dilo: lo fija GastroGoan.',
+      ca:'L\'app <strong>ordena els teus números com els demana un gestor</strong> i estima impostos (IVA, retencions, pagaments a compte, impost de l\'exercici) segons la <strong>forma jurídica i el règim</strong> que va fixar GastroGoan en donar-te d\'alta, la comunitat i l\'any; cada xifra diu si és <strong>estimada</strong> o meritada. <strong>No és una gestoria</strong>: presentar els models ho fa el teu gestor, i el que no es pot verificar no es presenta com a certesa. A <strong>Gestió Econòmica</strong> veus el Compte de Resultats, Tresoreria («diners que no són teus», calendari de pagaments a Hisenda) i Benefici i caixa; amb <strong>Exportar → Enviar al gestor</strong> li envies en un ZIP els llibres d\'ingressos i despeses, l\'Excel, les factures i un LLEGEIX-ME. Si alguna cosa de la teva situació no encaixa (una altra forma jurídica, una altra comunitat), digues-ho: ho fixa GastroGoan.',
+      en:'The app <strong>organizes your numbers the way an accountant needs them</strong> and estimates taxes (VAT, withholdings, advance payments, annual tax) according to the <strong>legal form and regime</strong> GastroGoan set when registering you, your region and the year; each figure says whether it is <strong>estimated</strong> or accrued. It is <strong>not an accountancy firm</strong>: filing the returns is done by your accountant, and what cannot be verified is not presented as certain. In <strong>Financial Management</strong> you see the Income Statement, Treasury ("money that is not yours", payment calendar to the tax office) and Profit and cash; with <strong>Export → Send to accountant</strong> you send a ZIP with the income and expense books, the Excel, the invoices and a README. If something in your situation does not fit (another legal form, another region), say so: GastroGoan sets it.' } },
+  { keywords:{es:['anular venta','me equivoque al cobrar','devolver dinero','error de cobro','rectificativa','borrar una venta','corregir un cobro'],
+      ca:['anul·lar venda','m\'he equivocat en cobrar','tornar diners','error de cobrament','rectificativa','esborrar una venda','corregir un cobrament'],
+      en:['cancel sale','charged by mistake','refund','charging error','credit note','delete a sale','correct a payment']},
+    answers:{
+      es:'Una venta cobrada <strong>no se borra: se anula</strong>, y queda registrado quién, cuándo y por qué. Anular es cosa del <strong>propietario o de un empleado con permiso de edición</strong> (pide el motivo y confirmación). Al anular un ticket cobrado se emite una <strong>factura rectificativa</strong> que resta en su mes, sin reescribir periodos ya presentados. Las anulaciones las ves por día en <strong>Anulaciones</strong> (TPV). Si te equivocaste de forma de pago, anula y vuelve a cobrar bien.',
+      ca:'Una venda cobrada <strong>no s\'esborra: s\'anul·la</strong>, i queda registrat qui, quan i per què. Anul·lar és cosa del <strong>propietari o d\'un empleat amb permís d\'edició</strong> (demana el motiu i confirmació). En anul·lar un tiquet cobrat s\'emet una <strong>factura rectificativa</strong> que resta al seu mes, sense reescriure períodes ja presentats. Les anul·lacions les veus per dia a <strong>Anul·lacions</strong> (TPV). Si t\'has equivocat de forma de pagament, anul·la i torna a cobrar bé.',
+      en:'A charged sale is <strong>never deleted: it is cancelled</strong>, and who, when and why is recorded. Cancelling is for the <strong>owner or an employee with edit permission</strong> (it asks for the reason and confirmation). Cancelling a charged ticket issues a <strong>credit note</strong> that subtracts in its own month, without rewriting periods already filed. You see cancellations by day in <strong>Cancellations</strong> (POS). If you picked the wrong payment method, cancel and charge again correctly.' } },
 ];
 // Índice de temas navegables del centro de ayuda: agrupa las preguntas de
 // HELP_FAQS (por posición) en categorías, para poder consultarlas sin tener
 // que adivinar cómo escribirlas en el buscador del asistente.
 const HELP_TOPIC_GROUPS = [
+  { cat:{es:'Dudas grandes: empezar y cuando algo va mal', ca:'Dubtes grans: començar i quan alguna cosa va malament', en:'Big questions: getting started and when something goes wrong'}, items:[
+    {idx:45, label:{es:'Cómo empiezo: mi primer servicio', ca:'Com començo: el meu primer servei', en:'How do I start: my first service'}},
+    {idx:46, label:{es:'La nube no sincroniza (franja roja)', ca:'El núvol no sincronitza (franja vermella)', en:'The cloud does not sync (red strip)'}},
+    {idx:47, label:{es:'Entrar desde un aparato nuevo', ca:'Entrar des d’un aparell nou', en:'Sign in from a new device'}},
+    {idx:48, label:{es:'Si se va internet', ca:'Si se’n va internet', en:'If the internet drops'}},
+    {idx:49, label:{es:'Varios locales, sucursales y licencias', ca:'Diversos locals, sucursals i llicències', en:'Several venues, branches and licenses'}},
+    {idx:50, label:{es:'Impuestos, estimaciones y gestor', ca:'Impostos, estimacions i gestor', en:'Taxes, estimates and accountant'}},
+    {idx:51, label:{es:'Me equivoqué al cobrar: anular una venta', ca:'M’he equivocat en cobrar: anul·lar una venda', en:'I charged by mistake: cancel a sale'}}
+  ]},
   { cat:{es:'TPV y Comandas', ca:'TPV i Comandes', en:'POS and Orders'}, items:[
-    {idx:0, label:{es:'Abrir una mesa', ca:'Obrir una taula', en:'Open a table'}},
-    {idx:1, label:{es:'Vincular una reserva al abrir mesa', ca:'Vincular una reserva en obrir taula', en:'Link a reservation when opening a table'}},
-    {idx:2, label:{es:'Añadir un plato a la comanda', ca:'Afegir un plat a la comanda', en:'Add a dish to the order'}},
-    {idx:3, label:{es:'Extras y modificadores', ca:'Extres i modificadors', en:'Extras and modifiers'}},
-    {idx:4, label:{es:'Añadir una nota al plato', ca:'Afegir una nota al plat', en:'Add a note to a dish'}},
-    {idx:5, label:{es:'Editar o borrar una nota', ca:'Editar o esborrar una nota', en:'Edit or remove a note'}},
-    {idx:6, label:{es:'Tandas y marchar a cocina', ca:'Torns i enviar a cuina', en:'Courses and firing to the kitchen'}},
-    {idx:7, label:{es:'Pantalla de Comandas Cocina', ca:'Pantalla de Comandes Cuina', en:'Kitchen Orders screen'}},
-    {idx:8, label:{es:'Cobrar y dividir la cuenta', ca:'Cobrar i dividir el compte', en:'Charging and splitting the bill'}},
-    {idx:9, label:{es:'Pedidos Take Away', ca:'Comandes Take Away', en:'Take Away orders'}},
-    {idx:10, label:{es:'Pedidos Delivery', ca:'Comandes Delivery', en:'Delivery orders'}},
-    {idx:11, label:{es:'Aceptar o rechazar pedidos online', ca:'Acceptar o rebutjar comandes en línia', en:'Accept or reject online orders'}},
-    {idx:12, label:{es:'Cierre de caja', ca:'Tancament de caixa', en:'Cash closure'}}
+    /* 17/12: los índices de aquí se habían quedado UNO por detrás desde que la pregunta «pedir en grupo» pasó a ser la primera (posición 0): cada tema abría la
+       respuesta de la pregunta anterior. `test/ayuda-grandes-dudas.mjs` comprueba ahora que cada tema abre una pregunta cuyas palabras clave lo describen. */
+    {idx:0, label:{es:'Pedir en grupo y pagar cada uno su parte', ca:'Demanar en grup i pagar cadascú la seva part', en:'Group ordering and paying your own share'}},
+    {idx:1, label:{es:'Abrir una mesa', ca:'Obrir una taula', en:'Open a table'}},
+    {idx:2, label:{es:'Vincular una reserva al abrir mesa', ca:'Vincular una reserva en obrir taula', en:'Link a reservation when opening a table'}},
+    {idx:3, label:{es:'Añadir un plato a la comanda', ca:'Afegir un plat a la comanda', en:'Add a dish to the order'}},
+    {idx:4, label:{es:'Extras y modificadores', ca:'Extres i modificadors', en:'Extras and modifiers'}},
+    {idx:5, label:{es:'Añadir una nota al plato', ca:'Afegir una nota al plat', en:'Add a note to a dish'}},
+    {idx:6, label:{es:'Editar o borrar una nota', ca:'Editar o esborrar una nota', en:'Edit or remove a note'}},
+    {idx:7, label:{es:'Tandas y marchar a cocina', ca:'Torns i enviar a cuina', en:'Courses and firing to the kitchen'}},
+    {idx:8, label:{es:'Pantalla de Comandas Cocina', ca:'Pantalla de Comandes Cuina', en:'Kitchen Orders screen'}},
+    {idx:9, label:{es:'Cobrar y dividir la cuenta', ca:'Cobrar i dividir el compte', en:'Charging and splitting the bill'}},
+    {idx:10, label:{es:'Pedidos Take Away', ca:'Comandes Take Away', en:'Take Away orders'}},
+    {idx:11, label:{es:'Pedidos Delivery', ca:'Comandes Delivery', en:'Delivery orders'}},
+    {idx:12, label:{es:'Aceptar o rechazar pedidos online', ca:'Acceptar o rebutjar comandes en línia', en:'Accept or reject online orders'}},
+    {idx:13, label:{es:'Cierre de caja', ca:'Tancament de caixa', en:'Cash closure'}}
   ]},
   { cat:{es:'Carta y Menús', ca:'Carta i Menús', en:'Menu'}, items:[
-    {idx:13, label:{es:'Crear y organizar tu carta', ca:'Crear i organitzar la teva carta', en:'Create and organize your menu'}},
-    {idx:14, label:{es:'Marcar un plato agotado', ca:'Marcar un plat esgotat', en:'Mark a dish as sold out'}},
-    {idx:15, label:{es:'Configurar extras en un plato', ca:'Configurar extres en un plat', en:'Configure extras on a dish'}},
-    {idx:16, label:{es:'Importar plato desde Escandallo', ca:'Importar plat des de l’Escandall', en:'Import a dish from Costing'}},
-    {idx:17, label:{es:'Crear menús de precio fijo', ca:'Crear menús de preu fix', en:'Create combo menus'}}
+    {idx:14, label:{es:'Crear y organizar tu carta', ca:'Crear i organitzar la teva carta', en:'Create and organize your menu'}},
+    {idx:15, label:{es:'Marcar un plato agotado', ca:'Marcar un plat esgotat', en:'Mark a dish as sold out'}},
+    {idx:16, label:{es:'Configurar extras en un plato', ca:'Configurar extres en un plat', en:'Configure extras on a dish'}},
+    {idx:17, label:{es:'Importar plato desde Escandallo', ca:'Importar plat des de l’Escandall', en:'Import a dish from Costing'}},
+    {idx:18, label:{es:'Crear menús de precio fijo', ca:'Crear menús de preu fix', en:'Create combo menus'}}
   ]},
   { cat:{es:'Reservas y Clientes', ca:'Reserves i Clients', en:'Reservations and Customers'}, items:[
-    {idx:18, label:{es:'Crear una reserva', ca:'Crear una reserva', en:'Create a reservation'}},
-    {idx:19, label:{es:'Asignar mesa a una reserva', ca:'Assignar taula a una reserva', en:'Assign a table to a reservation'}},
-    {idx:20, label:{es:'Marcar la llegada del cliente', ca:'Marcar l’arribada del client', en:'Mark customer arrival'}},
-    {idx:21, label:{es:'Añadir un cliente nuevo', ca:'Afegir un client nou', en:'Add a new customer'}},
-    {idx:22, label:{es:'Puntos de fidelización', ca:'Punts de fidelització', en:'Loyalty points'}}
+    {idx:19, label:{es:'Crear una reserva', ca:'Crear una reserva', en:'Create a reservation'}},
+    {idx:20, label:{es:'Asignar mesa a una reserva', ca:'Assignar taula a una reserva', en:'Assign a table to a reservation'}},
+    {idx:21, label:{es:'Marcar la llegada del cliente', ca:'Marcar l’arribada del client', en:'Mark customer arrival'}},
+    {idx:22, label:{es:'Añadir un cliente nuevo', ca:'Afegir un client nou', en:'Add a new customer'}},
+    {idx:23, label:{es:'Puntos de fidelización', ca:'Punts de fidelització', en:'Loyalty points'}},
+    {idx:41, label:{es:'Mi reserva o pedido web no se confirma', ca:'La meva reserva o comanda web no es confirma', en:'My reservation or web order is not confirmed'}}
   ]},
   { cat:{es:'Cocina y Costes', ca:'Cuina i Costos', en:'Kitchen and Costing'}, items:[
-    {idx:23, label:{es:'Mega Lista de ingredientes', ca:'Mega Llista d’ingredients', en:'Master ingredient list'}},
-    {idx:24, label:{es:'Ficha técnica y coste del plato', ca:'Fitxa tècnica i cost del plat', en:'Technical sheet and dish cost'}},
-    {idx:25, label:{es:'Control de stock y pedidos a proveedor', ca:'Control d’estoc i comandes a proveïdor', en:'Stock control and purchase orders'}}
+    {idx:24, label:{es:'Mega Lista de ingredientes', ca:'Mega Llista d’ingredients', en:'Master ingredient list'}},
+    {idx:25, label:{es:'Ficha técnica y coste del plato', ca:'Fitxa tècnica i cost del plat', en:'Technical sheet and dish cost'}},
+    {idx:26, label:{es:'Control de stock y pedidos a proveedor', ca:'Control d’estoc i comandes a proveïdor', en:'Stock control and purchase orders'}}
   ]},
   { cat:{es:'Personal y Limpieza', ca:'Personal i Neteja', en:'Staff and Cleaning'}, items:[
-    {idx:26, label:{es:'Horario del personal y tareas', ca:'Horari del personal i tasques', en:'Staff schedule and tasks'}},
-    {idx:27, label:{es:'Plan de limpieza (APPCC)', ca:'Pla de neteja (APPCC)', en:'Cleaning plan (HACCP)'}},
-    {idx:39, label:{es:'Dar de alta a un empleado', ca:'Donar d’alta un empleat', en:'Add a new employee'}}
+    {idx:27, label:{es:'Horario del personal y tareas', ca:'Horari del personal i tasques', en:'Staff schedule and tasks'}},
+    {idx:28, label:{es:'Plan de limpieza (APPCC)', ca:'Pla de neteja (APPCC)', en:'Cleaning plan (HACCP)'}},
+    {idx:40, label:{es:'Dar de alta a un empleado', ca:'Donar d’alta un empleat', en:'Add a new employee'}}
   ]},
   { cat:{es:'Gestión y Marketing', ca:'Gestió i Marketing', en:'Management and Marketing'}, items:[
-    {idx:28, label:{es:'Promoción y marketing', ca:'Promoció i marketing', en:'Promotion and marketing'}},
-    {idx:29, label:{es:'Panel de Control (Dashboard)', ca:'Tauler de Control (Dashboard)', en:'Dashboard'}},
-    {idx:30, label:{es:'Gestión Económica y punto de equilibrio', ca:'Gestió Econòmica i punt d’equilibri', en:'Financial management and break-even'}},
+    {idx:29, label:{es:'Promoción y marketing', ca:'Promoció i marketing', en:'Promotion and marketing'}},
+    {idx:30, label:{es:'Panel de Control (Dashboard)', ca:'Tauler de Control (Dashboard)', en:'Dashboard'}},
+    {idx:31, label:{es:'Gestión Económica y punto de equilibrio', ca:'Gestió Econòmica i punt d’equilibri', en:'Financial management and break-even'}},
     {idx:42, label:{es:'Objetivos de ventas y resultado', ca:'Objectius de vendes i resultat', en:'Sales and result targets'}},
     {idx:43, label:{es:'Avisos de pago y recibos domiciliados', ca:'Avisos de pagament i rebuts domiciliats', en:'Payment reminders and direct debits'}},
     {idx:44, label:{es:'Cambios descartados y otros avisos', ca:'Canvis descartats i altres avisos', en:'Discarded changes and other notices'}}
   ]},
   { cat:{es:'Configuración y Cuenta', ca:'Configuració i Compte', en:'Settings and Account'}, items:[
-    {idx:31, label:{es:'PIN y bloqueo de acceso', ca:'PIN i bloqueig d’accés', en:'PIN and access lock'}},
-    {idx:32, label:{es:'Conectar tu nube (Firebase)', ca:'Connectar el teu núvol (Firebase)', en:'Connect your cloud (Firebase)'}},
-    {idx:33, label:{es:'Cambiar el idioma', ca:'Canviar l’idioma', en:'Change the language'}},
-    {idx:34, label:{es:'Activar tu licencia', ca:'Activar la teva llicència', en:'Activate your license'}},
-    {idx:35, label:{es:'Repetir el tour guiado', ca:'Repetir el tour guiat', en:'Replay the guided tour'}},
-    {idx:36, label:{es:'Enlace público y código QR', ca:'Enllaç públic i codi QR', en:'Public link and QR code'}},
-    {idx:37, label:{es:'Configurar el aforo', ca:'Configurar l’aforament', en:'Set your venue capacity'}},
-    {idx:38, label:{es:'VeriFactu (facturación electrónica)', ca:'VeriFactu (facturació electrònica)', en:'VeriFactu (electronic invoicing)'}}
+    {idx:32, label:{es:'PIN y bloqueo de acceso', ca:'PIN i bloqueig d’accés', en:'PIN and access lock'}},
+    {idx:33, label:{es:'Conectar tu nube (Firebase)', ca:'Connectar el teu núvol (Firebase)', en:'Connect your cloud (Firebase)'}},
+    {idx:34, label:{es:'Cambiar el idioma', ca:'Canviar l’idioma', en:'Change the language'}},
+    {idx:35, label:{es:'Activar tu licencia', ca:'Activar la teva llicència', en:'Activate your license'}},
+    {idx:36, label:{es:'Repetir el tour guiado', ca:'Repetir el tour guiat', en:'Replay the guided tour'}},
+    {idx:37, label:{es:'Enlace público y código QR', ca:'Enllaç públic i codi QR', en:'Public link and QR code'}},
+    {idx:38, label:{es:'Configurar el aforo', ca:'Configurar l’aforament', en:'Set your venue capacity'}},
+    {idx:39, label:{es:'VeriFactu (facturación electrónica)', ca:'VeriFactu (facturació electrònica)', en:'VeriFactu (electronic invoicing)'}}
   ]}
 ];
 function renderHelpTopics(){
@@ -1760,19 +1823,28 @@ function sendUrgentHelpAlert(){
 function markChatRead(channel){
   let hasta = new Date().toISOString();
   (DB.chatMessages || []).forEach(m => { if(m.channel === channel && m.ts > hasta) hasta = m.ts; });
-  localStorage.setItem('chatLastRead_'+channel, hasta);
+  localStorage.setItem(chatLeidoClave(channel), hasta);
   if(typeof avisosProgramar === 'function') avisosProgramar();   // leer un chat apaga su aviso en la campana
 }
 /* Lo que ya estaba leído al ENTRAR en cada canal: lo posterior se pinta resaltado («Nuevo») mientras dure esta visita,
    también lo que llegue con el panel abierto. Al volver a entrar ya cuenta como leído. */
 const chatLeidoAlEntrar = {};
-function chatRecordarLeido(channel){ chatLeidoAlEntrar[channel] = localStorage.getItem('chatLastRead_'+channel) || ''; }
+/* 17/12: «leído hasta» es de ESTE aparato Y de este negocio (lsClaveDeNegocio): con dos negocios en el mismo aparato, leer el chat de uno daba por leído el del otro.
+   El negocio por defecto conserva la clave de siempre, así que no se pierde lo ya guardado. */
+function chatLeidoClave(channel){ return lsClaveDeNegocio('chatLastRead_' + channel); }
+function chatRecordarLeido(channel){ chatLeidoAlEntrar[channel] = localStorage.getItem(chatLeidoClave(channel)) || ''; }
 let chatPintados = -1;
 /* Llega algo de la nube: el contador se recalcula SIN que nadie toque nada y, si el chat está abierto, se pinta lo nuevo. */
 function chatAlLlegarDeLaNube(){
   const n = (DB.chatMessages || []).length;
   const panel = document.getElementById('chat-panel');
   if(panel && panel.classList.contains('active') && n !== chatPintados) renderChatMessages();
+  /* 17/12: con la ventana de mensajes directos abierta, lo que llega de otro aparato se pinta al momento (antes solo al cerrarla y volver a abrirla) y, como se
+     está mirando, cuenta como leído (si no, la respuesta que estabas viendo salía luego como «sin leer»). */
+  if(typeof dmChatEmployeeId !== 'undefined' && dmChatEmployeeId != null && document.getElementById('dm-chat-messages')){
+    renderDirectChatMessages();
+    markChatRead(directChatChannel(dmChatEmployeeId));
+  }
   updateChatBadge();
 }
 function updateChatBadge(){
@@ -1786,7 +1858,7 @@ function updateChatBadge(){
   const panelAbierto = !!(document.getElementById('chat-panel') && document.getElementById('chat-panel').classList.contains('active'));
   visibleChatChannels().forEach(c => {
     if(panelAbierto && c === currentChatChannel){ markChatRead(c); return; }
-    const lastRead = localStorage.getItem('chatLastRead_'+c);
+    const lastRead = localStorage.getItem(chatLeidoClave(c));
     const count = (DB.chatMessages||[]).filter(m => m.channel===c && String(m.authorId) !== String(yo) && (!lastRead || m.ts > lastRead)).length;
     unread += count;
   });
@@ -1819,7 +1891,7 @@ let dmChatEmployeeId = null;
 let dmChatAsOwner = false;
 function directChatUnreadCount(employeeId, asOwner){
   const channel = directChatChannel(employeeId);
-  const lastRead = localStorage.getItem('chatLastRead_'+channel);
+  const lastRead = localStorage.getItem(chatLeidoClave(channel));
   const otherAuthor = asOwner ? String(employeeId) : 'owner';
   return (DB.chatMessages||[]).filter(m => m.channel===channel && String(m.authorId)===otherAuthor && (!lastRead || m.ts > lastRead)).length;
 }
@@ -1872,6 +1944,7 @@ function sendDirectChatMessage(){
   saveDB();
   input.value = '';
   renderDirectChatMessages();
+  markChatRead(directChatChannel(dmChatEmployeeId));
 }
 
 /* ============== Áreas de trabajo ============== */
