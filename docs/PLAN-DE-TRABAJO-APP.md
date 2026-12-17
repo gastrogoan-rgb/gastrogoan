@@ -1,6 +1,6 @@
 # Plan de trabajo de la app (dictado por el dueño el 12/12/2026)
 
-> **Estado: GUARDADO, SIN EJECUTAR.** El dueño pidió solo guardarlo y seguir con la web. Se ejecuta cuando él lo diga (previsto: a partir del miércoles 16/12, con su lista de hallazgos del barrido y la mía).
+> **Estado: EN EJECUCIÓN desde el 16/12** (el dueño: «ponte a ello, crea el plan y ejecútalo»). Tanda 1 hecha; ver «Registro de avance».
 > Este documento es el **encargo completo**, el **prompt de trabajo**, el **plan** y la **lista de comprobación**. Si algo de aquí contradice a `CLAUDE.md`, se pregunta antes de tocar; si no hay contradicción, manda este plan.
 
 ---
@@ -225,4 +225,12 @@ Orden recomendado: T1 → T3 → T9 → T10 (lo que más afecta al servicio) y e
 
 ## 11. Registro de avance
 
-_(vacío: se rellena al ejecutar cada tanda con fecha, sello de versión y prueba.)_
+- **16-17/12 · Tanda 1 (bloque 1: inicio, acceso y cuentas) — HECHA.** Prueba nueva `test/acceso-bloque1.mjs` (21 casos, en `todo.sh`), `test/vision-global.mjs` (+3), `test/frases-dia.mjs` (reescrita).
+  - Cambio de PIN: no crea una cuenta vacía si ya se mudó en otro aparato; reintento tras corte no dice «en uso»; sin esperas sin tope; la cola de la lista de negocios ya no resucita la ruta vieja (PIN viejo).
+  - «¿Olvidaste tu PIN?»: la recuperación por email no pisa la entrada guardada antes de saber si el cambio sale bien. Doble Enter = una sola entrada.
+  - Selector: nunca negocios de otra cuenta (buscar, desplegar grupo, sucursales); quitar el abierto nunca deja abierto uno ajeno; el nombre del abierto sale de Mi Negocio y corrige la copia del selector y de la cuenta.
+  - Sucursal: no copia `plan360*` ni `fiscalFijado`; la lista de la cuenta guarda `parentCode` y los demás aparatos la ven como sucursal; aviso si el padre no tiene datos en ese aparato.
+  - Visión global: tickets de plataforma (pedidosN), «datos de este aparato hasta el…», nota del mes en curso.
+  - Frases: 296 de 74 autores del sector, todas con fuente; fuera escritores/políticos y 68 atribuidas a chefs sin verificar; Batali fuera por riesgo de imagen (decisión del dueño pendiente).
+  - Comprar licencia: el enlace responde (240 € + IVA, sin instalación); el dueño debe confirmar con un clic que Stripe lo tiene activo.
+  - Pendiente del bloque 1 para el barrido con el dueño: lo que él encontró (no llegó al chat) y la revisión de permisos de empleados.
