@@ -8187,3 +8187,7 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
   .tp-mesa.tp-pend{animation:mesa-avisa 1.8s ease-in-out infinite}
   @keyframes mesa-avisa{0%,100%{box-shadow:inset 4px 0 0 #B4432F,0 0 0 0 rgba(180,67,47,0)}50%{box-shadow:inset 4px 0 0 #B4432F,0 0 0 4px rgba(180,67,47,.25)}}
 }
+
+/* Pedido → Empaquetado → Reparto (17/12): con varias pestañas, «Pedido» no se estira a todo el ancho. */
+.tp-or-pest .tp-or-pestana.tp-or-pest-compacta{flex:0 1 auto !important;white-space:nowrap}
+.tp-or-pest-empaque .badge{margin-left:4px}

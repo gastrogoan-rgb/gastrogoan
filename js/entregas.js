@@ -351,6 +351,13 @@ function refreshEntregaUI(orderId){
   if(document.querySelector('.modal-overlay.active') && !document.getElementById('repartos-control-modal-body')) renderTableOrderModal(orderId);
   else if(typeof renderTPV === 'function') renderTPV();
 }
+// Resumen para la pestaña «Empaquetado»: «2/3» artículos metidos en bolsa.
+function entEmpaqueResumen(order){
+  const lineas = entEmpaquetadoLineas(order), c = (order.empaq && order.empaq.c) || {};
+  if(!lineas.length) return '';
+  const hechos = lineas.filter(x => c[x.k]).length;
+  return ` <span class="badge ${hechos === lineas.length ? 'badge-green' : 'badge-amber'} txt-xs">${hechos}/${lineas.length}</span>`;
+}
 function entEmpaquetadoHtml(order){
   const lineas = entEmpaquetadoLineas(order), c = (order.empaq && order.empaq.c) || {}, bolsas = (order.empaq && order.empaq.bolsas) || 1;
   const hechos = lineas.filter(x => c[x.k]).length;
@@ -385,6 +392,20 @@ function entImprimirEtiquetas(orderId){
     <div style="font-size:30px;font-weight:800;margin-top:4px;border-top:1px dashed #000;padding-top:4px">${escapeHtml(gl({es:'BOLSA', ca:'BOSSA', en:'BAG'}))} ${i} / ${n}</div>
     ${alergia ? `<div style="border:2px solid #000;margin-top:6px;padding:3px;font-weight:700;font-size:14px">⚠ ${escapeHtml(gl({es:'ALERGIAS: revisar', ca:'AL·LÈRGIES: revisar', en:'ALLERGIES: check'}))}</div>` : ''}
   </div>`;
+  /* TIQUETERA PRIMERO (17/12): lo que se imprime en rollo sale por la impresora de comandas, no por la del navegador. Si el negocio imprime
+     (Mi Negocio → Impresoras) y hay una tiquetera activa que lleve comida o todo, cada etiqueta sale por ella como un vale corto (nombre,
+     canal y hora, Nº, bolsa i/n y aviso de alergias); si no, se mantiene la vía de siempre (impresora del navegador). */
+  const modo = (DB.business && DB.business.comandas && DB.business.comandas.modo) || 'pantalla';
+  const tiqueteras = (modo === 'impresion' && typeof ensureComandaPrinters === 'function') ? ensureComandaPrinters().filter(p => p.activo && ['todo', 'comida'].includes(p.contenido)) : [];
+  if(tiqueteras.length && typeof printComandaTicket === 'function'){
+    const p = tiqueteras[0];
+    for(let i = 1; i <= n; i++){
+      const lineas = [{qty: '', name: order.clienteNombre || togoOrderLabel(order), notas: ''}, {qty: '', name: (order.tipo === 'delivery' ? gl({es:'Domicilio', ca:'Domicili', en:'Delivery'}) : gl({es:'Para recoger', ca:'Per recollir', en:'Pickup'})) + ' · ' + hora, notas: ''}, {qty: '', name: 'Nº ' + ref, notas: ''}];
+      if(alergia) lineas.push({qty: '', name: '⚠ ' + gl({es:'ALERGIAS: revisar', ca:'AL·LÈRGIES: revisar', en:'ALLERGIES: check'}), notas: ''});
+      printComandaTicket(p.nombre, '🛍 ' + gl({es:'BOLSA', ca:'BOSSA', en:'BAG'}) + ' ' + i + ' / ' + n, lineas, p.anchoTicket, null, p.id);
+    }
+    return;
+  }
   let h = ''; for(let i = 1; i <= n; i++) h += una(i);
   printViaBrowser(h, ancho, gl({es:'Etiquetas de bolsa', ca:'Etiquetes de bossa', en:'Bag labels'}), {html: true});
 }

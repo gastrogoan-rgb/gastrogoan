@@ -355,6 +355,7 @@ lanzar; node test/tpv-anulaciones-dia.mjs > "$SALIDA/tpvanuldia.txt" 2>&1 & PTAD
 lanzar; node test/tpv-lista-espera.mjs > "$SALIDA/tpvlistaesp.txt" 2>&1 & PTLE=$!
 lanzar; node test/tpv-agotado-avisa.mjs > "$SALIDA/tpvagotado.txt" 2>&1 & PTAG=$!
 lanzar; node test/tpv-mesas-avisan.mjs > "$SALIDA/tpvmesasav.txt" 2>&1 & PTMA=$!
+lanzar; node test/tpv-delivery-secciones.mjs > "$SALIDA/tpvdelsec.txt" 2>&1 & PTDS=$!
 lanzar; bash test/emulador/topes-reglas.sh > "$SALIDA/topesreglas.txt" 2>&1 & PTOPES=$!
 lanzar; node test/iconos.mjs > "$SALIDA/iconos.txt" 2>&1 & P87=$!
 lanzar; node test/sw-legal.mjs > "$SALIDA/sw-legal.txt" 2>&1 & P88=$!
@@ -647,6 +648,7 @@ espera $PTAD "TPV: anulaciones por día (tira de días con su cuenta, filtra, se
 espera $PTLE "TPV: lista de espera con puesto en la cola, cronómetro por cliente con color, tiempo prometido y aviso por WhatsApp" "$SALIDA/tpvlistaesp.txt" "todos los casos pasaron"
 espera $PTAG "Marcar agotado avisa a todos: chat general (urgente, 3 idiomas), franja «Agotado ahora» en TPV y cocina, y vale impreso en cada impresora activa" "$SALIDA/tpvagotado.txt" "todos los casos pasaron"
 espera $PTMA "TPV: la mesa avisa sola en el plano (comida lista en el pase, plato agotado), se apaga al entrar y sin movimiento sigue viéndose" "$SALIDA/tpvmesasav.txt" "todos los casos pasaron"
+espera $PTDS "TPV delivery: sin camarero, pestañas Pedido → Empaquetado → Reparto y etiqueta de bolsa por la tiquetera" "$SALIDA/tpvdelsec.txt" "todos los casos pasaron"
 
 espera $PVM2 "Vídeo móvil, paquete 2 (TPV, Comandas Cocina, Reservas, Promoción, Clientes): cabecera de comanda, tiempos legibles, columna única en Cocina, calendarios y filtros a 320-430 px" "$SALIDA/videom2.txt" "casos pasaron"
 espera $PVM4 "Vídeo móvil, paquete 4 (Cocina): teclado numérico, cantidades pequeñas, plurales, Stock con etiqueta viva y orden fijo, Personal, Distribución, alérgenos que envuelven y fechas legibles" "$SALIDA/cocina-movil.txt" "Todo en orden"

@@ -212,6 +212,10 @@ function tpvMarcarAvisosVistos(order){
   order.visto = v;
   saveDB();
 }
+// ¿Este pedido necesita la pestaña «Empaquetado»? (reparto propio, recoger pedido por la web o por teléfono) y ya lleva algo. (17/12)
+function tpvTieneEmpaque(order){
+  return !!order && (esRepartoPropio(order) || (order.tipo === 'takeaway' && order.origenOnline) || order.origenTelefono) && (order.items || []).length > 0;
+}
 function renderMesaCard(table){
   const est = tpvEstadoMesa(table);
   const order = est.order, phase = est.phase;
@@ -657,7 +661,7 @@ function renderTableOrderModal(orderId){
   const camareroFijo = order.camareroId != null || order.openedByOwner;
   // 18/11 (dueño): el camarero NO se enseña en la comanda —la app ya sabe quién toma la nota y se ve en la vista general de mesas—.
   // Solo sale un botón cuando la mesa NO tiene camarero y hay que asignarlo.
-  const camareroBadge = (DB.employees.length && !camareroFijo)
+  const camareroBadge = (DB.employees.length && !camareroFijo && order.tipo !== 'delivery')   // un domicilio no lleva camarero (17/12): lo lleva el repartidor
     ? `<button type="button" class="btn btn-sm btn-fino tp-or-peq" onclick="openSetCamareroModal(${order.id})" title="${t('title.changeWaiter')}"><i class="ti ti-user"></i> ${camareroLabel}</button>`
     : '';
   // Alérgenos: botón pequeño. Con alérgenos avisados se pone rojo y cuenta cuántos; el detalle está dentro (promptTableAllergens).
@@ -755,8 +759,9 @@ function renderTableOrderModal(orderId){
     <div class="tp-or-vista" role="tablist" aria-label="${escapeHtml(gl({es:'Vista de la mesa', ca:'Vista de la taula', en:'Table view'}))}">
       <div class="tp-or-pest">
         ${soloConsulta ? '' : `<button type="button" role="tab" class="tp-or-pestana tp-or-pest-nota${panel === 'carta' ? ' is-on' : ''}" aria-selected="${panel === 'carta'}" onclick="setTpvOrderMobilePane('carta', ${order.id})"><i class="ti ti-pencil-plus"></i> ${escapeHtml(gl({es:'Tomar nota', ca:'Prendre nota', en:'Take order'}))}</button>`}
-        <button type="button" role="tab" class="tp-or-pestana${(panel === 'comanda' || (soloConsulta && panel !== 'reparto')) ? ' is-on' : ''}" aria-selected="${panel === 'comanda' || (soloConsulta && panel !== 'reparto')}" onclick="setTpvOrderMobilePane('comanda', ${order.id})"><i class="ti ti-clipboard-list"></i> ${escapeHtml(gl({es:'Pedido', ca:'Comanda', en:'Order'}))}${unidades ? ` <b class="tp-or-barra-n">${unidades}</b>` : ''} <span class="tp-or-pest-tot">${fmtMoney(total)}</span></button>
-        ${(esRepartoPropio(order) || (order.tipo === 'takeaway' && order.origenOnline) || order.origenTelefono) ? `<button type="button" role="tab" class="tp-or-pestana tp-or-pest-reparto${panel === 'reparto' ? ' is-on' : ''}" aria-selected="${panel === 'reparto'}" onclick="setTpvOrderMobilePane('reparto', ${order.id})"><i class="ti ti-moped"></i> ${escapeHtml(order.tipo === 'delivery' ? gl({es:'Reparto', ca:'Repartiment', en:'Delivery'}) : gl({es:'Empaquetado', ca:'Empaquetat', en:'Packing'}))}${esRepartoPropio(order) ? repartoStatusBadgeHtml(order) : ''}</button>` : ''}
+        <button type="button" role="tab" class="tp-or-pestana${tpvTieneEmpaque(order) ? ' tp-or-pest-compacta' : ''}${(panel === 'comanda' || (soloConsulta && panel !== 'reparto' && panel !== 'empaque')) ? ' is-on' : ''}" aria-selected="${panel === 'comanda' || (soloConsulta && panel !== 'reparto' && panel !== 'empaque')}" onclick="setTpvOrderMobilePane('comanda', ${order.id})"><i class="ti ti-clipboard-list"></i> ${escapeHtml(gl({es:'Pedido', ca:'Comanda', en:'Order'}))}${unidades ? ` <b class="tp-or-barra-n">${unidades}</b>` : ''} <span class="tp-or-pest-tot">${fmtMoney(total)}</span></button>
+        ${tpvTieneEmpaque(order) ? `<button type="button" role="tab" class="tp-or-pestana tp-or-pest-reparto tp-or-pest-empaque${panel === 'empaque' ? ' is-on' : ''}" aria-selected="${panel === 'empaque'}" onclick="setTpvOrderMobilePane('empaque', ${order.id})"><i class="ti ti-package"></i> ${escapeHtml(gl({es:'Empaquetado', ca:'Empaquetat', en:'Packing'}))}${(typeof entEmpaqueResumen === 'function') ? entEmpaqueResumen(order) : ''}</button>` : ''}
+        ${esRepartoPropio(order) ? `<button type="button" role="tab" class="tp-or-pestana tp-or-pest-reparto${panel === 'reparto' ? ' is-on' : ''}" aria-selected="${panel === 'reparto'}" onclick="setTpvOrderMobilePane('reparto', ${order.id})"><i class="ti ti-moped"></i> ${escapeHtml(gl({es:'Reparto', ca:'Repartiment', en:'Delivery'}))}${repartoStatusBadgeHtml(order)}</button>` : ''}
       </div>
     </div>
     ${renderOrderClientNotesHtml(order)}
@@ -767,10 +772,11 @@ function renderTableOrderModal(orderId){
         ${selectorHtml}
         ${soloConsulta ? '' : tpvBandejaHtml(order)}
       </section>
-      <section class="tp-or-col tp-or-comanda ${(panel === 'comanda' || (soloConsulta && panel !== 'reparto')) ? 'tpv-pane-active' : ''}" aria-label="${escapeHtml(t('label.order'))}">
+      <section class="tp-or-col tp-or-comanda ${(panel === 'comanda' || (soloConsulta && panel !== 'reparto' && panel !== 'empaque')) ? 'tpv-pane-active' : ''}" aria-label="${escapeHtml(t('label.order'))}">
         ${comandaHtml}
       </section>
-      ${(esRepartoPropio(order) || (order.tipo === 'takeaway' && order.origenOnline) || order.origenTelefono) ? `<section class="tp-or-col tp-or-repartocol ${panel === 'reparto' ? 'tpv-pane-active' : ''}" aria-label="${escapeHtml(gl({es:'Reparto', ca:'Repartiment', en:'Delivery'}))}">${esRepartoPropio(order) ? renderRepartoControlCardHtml(order) : ''}${typeof entEmpaquetadoHtml === 'function' && (order.items || []).length ? entEmpaquetadoHtml(order) : ''}${typeof entOrdenCocinaHtml === 'function' ? entOrdenCocinaHtml(order) : ''}</section>` : ''}
+      ${tpvTieneEmpaque(order) ? `<section class="tp-or-col tp-or-repartocol tp-or-empaquecol ${panel === 'empaque' ? 'tpv-pane-active' : ''}" aria-label="${escapeHtml(gl({es:'Empaquetado', ca:'Empaquetat', en:'Packing'}))}">${typeof entEmpaquetadoHtml === 'function' ? entEmpaquetadoHtml(order) : ''}${typeof entOrdenCocinaHtml === 'function' ? entOrdenCocinaHtml(order) : ''}</section>` : ''}
+      ${esRepartoPropio(order) ? `<section class="tp-or-col tp-or-repartocol ${panel === 'reparto' ? 'tpv-pane-active' : ''}" aria-label="${escapeHtml(gl({es:'Reparto', ca:'Repartiment', en:'Delivery'}))}">${renderRepartoControlCardHtml(order)}</section>` : ''}
     </div>
     <div class="modal-footer tp-or-pie">${actionButtons}</div>
   `, {order: true});
