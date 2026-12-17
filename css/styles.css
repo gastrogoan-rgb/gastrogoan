@@ -8046,3 +8046,11 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
 .gg-aviso-urgente .gg-au-ok{flex:none;min-width:44px;min-height:44px !important;background:#fff !important;color:var(--red) !important;border-color:#fff !important}
 @media (prefers-reduced-motion:no-preference){.gg-aviso-urgente{animation:ggAuEntra .35s cubic-bezier(.16,1,.3,1)}}
 @keyframes ggAuEntra{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+
+/* ── Tickets de cocina sin huecos (17/12, tanda 3): cada ticket va a la columna más baja (kdsAcomodar, js/tpv.js). ── */
+.grid-kds.kds-masonry{display:flex;columns:auto;gap:22px;align-items:flex-start}
+.grid-kds.kds-masonry>.kds-col{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:22px}
+.grid-kds.kds-masonry>.kds-col>*{margin:0}
+@media (max-width:1100px){.grid-kds.kds-masonry,.grid-kds.kds-masonry>.kds-col{gap:12px}}
+/* TPV: con «Avisar a cocina» la botonera pasa a 7-8 botones; en pantallas anchas van en 4 columnas (2 filas) para que la primera mesa se siga viendo sin bajar. */
+@media (min-width:701px){.tp-acciones.tp-botonera{grid-template-columns:repeat(4,minmax(0,1fr));flex:1 1 0;min-width:0}.tp-botonera .btn{padding-left:8px !important;padding-right:8px !important;font-size:12px !important}}

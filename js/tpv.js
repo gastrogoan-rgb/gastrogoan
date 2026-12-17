@@ -2940,6 +2940,37 @@ function renderChaosCocinaHtml(allOrders){
   return cabecera + pase + vistas + `<div class="cz-grid">${tarjetas}</div>`;
 }
 
+/* 17/12 (dueño: «aunque haya tickets de distintas medidas que no queden espacios huecos»). Con columnas CSS (`columns`) un ticket alto que no cabe al final de una
+   columna salta a la siguiente y deja un HUECO debajo de la anterior. Ahora cada ticket va a la columna MÁS BAJA en ese momento (el orden de llegada se respeta:
+   el más antiguo arriba a la izquierda): las columnas acaban casi a la misma altura sea cual sea el alto de cada ticket. En móvil (una columna) no hace nada.
+   Se coloca moviendo los propios nodos: sus botones y su estado siguen siendo los mismos. */
+function kdsAcomodar(){
+  document.querySelectorAll('#comandascocina-content .grid-kds').forEach(g => {
+    const items = [...g.querySelectorAll(':scope > .kds-col > *')].concat([...g.querySelectorAll(':scope > *:not(.kds-col)')]);
+    // El orden original es el del DOM antes de colocar: si ya está en columnas, se reconstruye por posición de llegada (data-kds-i).
+    items.forEach((it, i) => { if(it.dataset.kdsI === undefined) it.dataset.kdsI = String(i); });
+    items.sort((x, y) => Number(x.dataset.kdsI) - Number(y.dataset.kdsI));
+    const w = innerWidth, movil = w <= 600;
+    const gap = w <= 1100 ? 12 : 22, minCol = w <= 1100 ? 310 : 340;
+    const ancho = g.clientWidth || g.parentElement.clientWidth || w;
+    const n = movil ? 1 : Math.max(1, Math.floor((ancho + gap) / (minCol + gap)));
+    const hechas = g.querySelectorAll(':scope > .kds-col').length;
+    if(n === 1 || movil){
+      if(hechas){ items.forEach(it => g.appendChild(it)); g.querySelectorAll(':scope > .kds-col').forEach(c => c.remove()); }
+      g.classList.remove('kds-masonry'); return;
+    }
+    if(hechas === n && g.classList.contains('kds-masonry') && items.length === g.querySelectorAll(':scope > .kds-col > *').length && g.__kdsN === n && !g.__kdsRehacer) return;
+    g.classList.add('kds-masonry'); g.__kdsN = n; g.__kdsRehacer = false;
+    g.querySelectorAll(':scope > .kds-col').forEach(c => c.remove());
+    const cols = Array.from({length: n}, () => { const c = document.createElement('div'); c.className = 'kds-col'; g.appendChild(c); return c; });
+    items.forEach(it => { const baja = cols.reduce((m, c) => (c.offsetHeight < m.offsetHeight ? c : m), cols[0]); baja.appendChild(it); });
+  });
+}
+if(typeof window !== 'undefined' && !window.__kdsResize){
+  window.__kdsResize = true;
+  let t = 0;
+  window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { document.querySelectorAll('#comandascocina-content .grid-kds').forEach(g => { g.__kdsRehacer = true; }); kdsAcomodar(); }, 150); });
+}
 function renderComandasCocina(){
   const box = document.getElementById('comandascocina-content');
   if(!box) return;
@@ -2947,7 +2978,7 @@ function renderComandasCocina(){
      contenido, y como los tickets entran con una animación de aparición, cada 3 s la pantalla entera
      «parpadeaba». Ahora solo se toca el DOM si el HTML ha cambiado de verdad (un minuto más, un plato
      marcado, un pedido nuevo); si es idéntico no se hace nada. */
-  const pintar = html => { if(box.__ultimoHtml !== html){ box.innerHTML = html; box.__ultimoHtml = html; } };
+  const pintar = html => { if(box.__ultimoHtml !== html){ box.innerHTML = html; box.__ultimoHtml = html; kdsAcomodar(); } };
 
   /* Red de seguridad, además de que acceptOnlineOrder ya no marcha las líneas
      de un pedido programado: un pedido para dentro de dos semanas no puede
