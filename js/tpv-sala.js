@@ -103,6 +103,7 @@ function tpvBarraHtml(){
       <button type="button" class="btn btn-fino tp-caja" id="tpv-close-cash-btn" onclick="openCashClosureModal()"><i class="ti ti-cash-register"></i> ${larg(t('btn.cashClose'), gl({es:'Caja', ca:'Caixa', en:'Cash'}))}</button>
       <button type="button" class="btn btn-fino" onclick="openVoidLogModal()"><i class="ti ti-alert-triangle"></i> ${larg(t('title.voidLog'), gl({es:'Anulaciones', ca:'Anul·lacions', en:'Voids'}))}</button>
       <button type="button" class="btn btn-fino" onclick="openMarkDishOutModal()"><i class="ti ti-flame-off"></i> ${larg(t('btn.markDishOut'), gl({es:'Agotado', ca:'Esgotat', en:'Sold out'}))}</button>
+      <button type="button" class="btn btn-fino" onclick="openAvisoCocinaModal()"><i class="ti ti-bell-ringing"></i> ${larg(gl({es:'Avisar a cocina', ca:'Avisar la cuina', en:'Alert the kitchen'}), gl({es:'Cocina', ca:'Cuina', en:'Kitchen'}))}</button>
       <button type="button" class="btn btn-fino" onclick="openCashClosureHistory()"><i class="ti ti-history"></i> ${larg(t('title.cashHistory'), gl({es:'Arqueos', ca:'Arqueigs', en:'Closures'}))}</button>
       ${cajon ? `<button type="button" class="btn btn-fino" onclick="openCashDrawerManually()"><i class="ti ti-cash"></i> ${larg(t('drawer.openBtn'), gl({es:'Cajón', ca:'Calaix', en:'Drawer'}))}</button>` : ''}
     </div>

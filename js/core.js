@@ -11932,6 +11932,35 @@ function plan360RepararVacios(biz){
     }
   });
 }
+/* 17/12 (dueño: «avisar a sala no llega ningún aviso ni mensaje»). Un mensaje URGENTE (avisar a sala/cocina, pase lleno, incidencia, ayuda) que llegaba de otro
+   aparato solo producía una notificación del NAVEGADOR (`notifyDesktop`): sin permiso concedido —lo normal en una tablet de sala— o en un iPhone, no salía NADA
+   ni sonaba nada, y el aviso se quedaba como un número en el icono del chat. Ahora, además, sale una franja en la propia app, con sonido, que se QUEDA hasta que
+   alguien pulsa «Entendido» (en pleno servicio un aviso que desaparece solo se pierde). Solo se avisa de los canales que este aparato ve (el área de trabajo
+   actual) y nunca de lo que ha escrito esta misma persona. Máximo 3 a la vez: si hay más, el chat tiene el resto. */
+const AVISOS_URGENTES_MAX = 3;
+function avisoUrgenteEnPantalla(m){
+  try{
+    if(!m || typeof document === 'undefined') return;
+    if(typeof visibleChatChannels === 'function' && !visibleChatChannels().includes(m.channel)) return;
+    let caja = document.getElementById('gg-avisos-urgentes');
+    if(!caja){
+      caja = document.createElement('div'); caja.id = 'gg-avisos-urgentes'; caja.setAttribute('role', 'alert'); caja.setAttribute('aria-live', 'assertive');
+      document.body.appendChild(caja);
+    }
+    if(caja.querySelector('[data-msg="' + String(m.id).replace(/"/g, '') + '"]')) return;   // el mismo aviso no se repite
+    const autor = typeof chatNombreAutor === 'function' ? chatNombreAutor(m) : (m.authorName || '');
+    const texto = typeof chatTextoDe === 'function' ? chatTextoDe(m) : (m.text || '');
+    const canal = typeof chatChannelLabel === 'function' ? chatChannelLabel(m.channel) : '';
+    const el = document.createElement('div'); el.className = 'gg-aviso-urgente'; el.dataset.msg = String(m.id);
+    el.innerHTML = '<i class="ti ti-bell-ringing" aria-hidden="true"></i><div class="gg-au-txt"><strong>' + escapeHtml(autor) + (canal ? ' · ' + escapeHtml(canal) : '') + '</strong><span>' + escapeHtml(texto) + '</span></div>' +
+      '<button type="button" class="btn btn-fino gg-au-ok">' + escapeHtml(gl({es: 'Entendido', ca: 'Entès', en: 'Got it'})) + '</button>';
+    el.querySelector('.gg-au-ok').addEventListener('click', () => { el.remove(); if(!caja.children.length) caja.remove(); });
+    caja.appendChild(el);
+    while(caja.children.length > AVISOS_URGENTES_MAX) caja.removeChild(caja.firstChild);
+    if(typeof playNewRequestAlert === 'function') playNewRequestAlert();
+    if(navigator.vibrate) try{ navigator.vibrate([200, 100, 200]); }catch(e){}
+  }catch(e){ console.error('aviso urgente', e); }
+}
 function applyRemoteBlock(key, remoteValue){
   /* Con las ventas una a una, el bloque antiguo `sales` solo puede traer ventas de un aparato sin actualizar:
      se AÑADE lo que falte y nada más (js/ventas-nube.js). */
@@ -12146,7 +12175,10 @@ function applyRemoteBlock(key, remoteValue){
     const RECENT_MS = 5*60*1000;
     const now = Date.now();
     merged.filter(m => m.urgent && !knownIds.has(m.id) && String(m.authorId) !== String(me) && m.ts && (now - new Date(m.ts).getTime()) <= RECENT_MS)
-      .forEach(m => notifyDesktop('🚨 ' + (typeof chatNombreAutor === 'function' ? chatNombreAutor(m) : (m.authorName||'')), (typeof chatTextoDe === 'function' ? chatTextoDe(m) : m.text) || ''));
+      .forEach(m => {
+        notifyDesktop('🚨 ' + (typeof chatNombreAutor === 'function' ? chatNombreAutor(m) : (m.authorName||'')), (typeof chatTextoDe === 'function' ? chatTextoDe(m) : m.text) || '');
+        avisoUrgenteEnPantalla(m);   // 17/12: la notificación del navegador no llega en tablets/iPhone; esto SIEMPRE se ve
+      });
   }
   if(key === 'cashClosures' && Array.isArray(DB[key]) && Array.isArray(merged)){
     const knownIds = new Set(DB[key].map(c => c.id));
