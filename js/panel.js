@@ -791,7 +791,22 @@ function ggEjecutarAccion(codigo){
   document.body.appendChild(b);
   try{ b.click(); } finally { b.remove(); }
 }
-function avisosIr(accion){ cerrarAvisos(); try{ ggEjecutarAccion(accion); }catch(e){ console.error('No se pudo abrir el aviso', e); } }
+// Un botón «Ver» o de acción de un aviso NUNCA puede quedarse mudo (el dueño lo vio: pulsaba y no pasaba nada). Si tras ejecutarlo no cambió
+// ni la pantalla ni hay una ventana abierta (p. ej. ya estás en esa pantalla), se sube arriba y se dice dónde mirar.
+function avisoFirma(){
+  const ov = document.getElementById('modal-overlay'), v = document.querySelector('.view.active');
+  return (v ? v.id : '') + '|' + (ov && ov.className.includes('active') ? (document.getElementById('modal-box').innerText || '').slice(0, 80) : '') + '|' + document.querySelectorAll('.toast.show').length;
+}
+function avisoActuar(accion){
+  const antes = avisoFirma();
+  try{ ggEjecutarAccion(accion); }catch(e){ console.error('No se pudo abrir el aviso', e); }
+  setTimeout(() => {
+    if(avisoFirma() !== antes) return;
+    try{ if(typeof scrollContentToTop === 'function') scrollContentToTop(); }catch(e){}
+    showToast(gl({es: 'Ya estás en esa pantalla: lo que pide atención está en la parte de arriba.', ca: 'Ja ets en aquesta pantalla: el que demana atenció és a la part de dalt.', en: 'You are already on that screen: what needs attention is at the top.'}));
+  }, 450);
+}
+function avisosIr(accion){ cerrarAvisos(); avisoActuar(accion); }
 function avisosMarcarVisto(id, count){
   const v = avisosVistosLeer(); v[id] = count;
   try{ localStorage.setItem(AVISOS_VISTOS_LS, JSON.stringify(v)); }catch(e){}

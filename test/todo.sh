@@ -250,6 +250,7 @@ lanzar; node test/gestion-scroll.mjs > "$SALIDA/gestionscroll.txt" 2>&1 & P179=$
 lanzar; node test/ge-prevision-caja.mjs > "$SALIDA/previsioncaja.txt" 2>&1 & P180=$!
 lanzar; node test/chat-avisos.mjs > "$SALIDA/chatavisos.txt" 2>&1 & P181=$!
 lanzar; node test/avisos-campana.mjs > "$SALIDA/avisoscampana.txt" 2>&1 & P182=$!
+lanzar; node test/avisos-destinos.mjs > "$SALIDA/avisosdestinos.txt" 2>&1 & PAVDES=$!
 lanzar; node test/parpadeo.mjs > "$SALIDA/parpadeo.txt" 2>&1 & PPARP=$!
 lanzar; node test/instalar.mjs > "$SALIDA/instalar.txt" 2>&1 & PINST=$!
 lanzar; node test/mesa-ajustada.mjs > "$SALIDA/mesaajustada.txt" 2>&1 & PMAJ=$!
@@ -599,6 +600,7 @@ espera $P179 "Gestión Económica: repintar una pestaña o cambiar un reparto/pe
 espera $P180 "Previsión de caja a 30/60/90 días: ritmo de caja, sin doble descuento de gastos periódicos y modelos del trimestre anterior (cuentas a mano)" "$SALIDA/previsioncaja.txt" "casos pasaron"
 espera $P181 "Chat: un mensaje de otro aparato enciende el aviso, se resalta como Nuevo (también con el panel abierto), se quita al entrar y aguanta relojes adelantados" "$SALIDA/chatavisos.txt" "todos los casos pasaron"
 espera $P182 "Campana de avisos: vacaciones y cambios de turno con Aceptar/Rechazar, reservas y pedidos web, informativos con «Visto», el empleado no ve lo del dueño, también desde la nube y en móvil" "$SALIDA/avisoscampana.txt" "todos los casos pasaron"
+espera $PAVDES "Botones de los avisos (Ver y acciones, campana y «Hoy — Atención»): ninguno se queda mudo; ya estando en la pantalla avisa de dónde mirar" "$SALIDA/avisosdestinos.txt" "todos los casos pasaron"
 espera $PPARP "Parpadeo: una ráfaga de cambios remotos se funde en un repintado y no vuelve a animar las cifras" "$SALIDA/parpadeo.txt" "todos los casos pasaron"
 espera $PINST "Anclar a la pantalla de inicio: app y web de reservas, Android e iPhone, nunca en un ordenador, «Ahora no» lo calla" "$SALIDA/instalar.txt" "todos los casos pasaron"
 espera $PMAJ "Mesa más ajustada: entre las libres solo se ofrece el tamaño menor que encaje (web y app); las grandes se guardan para grupos grandes" "$SALIDA/mesaajustada.txt" "todos los casos pasaron"

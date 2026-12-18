@@ -194,7 +194,7 @@ await caso('Mantenimiento: respuesta al coach, día concreto, marcador y aviso e
     const pendientes = plan360MantPendientesSemana().length;
     const fechaT1 = plan360MantFechaItem(clave, sk, {dia}).getTime() === hoy.getTime();
     renderDashboard();
-    const chip = [...document.querySelectorAll('#dashboard-attention [onclick]')].find(el => el.getAttribute('onclick') === 'plan360IrAMantenimiento()');
+    const chip = [...document.querySelectorAll('#dashboard-attention [onclick]')].find(el => /plan360IrAMantenimiento\(\)/.test(el.getAttribute('onclick') || ''));
     const chipN = chip ? chip.querySelector('strong').textContent : null;
     plan360MantMes = clave;
     renderPlan360Mant(clave);
