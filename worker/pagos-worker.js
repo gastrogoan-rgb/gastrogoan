@@ -46,7 +46,9 @@ const ORIGENES_WEB = ['https://reservas.gastrogoan.com'];
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type'
+  'Access-Control-Allow-Headers': 'Content-Type',
+  // Que el navegador recuerde el permiso (el «OPTIONS» previo) en vez de pedirlo antes de CADA petición: cada llamada de la app gastaba dos invocaciones del Worker, no una (19/12).
+  'Access-Control-Max-Age': '86400'
 };
 
 function json(data, status = 200){
@@ -308,6 +310,8 @@ async function negocioDesdePeticion(env, tenantId, publicId, exigirDueno, ownerA
   const v = await publicIdDelNegocio(env, tenantId, publicId);
   if(!v.ok) return {error: json({ error: 'Este enlace público no es de este negocio', code: 'no_vinculado' }, 403)};
   if(exigirDueno && !(await esDuenoDelNegocio(env, tenantId, ownerAuthKey))){
+    // Se apunta en el registro del Worker (Cloudflare → Observabilidad) QUÉ negocio fue, sin datos personales, para saber quién genera los 403 (19/12).
+    console.warn('403 no_dueno tenant=' + tenantId);
     return {error: json({ error: 'No se ha podido comprobar que eres el propietario de este negocio', code: 'no_dueno' }, 403)};
   }
   return {publicId: v.publicId};
