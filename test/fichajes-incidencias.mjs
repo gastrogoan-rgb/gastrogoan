@@ -152,6 +152,29 @@ await caso('En 360 px no se sale de la pantalla y las filas se apilan', async ()
   assert.ok(r.ancho <= r.vp + 1 && r.fila.r <= r.vp, JSON.stringify(r));
   await page.setViewport({width:1280, height:900});
 });
+await caso('Mes CERRADO en Tesorería: corregir o añadir un fichaje se rechaza con el aviso de «reábrelo primero»; abierto, se guarda', async () => {
+  const r = await page.evaluate(() => {
+    const n0 = DB.fichajes.length;
+    if(!DB.ge) DB.ge = {}; DB.ge.cierres = ['2026-11'];
+    const a = fichAplicar(1, '2026-11-03', '09:00', '17:00', 'olvido-ambos', '', null);
+    const cerrado = {ok: a.ok, n: DB.fichajes.length - n0, msg: a.error || ''};
+    DB.ge.cierres = [];
+    const b = fichAplicar(1, '2026-11-03', '09:00', '17:00', 'olvido-ambos', '', null);
+    return {cerrado, abierto: b.ok};
+  });
+  assert.ok(!r.cerrado.ok && r.cerrado.n === 0 && /cerrado/i.test(r.cerrado.msg) && r.abierto, JSON.stringify(r));
+});
+await caso('La campana avisa de fichajes sin fichar o sin salida de los últimos 3 días y se apaga al corregirlos', async () => {
+  const r = await page.evaluate(() => {
+    const d = new Date(Date.now() - 86400000), f = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    DB.turnos.push({id: 901, employeeId: 2, fecha: f, tipo: 'M', entrada: '09:00', salida: '17:00'});
+    const antes = avisosLista().some(x => x.id === 'fichInc');
+    DB.fichajes.push({id: 9001, employeeId: 2, fecha: f, entrada: new Date(f + 'T09:00:00').toISOString(), salida: new Date(f + 'T17:00:00').toISOString()});
+    const despues = avisosLista().some(x => x.id === 'fichInc');
+    return {antes, despues};
+  });
+  assert.ok(r.antes && !r.despues, JSON.stringify(r));
+});
 if(process.env.SHOTS){
   await sembrar(); await esperar(500);
   await page.screenshot({path: process.env.SHOTS + '/fich-1280.png', fullPage: true});

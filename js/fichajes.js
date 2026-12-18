@@ -231,6 +231,8 @@ function fichAbrirEditor(empId, fecha, fichajeId){
 // Devuelve {ok, motivoError} y NO guarda ni repinta: lo hace quien llama.
 function fichAplicar(empId, fecha, ev, sv, motivo, nota, fichajeId){
   if(!ev || !sv) return {ok:false, error: t('msg.indicateBothTimes')};
+  // Un mes cerrado y enviado al gestor ya se usó para las nóminas: no se toca sin reabrirlo antes en Tesorería.
+  if(typeof geIsDateClosed === 'function' && geIsDateClosed(fecha)) return {ok:false, error: t('hr.te.monthClosedError')};
   if(motivo === 'otro' && !nota) return {ok:false, error: gl({es:'Escribe una nota: con «Otro» el motivo es obligatorio.', ca:'Escriu una nota: amb «Altre» el motiu és obligatori.', en:'Write a note: «Other» needs an explanation.'})};
   const entrada = new Date(`${fecha}T${ev}:00`);
   let salida = new Date(`${fecha}T${sv}:00`);
