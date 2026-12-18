@@ -2040,7 +2040,7 @@ function renderDashboard(){
   // Antes eran 13 píldoras del mismo peso y las dos o tres que importaban se
   // perdían entre las grises.
   const chipAtencion = i => `
-        <button type="button" class="att-chip${i.warn ? ' att-warn' : ''}" onclick="${i.onclick}">
+        <button type="button" class="att-chip${i.warn ? ' att-warn' : ''}" onclick="avisoActuar(&quot;${String(i.onclick).replace(/"/g, '&quot;')}&quot;)">
           <i class="ti ${i.icon}" aria-hidden="true"></i>
           <strong>${i.count}</strong>
           <span>${i.label}</span>
