@@ -608,8 +608,8 @@ function renderOrderComandaPanel(order){
   }
   // 18/11 (dueño): TODA la carta arriba y TODOS los menús debajo, aunque se hayan pedido intercalados («no puede ser carta, menú, carta…»).
   // Ya no hay bloques «Pedido 1 / Añadido ahora»: cada tanda lleva su propio «Marchar» y las líneas ya marchadas se ven apagadas.
-  const nxm = tpvNxMAhorro(order);
-  const nota = nxm > 0 ? `<div class="tp-nxm" role="status"><i class="ti ti-gift" aria-hidden="true"></i> ${escapeHtml(gl({es: 'Promoción 2×1 / lleva N paga M: te regalan unidades', ca: 'Promoció 2×1 / emporta N paga M: et regalen unitats', en: 'Buy N pay M deal: free units'}))} · <b>−${fmtMoney(nxm)}</b></div>` : '';
+  const nxm = roundMoney(tpvNxMAhorro(order) + tpvComboAhorro(order));
+  const nota = nxm > 0 ? `<div class="tp-nxm" role="status"><i class="ti ti-gift" aria-hidden="true"></i> ${escapeHtml(gl({es: 'Promoción (2×1, combo…): descuento aplicado', ca: 'Promoció (2×1, combo…): descompte aplicat', en: 'Deal (2-for-1, combo…): discount applied'}))} · <b>−${fmtMoney(nxm)}</b></div>` : '';
   return cab + gr + renderComandaItemsHtml(order, (order.items || []).map((line, idx) => ({line, idx}))) + nota;
 }
 

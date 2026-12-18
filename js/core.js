@@ -8912,7 +8912,54 @@ function revisarPreciosPedidoPublico(reqItems, tipo){
     }
     return {l, qty, price, mods, plato};
   });
-  return {lineas: aplicarNxMPedidoPublico(lineas), correcciones, sinVerificar};
+  return {lineas: aplicarComboPedidoPublico(aplicarNxMPedidoPublico(lineas)), correcciones, sinVerificar};
+}
+/* COMBOS (18/12): «hamburguesa + bebida por 12 €». Promo `descTipo:'combo'` con `comboPlatos:[{id,nombre}]` (2-4 platos distintos) y `comboPrecio` (cerrado,
+   IVA incluido). Cada conjunto COMPLETO en el pedido se cobra al precio del combo; el descuento se reparte entre las unidades (cada una pasa a valer
+   precio × P/S, redondeado, con el céntimo sobrante en la última) para que el IVA de cada línea siga siendo el suyo. Se usan las unidades MÁS BARATAS de
+   cada plato y nunca se sube un precio (si el combo no abarata, no se aplica). Es la ÚNICA implementación: la usan el TPV, la web (copia idéntica en
+   reservagastrogoan.html) y la app al recibir un pedido de la web. lineas = [{ref, id, price, qty}] → {ahorro, sets:[{combo, partes:[{ref, precio, nuevo}]}]}. */
+function comboCalcular(lineas, combos){
+  const r2 = x => Math.round((x + Number.EPSILON) * 100) / 100;
+  const resto = (lineas || []).map(l => ({ref: l.ref, id: l.id, price: Number(l.price) || 0, qty: Math.max(0, Math.floor(Number(l.qty) || 0))}));
+  const sets = []; let ahorro = 0;
+  (combos || []).slice().sort((a, b) => (a.id > b.id ? 1 : a.id < b.id ? -1 : 0)).forEach(c => {
+    const ids = (c.comboPlatos || []).map(x => x.id), P = Number(c.comboPrecio);
+    if(ids.length < 2 || !(P >= 0)) return;
+    for(let vuelta = 0; vuelta < 60; vuelta++){
+      const picks = ids.map(id => resto.filter(l => l.id === id && l.qty > 0).sort((a, b) => a.price - b.price)[0]);
+      if(picks.some(x => !x)) break;
+      const S = r2(picks.reduce((a, l) => a + l.price, 0));
+      if(S - P <= 0.004) break;                      // no abarata: no se aplica (y no se sigue probando con unidades más caras)
+      let acumulado = 0;
+      const partes = picks.map((l, i) => {
+        const nuevo = i === picks.length - 1 ? r2(P - acumulado) : r2(l.price * P / S);
+        acumulado = r2(acumulado + nuevo);
+        l.qty -= 1;
+        return {ref: l.ref, precio: l.price, nuevo};
+      });
+      sets.push({combo: c, partes}); ahorro = r2(ahorro + (S - P));
+    }
+  });
+  return {ahorro, sets};
+}
+// Combos que valen AHORA en la caja (día, franja horaria y cupo diario, como cualquier promo).
+function combosActivosAhora(){
+  const hoy = todayStr();
+  return (DB.promos || []).filter(p => p && p.descTipo === 'combo' && typeof promoTieneDescuento === 'function' && promoTieneDescuento(p) && promoOccursOn(p, hoy) && promoTimeActiveNow(p) && !(p.maxUses && promoUsesToday(p) >= p.maxUses));
+}
+// Pedido de la web: las unidades que forman un combo pasan a líneas de 1 unidad al precio repartido (la app decide; la web solo enseñó el total).
+function aplicarComboPedidoPublico(lineas){
+  const combos = combosActivosAhora(); if(!combos.length) return lineas;
+  const usables = lineas.filter(x => x.plato && !x.nxmGratis && !(getActivePromoForDish(x.plato.nombre, x.plato.id) || {}).nxmN);
+  const {sets} = comboCalcular(usables.map(x => ({ref: x, id: String(x.plato.id), price: x.price, qty: x.qty})), combos.map(cb => Object.assign({}, cb, {comboPlatos: (cb.comboPlatos || []).map(z => ({id: String(z.id), nombre: z.nombre}))})));
+  if(!sets.length) return lineas;
+  const resultado = lineas.slice();
+  sets.forEach(st => st.partes.forEach(pt => {
+    const x = pt.ref; x.qty -= 1;
+    resultado.splice(resultado.indexOf(x) + 1, 0, Object.assign({}, x, {qty: 1, price: pt.nuevo, comboId: st.combo.id}));
+  }));
+  return resultado.filter(x => x.qty > 0);
 }
 /* «Lleva N, paga M» (2×1…) en los pedidos de la web (18/12): la APP decide, no el navegador. Para cada plato con esa promo activa se cuentan las
    unidades de todo el pedido; de cada N, N−M salen GRATIS (las de precio más bajo) como líneas aparte de precio 0. Así el total de la app es el
@@ -10345,8 +10392,8 @@ function getPublicAllergensForSync(){
 function getActivePromosForSync(){
   const today = todayStr();
   return (DB.promos||[])
-    .filter(p => promoTieneDescuento(p) && p.menuItemPlatoId && promoOccursOn(p, today) && !(p.maxUses && promoUsesToday(p) >= p.maxUses))
-    .map(p => ({menuItemPlatoId: p.menuItemPlatoId, discountPct: p.discountPct || 0, descTipo: p.descTipo || 'pct', nxmN: p.nxmN || null, nxmM: p.nxmM || null, descImporte: p.descImporte || null, precioEspecial: p.precioEspecial != null ? p.precioEspecial : null, horaInicio: p.horaInicio||null, horaFin: p.horaFin||null}));
+    .filter(p => promoTieneDescuento(p) && (p.menuItemPlatoId || p.descTipo === 'combo') && promoOccursOn(p, today) && !(p.maxUses && promoUsesToday(p) >= p.maxUses))
+    .map(p => ({menuItemPlatoId: p.menuItemPlatoId, discountPct: p.discountPct || 0, descTipo: p.descTipo || 'pct', nxmN: p.nxmN || null, nxmM: p.nxmM || null, comboPlatos: p.descTipo === 'combo' ? (p.comboPlatos || []).map(x => ({id: x.id, nombre: x.nombre})) : null, comboPrecio: p.descTipo === 'combo' ? p.comboPrecio : null, id: p.id, titulo: p.descTipo === 'combo' ? p.titulo : null, descImporte: p.descImporte || null, precioEspecial: p.precioEspecial != null ? p.precioEspecial : null, horaInicio: p.horaInicio||null, horaFin: p.horaFin||null}));
 }
 
 /* ⚠️ LO QUE SE PUBLICA DEL NEGOCIO ES UNA LISTA BLANCA, NUNCA `DB.business`.

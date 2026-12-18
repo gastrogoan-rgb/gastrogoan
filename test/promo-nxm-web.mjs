@@ -27,13 +27,24 @@ await caso('Web: con 1, 2, 3 y 4 croquetas el subtotal es 9,50 · 9,50 · 19,00 
     const out = [];
     for(let k = 1; k <= 4; k++){ changeCartQty(11, 1, 1, 'Croquetas de jamón', 9.5); out.push(cartSubtotal()); }
     renderCartSummary();
-    return {out, linea: (document.getElementById('cart-summary') || document.body).innerText.includes('unidades gratis'), badge: promoBadgeTxt({descTipo: 'nxm', nxmN: 3, nxmM: 2})};
+    return {out, linea: (document.getElementById('cart-summary') || document.body).innerText.includes('Promoción aplicada'), badge: promoBadgeTxt({descTipo: 'nxm', nxmN: 3, nxmM: 2})};
   });
   assert.deepEqual(r.out, [9.5, 9.5, 19, 19], JSON.stringify(r));
   assert.ok(r.linea, 'falta la línea de promoción en el resumen'); assert.equal(r.badge, '3×2');
 });
+await caso('Web: COMBO hamburguesa (13,50) + agua (2,00) por 12,00 → subtotal 12,00; solo la hamburguesa 13,50; el aviso del combo sale en la carta y la línea en el resumen', async () => {
+  const r = await web.evaluate(() => {
+    DB.promos = [{menuItemPlatoId: null, discountPct: 0, descTipo: 'combo', comboPlatos: [{id: '21', nombre: 'Hamburguesa Paco'}, {id: '41', nombre: 'Agua'}], comboPrecio: 12, horaInicio: null, horaFin: null, id: 7300, titulo: 'Combo'}];
+    cart.length = 0; changeCartQty(21, 3, 1, 'Hamburguesa Paco', 13.5); const solo = cartSubtotal();
+    changeCartQty(41, 4, 1, 'Agua', 2); const par = cartSubtotal();
+    renderCartSummary();
+    return {solo, par, linea: (document.getElementById('cart-summary') || document.body).innerText.includes('Promoción aplicada'), banner: combosBannerHtml().includes('Hamburguesa Paco + Agua'), fueraDeHora: (() => { DB.promos[0].horaInicio = '00:00'; DB.promos[0].horaFin = '00:01'; return combosActivosWeb().length; })()};
+  });
+  assert.equal(r.solo, 13.5); assert.equal(r.par, 12); assert.ok(r.linea && r.banner, JSON.stringify(r));
+  assert.ok(r.fueraDeHora === 0 || new Date().getHours() * 60 + new Date().getMinutes() < 1, 'la franja horaria no se respeta');
+});
 await caso('Web: sin promoción el subtotal es el de siempre (4 croquetas = 38,00)', async () => {
-  const r = await web.evaluate(() => { DB.promos = []; return cartSubtotal(); });
+  const r = await web.evaluate(() => { DB.promos = []; cart.length = 0; for(let k = 0; k < 4; k++) changeCartQty(11, 1, 1, 'Croquetas de jamón', 9.5); return cartSubtotal(); });
   assert.equal(r, 38);
 });
 await caso('Web: sin errores de JavaScript', async () => assert.deepEqual(errs, [], errs.join(' | ')));

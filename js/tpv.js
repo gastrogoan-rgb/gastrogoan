@@ -1209,7 +1209,7 @@ function parseRepartidorFieldValue(raw){
 }
 
 function orderTotal(order){
-  const bruto = (order.items||[]).reduce((sum, line) => sum + line.price * line.qty, 0), ahorro = tpvNxMAhorro(order);
+  const bruto = (order.items||[]).reduce((sum, line) => sum + line.price * line.qty, 0), ahorro = roundMoney(tpvNxMAhorro(order) + tpvComboAhorro(order));
   return (ahorro > 0 ? roundMoney(bruto - ahorro) : bruto) + (order.costeEnvio || 0);
 }
 
@@ -1244,7 +1244,8 @@ function tpvNxMAhorro(order){
   });
   return roundMoney(ahorro);
 }
-function tpvNxMMaterializar(order){
+function tpvNxMMaterializar(order){ tpvNxMMaterializarSolo(order); tpvComboMaterializar(order); }
+function tpvNxMMaterializarSolo(order){
   if(!order || !(order.items || []).some(l => l && l.nxm)) return;
   tpvNxMGrupos(order).forEach(lineas => {
     const yaGratis = lineas.filter(l => l.nxmGratis).reduce((s, l) => s + l.qty, 0);
@@ -1263,13 +1264,49 @@ function tpvNxMMaterializar(order){
     });
   });
 }
-function tpvNxMDesmaterializar(order){
+function tpvNxMDesmaterializar(order){ tpvNxMDesmaterializarSolo(order); tpvComboDesmaterializar(order); }
+function tpvNxMDesmaterializarSolo(order){
   if(!order || !(order.items || []).some(l => l && l.nxmGratis)) return;
   order.items.filter(l => l.nxmGratis).forEach(libre => {
     const pago = order.items.find(l => !l.nxmGratis && l.nxm && libre.nxm && l.nxm.id === libre.nxm.id && l.platoId === libre.platoId && l.price === libre.originalPrice && (l.tanda || '') === (libre.tanda || '') && (l.vale || 1) === (libre.vale || 1));
     if(pago){ pago.qty += libre.qty; if(libre.marchada) pago.marchada = (pago.marchada || 0) + libre.marchada; }
     else { libre.price = libre.originalPrice; delete libre.nxmGratis; return; }
     order.items.splice(order.items.indexOf(libre), 1);
+  });
+}
+
+/* COMBOS en el TPV (18/12): misma idea que el 2×1 —mientras se toma nota `orderTotal` resta `tpvComboAhorro`; al cobrar `tpvComboMaterializar` pasa
+   cada unidad del combo a una línea de 1 unidad con su precio repartido (IVA por línea correcto) y al volver a la comanda se deshace—. El cálculo es
+   `comboCalcular` (js/core.js). No entran las líneas con 2×1 ni las ya materializadas. */
+function tpvComboLineasUsables(order){
+  return (order.items || []).filter(l => l && !l.nxm && !l.nxmGratis && !l.comboId && l.platoId != null && l.price > 0);
+}
+function tpvComboCalcular(order){
+  if(typeof comboCalcular !== 'function' || typeof combosActivosAhora !== 'function') return {ahorro: 0, sets: []};
+  const combos = combosActivosAhora(); if(!combos.length) return {ahorro: 0, sets: []};
+  return comboCalcular(tpvComboLineasUsables(order).map(l => ({ref: l, id: String(l.platoId), price: l.price, qty: l.qty})), combos.map(c => Object.assign({}, c, {comboPlatos: (c.comboPlatos || []).map(x => ({id: String(x.id), nombre: x.nombre}))})));
+}
+function tpvComboAhorro(order){ return order && (order.items || []).length ? tpvComboCalcular(order).ahorro : 0; }
+function tpvComboMaterializar(order){
+  if(!order || !(order.items || []).length) return;
+  const {sets} = tpvComboCalcular(order);
+  sets.forEach(st => st.partes.forEach(pt => {
+    const l = pt.ref, idx = order.items.indexOf(l); if(idx < 0 || l.qty < 1) return;
+    const marchada = (l.marchada || 0) > 0 ? 1 : 0;
+    const nueva = Object.assign({}, l, {lineId: genId(), qty: 1, price: pt.nuevo, originalPrice: l.price, comboId: st.combo.id});
+    if(l.modificadores) nueva.modificadores = l.modificadores.map(x => Object.assign({}, x));
+    if(marchada) nueva.marchada = 1; else delete nueva.marchada;
+    l.qty -= 1; if(marchada) l.marchada = Math.max(0, l.marchada - 1);
+    order.items.splice(idx + 1, 0, nueva);
+    if(l.qty <= 0) order.items.splice(order.items.indexOf(l), 1);
+  }));
+}
+function tpvComboDesmaterializar(order){
+  if(!order || !(order.items || []).some(l => l && l.comboId)) return;
+  order.items.filter(l => l.comboId).forEach(c => {
+    const pago = order.items.find(l => !l.comboId && !l.nxmGratis && l.platoId === c.platoId && l.price === c.originalPrice && (l.tanda || '') === (c.tanda || '') && (l.vale || 1) === (c.vale || 1) && (l.notas || '') === (c.notas || ''));
+    if(pago){ pago.qty += c.qty; if(c.marchada) pago.marchada = (pago.marchada || 0) + c.marchada; order.items.splice(order.items.indexOf(c), 1); }
+    else { c.price = c.originalPrice; delete c.comboId; }
   });
 }
 

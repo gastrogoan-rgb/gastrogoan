@@ -253,6 +253,7 @@ lanzar; node test/avisos-campana.mjs > "$SALIDA/avisoscampana.txt" 2>&1 & P182=$
 lanzar; node test/avisos-destinos.mjs > "$SALIDA/avisosdestinos.txt" 2>&1 & PAVDES=$!
 lanzar; node test/promo-nxm.mjs > "$SALIDA/promonxm.txt" 2>&1 & PNXM=$!
 lanzar; node test/promo-nxm-web.mjs > "$SALIDA/promonxmweb.txt" 2>&1 & PNXMW=$!
+lanzar; node test/promo-combo.mjs > "$SALIDA/promocombo.txt" 2>&1 & PCMB=$!
 lanzar; node test/web-saturacion-cache.mjs > "$SALIDA/websatcache.txt" 2>&1 & PWSC=$!
 lanzar; node test/parpadeo.mjs > "$SALIDA/parpadeo.txt" 2>&1 & PPARP=$!
 lanzar; node test/instalar.mjs > "$SALIDA/instalar.txt" 2>&1 & PINST=$!
@@ -606,6 +607,7 @@ espera $P182 "Campana de avisos: vacaciones y cambios de turno con Aceptar/Recha
 espera $PAVDES "Botones de los avisos (Ver y acciones, campana y «Hoy — Atención»): ninguno se queda mudo; ya estando en la pantalla avisa de dónde mirar" "$SALIDA/avisosdestinos.txt" "todos los casos pasaron"
 espera $PNXM "Promoción «lleva N, paga M» (2×1, 3×2) en el TPV: total, línea regalada al cobrar, venta de 19 €, sin promo nada cambia, la web no la recibe" "$SALIDA/promonxm.txt" "todos los casos pasaron"
 espera $PNXMW "Promoción «lleva N, paga M» en la web pública: subtotal con las unidades gratis, línea en el resumen y la app decide al recibir (2 pagadas + 1 gratis, mismo total)" "$SALIDA/promonxmweb.txt" "todos los casos pasaron"
+espera $PCMB "Combos (hamburguesa + caña por 12 €): cálculo exacto, TPV, cobro real, sin combo nada cambia, pedido de la web y ventana de promociones" "$SALIDA/promocombo.txt" "todos los casos pasaron"
 espera $PWSC "Web de pedidos: si la nube no responde borra la copia de la plataforma y reintenta una vez (sin bucle) y el aviso lleva detalle técnico" "$SALIDA/websatcache.txt" "todos los casos pasaron"
 espera $PPARP "Parpadeo: una ráfaga de cambios remotos se funde en un repintado y no vuelve a animar las cifras" "$SALIDA/parpadeo.txt" "todos los casos pasaron"
 espera $PINST "Anclar a la pantalla de inicio: app y web de reservas, Android e iPhone, nunca en un ordenador, «Ahora no» lo calla" "$SALIDA/instalar.txt" "todos los casos pasaron"
