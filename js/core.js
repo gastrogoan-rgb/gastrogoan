@@ -8912,7 +8912,30 @@ function revisarPreciosPedidoPublico(reqItems, tipo){
     }
     return {l, qty, price, mods, plato};
   });
-  return {lineas, correcciones, sinVerificar};
+  return {lineas: aplicarNxMPedidoPublico(lineas), correcciones, sinVerificar};
+}
+/* «Lleva N, paga M» (2×1…) en los pedidos de la web (18/12): la APP decide, no el navegador. Para cada plato con esa promo activa se cuentan las
+   unidades de todo el pedido; de cada N, N−M salen GRATIS (las de precio más bajo) como líneas aparte de precio 0. Así el total de la app es el
+   mismo que el que enseñó la web (misma regla, mismos precios) y el pago con tarjeta cuadra. Sin promo de este tipo no hace nada. */
+function aplicarNxMPedidoPublico(lineas){
+  const grupos = {};
+  lineas.forEach(x => {
+    if(!x.plato) return;
+    const pr = (typeof getActivePromoForDish === 'function') ? getActivePromoForDish(x.plato.nombre, x.plato.id) : null;
+    if(pr && pr.descTipo === 'nxm') (grupos[x.plato.id] = grupos[x.plato.id] || {pr, xs: []}).xs.push(x);
+  });
+  const resultado = lineas.slice();
+  Object.values(grupos).forEach(({pr, xs}) => {
+    const n = Number(pr.nxmN) || 2, m = Number(pr.nxmM) || 1;
+    let gratis = Math.floor(xs.reduce((a, x) => a + x.qty, 0) / n) * (n - m);
+    xs.slice().sort((a, b) => a.price - b.price).forEach(x => {
+      if(gratis <= 0) return;
+      const k = Math.min(gratis, x.qty); gratis -= k;
+      x.qty -= k;
+      resultado.splice(resultado.indexOf(x) + 1, 0, Object.assign({}, x, {qty: k, price: 0, nxmGratis: true}));
+    });
+  });
+  return resultado.filter(x => x.qty > 0);
 }
 // El gasto de envío, con la configuración del negocio y el subtotal ya bueno.
 /* Zonas de reparto con tarifa propia (14/11, plan delivery #20): `pedidos.zonas = [{nombre, cps:[…], fee, minimo, gratis}]`. Un campo vacío = el valor
@@ -10322,8 +10345,8 @@ function getPublicAllergensForSync(){
 function getActivePromosForSync(){
   const today = todayStr();
   return (DB.promos||[])
-    .filter(p => promoTieneDescuento(p) && p.descTipo !== 'nxm' && p.menuItemPlatoId && promoOccursOn(p, today) && !(p.maxUses && promoUsesToday(p) >= p.maxUses))
-    .map(p => ({menuItemPlatoId: p.menuItemPlatoId, discountPct: p.discountPct || 0, descTipo: p.descTipo || 'pct', descImporte: p.descImporte || null, precioEspecial: p.precioEspecial != null ? p.precioEspecial : null, horaInicio: p.horaInicio||null, horaFin: p.horaFin||null}));
+    .filter(p => promoTieneDescuento(p) && p.menuItemPlatoId && promoOccursOn(p, today) && !(p.maxUses && promoUsesToday(p) >= p.maxUses))
+    .map(p => ({menuItemPlatoId: p.menuItemPlatoId, discountPct: p.discountPct || 0, descTipo: p.descTipo || 'pct', nxmN: p.nxmN || null, nxmM: p.nxmM || null, descImporte: p.descImporte || null, precioEspecial: p.precioEspecial != null ? p.precioEspecial : null, horaInicio: p.horaInicio||null, horaFin: p.horaFin||null}));
 }
 
 /* ⚠️ LO QUE SE PUBLICA DEL NEGOCIO ES UNA LISTA BLANCA, NUNCA `DB.business`.

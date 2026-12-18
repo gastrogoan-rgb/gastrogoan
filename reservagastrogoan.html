@@ -1565,7 +1565,7 @@ const I18N = {
 /* ============ Textos nuevos de los pasos (6/11) ============ */
 const I18N_WZ = {
   es:{
-    'promo.precio.a':'a %s','promo.gratis':'GRATIS',
+    'promo.precio.a':'a %s','promo.nxm.linea':'Promoción: unidades gratis','promo.gratis':'GRATIS',
     'wz.err.bot':'No hemos podido enviar tu solicitud. Recarga la página e inténtalo de nuevo.','wz.progress':'Pasos','wz.s.when':'Cuándo','wz.s.data':'Tus datos','wz.s.confirm':'Confirmar','wz.s.pick':'Elige',
     'wz.next':'Continuar','wz.back':'Atrás','wz.edit':'Cambiar','wz.less':'Una persona menos','wz.more':'Una persona más','wz.guests':'personas',
     'wz.r.when.title':'¿Cuándo venís?','wz.r.when.sub':'Elige cuántos sois, el día y la hora. Solo ves las horas con sitio.',
@@ -1594,7 +1594,7 @@ const I18N_WZ = {
     'email.pedido.hint':'Opcional. El restaurante puede escribirte si hay algún problema con tu pedido.'
   },
   en:{
-    'promo.precio.a':'at %s','promo.gratis':'FREE',
+    'promo.precio.a':'at %s','promo.nxm.linea':'Deal: free units','promo.gratis':'FREE',
     'wz.err.bot':'We could not send your request. Reload the page and try again.','wz.progress':'Steps','wz.s.when':'When','wz.s.data':'Your details','wz.s.confirm':'Confirm','wz.s.pick':'Choose',
     'wz.next':'Continue','wz.back':'Back','wz.edit':'Change','wz.less':'One fewer guest','wz.more':'One more guest','wz.guests':'guests',
     'wz.r.when.title':'When are you coming?','wz.r.when.sub':'Choose how many you are, the day and the time. You only see times with room.',
@@ -1623,7 +1623,7 @@ const I18N_WZ = {
     'email.pedido.hint':'Optional. The restaurant may write to you if there is any problem with your order.'
   },
   ca:{
-    'promo.precio.a':'a %s','promo.gratis':'GRATIS',
+    'promo.precio.a':'a %s','promo.nxm.linea':'Promoció: unitats gratis','promo.gratis':'GRATIS',
     'wz.err.bot':'No hem pogut enviar la teva sol·licitud. Recarrega la pàgina i torna-ho a provar.','wz.progress':'Passos','wz.s.when':'Quan','wz.s.data':'Les teves dades','wz.s.confirm':'Confirmar','wz.s.pick':'Tria',
     'wz.next':'Continua','wz.back':'Enrere','wz.edit':'Canvia','wz.less':'Una persona menys','wz.more':'Una persona més','wz.guests':'persones',
     'wz.r.when.title':'Quan veniu?','wz.r.when.sub':'Tria quants sou, el dia i l\'hora. Només veus les hores amb lloc.',
@@ -2587,11 +2587,34 @@ function getActivePromoForPlatoPublic(platoId){
 // Mismo cálculo que la caja (promoPrecioAplicado, js/app.js): −N %, −N € o «a N €» (nunca más caro que el normal).
 function promoDiscountedPrice(precio, promo){
   const r2 = x => Math.round((x + Number.EPSILON) * 100) / 100;
+  if(promo.descTipo === 'nxm') return precio;   // el precio no cambia: se regalan unidades (cartNxMAhorro)
   if(promo.descTipo === 'fijo') return r2(Math.max(0, precio - (Number(promo.descImporte) || 0)));
   if(promo.descTipo === 'precio') return r2(Math.min(precio, Math.max(0, Number(promo.precioEspecial) || 0)));
   return r2(precio * (1 - (Number(promo.discountPct) || 0) / 100));
 }
+/* «Lleva N, paga M» (2×1, 3×2…) — 18/12. La regla es la de la app (aplicarNxMPedidoPublico, js/core.js): de cada N unidades de un plato en el pedido
+   se regalan N−M, las más baratas. La web solo la ENSEÑA y la suma al total; la que manda al recibir el pedido es la app. */
+function cartNxMAhorro(){
+  const grupos = {};
+  cart.forEach(l => {
+    const pr = getActivePromoForPlatoPublic(l.recipeId);
+    if(pr && pr.descTipo === 'nxm') (grupos[l.recipeId] = grupos[l.recipeId] || {pr, ls: []}).ls.push(l);
+  });
+  let ahorro = 0;
+  Object.values(grupos).forEach(({pr, ls}) => {
+    const n = Number(pr.nxmN) || 2, m = Number(pr.nxmM) || 1;
+    let gratis = Math.floor(ls.reduce((a, l) => a + l.qty, 0) / n) * (n - m);
+    ls.slice().sort((a, b) => a.price - b.price).forEach(l => { const k = Math.min(gratis, l.qty); ahorro += k * l.price; gratis -= k; });
+  });
+  return Math.round(ahorro * 100) / 100;
+}
+// Subtotal del pedido ya con el 2×1 aplicado: es el que se usa para el mínimo, el envío gratis, la propina, el código y el cobro.
+function cartSubtotal(){
+  const bruto = cart.reduce((s, l) => s + l.price * l.qty, 0), a = cartNxMAhorro();
+  return a > 0 ? Math.round((bruto - a) * 100) / 100 : bruto;
+}
 function promoBadgeTxt(promo){
+  if(promo.descTipo === 'nxm') return (Number(promo.nxmN) || 2) + '×' + (Number(promo.nxmM) || 1);
   if(promo.descTipo === 'fijo') return '−' + fmtMoney(Number(promo.descImporte) || 0);
   if(promo.descTipo === 'precio') return t('promo.precio.a').replace('%s', fmtMoney(Number(promo.precioEspecial) || 0));
   return (Number(promo.discountPct) || 0) >= 100 ? t('promo.gratis') : '-' + (Number(promo.discountPct) || 0) + '%';
@@ -2878,7 +2901,7 @@ function trayActualizar(){
   box.hidden = !visible;
   if(!visible){ trayOpen = false; box.innerHTML = ''; return; }
   const foco = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.k : null;
-  const n = cart.reduce((s, l) => s + l.qty, 0), sub = cart.reduce((s, l) => s + l.price * l.qty, 0);
+  const n = cart.reduce((s, l) => s + l.qty, 0), sub = cartSubtotal();
   const subio = n > trayPrevN; trayPrevN = n;
   const resumen = cart.map(l => (l.qty > 1 ? l.qty + '× ' : '') + l.name).join(' · ');
   box.innerHTML = `<button type="button" class="tray-h${trayOpen ? ' on' : ''}" aria-expanded="${trayOpen}" aria-label="${escapeHtml(t('wz.tray.open'))}" onclick="trayToggle()">
@@ -2896,7 +2919,7 @@ function wzNavActualizar(){
   next.disabled = false; next.textContent = t('wz.next');
   if(wzState.kind !== 'pedido' || wzState.step !== 1) return;
   const p = (DB.business || {}).pedidos || {};
-  const n = cart.reduce((s, l) => s + l.qty, 0), sub = cart.reduce((s, l) => s + l.price * l.qty, 0), min = minimoPedidoWeb(p, currentTab === 'delivery');
+  const n = cart.reduce((s, l) => s + l.qty, 0), sub = cartSubtotal(), min = minimoPedidoWeb(p, currentTab === 'delivery');
   if(!n){ next.disabled = true; next.textContent = t('wz.o.empty'); }
   else if(min > 0 && sub < min){ next.disabled = true; next.textContent = t('wz.o.faltan').replace('%s', fmtMoney(min - sub)); }
   else {
@@ -2934,7 +2957,7 @@ function wzValidar(step){
     const p = (DB.business || {}).pedidos || {};
     if(step === 1){
       if(!cart.length){ showInlineError(t('error.carrito.vacio')); return false; }
-      const min = minimoPedidoWeb(p, currentTab === 'delivery'), sub = cart.reduce((s, l) => s + l.price * l.qty, 0);
+      const min = minimoPedidoWeb(p, currentTab === 'delivery'), sub = cartSubtotal();
       if(min > 0 && sub < min){ showInlineError(t('error.pedido.min').replace('%s', fmtMoney(min))); return false; }
       return true;
     }
@@ -4902,7 +4925,7 @@ function renderCartSummary(){
     return;
   }
   const p = (DB.business||{}).pedidos || {};
-  const subtotal = cart.reduce((s,l)=>s+l.price*l.qty,0);
+  const subtotal = cartSubtotal();
   const deliveryFee = getDeliveryFee(p, subtotal, currentTab === 'delivery');
   const freeFrom = condicionesDeEnvio(p, cpEscrito()).gratis;
   const missingForFreeDelivery = currentTab === 'delivery' && freeFrom > 0 && subtotal < freeFrom ? freeFrom - subtotal : 0;
@@ -4915,6 +4938,7 @@ function renderCartSummary(){
   box.innerHTML = `
     <h3 class="cs-tit" style="margin-top:0">${t('cart.title')}</h3>
     ${cart.map(cartLineHtml).join('')}
+    ${cartNxMAhorro() > 0 ? `<div class="cl-x"><span>${escapeHtml(t('promo.nxm.linea'))}</span><span style="color:var(--olive);font-weight:600">−${fmtMoney(cartNxMAhorro())}</span></div>` : ''}
     ${currentTab === 'delivery' && freeFrom > 0 && deliveryFee === 0 && subtotal > 0 ? `<div class="cl-x"><span>${t('cart.shipping')}</span><span style="color:var(--olive);font-weight:600">${t('cart.shipping.free')}</span></div>` : (deliveryFee > 0 ? `<div class="cl-x"><span>${t('cart.shipping')}</span><span>${fmtMoney(deliveryFee)}</span></div>` : '')}
     ${descCod.importe > 0 ? `<div class="cl-x"><span>${escapeHtml(t('ent.codigo.linea').replace('%s', descCod.v.codigo))}</span><span style="color:var(--olive);font-weight:600">−${fmtMoney(descCod.importe)}</span></div>` : ''}
     ${tip > 0 ? `<div class="cl-x"><span>${t('cart.tip.line')}</span><span>${fmtMoney(tip)}</span></div>` : ''}
@@ -5128,7 +5152,7 @@ function descuentoDeCodigo(subtotal, envio){
   const importe = Math.min(base, v.pct > 0 ? Math.round(base * v.pct) / 100 : v.eur);
   return {v, importe: Math.round(importe * 100) / 100};
 }
-function codigoPromoCambia(v){ codigoPromoEscrito = String(v || '').slice(0, 30); renderCartSummary(); const m = document.getElementById('o-codigo-msg'); if(m){ const sub = cart.reduce((s, l) => s + l.price * l.qty, 0), r = codigoPromoValido(sub); m.textContent = !codigoPromoEscrito ? '' : (r && r.error ? t(r.error).replace('%s', r.min ? fmtMoney(r.min) : '') : t('ent.codigo.ok')); } }
+function codigoPromoCambia(v){ codigoPromoEscrito = String(v || '').slice(0, 30); renderCartSummary(); const m = document.getElementById('o-codigo-msg'); if(m){ const sub = cartSubtotal(), r = codigoPromoValido(sub); m.textContent = !codigoPromoEscrito ? '' : (r && r.error ? t(r.error).replace('%s', r.min ? fmtMoney(r.min) : '') : t('ent.codigo.ok')); } }
 // Coste de envío a domicilio, con posibilidad de que el negocio lo haga
 // gratis a partir de un importe mínimo de pedido (p.freeDeliveryFrom, 0 o
 // sin definir = no hay umbral, siempre se cobra el envío fijo).
@@ -5241,7 +5265,7 @@ async function submitOrder(){
     return;
   }
 
-  const subtotal = cart.reduce((s,l)=>s+l.price*l.qty,0);
+  const subtotal = cartSubtotal();
   const pedidoMinimo = minimoPedidoWeb(p, isDelivery, true);
   if(pedidoMinimo > 0 && subtotal < pedidoMinimo){
     showInlineError(t('error.pedido.min').replace('%s', fmtMoney(pedidoMinimo)));
@@ -5912,7 +5936,7 @@ function submitMesaQrOrder(){
   const enGrupo = !!(grSlot && grDisponible() && grMiembros()[grSlot]);
   if(grSlot && grExpulsado(grSlot)){ showInlineError(t('gr.expulsado')); return; }
   const alPedir = qrMesaPagaConTarjeta();
-  const totalQr = Math.round(cart.reduce((s, l) => s + l.price * l.qty, 0) * 100) / 100;
+  const totalQr = Math.round(cartSubtotal() * 100) / 100;
   // Stripe no cobra menos de 0,50 €.
   if(alPedir && totalQr < 0.5){ showInlineError(t('mesaqr.importeMinimo')); return; }
   submittingRequest = true;
@@ -5924,7 +5948,7 @@ function submitMesaQrOrder(){
     // El precio que viaja es solo lo que vio el comensal: la app del negocio
     // lo vuelve a poner con su carta (revisarPreciosPedidoPublico).
     items: cart.map(l => ({platoId: l.recipeId, name: l.name, price: l.price, qty: l.qty, modificadores: l.modificadores || undefined, reparto: (enGrupo && l.reparto && l.reparto.length) ? l.reparto : undefined})),
-    total: cart.reduce((s, l) => s + l.price * l.qty, 0),
+    total: cartSubtotal(),
     createdAt: new Date().toISOString()
   };
   // En un grupo el pedido dice de quién es: la app comprueba que ese uid es el dueño de ese hueco (nunca se fía de un nombre).
@@ -6317,7 +6341,7 @@ function submitMesaOrder(){
 
   const clienteNombre = document.getElementById('m-name').value.trim();
   const notas = document.getElementById('m-notes').value.trim();
-  const subtotalMesa = cart.reduce((s,l)=>s+l.price*l.qty,0);
+  const subtotalMesa = cartSubtotal();
   const tipMesa = computeTipAmount(subtotalMesa);
   // Solo se pregunta si se ofrece pagar ahora (pagoOnlineActivo); si no
   // existe el radio, es que la opción no está disponible y se añade a la
