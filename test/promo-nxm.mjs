@@ -129,7 +129,7 @@ await caso('Una cuenta SIN promoción 2×1 no cambia: mismo total y mismas líne
   await page.close();
 });
 
-await caso('3×2 con dos precios (la unidad más barata es la regalada) y la web pública NO recibe la promo 2×1', async () => {
+await caso('3×2 con dos precios (la unidad más barata es la regalada) y la web pública SÍ recibe la promo con sus datos (nxmN/nxmM)', async () => {
   const {page} = await abrir(1280, 800);
   const r = await page.evaluate(() => {
     const o = {id: 9999, items: [
@@ -139,7 +139,7 @@ await caso('3×2 con dos precios (la unidad más barata es la regalada) y la web
     DB.promos = [((() => ({id: 7001, fecha: todayStr(), titulo: '2×1 croquetas', descripcion: '', responsableId: null, recurrence: null, hasta: null, menuItemName: 'Croquetas de jamón ibérico', menuItemPlatoId: 100, discountPct: null, descTipo: 'nxm', nxmN: 2, nxmM: 1, descImporte: null, precioEspecial: null, horaInicio: null, horaFin: null, maxUses: null, usedDates: {}, done: false, doneDates: {}, zona: 'sala'}))()), Object.assign(((() => ({id: 7001, fecha: todayStr(), titulo: '2×1 croquetas', descripcion: '', responsableId: null, recurrence: null, hasta: null, menuItemName: 'Croquetas de jamón ibérico', menuItemPlatoId: 100, discountPct: null, descTipo: 'nxm', nxmN: 2, nxmM: 1, descImporte: null, precioEspecial: null, horaInicio: null, horaFin: null, maxUses: null, usedDates: {}, done: false, doneDates: {}, zona: 'sala'}))()), {id: 7002, descTipo: 'pct', discountPct: 10, nxmN: null, nxmM: null})];
     return {ahorro, publicas: getActivePromosForSync().map(p => p.descTipo)};
   });
-  assert.equal(r.ahorro, 10); assert.deepEqual(r.publicas, ['pct'], JSON.stringify(r));
+  assert.equal(r.ahorro, 10); assert.deepEqual(r.publicas, ['nxm', 'pct'], JSON.stringify(r));
   await page.close();
 });
 
