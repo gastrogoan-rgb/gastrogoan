@@ -63,6 +63,7 @@ async function abrir(w, h){
 
 const sembrar = page => page.evaluate(() => {
   const hoy = todayStr();
+  window.esPedidoProgramadoLejano = () => false;   // las horas fijas (21:00…) no pueden depender de qué hora sea cuando corre la prueba
   const L = p => ({lineId: genId(), platoId: 101, recipeId: null, name: 'Hamburguesa', price: p, qty: 1, tanda: 'Principales', estado: null, marchada: 0, bebida: false, notas: ''});
   const D = (id, nombre, cp, hora, extra) => DB.tpvOrders.push({id, tableId: null, tipo: 'delivery', status: 'abierta', clienteNombre: nombre, clienteDireccion: 'Calle ' + nombre + ' 1', clienteCodigoPostal: cp, date: hoy, time: hora, items: [L(10)], tandas: ['Principales'], createdAt: new Date().toISOString(), ...extra});
   D(971, 'Ana', '08001', '21:00'); D(972, 'Beto', '08002', '21:10'); D(973, 'Cris', '08001', '21:20'); D(974, 'Dani', '08001', '22:00');
