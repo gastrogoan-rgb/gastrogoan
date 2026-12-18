@@ -3694,6 +3694,17 @@ function mermaCosteUnidad(tipo, id){
   const r = e && e.recipeId ? getRecipe(e.recipeId) : null;
   return r ? (recipeBaseCostPerUnit(r) || 0) : 0;
 }
+/* UNIDADES de la merma (17/12): el stock de un producto va en SU unidad (kg, L, ud…), pero tirar 150 g de salsa o 2 cl de licor no
+   debería obligar a escribir 0,15 ni 0,02. Se ofrece, junto a la cantidad, cada unidad de la misma familia (peso o volumen) y se
+   convierte a la del producto al guardar; la merma y el stock siguen en la unidad del producto, así los informes no cambian. */
+const MERMA_FAMILIAS = [{kg:1, g:0.001}, {L:1, cl:0.01, ml:0.001}];
+function mermaUnidadesDe(unit){
+  const u = String(unit || '').trim(), norm = u.toLowerCase() === 'l' ? 'L' : u.toLowerCase();
+  const fam = MERMA_FAMILIAS.find(f => Object.keys(f).some(k => k.toLowerCase() === norm.toLowerCase()));
+  if(!fam) return [{u: u || '—', f: 1}];
+  const claveProd = Object.keys(fam).find(k => k.toLowerCase() === norm.toLowerCase());
+  return Object.keys(fam).map(k => ({u: k, f: fam[k] / fam[claveProd]}));
+}
 function openMermaModal(sel){
   const {ings, elabs} = mermaProductos();
   const byCat = {};
@@ -3712,7 +3723,7 @@ function openMermaModal(sel){
     </div>
     <div class="field">
       <label for="merma-qty" id="merma-qty-l">${t('merma.qty').replace('${u}', '—')}</label>
-      <input type="number" id="merma-qty" min="0" step="0.01" inputmode="decimal" oninput="mermaActualizar()">
+      <div class="merma-cant"><input type="number" id="merma-qty" min="0" step="0.01" inputmode="decimal" oninput="mermaActualizar()"><select id="merma-unit" aria-label="${escapeHtml(gl({es:'Unidad', ca:'Unitat', en:'Unit'}))}" onchange="mermaActualizar()" hidden></select></div>
     </div>
     <div class="field">
       <label>${t('merma.reason')}</label>
@@ -3725,6 +3736,7 @@ function openMermaModal(sel){
       <button class="btn btn-primary" onclick="guardarMerma()"><i class="ti ti-check"></i> ${t('merma.save')}</button>
     </div>
   `);
+  ggSelectBuscable('merma-prod', gl({es:'Buscar producto…', ca:'Cercar producte…', en:'Search product…'}));
   // Desde la fila de un producto llega ya elegido: solo falta la cantidad.
   if(sel){
     const p = document.getElementById('merma-prod');
@@ -3735,12 +3747,17 @@ function mermaLeer(){
   const v = (document.getElementById('merma-prod')||{}).value || '';
   const [tipo, idStr] = v.split(':');
   const id = idStr ? Number(idStr) : null;
-  const qty = parseFloat((document.getElementById('merma-qty')||{}).value);
+  const qtyEntrada = parseFloat((document.getElementById('merma-qty')||{}).value);
+  const uSel = (document.getElementById('merma-unit')||{}).value || '';
+  const item0 = !id ? null : (tipo === 'ing' ? getIngredient(id) : getElaboracion(id));
+  const un = item0 ? mermaUnidadesDe(item0.unit).find(x => x.u === uSel) : null;
+  const factor = un ? un.f : 1;
+  const qty = qtyEntrada * factor;   // en la unidad del producto
   const r = document.querySelector('input[name="merma-motivo"]:checked');
   const motivo = r ? r.value : '';
   const otro = ((document.getElementById('merma-otro')||{}).value || '').trim();
   const item = !id ? null : (tipo === 'ing' ? getIngredient(id) : getElaboracion(id));
-  return {tipo, id, qty, motivo, otro, item};
+  return {tipo, id, qty, motivo, otro, item, qtyEntrada, unidadEntrada: un ? un.u : (item ? item.unit : '')};
 }
 function mermaActualizar(){
   const d = mermaLeer();
@@ -3748,6 +3765,18 @@ function mermaActualizar(){
   if(otro) otro.style.display = d.motivo === 'otro' ? '' : 'none';
   const lab = document.getElementById('merma-qty-l');
   if(lab) lab.textContent = t('merma.qty').replace('${u}', d.item ? (d.item.unit || '—') : '—');
+  // Selector de unidad: solo cuando el producto admite más de una (peso o volumen); se reconstruye al cambiar de producto.
+  const us = document.getElementById('merma-unit');
+  if(us){
+    const ops = d.item ? mermaUnidadesDe(d.item.unit) : [];
+    const clave = d.tipo + ':' + d.id + ':' + (d.item ? d.item.unit : '');
+    if(us.dataset.k !== clave){
+      us.innerHTML = ops.map(o => `<option value="${escapeHtml(o.u)}">${escapeHtml(o.u)}</option>`).join('');
+      us.value = d.item ? mermaUnidadesDe(d.item.unit).find(o => o.f === 1).u : '';
+      us.dataset.k = clave;
+    }
+    us.hidden = ops.length < 2;
+  }
   const box = document.getElementById('merma-coste');
   if(!box) return;
   if(d.item && d.qty > 0){
@@ -3769,7 +3798,8 @@ function guardarMerma(){
   DB.mermas.push({
     id: genId(), fecha: todayStr(), hora: new Date().toTimeString().slice(0,5), createdAt: new Date().toISOString(),
     area: currentArea(), tipo: d.tipo, refId: d.id, name: d.item.name, unit: d.item.unit || '',
-    qty: d.qty, motivo: d.motivo, motivoOtro: d.motivo === 'otro' ? d.otro : '', coste,
+    qty: Math.round(d.qty * 100000) / 100000, motivo: d.motivo, motivoOtro: d.motivo === 'otro' ? d.otro : '', coste,
+    ...(d.unidadEntrada && d.unidadEntrada !== d.item.unit ? {qtyEntrada: d.qtyEntrada, unidadEntrada: d.unidadEntrada} : {}),
     actor: (typeof currentActorName === 'function') ? currentActorName() : ''
   });
   // Lo tirado sale del stock. Nunca por debajo de cero: si el stock ya

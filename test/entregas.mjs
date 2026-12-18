@@ -233,7 +233,9 @@ await caso('Reloj desajustado: desde 3 min de diferencia con el servidor se avis
 
 await caso('Rider: «Ruta completa» por hora prometida y «Siguiente parada»', () => app.evaluate(async () => {
   const mk = (id, hora, dir) => ({id, tipo: 'delivery', status: 'abierta', clienteNombre: 'C' + id, clienteDireccion: dir, date: todayStr(), time: hora, items: [{name: 'x', price: 1, qty: 1, estado: 'entregado'}], repartidorId: null});
-  const hm = min => { const d = new Date(Date.now() + min * 60000), p = n => String(n).padStart(2, '0'); return p(d.getHours()) + ':' + p(d.getMinutes()); };
+  // Horas FIJAS dentro del día (antes eran «ahora + N min»: a las 23:31 la tercera caía a las 00:01 y se ordenaba la primera).
+  const hm = min => ({10: '12:10', 20: '12:20', 30: '12:30'})[min];
+  window.esPedidoProgramadoLejano = () => false;   // horas fijas: que no dependan de la hora a la que corre la prueba
   DB.tpvOrders = [mk(1, hm(20), 'Calle B 2'), mk(2, hm(10), 'Calle A 1'), mk(3, hm(30), 'Calle C 3')];
   entAbrirRepartidor(); await new Promise(r => setTimeout(r, 100));
   const t = document.getElementById('ent-rep-body').innerHTML;

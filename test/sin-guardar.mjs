@@ -132,7 +132,7 @@ await caso('PANTALLAS: en cada ventana de alta (cliente, empleado, ingrediente, 
     const ok = await page.evaluate(abrir => { try{ eval(abrir); return true; }catch(e){ return String(e.message); } }, abrir);
     await w(350);
     if(ok !== true || !(await modalAbierta())){ malas.push(`${nombre}: no se abrió (${ok})`); continue; }
-    const campo = await page.evaluate(() => { const i = [...document.querySelectorAll('#modal-box input[type=text], #modal-box input[type=number], #modal-box input:not([type]), #modal-box textarea')].find(x => x.offsetParent && !x.readOnly && !x.disabled); return i ? (i.id ? '#' + i.id : null) : null; });
+    const campo = await page.evaluate(() => { const i = [...document.querySelectorAll('#modal-box input[type=text], #modal-box input[type=number], #modal-box input:not([type]), #modal-box textarea')].find(x => x.id && x.offsetParent && !x.readOnly && !x.disabled && !x.closest('.gg-sel-buscar')); return i ? '#' + i.id : null; });   // (el buscador de un desplegable no es un campo del formulario)
     if(!campo){ malas.push(`${nombre}: sin campo escribible`); continue; }
     await page.click(campo); await page.keyboard.type('7');
     await page.evaluate(() => document.querySelector('#modal-box .modal-close').click()); await w(300);

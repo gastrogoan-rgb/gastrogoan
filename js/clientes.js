@@ -12,6 +12,48 @@
 let clientesPantalla = 'lista';   // 'lista' | 'historial' | 'vales'
 let clientesBusca = '';
 let clientesFiltro = '';
+// Segmentos extra (17/12): por código postal y por edad. Se suman (Y) al filtro de arriba: «Recurrentes del 08001 de 25 a 34 años».
+let clientesCp = '', clientesEdad = '';
+const CL_EDADES = [
+  ['u25', {es:'Menos de 25', ca:'Menys de 25', en:'Under 25'}, 0, 24], ['25', {es:'25 a 34', ca:'25 a 34', en:'25 to 34'}, 25, 34], ['35', {es:'35 a 44', ca:'35 a 44', en:'35 to 44'}, 35, 44],
+  ['45', {es:'45 a 54', ca:'45 a 54', en:'45 to 54'}, 45, 54], ['55', {es:'55 o más', ca:'55 o més', en:'55 and over'}, 55, 130], ['sin', {es:'Sin fecha de nacimiento', ca:'Sense data de naixement', en:'No birth date'}, null, null]
+];
+// La edad sale de la fecha de nacimiento de la ficha (el campo «cumpleaños»). Un año que no cuadra (sin año, futuro, de antes de 1900)
+// no se interpreta: es «sin dato», no una edad inventada.
+function clEdadDe(c){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String((c && c.cumpleanos) || ''));
+  if(!m) return null;
+  const y = +m[1], hoy = new Date();
+  if(y < 1900 || y >= hoy.getFullYear()) return null;
+  let e = hoy.getFullYear() - y;
+  if(hoy.getMonth() + 1 < +m[2] || (hoy.getMonth() + 1 === +m[2] && hoy.getDate() < +m[3])) e--;
+  return e >= 0 && e <= 130 ? e : null;
+}
+function clEnEdad(c, k){
+  if(!k) return true;
+  const e = clEdadDe(c);
+  if(k === 'sin') return e === null;
+  const d = CL_EDADES.find(x => x[0] === k);
+  return e !== null && !!d && e >= d[2] && e <= d[3];
+}
+function clEnCp(c, cp){ return !cp || String(c.cp || '').trim() === cp; }
+function clSetCp(v){ clientesCp = v; clienteMasVisibles = 60; renderClientesLista(); }
+function clSetEdad(v){ clientesEdad = v; clienteMasVisibles = 60; renderClientesLista(); }
+function clSegmentosHtml(){
+  const cps = {};
+  (DB.clients || []).forEach(c => { const k = String(c.cp || '').trim(); if(k) cps[k] = (cps[k] || 0) + 1; });
+  const ed = {};
+  CL_EDADES.forEach(d => { ed[d[0]] = (DB.clients || []).filter(c => clEnEdad(c, d[0])).length; });
+  const cpOps = `<option value="">${escapeHtml(gl({es:'Cualquier código postal', ca:'Qualsevol codi postal', en:'Any postcode'}))}</option>` + Object.keys(cps).sort().map(k => `<option value="${escapeHtml(k)}"${clientesCp === k ? ' selected' : ''}>${escapeHtml(k)} (${cps[k]})</option>`).join('');
+  const edOps = `<option value="">${escapeHtml(gl({es:'Cualquier edad', ca:'Qualsevol edat', en:'Any age'}))}</option>` + CL_EDADES.map(d => `<option value="${d[0]}"${clientesEdad === d[0] ? ' selected' : ''}>${escapeHtml(gl(d[1]))} (${ed[d[0]]})</option>`).join('');
+  return `<span class="cl-seg"><select id="clientes-cp" aria-label="${escapeHtml(gl({es:'Código postal', ca:'Codi postal', en:'Postcode'}))}" onchange="clSetCp(this.value)">${cpOps}</select><select id="clientes-edad" aria-label="${escapeHtml(gl({es:'Edad', ca:'Edat', en:'Age'}))}" onchange="clSetEdad(this.value)">${edOps}</select></span>`;
+}
+// «Enviar una novedad a este grupo»: lleva a Novedades con el segmento de código postal o de edad ya puesto (si hay uno solo de los dos).
+function clEnviarNovedadASegmento(){
+  if(clientesCp && !clientesEdad) return nvAbrirNueva({seg: {tipo: 'cp', cp: clientesCp}});
+  if(clientesEdad && !clientesCp && clientesEdad !== 'sin') return nvAbrirNueva({seg: {tipo: 'edad', cp: '', edad: clientesEdad}});
+  showToast(gl({es:'Elige solo un segmento (código postal o edad) para enviarle una novedad.', ca:'Tria només un segment (codi postal o edat) per enviar-li una novetat.', en:'Pick just one segment (postcode or age) to send it a news item.'}));
+}
 let clientesOrden = 'nombre';
 let clienteHistId = null;
 let clienteHistTipo = 'todo';
@@ -154,7 +196,7 @@ function renderClientesLista(conservarFoco){
   const defs = clFiltrosDef();
   const conteos = {};
   defs.forEach(d => { conteos[d.id] = todos.filter(x => clPertenece(d.id, x.c, x.st)).length; });
-  let items = todos.filter(x => clPertenece(clientesFiltro, x.c, x.st) && (!q || pmSinTildes(x.c.name).includes(q) || (digitosQ.length >= 3 && (x.c.phone || '').replace(/\D/g, '').includes(digitosQ)) || pmSinTildes(x.c.email || '').includes(q)));
+  let items = todos.filter(x => clPertenece(clientesFiltro, x.c, x.st) && clEnCp(x.c, clientesCp) && clEnEdad(x.c, clientesEdad) && (!q || pmSinTildes(x.c.name).includes(q) || (digitosQ.length >= 3 && (x.c.phone || '').replace(/\D/g, '').includes(digitosQ)) || pmSinTildes(x.c.email || '').includes(q)));
   const cmp = {
     nombre: (a, b) => a.c.name.localeCompare(b.c.name, 'es'),
     ultima: (a, b) => (b.st.lastDate || '').localeCompare(a.st.lastDate || ''),
@@ -177,7 +219,7 @@ function renderClientesLista(conservarFoco){
     <div class="toolbar pm-barra cl-barra">
       <div class="left">
         <input type="search" class="search-input st-buscar" id="clientes-search" value="${escapeHtml(clientesBusca)}" placeholder="${escapeHtml(t('ph.searchClient'))}" aria-label="${escapeHtml(t('ph.searchClient'))}" oninput="clSetBusca(this.value)">
-        <span class="cl-orden"><select id="clientes-orden" aria-label="${escapeHtml(gl({es:'Ordenar por', ca:'Ordenar per', en:'Sort by'}))}" onchange="clSetOrden(this.value)">${clOrdenDef().map(([v, et]) => `<option value="${v}" ${clientesOrden === v ? 'selected' : ''}>${escapeHtml(et)}</option>`).join('')}</select></span>
+        <span class="cl-orden"><select id="clientes-orden" aria-label="${escapeHtml(gl({es:'Ordenar por', ca:'Ordenar per', en:'Sort by'}))}" onchange="clSetOrden(this.value)">${clOrdenDef().map(([v, et]) => `<option value="${v}" ${clientesOrden === v ? 'selected' : ''}>${escapeHtml(et)}</option>`).join('')}</select></span>${clSegmentosHtml()}${(clientesCp || clientesEdad) ? `<button type="button" class="btn btn-sm btn-fino" onclick="clEnviarNovedadASegmento()"><i class="ti ti-mail-forward"></i> ${escapeHtml(gl({es:'Enviar novedad a este grupo', ca:'Enviar novetat a aquest grup', en:'Send news to this group'}))}</button>` : ''}
       </div>
       <div class="pm-acciones">
         <button type="button" class="btn btn-fino" onclick="clIr('vales')"><i class="ti ti-history"></i> ${escapeHtml(gl({es:'Historial de vales', ca:'Historial de vals', en:'Voucher history'}))}</button>

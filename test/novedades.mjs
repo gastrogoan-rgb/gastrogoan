@@ -70,7 +70,7 @@ await caso('La pestaña Novedades se pinta con cifras, cuatro pasos y vista prev
     pasos: document.querySelectorAll('.nv-paso').length, segs: document.querySelectorAll('.nv-seg').length, temas: document.querySelectorAll('.nv-tema').length,
     marco: !!document.querySelector('#nv-prev-marco iframe'), cifras: document.querySelectorAll('#promo-tab-content .st-cel').length,
   }));
-  assert.ok(r.tab && r.pasos === 4 && r.segs === 9 && r.temas === 11 && r.marco && r.cifras === 4, JSON.stringify(r));
+  assert.ok(r.tab && r.pasos === 4 && r.segs === 10 && r.temas === 11 && r.marco && r.cifras === 4, JSON.stringify(r));
 });
 
 await caso('Segmentos: cada cliente cae donde toca y quien retiró el permiso nunca entra', async () => {

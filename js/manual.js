@@ -812,7 +812,10 @@ const MANUAL_CHAPTERS = [
 <li><strong>No encuentro un ingrediente al añadirlo.</strong> Aún no está en la Mega Lista (de esa misma carpeta, Cocina o Sala).</li>
 <li><strong>El coste sale 0 o enorme.</strong> Mira el precio y la unidad del producto en la Mega Lista.</li>
 <li><strong>No veo Escandallo en mi carpeta.</strong> Tu sesión no tiene permiso de edición.</li>
-</ul>`,
+</ul>
+
+<h4>Cantidad bruta y ordenar la lista</h4>
+<p>Cada ingrediente va en este orden: <strong>cantidad neta</strong> (lo que lleva el plato) → <strong>merma %</strong> → <strong>cantidad bruta</strong> (lo que hay que comprar: neto ÷ (1 − merma)) → coste. El coste se calcula sobre la bruta. En la lista de platos, el desplegable <strong>Ordenar</strong> permite ordenar por precio, food cost, margen o coste (los platos sin precio van siempre al final) y cada tarjeta enseña su margen.</p>`,
     ca:`<h3>Què és i per a què serveix</h3>
 <p>L'Escandall és el <strong>full de cost de cada plat o beguda</strong>: quins ingredients porta, quant de cadascun i quant costa, amb els preus de la teva Mega Llista. Comparant-lo amb el preu de venda saps si aquest plat et deixa marge o te'l treu. És la manera de posar preus a la carta amb números i no «a ull».</p>
 <p>Crear, veure i editar un plat és <strong>la mateixa pantalla</strong>: un full amb tot a la vista. Cuina i Sala tenen cadascuna el seu Escandall; a Sala es parla de <strong>begudes, copes i «cost de beguda»</strong> en lloc de plats i food cost, però el càlcul és idèntic. Només el veuen el propietari i els empleats amb permís d'edició.</p>
@@ -889,7 +892,10 @@ const MANUAL_CHAPTERS = [
 <li><strong>No trobo un ingredient en afegir-lo.</strong> Encara no és a la Mega Llista (d'aquesta mateixa carpeta, Cuina o Sala).</li>
 <li><strong>El cost surt 0 o enorme.</strong> Mira el preu i la unitat del producte a la Mega Llista.</li>
 <li><strong>No veig Escandall a la meva carpeta.</strong> La teva sessió no té permís d'edició.</li>
-</ul>`,
+</ul>
+
+<h4>Quantitat bruta i ordenar la llista</h4>
+<p>Cada ingredient va en aquest ordre: <strong>quantitat neta</strong> (el que porta el plat) → <strong>minva %</strong> → <strong>quantitat bruta</strong> (el que cal comprar: net ÷ (1 − minva)) → cost. El cost es calcula sobre la bruta. A la llista de plats, el desplegable <strong>Ordenar</strong> permet ordenar per preu, food cost, marge o cost (els plats sense preu van sempre al final) i cada targeta ensenya el seu marge.</p>`,
     en:`<h3>What it is and what it is for</h3>
 <p>Costing is the <strong>cost sheet of each dish or drink</strong>: which ingredients it contains, how much of each and what it costs, using the prices in your Master List. Compared with the sale price, you know whether that dish earns you margin or takes it away. It is how you price a menu with numbers instead of by guesswork.</p>
 <p>Creating, viewing and editing a dish is <strong>the same screen</strong>: one sheet with everything in view. Kitchen and Dining Room each have their own Costing; in the Dining Room it talks about <strong>drinks, glasses and «drink cost»</strong> instead of dishes and food cost, but the calculation is identical. Only the owner and employees with edit permission see it.</p>
@@ -966,7 +972,10 @@ const MANUAL_CHAPTERS = [
 <li><strong>I cannot find an ingredient when adding it.</strong> It is not in the Master List yet (of that same folder, Kitchen or Dining Room).</li>
 <li><strong>The cost is 0 or huge.</strong> Check the product's price and unit in the Master List.</li>
 <li><strong>I do not see Costing in my folder.</strong> Your session has no edit permission.</li>
-</ul>`}
+</ul>
+
+<h4>Gross quantity and sorting the list</h4>
+<p>Each ingredient goes in this order: <strong>net quantity</strong> (what the dish uses) → <strong>waste %</strong> → <strong>gross quantity</strong> (what you must buy: net ÷ (1 − waste)) → cost. Cost is calculated on the gross. In the dish list, the <strong>Sort</strong> dropdown orders by price, food cost, margin or cost (dishes without a price always go last) and each card shows its margin.</p>`}
   },
   {id:'fichas', area:'cocina',
     title:{es:`<i class="ti ti-file-description"></i> Fichas Técnicas`, ca:`<i class="ti ti-file-description"></i> Fitxes Tècniques`, en:`<i class="ti ti-file-description"></i> Technical Sheets`},
@@ -1031,7 +1040,10 @@ const MANUAL_CHAPTERS = [
 <li><strong>«Esa receta ya tiene una ficha técnica vinculada».</strong> Cada plato tiene una sola ficha: ábrela desde la lista.</li>
 <li><strong>La foto no se sube.</strong> Debe ser una imagen de menos de 2 MB.</li>
 <li><strong>No puedo escribir en la ficha.</strong> Tu sesión es de solo lectura: pide el permiso de edición al propietario.</li>
-</ul>`,
+</ul>
+
+<h4>Temperatura exacta, conservación, detalles y elaboraciones base</h4>
+<p>Junto a la temperatura de servicio puedes escribir una <strong>temperatura exacta</strong> (65 °C). Abajo hay dos apartados nuevos, <strong>Conservación</strong> y <strong>Detalles</strong>, que también salen en el impreso. Si un ingrediente del plato es una <strong>elaboración base</strong>, su línea lleva dos botones: <strong>Ver ficha</strong> abre la ficha de esa elaboración y <strong>Copiar cómo se prepara</strong> trae sus pasos (con tiempo y «ojo») a esta ficha, con el nombre de la elaboración delante, para que los edites sin teclearlos de nuevo.</p>`,
     ca:`<h3>Què és i per a què serveix</h3>
 <p>Mentre l'Escandall mira el <strong>cost</strong> d'un plat, la Fitxa Tècnica mira la seva <strong>elaboració</strong>: què treure, en quina quantitat, quins passos seguir, quant triga, com s'emplata i quins al·lèrgens porta. És el document que fa que el plat surti igual l'elabori qui l'elabori, i el que necessites a mà per respondre a un client amb al·lèrgies o a una inspecció.</p>
 <p>La fitxa és <strong>un document per cuinar</strong>: ingredients a l'esquerra, pas a pas a la dreta. És la mateixa pantalla per crear-la, llegir-la i editar-la. Cuina i Sala tenen cadascuna les seves; a Sala són fitxes de <strong>begudes</strong>, amb dades pròpies (copa, temperatura, tast…).</p>
@@ -1093,7 +1105,10 @@ const MANUAL_CHAPTERS = [
 <li><strong>«Aquesta recepta ja té una fitxa tècnica vinculada».</strong> Cada plat té una sola fitxa: obre-la des de la llista.</li>
 <li><strong>La foto no es puja.</strong> Ha de ser una imatge de menys de 2 MB.</li>
 <li><strong>No puc escriure a la fitxa.</strong> La teva sessió és de només lectura: demana el permís d'edició al propietari.</li>
-</ul>`,
+</ul>
+
+<h4>Temperatura exacta, conservació, detalls i elaboracions base</h4>
+<p>Al costat de la temperatura de servei pots escriure una <strong>temperatura exacta</strong> (65 °C). A sota hi ha dos apartats nous, <strong>Conservació</strong> i <strong>Detalls</strong>, que també surten a l'imprès. Si un ingredient del plat és una <strong>elaboració base</strong>, la seva línia porta dos botons: <strong>Veure fitxa</strong> obre la fitxa d'aquesta elaboració i <strong>Copiar com es prepara</strong> porta els seus passos (amb temps i «ull») a aquesta fitxa, amb el nom de l'elaboració al davant, perquè els editis sense teclejar-los de nou.</p>`,
     en:`<h3>What it is and what it is for</h3>
 <p>While Costing looks at a dish's <strong>cost</strong>, the Technical Sheet looks at its <strong>preparation</strong>: what to take out, how much, which steps to follow, how long it takes, how it is plated and which allergens it contains. It is the document that makes the dish come out the same whoever prepares it, and the one you need at hand to answer a customer with allergies or an inspector.</p>
 <p>The sheet is <strong>a document to cook from</strong>: ingredients on the left, step by step on the right. It is the same screen to create, read and edit it. Kitchen and Dining Room each have their own; in the Dining Room they are <strong>drink</strong> sheets, with their own details (glass, temperature, tasting notes…).</p>
@@ -1155,7 +1170,10 @@ const MANUAL_CHAPTERS = [
 <li><strong>«That recipe already has a linked technical sheet».</strong> Each dish has a single sheet: open it from the list.</li>
 <li><strong>The photo will not upload.</strong> It must be an image under 2 MB.</li>
 <li><strong>I cannot type in the sheet.</strong> Your session is read-only: ask the owner for edit permission.</li>
-</ul>`}
+</ul>
+
+<h4>Exact temperature, storage, details and base preparations</h4>
+<p>Next to the serving temperature you can type an <strong>exact temperature</strong> (65 °C). Below there are two new sections, <strong>Storage</strong> and <strong>Details</strong>, which also appear on the printout. If an ingredient of the dish is a <strong>base preparation</strong>, its line has two buttons: <strong>Open card</strong> opens that preparation's card and <strong>Copy how it is made</strong> brings its steps (with time and "watch out") into this card, prefixed with the preparation's name, so you can edit them without retyping.</p>`}
   },
   {id:'oferta', area:'cocina',
     title:{es:`<i class="ti ti-tools-kitchen-2"></i> Oferta Gastronómica / Oferta de Bebidas`, ca:`<i class="ti ti-tools-kitchen-2"></i> Oferta Gastronòmica / Oferta de Begudes`, en:`<i class="ti ti-tools-kitchen-2"></i> Menu Offering / Beverage Offering`},
@@ -1206,7 +1224,10 @@ const MANUAL_CHAPTERS = [
 <li>No te deja guardar el menú: falta IVA, o hay un grupo sin opciones.</li>
 <li>No puedes cambiar el precio de un plato: viene del Escandallo y se cambia allí.</li>
 </ul>
-<div class="manual-warning"><i class="ti ti-alert-triangle"></i>Si tus clientes ven «La carta no está disponible» en la web de pedidos, comprueba que haya una carta activa ahora y que tenga al menos un plato <strong>Disponible</strong>.</div>`,
+<div class="manual-warning"><i class="ti ti-alert-triangle"></i>Si tus clientes ven «La carta no está disponible» en la web de pedidos, comprueba que haya una carta activa ahora y que tenga al menos un plato <strong>Disponible</strong>.</div>
+
+<h4>Food cost objetivo por carta y por menú</h4>
+<p>En el editor de una carta o de un menú, el campo <strong>Objetivo FC</strong> fija su food cost objetivo (vacío = el del negocio). Cada plato enseña su food cost en <strong>verde</strong> si lo cumple o en <strong>rojo</strong> si se pasa. En un menú ves además el food cost medio y el de la peor combinación, y el de cada opción «si el cliente la elige». Al añadir una opción a un menú hay un <strong>buscador</strong> en vez de la lista entera.</p>`,
     ca:`<h3>El que vens i quan ho vens</h3>
 <p>Aquí muntes les teves <strong>cartes</strong> (plats amb el seu preu, ordenats per seccions) i els teus <strong>menús</strong> de preu tancat, decideixes quins dies i hores s'activa cadascun i marques el que s'acaba en ple servei. El que muntis aquí és el que surt al TPV, a la web de reserves i comandes i al QR de la taula. A Cuina la pantalla es diu <strong>Oferta Gastronòmica</strong>; a Sala, <strong>Oferta de Begudes</strong>.</p>
 <h4>Cuina i Sala: dues ofertes separades</h4>
@@ -1254,7 +1275,10 @@ const MANUAL_CHAPTERS = [
 <li>No et deixa desar el menú: falta l'IVA, o hi ha un grup sense opcions.</li>
 <li>No pots canviar el preu d'un plat: ve de l'Escandall i es canvia allà.</li>
 </ul>
-<div class="manual-warning"><i class="ti ti-alert-triangle"></i>Si els teus clients veuen «La carta no està disponible» a la web de comandes, comprova que hi hagi una carta activa ara i que tingui almenys un plat <strong>Disponible</strong>.</div>`,
+<div class="manual-warning"><i class="ti ti-alert-triangle"></i>Si els teus clients veuen «La carta no està disponible» a la web de comandes, comprova que hi hagi una carta activa ara i que tingui almenys un plat <strong>Disponible</strong>.</div>
+
+<h4>Food cost objectiu per carta i per menú</h4>
+<p>A l'editor d'una carta o d'un menú, el camp <strong>Objectiu FC</strong> fixa el seu food cost objectiu (buit = el del negoci). Cada plat ensenya el seu food cost en <strong>verd</strong> si ho compleix o en <strong>vermell</strong> si se'n passa. En un menú veus a més el food cost mitjà i el de la pitjor combinació, i el de cada opció «si el client la tria». En afegir una opció a un menú hi ha un <strong>cercador</strong> en lloc de la llista sencera.</p>`,
     en:`<h3>What you sell and when you sell it</h3>
 <p>This is where you build your <strong>menus</strong> (dishes with their price, sorted into sections) and your fixed-price <strong>set menus</strong>, decide which days and hours each one switches on, and mark what runs out mid-service. What you build here is what appears in the POS, on the online booking and ordering site and on the table QR. In Kitchen the screen is called <strong>Menu Offering</strong>; in Floor, <strong>Beverage Offering</strong>.</p>
 <h4>Kitchen and Floor: two separate offerings</h4>
@@ -1302,7 +1326,10 @@ const MANUAL_CHAPTERS = [
 <li>It will not let you save the set menu: VAT is missing, or a group has no options.</li>
 <li>You cannot change a dish price: it comes from Costing and is changed there.</li>
 </ul>
-<div class="manual-warning"><i class="ti ti-alert-triangle"></i>If your customers see «The menu isn't available» on the online ordering site, check that a menu is active now and that it has at least one <strong>Available</strong> dish.</div>`}
+<div class="manual-warning"><i class="ti ti-alert-triangle"></i>If your customers see «The menu isn't available» on the online ordering site, check that a menu is active now and that it has at least one <strong>Available</strong> dish.</div>
+
+<h4>Target food cost per menu and per set menu</h4>
+<p>In the editor of a menu or set menu, the <strong>Target FC</strong> field sets its target food cost (empty = the business's). Each dish shows its food cost in <strong>green</strong> if it meets it or <strong>red</strong> if it exceeds it. In a set menu you also see the average food cost and the worst combination's, and each option's «if the guest picks it». When adding an option to a set menu there is a <strong>search box</strong> instead of the whole list.</p>`}
   },
   {id:'idr', area:'cocina',
     title:{es:`<i class="ti ti-flask"></i> I+D`, ca:`<i class="ti ti-flask"></i> R+D`, en:`<i class="ti ti-flask"></i> R&amp;D`},
@@ -1506,7 +1533,10 @@ const MANUAL_CHAPTERS = [
 <li>No encuentro un producto: puede estar en otra carpeta, en el otro área (Cocina o Sala) o dado de baja en la Mega Lista.</li>
 <li>No aparece la pestaña de elaboraciones llena: guarda la elaboración base en el Escandallo y saldrá aquí.</li>
 </ul>
-<div class="manual-tip"><i class="ti ti-bulb"></i>Haz un recuento corto cada semana de lo más caro y ajusta con − y +. Cada ajuste queda en el Historial, así sabrás cuánto se te escapa.</div>`,
+<div class="manual-tip"><i class="ti ti-bulb"></i>Haz un recuento corto cada semana de lo más caro y ajusta con − y +. Cada ajuste queda en el Historial, así sabrás cuánto se te escapa.</div>
+
+<h4>Anotar merma con buscador y en la unidad que usas</h4>
+<p>En <strong>Anotar merma</strong> busca el producto escribiendo (en vez de recorrer la lista entera) y, si se mide en kilos o litros, puedes escribir la cantidad en <strong>gramos</strong>, <strong>centilitros</strong> o <strong>mililitros</strong>: la app la convierte a la unidad del producto para el coste y el stock.</p>`,
     ca:`<h3>Saber què tens i quan se t'acabarà</h3>
 <p>Estoc porta les existències de cada producte de la teva Mega Llista i de les teves elaboracions, i t'avisa del que és per sota del mínim que fixes tu. No l'has d'actualitzar a mà cada cop que vens o reps alguna cosa: es mou sol amb el TPV i amb Comandes. Cuina i Sala porten cadascuna el seu estoc.</p>
 <h4>El que veus en entrar</h4>
@@ -1548,7 +1578,10 @@ const MANUAL_CHAPTERS = [
 <li>No trobo un producte: pot ser en una altra carpeta, a l'altra àrea (Cuina o Sala) o donat de baixa a la Mega Llista.</li>
 <li>La pestanya d'elaboracions és buida: desa l'elaboració base a l'Escandall i sortirà aquí.</li>
 </ul>
-<div class="manual-tip"><i class="ti ti-bulb"></i>Fes un recompte curt cada setmana del més car i ajusta amb − i +. Cada ajust queda a l'Historial, així sabràs quant se't escapa.</div>`,
+<div class="manual-tip"><i class="ti ti-bulb"></i>Fes un recompte curt cada setmana del més car i ajusta amb − i +. Cada ajust queda a l'Historial, així sabràs quant se't escapa.</div>
+
+<h4>Anotar minva amb cercador i en la unitat que fas servir</h4>
+<p>A <strong>Anotar minva</strong> cerca el producte escrivint (en lloc de recórrer la llista sencera) i, si es mesura en quilos o litres, pots escriure la quantitat en <strong>grams</strong>, <strong>centilitres</strong> o <strong>mil·lilitres</strong>: l'app la converteix a la unitat del producte per al cost i l'estoc.</p>`,
     en:`<h3>Knowing what you have and when it will run out</h3>
 <p>Stock keeps the quantities of every product in your Mega List and of your preparations, and warns you about anything below the minimum you set. You do not have to update it by hand every time you sell or receive something: it moves by itself with the POS and with Orders. Kitchen and Floor each keep their own stock.</p>
 <h4>What you see when you open it</h4>
@@ -1590,7 +1623,10 @@ const MANUAL_CHAPTERS = [
 <li>I cannot find a product: it may be in another folder, in the other area (Kitchen or Floor) or discontinued in the Mega List.</li>
 <li>The preparations tab is empty: save the base preparation in Costing and it will show up here.</li>
 </ul>
-<div class="manual-tip"><i class="ti ti-bulb"></i>Do a short count every week of the most expensive items and adjust with − and +. Every adjustment stays in the History, so you will know how much slips away.</div>`}
+<div class="manual-tip"><i class="ti ti-bulb"></i>Do a short count every week of the most expensive items and adjust with − and +. Every adjustment stays in the History, so you will know how much slips away.</div>
+
+<h4>Log waste with search and in the unit you use</h4>
+<p>In <strong>Log waste</strong> search the product by typing (instead of scrolling the whole list) and, if it is measured in kilos or litres, you can enter the amount in <strong>grams</strong>, <strong>centilitres</strong> or <strong>millilitres</strong>: the app converts it to the product's unit for cost and stock.</p>`}
   },
   {id:'pedidos', area:'cocina',
     title:{es:`<i class="ti ti-shopping-cart"></i> Pedidos`, ca:`<i class="ti ti-shopping-cart"></i> Comandes (compres a proveïdors)`, en:`<i class="ti ti-shopping-cart"></i> Orders (supplier purchases)`},
@@ -1656,7 +1692,10 @@ const MANUAL_CHAPTERS = [
 <li>Recibí el pedido y el stock no subió: esa línea no tenía marca verde.</li>
 <li>No veo <strong>Realizar Pedido</strong>: tu ficha no tiene permiso de edición. Usa <strong>Pedir lo que falta</strong>.</li>
 <li>La factura no se lee: prueba con una foto más nítida o comprueba que el asistente está activado.</li>
-</ul>`,
+</ul>
+
+<h4>El resumen del pedido, por categorías</h4>
+<p>Al preparar un pedido, el resumen agrupa los productos por categoría con su subtotal (verduras, carnes, huevos…). Los productos que no tienen categoría se colocan solos por su nombre (un «Pollo de corral» va a Carnes); no se modifica el producto, solo cómo se ordena el resumen.</p>`,
     ca:`<h3>Del «se m'acaba» al «ja ha arribat»</h3>
 <p>Comandes és on compres als teus proveïdors: prepares la comanda amb el que falta a l'Estoc, l'envies per WhatsApp o email, i quan arriba la mercaderia la comproves. En rebre-la s'actualitzen sols l'Estoc, els preus i la despesa a Gestió Econòmica. Cuina i Sala porten les seves comandes per separat.</p>
 <p>Té tres pestanyes:</p>
@@ -1719,7 +1758,10 @@ const MANUAL_CHAPTERS = [
 <li>Vaig rebre la comanda i l'estoc no va pujar: aquella línia no tenia marca verda.</li>
 <li>No veig <strong>Fer Comanda</strong>: la teva fitxa no té permís d'edició. Fes servir <strong>Demanar el que falta</strong>.</li>
 <li>La factura no es llegeix: prova amb una foto més nítida o comprova que l'assistent està activat.</li>
-</ul>`,
+</ul>
+
+<h4>El resum de la comanda, per categories</h4>
+<p>En preparar una comanda, el resum agrupa els productes per categoria amb el seu subtotal (verdures, carns, ous…). Els productes que no tenen categoria es col·loquen sols pel seu nom (un «Pollastre de pagès» va a Carns); no es modifica el producte, només com s'ordena el resum.</p>`,
     en:`<h3>From «we are running out» to «it has arrived»</h3>
 <p>Orders is where you buy from your suppliers: you prepare the order from what is short in Stock, send it by WhatsApp or email, and check the goods when they arrive. On receipt, Stock, prices and the expense in Financial Management update by themselves. Kitchen and Floor keep their orders separate.</p>
 <p>It has three tabs:</p>
@@ -1782,7 +1824,10 @@ const MANUAL_CHAPTERS = [
 <li>I received the order and stock did not go up: that line did not have a green tick.</li>
 <li>I cannot see <strong>Place Order</strong>: your profile has no edit permission. Use <strong>Request what's needed</strong>.</li>
 <li>The invoice will not read: try a sharper photo or check the assistant is switched on.</li>
-</ul>`}
+</ul>
+
+<h4>The order summary, by category</h4>
+<p>When preparing an order, the summary groups products by category with a subtotal (vegetables, meat, eggs…). Products with no category are placed by name (a «Free-range chicken» goes under Meat); the product itself is not changed, only how the summary is ordered.</p>`}
   },
   {id:'horarios', area:'cocina',
     title:{es:`<i class="ti ti-calendar-time"></i> Horario del Personal`, ca:`<i class="ti ti-calendar-time"></i> Horari del Personal`, en:`<i class="ti ti-calendar-time"></i> Staff Schedule`},
@@ -1868,7 +1913,14 @@ const MANUAL_CHAPTERS = [
 <li><strong>Una vacación sale rechazada por días</strong>: el empleado pide más de los que le quedan; revisa <strong>Días de vacaciones al año</strong> en su ficha.</li>
 <li><strong>Alguien fichó mal</strong>: corrige el fichaje desde <strong>Ver últimos fichajes</strong> con el PIN del negocio.</li>
 <li><strong>Un empleado de cocina no sale en Sala</strong>: cada área tiene su equipo. Entra por la carpeta que le corresponde.</li>
-</ul>`,
+</ul>
+
+<h4>Fichajes e incidencias para la nómina (solo propietario)</h4>
+<p>En <strong>Horarios → Fichajes</strong> la app compara cada turno con lo que se fichó de verdad y te enseña, mes a mes, lo que hay que resolver: <strong>Sin fichar</strong> (había turno y no hay fichaje), <strong>Sin salida</strong> (entró y no salió), <strong>Llegó tarde</strong>, <strong>Menos horas</strong>, <strong>Horas de más</strong> y <strong>Sin turno</strong>. Baja y vacaciones aprobadas no cuentan como falta.</p>
+<ul><li><strong>Añadir fichaje</strong> (cuando alguien se olvidó del todo) o <strong>Corregir</strong>: eliges la hora de entrada y salida y el <strong>motivo</strong>. Queda guardado quién lo cambió, cuándo y la hora de antes: sin ese rastro el registro de jornada no vale ante la Inspección.</li>
+<li>Un fichaje sin salida de más de 16 horas <strong>no suma horas</strong> hasta que lo cierres: así la nómina no se llena de días falsos.</li>
+<li>El empleado puede pedir el cambio desde su ficha con <strong>Me olvidé de fichar</strong>; te llega a la campana y, al aceptarlo, se convierte en fichaje.</li>
+<li><strong>Descargar para la nómina</strong> (o CSV) genera un Excel con el resumen por empleado, las incidencias y el registro de jornada del mes.</li></ul>`,
     ca:`<h3>Què és i per a què serveix</h3>
 <p>Aquí dones d'alta el teu equip, organitzes els seus torns, veus qui està treballant ara mateix i resols el que et demanen (canvis de torn i vacances). És també el lloc on cada empleat fitxa l'entrada i la sortida, i d'aquí surt el registre de jornada que el teu negoci ha de guardar. S'obre des de la targeta <strong>Personal</strong> de Cuina o de Sala: cada àrea té el seu propi equip i el seu propi horari.</p>
 <p>Té dues pestanyes:</p>
@@ -1951,7 +2003,14 @@ const MANUAL_CHAPTERS = [
 <li><strong>Una vacança surt rebutjada per dies</strong>: l'empleat en demana més dels que li queden; revisa <strong>Dies de vacances a l'any</strong> a la seva fitxa.</li>
 <li><strong>Algú ha fitxat malament</strong>: corregeix el fitxatge des de <strong>Veure últims fitxatges</strong> amb el PIN del negoci.</li>
 <li><strong>Un empleat de cuina no surt a Sala</strong>: cada àrea té el seu equip. Entra per la carpeta que li correspon.</li>
-</ul>`,
+</ul>
+
+<h4>Fitxatges i incidències per a la nòmina (només propietari)</h4>
+<p>A <strong>Horaris → Fitxatges</strong> l'app compara cada torn amb el que es va fitxar de veritat i et mostra, mes a mes, el que cal resoldre: <strong>Sense fitxar</strong> (hi havia torn i no hi ha fitxatge), <strong>Sense sortida</strong> (va entrar i no va sortir), <strong>Va arribar tard</strong>, <strong>Menys hores</strong>, <strong>Hores de més</strong> i <strong>Sense torn</strong>. Baixa i vacances aprovades no compten com a falta.</p>
+<ul><li><strong>Afegir fitxatge</strong> (quan algú s'ha oblidat del tot) o <strong>Corregir</strong>: tries l'hora d'entrada i de sortida i el <strong>motiu</strong>. Queda guardat qui ho ha canviat, quan i l'hora d'abans: sense aquest rastre el registre de jornada no val davant la Inspecció.</li>
+<li>Un fitxatge sense sortida de més de 16 hores <strong>no suma hores</strong> fins que el tanquis: així la nòmina no s'omple de dies falsos.</li>
+<li>L'empleat pot demanar el canvi des de la seva fitxa amb <strong>M'he oblidat de fitxar</strong>; t'arriba a la campana i, en acceptar-ho, es converteix en fitxatge.</li>
+<li><strong>Descarregar per a la nòmina</strong> (o CSV) genera un Excel amb el resum per empleat, les incidències i el registre de jornada del mes.</li></ul>`,
     en:`<h3>What it is and what it's for</h3>
 <p>This is where you add your team, organise their shifts, see who is working right now and deal with what they ask you for (shift swaps and time off). It is also where each employee clocks in and out, and where the working-time record your business has to keep comes from. You open it from the <strong>Staff</strong> card in Kitchen or in the Dining Room: each area has its own team and its own schedule.</p>
 <p>It has two tabs:</p>
@@ -2034,7 +2093,14 @@ const MANUAL_CHAPTERS = [
 <li><strong>A time-off request is refused for days</strong>: the employee is asking for more than they have left; check <strong>Vacation days per year</strong> in their profile.</li>
 <li><strong>Someone clocked in wrong</strong>: correct the clock-in from <strong>View last clock-ins</strong> with the business PIN.</li>
 <li><strong>A kitchen employee doesn't show in the Dining Room</strong>: each area has its own team. Enter through the folder they belong to.</li>
-</ul>`}
+</ul>
+
+<h4>Clock-ins and incidents for payroll (owner only)</h4>
+<p>In <strong>Schedules → Clock-ins</strong> the app compares each shift with what was actually clocked and shows, month by month, what needs resolving: <strong>No clock-in</strong> (there was a shift and no record), <strong>No clock-out</strong>, <strong>Late</strong>, <strong>Fewer hours</strong>, <strong>Extra hours</strong> and <strong>No shift</strong>. Approved sick leave and holidays are not counted as absences.</p>
+<ul><li><strong>Add clock-in</strong> (when someone forgot completely) or <strong>Fix</strong>: choose the in and out times and the <strong>reason</strong>. We keep who changed it, when and the time before: without that trail the time record is worthless to an inspector.</li>
+<li>A clock-in with no clock-out older than 16 hours <strong>counts no hours</strong> until you close it, so payroll does not fill up with false days.</li>
+<li>An employee can ask for the change from their card with <strong>I forgot to clock</strong>; it reaches your bell and, once accepted, becomes a clock-in.</li>
+<li><strong>Download for payroll</strong> (or CSV) produces an Excel with the summary by employee, the incidents and the month's time record.</li></ul>`}
   },
   {id:'distribucion', area:'cocina',
     title:{es:`<i class="ti ti-clipboard-list"></i> Distribución del Trabajo`, ca:`<i class="ti ti-clipboard-list"></i> Distribució de la Feina`, en:`<i class="ti ti-clipboard-list"></i> Work Distribution`},
@@ -2098,7 +2164,10 @@ const MANUAL_CHAPTERS = [
 <li><strong>No puedo editar una tarea</strong>: la puso el jefe. Un empleado solo cambia las suyas («Puesta por mí»).</li>
 <li><strong>El manual dice «Tu encargado aún no lo ha escrito»</strong>: el propietario todavía no ha escrito nada para ese puesto.</li>
 <li><strong>No sale ningún empleado</strong>: primero hay que dar de alta al equipo en <strong>Horario del Personal</strong> (o con <strong>Añadir Empleado</strong>, aquí mismo).</li>
-</ul>`,
+</ul>
+
+<h4>La nota del siguiente turno: leída y hecha</h4>
+<p>La nota que se deja para el siguiente turno ahora muestra si está <strong>Sin leer</strong> o <strong>Leída por</strong> (con quién y a qué hora) y si está <strong>Pendiente</strong> o <strong>Hecha por</strong>. Quien entra la marca como leída (al fichar entrada se marca sola) y como hecha cuando lo ha cumplido. Si cambias el texto de la nota, el estado se borra. Mi puesto enseña también las <strong>horas del mes</strong>.</p>`,
     ca:`<h3>Què és i per a què serveix</h3>
 <p>L'<strong>Horari del Personal</strong> diu <strong>quan</strong> treballa cadascú; la <strong>Distribució de la Feina</strong> diu <strong>què ha de fer</strong>. Cada empleat té el seu propi panell amb el seu dia, la seva setmana, les tasques que li toquen, els plats (o zones) que porta i el manual del seu lloc. Quan l'empleat l'obre, la pantalla es diu <strong>El meu lloc</strong>; tu, com a propietari, la veus com a Distribució de la Feina i des d'allà reparteixes la feina de tot l'equip. Hi és a Cuina i a Sala, cadascuna amb el seu equip.</p>
 
@@ -2159,7 +2228,10 @@ const MANUAL_CHAPTERS = [
 <li><strong>No puc editar una tasca</strong>: la va posar el cap. Un empleat només canvia les seves («Posada per mi»).</li>
 <li><strong>El manual diu «El teu encarregat encara no l'ha escrit»</strong>: el propietari encara no ha escrit res per a aquell lloc.</li>
 <li><strong>No surt cap empleat</strong>: primer cal donar d'alta l'equip a <strong>Horari del Personal</strong> (o amb <strong>Afegir Empleat</strong>, aquí mateix).</li>
-</ul>`,
+</ul>
+
+<h4>La nota del torn següent: llegida i feta</h4>
+<p>La nota que es deixa per al torn següent ara mostra si està <strong>Sense llegir</strong> o <strong>Llegida per</strong> (amb qui i a quina hora) i si està <strong>Pendent</strong> o <strong>Feta per</strong>. Qui entra la marca com a llegida (en fitxar entrada es marca sola) i com a feta quan ho ha complert. Si canvies el text de la nota, l'estat s'esborra. El meu lloc ensenya també les <strong>hores del mes</strong>.</p>`,
     en:`<h3>What it is and what it's for</h3>
 <p>The <strong>Staff Schedule</strong> says <strong>when</strong> each person works; <strong>Work Distribution</strong> says <strong>what they have to do</strong>. Every employee has their own panel with their day, their week, the tasks that fall to them, the dishes (or sections) they are in charge of and their job manual. When the employee opens it, the screen is called <strong>My workspace</strong>; as owner you see it as Work Distribution and use it to assign work to the whole team. It exists in Kitchen and in the Dining Room, each with its own team.</p>
 
@@ -2220,7 +2292,10 @@ const MANUAL_CHAPTERS = [
 <li><strong>I can't edit a task</strong>: the boss set it. An employee only changes their own ("Set by me").</li>
 <li><strong>The manual says "Your manager has not written it yet"</strong>: the owner hasn't written anything for that role yet.</li>
 <li><strong>No employees appear</strong>: first add the team in <strong>Staff Schedule</strong> (or with <strong>Add Employee</strong>, right here).</li>
-</ul>`}
+</ul>
+
+<h4>The next-shift note: read and done</h4>
+<p>The note left for the next shift now shows whether it is <strong>Unread</strong> or <strong>Read by</strong> (who and when) and whether it is <strong>Pending</strong> or <strong>Done by</strong>. Whoever comes in marks it read (clocking in does it for them) and done once they have acted. If you change the note's text the status is cleared. My post also shows the <strong>hours this month</strong>.</p>`}
   },
   {id:'limpieza', area:'cocina',
     title:{es:`<i class="ti ti-spray"></i> APPCC e Higiene`, ca:`<i class="ti ti-spray"></i> APPCC i Higiene`, en:`<i class="ti ti-spray"></i> HACCP &amp; Hygiene`},
@@ -2301,7 +2376,10 @@ const MANUAL_CHAPTERS = [
 <li><strong>No encuentro «Añadir tarea» o «Añadir equipo»</strong>: son del propietario.</li>
 <li><strong>Una tarea mensual no sale este mes</strong>: tiene el día 29, 30 o 31 y el mes es más corto.</li>
 <li><strong>Faltan alérgenos en un plato</strong>: se calculan de sus ingredientes; revisa los alérgenos de cada uno en la Mega Lista.</li>
-</ul>`,
+</ul>
+
+<h4>Cómo se limpia: producto, con qué, dónde y paso a paso</h4>
+<p>Al crear una tarea de limpieza indica el <strong>producto</strong> y <strong>cómo se limpia</strong> (obligatorios), y si quieres <strong>con qué</strong> (utensilio o equipo) y <strong>dónde</strong>. En la lista, cada tarea enseña esos datos y un desplegable <strong>Cómo se limpia</strong> con el paso a paso. Las tareas antiguas se pueden seguir editando sin rellenarlos de golpe.</p>`,
     ca:`<h3>Què és i per a què serveix</h3>
 <p>Tot restaurant ha de tenir un sistema d'<strong>APPCC</strong> (higiene alimentària) i poder demostrar amb registres datats que el compleix. Aquesta pantalla, que també veuràs anomenada Pla de Neteja, reuneix en set pestanyes els registres que més demana Sanitat, a punt per emplenar des del mòbil o la tauleta de cuina (o de barra, a Sala) i sense papers que es taquen. Si ve un inspector, aquí tens l'historial.</p>
 <p>A dalt de tot, sempre, hi ha <strong>l'estat d'avui</strong>, en cinc xifres. Cadascuna et porta a la seva pestanya:</p>
@@ -2379,7 +2457,10 @@ const MANUAL_CHAPTERS = [
 <li><strong>No trobo «Afegir tasca» o «Afegir equip»</strong>: són del propietari.</li>
 <li><strong>Una tasca mensual no surt aquest mes</strong>: té el dia 29, 30 o 31 i el mes és més curt.</li>
 <li><strong>Falten al·lèrgens en un plat</strong>: es calculen dels seus ingredients; revisa els al·lèrgens de cadascun a la Mega Llista.</li>
-</ul>`,
+</ul>
+
+<h4>Com es neteja: producte, amb què, on i pas a pas</h4>
+<p>En crear una tasca de neteja indica el <strong>producte</strong> i <strong>com es neteja</strong> (obligatoris), i si vols <strong>amb què</strong> (estri o equip) i <strong>on</strong>. A la llista, cada tasca mostra aquestes dades i un desplegable <strong>Com es neteja</strong> amb el pas a pas. Les tasques antigues es poden seguir editant sense omplir-los de cop.</p>`,
     en:`<h3>What it is and what it's for</h3>
 <p>Every restaurant must have a <strong>HACCP</strong> system (food hygiene) and be able to prove with dated records that it follows it. This screen, which you may also hear called the Cleaning Plan, gathers in seven tabs the records Health Authorities ask for most, ready to fill in from the kitchen phone or tablet (or at the bar, in the Dining Room), with no paper that gets dirty. If an inspector visits, you have the history right here.</p>
 <p>At the very top, always, is <strong>today's status</strong>, in five figures. Each one takes you to its tab:</p>
@@ -2457,7 +2538,10 @@ const MANUAL_CHAPTERS = [
 <li><strong>I can't find "Add task" or "Add equipment"</strong>: they're the owner's.</li>
 <li><strong>A monthly task doesn't show this month</strong>: it is set to day 29, 30 or 31 and the month is shorter.</li>
 <li><strong>A dish is missing allergens</strong>: they are calculated from its ingredients; check each one's allergens in the Master List.</li>
-</ul>`}
+</ul>
+
+<h4>How to clean it: product, with what, where and step by step</h4>
+<p>When creating a cleaning task give the <strong>product</strong> and <strong>how it is cleaned</strong> (both required), and if you like <strong>with what</strong> (tool or equipment) and <strong>where</strong>. In the list each task shows those details and a <strong>How to clean it</strong> dropdown with the steps. Older tasks can still be edited without filling these in all at once.</p>`}
   },
   {id:'comandascocina', area:'cocina',
     title:{es:`<i class="ti ti-bell-ringing"></i> Comandas Cocina`, ca:`<i class="ti ti-bell-ringing"></i> Comandes Cuina`, en:`<i class="ti ti-bell-ringing"></i> Kitchen Orders`},
@@ -2791,7 +2875,17 @@ const MANUAL_CHAPTERS = [
   <li><strong>Un pedido online no entra:</strong> mira si <strong>Pedidos online</strong> está en OFF o si hay pedidos en <strong>Pendientes</strong>.</li>
   <li><strong>No sale el botón Abrir cajón:</strong> hay que activar el cajón en Mi Negocio y usar una impresora Bluetooth.</li>
   <li><strong>No imprime:</strong> en Mi Negocio revisa cómo imprime este aparato (Bluetooth o navegador); si el Bluetooth falla, la app lo avisa y puedes usar el navegador.</li>
-</ul>`,
+</ul>
+
+<h4>Lo que el TPV te avisa solo</h4>
+<ul><li><strong>Mesas que avisan:</strong> una mesa con comida lista en el pase o con un plato agotado se destaca en el plano (borde rojo y, si el aparato admite movimiento, un latido suave). Al <strong>entrar en la mesa se apaga</strong> y solo vuelve si pasa algo nuevo.</li>
+<li><strong>Agotado:</strong> al marcar un plato como agotado (o devolverlo) avisa en el chat general, aparece la franja <strong>Agotado ahora</strong> en el TPV y en la pantalla de cocina y, si imprimes, sale un vale en cada impresora.</li>
+<li><strong>Lista de espera:</strong> cada grupo tiene su puesto, un cronómetro con color (ámbar a los 15 min, rojo a los 30, o según el tiempo que prometiste), y un botón para avisarle por WhatsApp de que su mesa está lista.</li>
+<li><strong>Doble toque:</strong> en la comanda, un doble toque sobre un plato con ×2 o más quita uno (con ×1 no hace nada, y si ya se marchó pide PIN).</li>
+<li><strong>Anulaciones por día:</strong> sobre la tabla, una tira con los días del mes que tienen anulaciones; un toque filtra ese día.</li>
+<li><strong>Pedidos pendientes:</strong> mientras haya un pedido de la web o una reserva de hoy por atender, un cartel lo dice con letras; suena cada 8 s los dos primeros minutos, luego cada minuto y se calla a los 15. <strong>Silenciar</strong> lo calla hasta que llegue algo nuevo.</li></ul>
+<h4>Domicilios: pedido, empaquetado y reparto</h4>
+<p>Un domicilio no lleva camarero. Sus pestañas van en orden <strong>Pedido → Empaquetado → Reparto</strong>. En Empaquetado marcas lo que va en cada bolsa y las <strong>Etiquetas de bolsa</strong> salen por la tiquetera de comandas si imprimes. En <strong>Repartos</strong> verás <strong>Rutas sugeridas</strong>: domicilios que aún no han salido juntos por zona, hora prometida y tope de paradas; <strong>Asignar ruta</strong> da toda la vuelta al repartidor de una vez.</p>`,
     ca:`<h3>Què és i per a què serveix</h3>
 <p>El TPV és la pantalla de <strong>servei de Sala</strong>: des d'aquí obres taules, apuntes el que demanen, envies els plats a cuina, cobres, tanques la caixa al final del torn i gestiones les comandes per emportar i a domicili. Tot el que cobres aquí alimenta sol la Gestió Econòmica, l'Estoc i el Tauler de Control.</p>
 <p>El trobaràs a <strong>Sala → TPV</strong>. Està pensat per a mòbil i tauleta: el que més fas servir és sempre a un toc.</p>
@@ -2930,7 +3024,17 @@ const MANUAL_CHAPTERS = [
   <li><strong>Una comanda online no entra:</strong> mira si <strong>Comandes online</strong> és en OFF o si hi ha comandes a <strong>Pendents</strong>.</li>
   <li><strong>No surt el botó Obrir calaix:</strong> cal activar el calaix a El Meu Negoci i fer servir una impressora Bluetooth.</li>
   <li><strong>No imprimeix:</strong> a El Meu Negoci revisa com imprimeix aquest aparell (Bluetooth o navegador); si el Bluetooth falla, l'app ho avisa i pots fer servir el navegador.</li>
-</ul>`,
+</ul>
+
+<h4>El que el TPV t'avisa sol</h4>
+<ul><li><strong>Taules que avisen:</strong> una taula amb menjar llest al pas o amb un plat esgotat es destaca al plànol (vora vermella i, si l'aparell admet moviment, un batec suau). En <strong>entrar a la taula s'apaga</strong> i només torna si passa alguna cosa nova.</li>
+<li><strong>Esgotat:</strong> en marcar un plat com a esgotat (o tornar-lo) avisa al xat general, apareix la franja <strong>Esgotat ara</strong> al TPV i a la pantalla de cuina i, si imprimeixes, surt un val a cada impressora.</li>
+<li><strong>Llista d'espera:</strong> cada grup té el seu lloc, un cronòmetre amb color (ambre als 15 min, vermell als 30, o segons el temps que vas prometre), i un botó per avisar-lo per WhatsApp que la seva taula és llesta.</li>
+<li><strong>Doble toc:</strong> a la comanda, un doble toc sobre un plat amb ×2 o més en treu un (amb ×1 no fa res, i si ja ha marxat demana PIN).</li>
+<li><strong>Anul·lacions per dia:</strong> sobre la taula, una tira amb els dies del mes que tenen anul·lacions; un toc filtra aquest dia.</li>
+<li><strong>Comandes pendents:</strong> mentre hi hagi una comanda de la web o una reserva d'avui per atendre, un cartell ho diu amb lletres; sona cada 8 s els dos primers minuts, després cada minut i es calla als 15. <strong>Silenciar</strong> el calla fins que arribi alguna cosa nova.</li></ul>
+<h4>Domicilis: comanda, empaquetat i repartiment</h4>
+<p>Un domicili no porta cambrer. Les seves pestanyes van en ordre <strong>Comanda → Empaquetat → Repartiment</strong>. A Empaquetat marques el que va a cada bossa i les <strong>Etiquetes de bossa</strong> surten per la tiquetera de comandes si imprimeixes. A <strong>Repartiments</strong> veuràs <strong>Rutes suggerides</strong>: domicilis que encara no han sortit junts per zona, hora promesa i topall de parades; <strong>Assignar ruta</strong> dona tota la volta al repartidor d'un cop.</p>`,
     en:`<h3>What it is and what it's for</h3>
 <p>The POS is the <strong>Dining Room service screen</strong>: from here you open tables, take orders, send dishes to the kitchen, take payment, close the till at the end of a shift and handle takeaway and delivery orders. Everything you charge here feeds Financial Management, Stock and the Dashboard automatically.</p>
 <p>You'll find it under <strong>Dining Room → POS</strong>. It's designed for phones and tablets: whatever you use most is always one tap away.</p>
@@ -3069,7 +3173,17 @@ const MANUAL_CHAPTERS = [
   <li><strong>An online order doesn't come in:</strong> check whether <strong>Online orders</strong> is OFF or whether there are orders under <strong>Pending</strong>.</li>
   <li><strong>The Open drawer button isn't there:</strong> turn the drawer on in My Business and use a Bluetooth printer.</li>
   <li><strong>It doesn't print:</strong> in My Business check how this device prints (Bluetooth or browser); if Bluetooth fails, the app says so and you can use the browser.</li>
-</ul>`}
+</ul>
+
+<h4>What the POS alerts you to on its own</h4>
+<ul><li><strong>Tables that call out:</strong> a table with food ready at the pass or a sold-out dish stands out on the floor plan (red edge and, if the device allows motion, a soft pulse). <strong>Opening the table switches it off</strong>; it only returns if something new happens.</li>
+<li><strong>Sold out:</strong> marking a dish as sold out (or back) posts in the general chat, shows the <strong>Sold out now</strong> strip on the POS and kitchen screen and, if you print, a ticket comes out on each printer.</li>
+<li><strong>Waiting list:</strong> each party has its place, a colour-coded timer (amber at 15 min, red at 30, or by the wait you promised) and a button to WhatsApp them that their table is ready.</li>
+<li><strong>Double tap:</strong> on the order, a double tap on a dish with ×2 or more removes one (with ×1 it does nothing, and if already fired it asks for a PIN).</li>
+<li><strong>Voids by day:</strong> above the table, a strip of the month's days that have voids; one tap filters that day.</li>
+<li><strong>Pending orders:</strong> while a web order or a booking for today is waiting, a banner says so in words; it beeps every 8 s for two minutes, then every minute and falls silent after 15. <strong>Mute</strong> silences it until something new arrives.</li></ul>
+<h4>Deliveries: order, packing and dispatch</h4>
+<p>A delivery has no waiter. Its tabs go in the order <strong>Order → Packing → Delivery</strong>. In Packing you tick what goes in each bag and the <strong>Bag labels</strong> print on the order printer if you print. Under <strong>Deliveries</strong> you will see <strong>Suggested routes</strong>: deliveries that have not left yet, grouped by area, promised time and stop limit; <strong>Assign route</strong> gives the whole run to the rider at once.</p>`}
   },
   {id:'reservas', area:'sala',
     title:{es:`<i class="ti ti-calendar-event"></i> Reservas`, ca:`<i class="ti ti-calendar-event"></i> Reserves`, en:`<i class="ti ti-calendar-event"></i> Reservations`},
@@ -3413,7 +3527,10 @@ const MANUAL_CHAPTERS = [
   <li><strong>No puedo marcar «TPV virtual»:</strong> falta conectar Stripe y que aparezca <strong>Activo</strong>.</li>
   <li><strong>Un cambio no aparece en la web:</strong> espera unos segundos y confirma que la app tiene internet (indicador de nube en verde).</li>
   <li><strong>Un pedido a domicilio pide verificar la zona:</strong> revisa la dirección y acéptalo o recházalo a mano.</li>
-</ul>`,
+</ul>
+
+<h4>La pantalla de listos para el mostrador</h4>
+<p>El enlace <code>?listos=1</code> de tu web de pedidos (botón <strong>Pantalla de listos</strong> en el TPV) abre una pantalla completa pensada para verla desde lejos: <strong>En preparación</strong> a la izquierda y <strong>Listos para recoger</strong> a la derecha, más grande, con tu nombre y la hora. Solo salen números de pedido (nunca nombres). Un número nuevo destella y pita una vez; el que lleva 10 minutos sin recoger se pone en rojo.</p>`,
     ca:`<h3>Què és i per a què serveix</h3>
 <p>GastroGoan crea una <strong>pàgina web pròpia del teu restaurant</strong> (i el seu codi QR) on els teus clients poden <strong>reservar taula</strong>, <strong>demanar per recollir o a domicili</strong> i pagar amb targeta, sense que programis res ni paguis comissions per comanda a cap plataforma. El que demanen entra sol a la teva app: les reserves a <strong>Sala → Reserves</strong> i les comandes al <strong>TPV</strong>.</p>
 
@@ -3514,7 +3631,10 @@ const MANUAL_CHAPTERS = [
   <li><strong>No puc marcar «TPV virtual»:</strong> falta connectar Stripe i que aparegui <strong>Actiu</strong>.</li>
   <li><strong>Un canvi no apareix a la web:</strong> espera uns segons i confirma que l'app té internet (indicador de núvol en verd).</li>
   <li><strong>Una comanda a domicili demana verificar la zona:</strong> revisa l'adreça i accepta-la o rebutja-la a mà.</li>
-</ul>`,
+</ul>
+
+<h4>La pantalla de llestos per al taulell</h4>
+<p>L'enllaç <code>?listos=1</code> de la teva web de comandes (botó <strong>Pantalla de llestos</strong> al TPV) obre una pantalla completa pensada per veure-la de lluny: <strong>En preparació</strong> a l'esquerra i <strong>Llestos per recollir</strong> a la dreta, més gran, amb el teu nom i l'hora. Només surten números de comanda (mai noms). Un número nou fa un llampec i piula una vegada; el que fa 10 minuts sense recollir es posa en vermell.</p>`,
     en:`<h3>What it is and what it's for</h3>
 <p>GastroGoan creates a <strong>website of your own for your restaurant</strong> (and its QR code) where your customers can <strong>book a table</strong>, <strong>order for pickup or delivery</strong> and pay by card, with nothing for you to build and no per-order commission to any platform. What they ask for comes straight into your app: bookings in <strong>Dining Room → Reservations</strong> and orders in the <strong>POS</strong>.</p>
 
@@ -3615,7 +3735,10 @@ const MANUAL_CHAPTERS = [
   <li><strong>I can't tick "Virtual POS":</strong> Stripe must be connected and show <strong>Active</strong>.</li>
   <li><strong>A change doesn't show on the website:</strong> wait a few seconds and make sure the app has internet (cloud indicator green).</li>
   <li><strong>A delivery order asks to verify the zone:</strong> check the address and accept or reject it by hand.</li>
-</ul>`}
+</ul>
+
+<h4>The ready-board for the counter</h4>
+<p>The <code>?listos=1</code> link of your ordering page (the <strong>Ready screen</strong> button in the POS) opens a full-screen board made to be read from afar: <strong>Being prepared</strong> on the left and <strong>Ready for pickup</strong> on the right, larger, with your name and the time. Only order numbers appear (never names). A new number flashes and beeps once; one that has waited 10 minutes turns red.</p>`}
   },
   {id:'clientes', area:'sala',
     title:{es:`<i class="ti ti-address-book"></i> Clientes`, ca:`<i class="ti ti-address-book"></i> Clients`, en:`<i class="ti ti-address-book"></i> Customers`},
@@ -3743,7 +3866,10 @@ const MANUAL_CHAPTERS = [
 <li><strong>Un cliente no suma puntos</strong>: los puntos se suman al cobrar una venta que tiene un cliente asignado en el TPV. Si se cobró sin elegir cliente, no cuenta.</li>
 <li><strong>No puedo anular un vale</strong>: ya tiene algún canje, o el mes en que se emitió está cerrado. Habla con tu gestor.</li>
 </ul>
-`,
+
+
+<h4>Filtrar por código postal y por edad</h4>
+<p>Junto al orden de la lista hay dos desplegables, <strong>código postal</strong> y <strong>edad</strong> (con cuántos clientes hay en cada uno). Se suman al filtro de arriba: «Recurrentes del 08001 de 25 a 34 años». La edad sale de la fecha de nacimiento de la ficha. Con un segmento puesto, <strong>Enviar novedad a este grupo</strong> abre Novedades con ese grupo ya elegido (también existe «Por edad» entre los segmentos de Novedades).</p>`,
     ca:`<h3>Què és i per a què serveix</h3>
 <p>Aquí viuen les fitxes dels teus clients. Conèixer qui ja et visita és el més barat que hi ha per vendre més: tornar a portar un client costa molt menys que aconseguir-ne un de nou. La pantalla desa les seves dades, apunta sola el que gasta i cada quant ve, i t'avisa de qui se'n va, qui fa anys i qui té un premi esperant. També gestiona els <strong>vals regal</strong>.</p>
 <p>És a la carpeta <strong>Sala</strong> (Sala → <strong>Clients</strong>).</p>
@@ -3868,7 +3994,10 @@ const MANUAL_CHAPTERS = [
 <li><strong>Un client no suma punts</strong>: els punts se sumen en cobrar una venda que té un client assignat al TPV. Si es va cobrar sense triar client, no compta.</li>
 <li><strong>No puc anul·lar un val</strong>: ja té algun bescanvi, o el mes en què es va emetre està tancat. Parla amb el teu gestor.</li>
 </ul>
-`,
+
+
+<h4>Filtrar per codi postal i per edat</h4>
+<p>Al costat de l'ordre de la llista hi ha dos desplegables, <strong>codi postal</strong> i <strong>edat</strong> (amb quants clients hi ha a cadascun). Se sumen al filtre de dalt: «Recurrents del 08001 de 25 a 34 anys». L'edat surt de la data de naixement de la fitxa. Amb un segment posat, <strong>Enviar novetat a aquest grup</strong> obre Novetats amb aquest grup ja triat (també existeix «Per edat» entre els segments de Novetats).</p>`,
     en:`<h3>What it is and what it's for</h3>
 <p>This is where your customer records live. Knowing the people who already visit you is the cheapest way to sell more: bringing a customer back costs far less than winning a new one. The screen stores their details, records on its own what they spend and how often they come, and tells you who is drifting away, whose birthday is coming and who has a reward waiting. It also manages <strong>gift vouchers</strong>.</p>
 <p>It lives in the <strong>Dining Room</strong> folder (Dining Room → <strong>Customers</strong>).</p>
@@ -3993,7 +4122,10 @@ const MANUAL_CHAPTERS = [
 <li><strong>A customer isn't earning points</strong>: points are added when you take payment for a sale that has a customer assigned in the POS. If it was paid without choosing a customer, it doesn't count.</li>
 <li><strong>I can't void a voucher</strong>: it already has a redemption, or the month it was issued in is closed. Talk to your accountant.</li>
 </ul>
-`}
+
+
+<h4>Filter by postcode and by age</h4>
+<p>Next to the list order there are two dropdowns, <strong>postcode</strong> and <strong>age</strong> (with how many customers are in each). They add to the filter above: "Regulars in 08001 aged 25 to 34". Age comes from the birth date on the card. With one segment set, <strong>Send news to this group</strong> opens News with that group already chosen (there is also "By age" among the News segments).</p>`}
   },
   {id:'promocion', area:'sala',
     title:{es:`<i class="ti ti-speakerphone"></i> Promoción`, ca:`<i class="ti ti-speakerphone"></i> Promoció`, en:`<i class="ti ti-speakerphone"></i> Promotion`},
@@ -4074,7 +4206,10 @@ const MANUAL_CHAPTERS = [
 <li><strong>No puedo escribir a un cliente por WhatsApp</strong>: el teléfono no parece un móvil.</li>
 <li><strong>No veo la pestaña Novedades</strong>: es solo para el propietario o con permiso de edición.</li>
 </ul>
-`,
+
+
+<h4>Varios días seguidos y más tipos de descuento</h4>
+<p>Una acción ya no es solo un día: marca <strong>Varios días seguidos</strong>, elige el último día y, si quieres, solo ciertos días de la semana (lunes y miércoles, por ejemplo). El descuento en caja puede ser <strong>porcentaje</strong>, <strong>cantidad fija</strong> (−1 €), <strong>precio especial</strong> (la caña a 1,50 €; nunca sube el precio normal) o <strong>gratis</strong>. La caja, la web de pedidos y el aviso de Novedades usan el mismo cálculo. El 2×1 no se ofrece porque la caja fija el precio de cada plato al añadirlo y no podría cumplirlo.</p>`,
     ca:`<h3>Què és i per a què serveix</h3>
 <p>Promoció és el calendari de màrqueting del teu negoci: quina acció fer, quin dia i qui n'és responsable. A més, una acció pot <strong>rebaixar el preu de veritat al TPV</strong>, i des d'aquí pots escriure als teus clients per email i WhatsApp. És a la carpeta <strong>Sala</strong> (Sala → <strong>Promoció</strong>).</p>
 <p>Té sis pestanyes: <strong>Dia</strong>, <strong>Setmana</strong>, <strong>Mes</strong>, <strong>Novetats</strong>, <strong>Clients</strong> i <strong>Idees de contingut</strong>. A dalt també tens accessos directes a les teves xarxes (Instagram, Facebook, TikTok, Google Maps) si les vas emplenar a El Meu Negoci → Xarxes socials.</p>
@@ -4152,7 +4287,10 @@ const MANUAL_CHAPTERS = [
 <li><strong>No puc escriure a un client per WhatsApp</strong>: el telèfon no sembla un mòbil.</li>
 <li><strong>No veig la pestanya Novetats</strong>: és només per al propietari o amb permís d'edició.</li>
 </ul>
-`,
+
+
+<h4>Diversos dies seguits i més tipus de descompte</h4>
+<p>Una acció ja no és només un dia: marca <strong>Diversos dies seguits</strong>, tria l'últim dia i, si vols, només certs dies de la setmana (dilluns i dimecres, per exemple). El descompte a caixa pot ser <strong>percentatge</strong>, <strong>quantitat fixa</strong> (−1 €), <strong>preu especial</strong> (la canya a 1,50 €; mai puja el preu normal) o <strong>gratis</strong>. La caixa, la web de comandes i l'avís de Novetats fan servir el mateix càlcul. El 2×1 no s'ofereix perquè la caixa fixa el preu de cada plat en afegir-lo i no podria complir-lo.</p>`,
     en:`<h3>What it is and what it's for</h3>
 <p>Promotion is your business's marketing calendar: which action to take, on which day and who is responsible. An action can also <strong>really lower the price at the POS</strong>, and from here you can write to your customers by email and WhatsApp. It's in the <strong>Dining Room</strong> folder (Dining Room → <strong>Promotion</strong>).</p>
 <p>It has six tabs: <strong>Day</strong>, <strong>Week</strong>, <strong>Month</strong>, <strong>News</strong>, <strong>Customers</strong> and <strong>Content ideas</strong>. At the top you also have shortcuts to your social accounts (Instagram, Facebook, TikTok, Google Maps) if you filled them in under My Business → Social media.</p>
@@ -4230,7 +4368,10 @@ const MANUAL_CHAPTERS = [
 <li><strong>I can't message a customer on WhatsApp</strong>: the phone doesn't look like a mobile.</li>
 <li><strong>I can't see the News tab</strong>: it's only for the owner or with edit permission.</li>
 </ul>
-`}
+
+
+<h4>Several days in a row and more discount types</h4>
+<p>An action is no longer just one day: tick <strong>Several days in a row</strong>, choose the last day and, if you like, only certain weekdays (Mondays and Wednesdays, say). The till discount can be a <strong>percentage</strong>, a <strong>fixed amount</strong> (−€1), a <strong>special price</strong> (the beer at €1.50; it never raises the normal price) or <strong>free</strong>. The till, the ordering web page and the News alert use the same calculation. 2-for-1 is not offered because the till fixes each dish's price when it is added and could not honour it.</p>`}
   },
   {id:'economia', area:'gestion',
     title:{es:`<i class="ti ti-coin"></i> Gestión Económica`, ca:`<i class="ti ti-coin"></i> Gestió Econòmica`, en:`<i class="ti ti-coin"></i> Financial Management`},

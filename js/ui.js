@@ -1732,6 +1732,7 @@ function chatTextoDe(m){
   if(s && s.k === 'pase') return `🍳 ${s.titulo}: ${gl({es:'listo en el pase, venid a recogerlo', ca:'llest al pas, veniu a recollir-ho', en:'ready at the pass, come and collect'})}`;
   if(s && s.k === 'avisoSala' && typeof AVISOS_SALA !== 'undefined' && AVISOS_SALA[s.i]) return '🍳 ' + gl(AVISOS_SALA[s.i]);
   if(s && s.k === 'avisoCocina' && typeof AVISOS_COCINA !== 'undefined' && AVISOS_COCINA[s.i]) return '🔔 ' + gl(AVISOS_COCINA[s.i]);
+  if(s && s.k === 'agotado') return (s.agotado ? '🚫 ' + gl({es:'Agotado', ca:'Esgotat', en:'Sold out'}) : '✅ ' + gl({es:'Vuelve a haber', ca:'Torna a haver-n\'hi', en:'Back in stock'})) + ': ' + s.nombre;
   if(s && s.k === 'incidencia' && typeof incidenciaTipoLabel === 'function') return `⚠ ${s.titulo}: ${incidenciaTipoLabel(s.tipo)}${s.texto ? ' — ' + s.texto : ''}`;
   // Mensajes de antes de `sys`: «<nombre> necesita ayuda ahora mismo» en cualquiera de los tres idiomas
   if(m.urgent && !s){
