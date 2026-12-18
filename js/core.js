@@ -1028,6 +1028,9 @@ async function confirmEmployeeAccess(){
       // podía así fijarle un PIN nuevo a otro empleado y suplantarlo. Se
       // exige aquí el PIN del negocio (el mismo que protege anular una
       // venta o borrar un empleado) antes de permitirlo.
+      // Reseteo en un negocio que NO es el abierto: solo se escribiría en la copia de este aparato y, al abrirlo, la nube (con el PIN viejo) ganaría la
+      // fusión: «PIN restablecido» y luego «credenciales incorrectas». Con internet se pide abrir antes ese negocio, para que el cambio suba.
+      if(localSlot.id !== ACTIVE_SLOT && navigator.onLine){ showToast(gl({es:'Abre primero este negocio desde el selector (Negocios) y restablece el PIN desde dentro, para que el cambio llegue a todos los aparatos.', ca:'Obre primer aquest negoci des del selector (Negocis) i restableix el PIN des de dins, perquè el canvi arribi a tots els aparells.', en:'Open this business first from the selector (Businesses) and reset the PIN from inside, so the change reaches every device.'}), 7000); return; }
       const bizPin = await promptText(t('access.ownerPinRequiredForReset'), '', {title: t('title.enterBusinessPin'), icon: 'ti-lock'});
       if(bizPin === null) return;
       const bizSlot = slotData.business || {};
@@ -3049,9 +3052,11 @@ async function verifyCodeIssuedOnPlatform(code){
 let fiscalAutoUltimo = 0;
 async function ggFiscalAutoRefresco(){
   try{
-    if(Date.now() - fiscalAutoUltimo < 3600000) return;
     const code = DB.license && DB.license.code;
-    if(!code || (DB.license.fiscal && DB.license.fiscal.formaJuridica) || (DB.business && DB.business.fiscalFijado)) return;
+    // Ya fijado: se vuelve a mirar cada 6 h (una lectura pequeña), por si GastroGoan corrigió la forma jurídica en el generador; sin fijar, cada hora.
+    const yaFijado = !!((DB.license && DB.license.fiscal && DB.license.fiscal.formaJuridica) || (DB.business && DB.business.fiscalFijado));
+    if(Date.now() - fiscalAutoUltimo < (yaFijado ? 6 * 3600000 : 3600000)) return;
+    if(!code) return;
     fiscalAutoUltimo = Date.now();
     await refrescarFiscalDeLicencia(true);
   }catch(e){}
@@ -9666,6 +9671,12 @@ const CAMPOS_PRIVADOS_SOLICITUD = ['clientName', 'clientPhone', 'clientEmail', '
 function b64aBytes(b64){ const bin = atob(b64), u = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
 // Devuelve true si ACABA de crear la clave (para republicar el espejo con ella).
 async function asegurarClaveSolicitudes(){
+  // Con la nube del negocio conectada, NO se genera una clave hasta que haya llegado el bloque `business` de la nube: un aparato con copia vieja creaba
+  // un par nuevo, lo publicaba, y al llegar la nube ganaba la clave del otro aparato; lo cifrado con la nueva ya no lo abría nadie.
+  if(typeof cloudRef !== 'undefined' && cloudRef && !negocioDeNubeRecibido){
+    for(let i = 0; i < 40 && !negocioDeNubeRecibido; i++) await new Promise(r => setTimeout(r, 250));
+    if(!negocioDeNubeRecibido) return false;
+  }
   const b = DB.business;
   if(!b || (b.reqPub && b.reqPriv)) return false;
   if(typeof crypto === 'undefined' || !crypto.subtle) return false;
@@ -12049,7 +12060,9 @@ function avisoUrgenteEnPantalla(m){
     if(navigator.vibrate) try{ navigator.vibrate([200, 100, 200]); }catch(e){}
   }catch(e){ console.error('aviso urgente', e); }
 }
+let negocioDeNubeRecibido = false;   // true en cuanto llega el bloque `business` de la nube (ver asegurarClaveSolicitudes)
 function applyRemoteBlock(key, remoteValue){
+  if(key === 'business') setTimeout(() => { negocioDeNubeRecibido = true; }, 0);
   /* Con las ventas una a una, el bloque antiguo `sales` solo puede traer ventas de un aparato sin actualizar:
      se AÑADE lo que falte y nada más (js/ventas-nube.js). */
   if(key === 'sales' && typeof vnActivo === 'function' && vnActivo()){ vnLegacyEntrante(remoteValue); return; }

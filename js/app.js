@@ -10949,6 +10949,14 @@ window.addEventListener('DOMContentLoaded', async () => {
   // caduque mientras el dispositivo se está usando de verdad.
   ['pointerdown','keydown'].forEach(evt => document.addEventListener(evt, recordAccessActivity, {passive:true}));
   document.addEventListener('visibilitychange', () => { if(!document.hidden && isAccessSessionExpiredByInactivity()){ clearAccessSession('inactividad'); location.reload(); } });
+  // Una tablet de TPV con sesión abierta no se recarga nunca: si el dueño cambia su contraseña en otro aparato (o se revoca la licencia) se enteraba
+  // solo al reiniciar. Al volver a la pestaña, como mucho cada 30 min, se vuelve a comprobar (solo con internet; sin él no se bloquea a nadie).
+  let vigenciaUltima = Date.now();
+  document.addEventListener('visibilitychange', () => {
+    if(document.hidden || Date.now() - vigenciaUltima < 30 * 60 * 1000 || !navigator.onLine) return;
+    vigenciaUltima = Date.now();
+    try{ comprobarVigenciaDelAcceso(); if(getLicense()) checkLicenseRevocation(); }catch(e){}
+  });
   // Pide al navegador que NO borre los datos del aparato si le falta sitio o pasan días sin abrirla (Safari los purga a los 7 días):
   // un borrado así deja sin sesión, sin licencia y sin datos locales, y se ve como un login «que no toca».
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
