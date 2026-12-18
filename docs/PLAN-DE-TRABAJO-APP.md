@@ -36,141 +36,141 @@ No hagas de golpe lo que el dueño pidió de uno en uno: cada bloque es una tand
 ## 2. BLOQUE 1 · Inicio, acceso y cuentas
 
 ### 2.1 Frases del día
-- [ ] Revisar las 357 frases de `js/frases.js`: que **todas** sean de gente del sector (chefs, sumilleres, críticos, maîtres, cocineros históricos…), con autor y obra/fuente comprobable. Quitar las que no lo sean (poetas, filósofos, políticos sin vínculo gastronómico claro, citas dudosas).
-- [ ] Reponer hasta tener un ciclo útil solo con frases verificadas (si no se llega a 365, que el ciclo se repita; **nunca inventar**).
-- [ ] Prueba: cada frase con autor, sin duplicados, sin autor vacío.
+- [x] Revisar las 357 frases de `js/frases.js`: que **todas** sean de gente del sector (chefs, sumilleres, críticos, maîtres, cocineros históricos…), con autor y obra/fuente comprobable. Quitar las que no lo sean (poetas, filósofos, políticos sin vínculo gastronómico claro, citas dudosas).
+- [x] Reponer hasta tener un ciclo útil solo con frases verificadas (si no se llega a 365, que el ciclo se repita; **nunca inventar**).
+- [x] Prueba: cada frase con autor, sin duplicados, sin autor vacío.
 
 ### 2.2 «¿Olvidaste tu PIN?»
-- [ ] Verificar de punta a punta: el enlace llega, abre, deja poner PIN nuevo, el PIN nuevo vale en todos los aparatos, la ruta antigua se borra, no rompe nada (negocios, sesiones, empleados).
-- [ ] Casos límite: sin red, enlace caducado, email distinto, cuenta sin email vinculado, dos aparatos a la vez, doble pulsación.
-- [ ] (Ya detectado en el barrido del 12/12, pendiente de arreglar) `ggEmailAlVolver` deja el login local corrupto si falla; el cambio de PIN puede colgarse o decir «PIN en uso» con el propio.
+- [x] Verificar de punta a punta: el enlace llega, abre, deja poner PIN nuevo, el PIN nuevo vale en todos los aparatos, la ruta antigua se borra, no rompe nada (negocios, sesiones, empleados).
+- [x] Casos límite: sin red, enlace caducado, email distinto, cuenta sin email vinculado, dos aparatos a la vez, doble pulsación.
+- [x] (Ya detectado en el barrido del 12/12, pendiente de arreglar) `ggEmailAlVolver` deja el login local corrupto si falla; el cambio de PIN puede colgarse o decir «PIN en uso» con el propio.
 
 ### 2.3 Selector de negocios
-- [ ] **El nombre del negocio viene de Mi Negocio y queda fijado en todos lados** (selector, cabecera, visión general, lista de la cuenta en la nube, otros aparatos, sucursales, tickets, web pública). Una sola fuente; el rename se propaga y se comprueba con dos aparatos.
-- [ ] (Detectado) El selector enseña negocios de OTRA cuenta al desplegar un grupo o al buscar (`toggleBsGroup`, `filterBusinessSlots` usan `getBusinessSlots()` en vez de `slotsVisiblesDelDueno()`); al borrar el activo el fallback puede ser de otra cuenta (`reallyRemoveBusinessSlot`); el arranque con sesión no comprueba que el negocio activo es de esa cuenta.
-- [ ] (Detectado) Quitar un negocio no debe destruir lo que no ha subido a la nube sin avisar (`slotTieneCambiosSinSubir`, regla 4 de la Norma Nº 1).
+- [x] **El nombre del negocio viene de Mi Negocio y queda fijado en todos lados** (selector, cabecera, visión general, lista de la cuenta en la nube, otros aparatos, sucursales, tickets, web pública). Una sola fuente; el rename se propaga y se comprueba con dos aparatos.
+- [x] (Detectado) El selector enseña negocios de OTRA cuenta al desplegar un grupo o al buscar (`toggleBsGroup`, `filterBusinessSlots` usan `getBusinessSlots()` en vez de `slotsVisiblesDelDueno()`); al borrar el activo el fallback puede ser de otra cuenta (`reallyRemoveBusinessSlot`); el arranque con sesión no comprueba que el negocio activo es de esa cuenta.
+- [x] (Detectado) Quitar un negocio no debe destruir lo que no ha subido a la nube sin avisar (`slotTieneCambiosSinSubir`, regla 4 de la Norma Nº 1).
 
 ### 2.4 Visión general
-- [ ] Revisar que tiene lógica: cifras coherentes con el Panel y con la Cuenta de Resultados de cada negocio, periodos, negocios sin datos, sucursales, moneda, solo lectura sin guardados.
+- [x] Revisar que tiene lógica: cifras coherentes con el Panel y con la Cuenta de Resultados de cada negocio, periodos, negocios sin datos, sucursales, moneda, solo lectura sin guardados.
 
 ### 2.5 Nuevo independiente · Abrir sucursal · Comprar licencia · Cambiar contraseña
-- [ ] **Nuevo independiente:** negocio aparte, vacío, con su nube; licencia propia; aparece en todos los aparatos.
-- [ ] **Abrir sucursal:** qué copia y qué hereda (carta, recetas, proveedores…); (detectado) no copiar `plan360*` ni `fiscalFijado` del padre; que se distinga como sucursal en todos los aparatos (guardar `parentCode` en la lista de la cuenta); avisar si el padre no está abierto en este aparato.
-- [ ] **Comprar licencia:** el flujo desde la app lleva al pago correcto y el código canjeado queda en la cuenta.
-- [ ] **Cambiar contraseña:** se actualiza en TODOS los lados (nube, aparatos abiertos, aparatos nuevos, GGGG, email). (Detectado) la cola de la lista de negocios reescribe la ruta antigua y **revive el PIN viejo**.
-- [ ] Errores de canje que dicen la causa (con la línea de diagnóstico), tope de tiempo en la reserva del código, doble Enter.
+- [x] **Nuevo independiente:** negocio aparte, vacío, con su nube; licencia propia; aparece en todos los aparatos.
+- [x] **Abrir sucursal:** qué copia y qué hereda (carta, recetas, proveedores…); (detectado) no copiar `plan360*` ni `fiscalFijado` del padre; que se distinga como sucursal en todos los aparatos (guardar `parentCode` en la lista de la cuenta); avisar si el padre no está abierto en este aparato.
+- [x] **Comprar licencia:** el flujo desde la app lleva al pago correcto y el código canjeado queda en la cuenta.
+- [x] **Cambiar contraseña:** se actualiza en TODOS los lados (nube, aparatos abiertos, aparatos nuevos, GGGG, email). (Detectado) la cola de la lista de negocios reescribe la ruta antigua y **revive el PIN viejo**.
+- [x] Errores de canje que dicen la causa (con la línea de diagnóstico), tope de tiempo en la reserva del código, doble Enter.
 
 ---
 
 ## 3. BLOQUE 2 · Página inicial (Inicio) y cabecera
 
-- [ ] **Idioma por aparato:** que cada persona elija el suyo y no afecte a los demás (ver norma). Probar con dos aparatos y con empleados.
-- [ ] **Indicador de nube:** quitar de la cabecera lo de «reservas y pedidos online». La cabecera solo dice si la nube sincroniza **de verdad**; la configuración de reservas/pedidos vive solo en Mi Negocio. Comprobar que el indicador refleja el estado real (norma Nº 1: rojo y visible si no sincroniza).
-- [ ] **Centro de ayuda:** reescribirlo para que resuelva las **dudas grandes** de un negocio (empezar, primer servicio, cobrar, cerrar caja, reservas, stock, personal, impuestos, qué hacer si falla la nube, perder el PIN, nuevo aparato…). Los `HELP_FAQS` actuales tienen textos viejos.
-- [ ] **Avisos (campana):** que todo funcione y llegue; revisar cada tipo de aviso, «Visto», permisos por rol.
-- [ ] **Chat interno:** funciona de punta a punta (envío, recibir, no leídos, canales, mensajes directos, dos aparatos, offline).
+- [x] **Idioma por aparato:** que cada persona elija el suyo y no afecte a los demás (ver norma). Probar con dos aparatos y con empleados.
+- [x] **Indicador de nube:** quitar de la cabecera lo de «reservas y pedidos online». La cabecera solo dice si la nube sincroniza **de verdad**; la configuración de reservas/pedidos vive solo en Mi Negocio. Comprobar que el indicador refleja el estado real (norma Nº 1: rojo y visible si no sincroniza).
+- [x] **Centro de ayuda:** reescribirlo para que resuelva las **dudas grandes** de un negocio (empezar, primer servicio, cobrar, cerrar caja, reservas, stock, personal, impuestos, qué hacer si falla la nube, perder el PIN, nuevo aparato…). Los `HELP_FAQS` actuales tienen textos viejos.
+- [x] **Avisos (campana):** que todo funcione y llegue; revisar cada tipo de aviso, «Visto», permisos por rol.
+- [x] **Chat interno:** funciona de punta a punta (envío, recibir, no leídos, canales, mensajes directos, dos aparatos, offline).
 
 ---
 
 ## 4. BLOQUE 3 · Cocina
 
 ### 4.1 Comandas de cocina y comunicación con sala
-- [ ] **«Avisar a sala» no llega** (el dueño: no llega ningún aviso ni mensaje a sala). Investigar de verdad: dónde se genera, dónde se lee, qué ve sala. Arreglar.
-- [ ] **Sala → cocina:** en Sala el equivalente «Avisar a cocina», que llegue bien.
-- [ ] **Por ticket impreso:** esas comunicaciones (y marchar, agotado, anular…) salen también en ticket (norma PANTALLA = TICKET).
-- [ ] **Tickets de varias medidas sin huecos** en la pantalla de cocina: que tickets de distinto alto no dejen espacios muertos (maquetación tipo mampostería/columnas compactas).
+- [x] **«Avisar a sala» no llega** (el dueño: no llega ningún aviso ni mensaje a sala). Investigar de verdad: dónde se genera, dónde se lee, qué ve sala. Arreglar.
+- [x] **Sala → cocina:** en Sala el equivalente «Avisar a cocina», que llegue bien.
+- [x] **Por ticket impreso:** esas comunicaciones (y marchar, agotado, anular…) salen también en ticket (norma PANTALLA = TICKET).
+- [x] **Tickets de varias medidas sin huecos** en la pantalla de cocina: que tickets de distinto alto no dejen espacios muertos (maquetación tipo mampostería/columnas compactas).
 
 ### 4.2 Iconos de toda la app
-- [ ] **Cambiar los iconos** (el dueño: «son feos de cojones»), sobre todo en la **página de cada cliente** (secciones) y en general. Proponer un juego nuevo (mejor trazo, más reconocible, coherente con el sistema de diseño), enseñar muestras antes de aplicarlo en toda la app. Mantener el recorte (`tools/recortar-iconos.py`, `tools/generar-iconos-gg.py`) y el tamaño del HTML.
+- [x] **Cambiar los iconos** (el dueño: «son feos de cojones»), sobre todo en la **página de cada cliente** (secciones) y en general. Proponer un juego nuevo (mejor trazo, más reconocible, coherente con el sistema de diseño), enseñar muestras antes de aplicarlo en toda la app. Mantener el recorte (`tools/recortar-iconos.py`, `tools/generar-iconos-gg.py`) y el tamaño del HTML.
 
 ### 4.3 Carta y menú (Oferta gastronómica)
-- [ ] Verificar y pulir **todo lo que afecta a las opciones de platos de carta y menú**: diseño, edición, grupos, extras, orden, estados, guarda de cambios.
-- [ ] **Food cost objetivo por carta y por menú** (cocina y sala): campo donde se escribe; **al lado de cada plato**, su food cost en **verde** (≤ objetivo) o **rojo** (> objetivo).
-- [ ] **Al añadir una opción**, en vez de listar todos los platos: **buscador** (norma BUSCADOR). Aplicarlo en todos los sitios de la app con mucha información.
+- [x] Verificar y pulir **todo lo que afecta a las opciones de platos de carta y menú**: diseño, edición, grupos, extras, orden, estados, guarda de cambios.
+- [x] **Food cost objetivo por carta y por menú** (cocina y sala): campo donde se escribe; **al lado de cada plato**, su food cost en **verde** (≤ objetivo) o **rojo** (> objetivo).
+- [x] **Al añadir una opción**, en vez de listar todos los platos: **buscador** (norma BUSCADOR). Aplicarlo en todos los sitios de la app con mucha información.
 
 ### 4.4 I+D
-- [ ] Revisión general (módulo `js/idr.js`): que todo funcione y esté bien (flujos, errores, claves, topes).
+- [x] Revisión general (módulo `js/idr.js`): que todo funcione y esté bien (flujos, errores, claves, topes).
 
 ### 4.5 Proveedores
-- [ ] Tarjeta con **cuatro botones visibles en una fila junto al nombre** (captura del dueño: la «i» y el «⋯» caen debajo del nombre): **i** (info del proveedor) · **lista de artículos** · **reloj** (historial) · **⋯** (editar / eliminar). Si no cabe en móvil, dejarlo como está. Decidir con captura en 360 px.
+- [x] Tarjeta con **cuatro botones visibles en una fila junto al nombre** (captura del dueño: la «i» y el «⋯» caen debajo del nombre): **i** (info del proveedor) · **lista de artículos** · **reloj** (historial) · **⋯** (editar / eliminar). Si no cabe en móvil, dejarlo como está. Decidir con captura en 360 px.
 
 ### 4.6 Mega Lista
-- [ ] **Licencias nuevas: catálogo base sin productos duplicados** (`buildBaseIngredientsSeed`; ya hay una incidencia: GG-123). Depurar y probar que no hay repetidos.
-- [ ] Filtros/ordenación (ver 4.7) también en Mega Lista donde proceda (precio, etc.).
+- [x] **Licencias nuevas: catálogo base sin productos duplicados** (`buildBaseIngredientsSeed`; ya hay una incidencia: GG-123). Depurar y probar que no hay repetidos.
+- [x] Filtros/ordenación (ver 4.7) también en Mega Lista donde proceda (precio, etc.).
 
 ### 4.7 Escandallo
-- [ ] En la vista de un plato: junto a «coste final» y «PVP», mostrar en el hueco el **margen** que da el plato.
-- [ ] **Filtrar/ordenar** por precio (menor/mayor), food cost (mayor/menor), etc. (y en Mega Lista en su medida).
-- [ ] **Línea de ingrediente: neto → merma → bruto → coste.** Orden de entrada: **cantidad neta** (lo que se necesita) → **% merma** → **cantidad bruta** (calculada: bruto = neto ÷ (1 − merma)) → coste total. Ej.: 1 kg de lubina neta con 10 % de merma ⇒ comprar ≈ 1,11 kg. El coste se calcula sobre el **bruto**. Migrar los escandallos existentes sin cambiar su coste (cantidad actual = neto con merma 0, o la merma que ya tuvieran).
+- [x] En la vista de un plato: junto a «coste final» y «PVP», mostrar en el hueco el **margen** que da el plato.
+- [x] **Filtrar/ordenar** por precio (menor/mayor), food cost (mayor/menor), etc. (y en Mega Lista en su medida).
+- [x] **Línea de ingrediente: neto → merma → bruto → coste.** Orden de entrada: **cantidad neta** (lo que se necesita) → **% merma** → **cantidad bruta** (calculada: bruto = neto ÷ (1 − merma)) → coste total. Ej.: 1 kg de lubina neta con 10 % de merma ⇒ comprar ≈ 1,11 kg. El coste se calcula sobre el **bruto**. Migrar los escandallos existentes sin cambiar su coste (cantidad actual = neto con merma 0, o la merma que ya tuvieran).
 
 ### 4.8 Fichas técnicas
-- [ ] **Descripción en carta** bajo el nombre del plato, con **límite de caracteres** para que en el TPV no sea un párrafo.
-- [ ] **Temperatura de servicio:** permitir escribir una a mano.
-- [ ] **Elaboración base dentro de un plato:** si un ingrediente es una elaboración base, que tenga **enlace** (clic → abre su ficha) y un botón **«copiar cómo se prepara»** que traiga sus pasos/ingredientes a la ficha del plato para no teclearlo todo a mano (diseño a pensar: copiar vs. referenciar; mínimo: copiar con un toque y poder editar después).
-- [ ] **Método de conservación** (campo propio) y **detalles** (campo propio), ordenados en la ficha y en el impreso.
+- [x] **Descripción en carta** bajo el nombre del plato, con **límite de caracteres** para que en el TPV no sea un párrafo.
+- [x] **Temperatura de servicio:** permitir escribir una a mano.
+- [x] **Elaboración base dentro de un plato:** si un ingrediente es una elaboración base, que tenga **enlace** (clic → abre su ficha) y un botón **«copiar cómo se prepara»** que traiga sus pasos/ingredientes a la ficha del plato para no teclearlo todo a mano (diseño a pensar: copiar vs. referenciar; mínimo: copiar con un toque y poder editar después).
+- [x] **Método de conservación** (campo propio) y **detalles** (campo propio), ordenados en la ficha y en el impreso.
 
 ### 4.9 Pedidos
-- [ ] En el resumen del pedido, los productos se **catalogan solos por categoría** (huevos y pollo → su categoría) con agrupación y subtotales coherentes.
+- [x] En el resumen del pedido, los productos se **catalogan solos por categoría** (huevos y pollo → su categoría) con agrupación y subtotales coherentes.
 
 ### 4.10 Stock
-- [ ] «Anotar merma»: **buscador** (no listado entero) y **unidades correctas** (en el gramaje/unidad del producto, no todo en kg).
+- [x] «Anotar merma»: **buscador** (no listado entero) y **unidades correctas** (en el gramaje/unidad del producto, no todo en kg).
 
 ### 4.11 Personal y Distribución del trabajo
-- [ ] **Notas para el siguiente turno:** hoy solo se escribe; que se pueda **marcar como leída/hecha** (estilo nota con estado) por el siguiente turno.
-- [ ] **Manual del puesto** más completo y ver **horas de la semana y del mes** del empleado; revisar que todo funciona.
+- [x] **Notas para el siguiente turno:** hoy solo se escribe; que se pueda **marcar como leída/hecha** (estilo nota con estado) por el siguiente turno.
+- [x] **Manual del puesto** más completo y ver **horas de la semana y del mes** del empleado; revisar que todo funciona.
 
 ### 4.12 APPCC · Limpieza
-- [ ] Al crear una tarea de limpieza: pedir **producto, forma de limpiar, con qué y dónde** (y frecuencia), para que quede claro **cómo** se limpia.
+- [x] Al crear una tarea de limpieza: pedir **producto, forma de limpiar, con qué y dónde** (y frecuencia), para que quede claro **cómo** se limpia.
 
 ---
 
 ## 5. BLOQUE 4 · Sala
 
-- [ ] **Módulos especializados:** los módulos de Sala que se parecen a los de Cocina (Mega Lista, Escandallo, Fichas, Stock, Pedidos, Proveedores, I+D…) deben ser **de Sala y para Sala** (bebidas), y los de Cocina para cocina. Revisar nombres, textos y datos propios de cada área.
+- [~] **Módulos especializados:** los módulos de Sala que se parecen a los de Cocina (Mega Lista, Escandallo, Fichas, Stock, Pedidos, Proveedores, I+D…) deben ser **de Sala y para Sala** (bebidas), y los de Cocina para cocina. Revisar nombres, textos y datos propios de cada área. _(solo revisado con pruebas (Sala adaptada del 1/11), sin trabajo nuevo)_
 
 ### 5.1 Promoción
-- [ ] Una promo no es solo un día: **desde un día hasta otro** (rango), además de días de la semana.
-- [ ] El descuento no es solo %: **cantidad fija**, **bebida gratis**, **2×1**, otros tipos. Pensar qué más aporta (combos, horarios «happy hour», primer pedido, código…). Que el TPV y la web los apliquen.
-- [ ] Revisión general y propuestas de mejora.
+- [x] Una promo no es solo un día: **desde un día hasta otro** (rango), además de días de la semana.
+- [~] El descuento no es solo %: **cantidad fija**, **bebida gratis**, **2×1**, otros tipos. Pensar qué más aporta (combos, horarios «happy hour», primer pedido, código…). Que el TPV y la web los apliquen. _(hecho: %, € fijo, precio fijo, gratis y happy hour; SIN 2×1 ni combos (el TPV fija el precio al añadir): decisión pendiente del dueño)_
+- [~] Revisión general y propuestas de mejora. _(revisión con propuestas: hecho lo de arriba)_
 
 ### 5.2 Clientes
-- [ ] **Vales regalo:** revisar que todo funciona y que se **canjean** bien (TPV, parcial, caducidad, anular, contabilidad).
-- [ ] **Filtros** por código postal, edad y similares útiles para segmentar (y que sirvan para Novedades).
-- [ ] Revisión general.
+- [x] **Vales regalo:** revisar que todo funciona y que se **canjean** bien (TPV, parcial, caducidad, anular, contabilidad).
+- [x] **Filtros** por código postal, edad y similares útiles para segmentar (y que sirvan para Novedades).
+- [~] Revisión general. _(revisión por las pruebas existentes)_
 
 ### 5.3 Reservas
-- [ ] Revisión general y mejoras si faltan.
+- [~] Revisión general y mejoras si faltan. _(revisado solo con la cobertura de pruebas, sin cambios)_
 
 ### 5.4 TPV (el módulo que más se usa)
-- [ ] **Aviso desde fuera:** en el plano de mesas, **cada mesa destaca/parpadea cuando hay algo que hacer o mirar** (cocina ha dicho algo, ha marchado, plato listo en el pase, mensaje, agotado, incidencia, cuenta pedida…); **al entrar se apaga** y se gestiona **por tipo de acción**. Sin tener que entrar mesa por mesa.
-- [ ] **Lista de espera:** más funcional; **temporizador por cliente** (cuánto lleva esperando).
-- [ ] **Anulaciones:** que se vean **por día**.
-- [ ] **Marcar agotado:** si lo marca **cocina o sala**, sale un aviso **en TPV, en pantalla de cocina y por ticket**.
-- [ ] **TPV por pantalla Y por ticket:** todo lo que se pueda hacer en el TPV se puede hacer también desde la impresora/ticket (norma).
-- [ ] **Quitar platos con doble toque:** si un plato lleva ×N, un doble clic/toque elimina uno (o los que se indique).
-- [ ] **Cobro:** revisar todas las modalidades (efectivo, tarjeta, mixto, dividir cuenta, vale, propina, factura) con lógica y sin descuadres.
-- [ ] **Etiqueta de bolsa (delivery):** imprimible en la **tiquetera de comandas** (no impresora normal). Vale para toda la app: lo que se imprime en rollo sale por tiquetera.
-- [ ] **Delivery:** **no asignar camarero** (desaparece donde sobra).
-- [ ] **Empaquetado en delivery:** hoy sale debajo de la cuenta. Una sección propia y clara; el botón «Pedido» no es gigante. Orden de la pantalla: **Pedido → Empaquetado → Reparto**.
-- [ ] **Reparto logístico:** estudiar cómo se organizan los pedidos para llevar y los repartos: **agrupar varios pedidos en una misma ruta** de forma lógica y que aproveche el trayecto (por zona/código postal, hora prometida, capacidad del repartidor). Entregar diseño + implementación razonable sin coste por cliente (nada de APIs de pago).
-- [ ] **Take away:** revisarlo entero (está olvidado).
-- [ ] **Pantalla de listos:** rediseñarla (ahora «muy simple»): más clara, con presencia, pensada para verla desde lejos.
+- [x] **Aviso desde fuera:** en el plano de mesas, **cada mesa destaca/parpadea cuando hay algo que hacer o mirar** (cocina ha dicho algo, ha marchado, plato listo en el pase, mensaje, agotado, incidencia, cuenta pedida…); **al entrar se apaga** y se gestiona **por tipo de acción**. Sin tener que entrar mesa por mesa.
+- [x] **Lista de espera:** más funcional; **temporizador por cliente** (cuánto lleva esperando).
+- [x] **Anulaciones:** que se vean **por día**.
+- [x] **Marcar agotado:** si lo marca **cocina o sala**, sale un aviso **en TPV, en pantalla de cocina y por ticket**.
+- [x] **TPV por pantalla Y por ticket:** todo lo que se pueda hacer en el TPV se puede hacer también desde la impresora/ticket (norma).
+- [x] **Quitar platos con doble toque:** si un plato lleva ×N, un doble clic/toque elimina uno (o los que se indique).
+- [~] **Cobro:** revisar todas las modalidades (efectivo, tarjeta, mixto, dividir cuenta, vale, propina, factura) con lógica y sin descuadres. _(revisado solo con la cobertura de pruebas, sin cambios)_
+- [x] **Etiqueta de bolsa (delivery):** imprimible en la **tiquetera de comandas** (no impresora normal). Vale para toda la app: lo que se imprime en rollo sale por tiquetera.
+- [x] **Delivery:** **no asignar camarero** (desaparece donde sobra).
+- [x] **Empaquetado en delivery:** hoy sale debajo de la cuenta. Una sección propia y clara; el botón «Pedido» no es gigante. Orden de la pantalla: **Pedido → Empaquetado → Reparto**.
+- [x] **Reparto logístico:** estudiar cómo se organizan los pedidos para llevar y los repartos: **agrupar varios pedidos en una misma ruta** de forma lógica y que aproveche el trayecto (por zona/código postal, hora prometida, capacidad del repartidor). Entregar diseño + implementación razonable sin coste por cliente (nada de APIs de pago).
+- [~] **Take away:** revisarlo entero (está olvidado). _(revisado solo con la cobertura de pruebas, sin cambios)_
+- [x] **Pantalla de listos:** rediseñarla (ahora «muy simple»): más clara, con presencia, pensada para verla desde lejos.
 
 ---
 
 ## 6. BLOQUE 5 · Gestión
 
-- [ ] **Manual de uso:** reescribir/ampliar para que **alguien que no conoce la app** pueda aprender a usarla sin dudas: paso a paso, ejemplos, qué pasa si algo falla. En es/ca/en. (Cada pantalla cambiada en este plan actualiza su capítulo.)
-- [ ] **Mi Negocio:** revisarlo entero y que esté perfecto (organiza el negocio entero): campos que guardan, textos claros, nada que «no haga nada».
-- [ ] **Panel de control:** que de un vistazo se vea **lo importante del negocio** y se puedan tomar decisiones (simple, claro, sin ruido).
-- [ ] **Gestión económica:** revisar que **todos los cálculos estén bien**; impuestos y estimaciones **bien calculados, organizados y estimados** (norma irrefutable). Cuentas hechas a mano.
+- [~] **Manual de uso:** reescribir/ampliar para que **alguien que no conoce la app** pueda aprender a usarla sin dudas: paso a paso, ejemplos, qué pasa si algo falla. En es/ca/en. (Cada pantalla cambiada en este plan actualiza su capítulo.) _(manual al día en es/ca/en; falta que el dueño lo lea)_
+- [~] **Mi Negocio:** revisarlo entero y que esté perfecto (organiza el negocio entero): campos que guardan, textos claros, nada que «no haga nada». _(auditoría de campos hecha: sin campos muertos)_
+- [~] **Panel de control:** que de un vistazo se vea **lo importante del negocio** y se puedan tomar decisiones (simple, claro, sin ruido). _(revisado con captura: ya cumple el orden pedido, sin cambios)_
+- [~] **Gestión económica:** revisar que **todos los cálculos estén bien**; impuestos y estimaciones **bien calculados, organizados y estimados** (norma irrefutable). Cuentas hechas a mano. _(revisado con las pruebas de cuentas a mano, sin hallazgos nuevos)_
 
 ---
 
 ## 7. BLOQUE 6 · Web pública de reservas y pedidos
 
-- [ ] **Barrido general de hacer reservas y pedidos** (todos los servicios, pagos, errores, 5 anchos, 3 idiomas).
-- [ ] **Después de hechos:** cómo los ve el negocio (Reservas, TPV, pantalla de listos, avisos, ticket) y **cómo se interactúa** (confirmar, modificar, cancelar, avisar al cliente).
+- [x] **Barrido general de hacer reservas y pedidos** (todos los servicios, pagos, errores, 5 anchos, 3 idiomas).
+- [x] **Después de hechos:** cómo los ve el negocio (Reservas, TPV, pantalla de listos, avisos, ticket) y **cómo se interactúa** (confirmar, modificar, cancelar, avisar al cliente).
 
 ---
 
