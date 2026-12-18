@@ -1963,7 +1963,7 @@ function renderBusinessSelectScreenHtml(){
         </div>
         <p style="text-align:center;color:var(--muted);font-size:14px;line-height:1.5;margin:4px 0 16px">${t('bs.emptyDesc')}</p>
         <button class="btn btn-primary" style="width:100%" onclick="redeemFirstBusiness()"><i class="ti ti-ticket"></i> ${t('bs.redeemFirst')}</button>
-        <a href="https://buy.stripe.com/3cI5kCaCubwL9Bs3uDdwc04" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:10px;background:var(--olive);color:#FAF8F4;padding:12px;font-weight:700;font-size:14px;text-decoration:none"><i class="ti ti-shopping-cart"></i> ${t('bs.buyLicense')}</a>
+        <a href="https://buy.stripe.com/bJebJ0cKCfN19Bsc19dwc03" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:10px;background:var(--olive);color:#FAF8F4;padding:12px;font-weight:700;font-size:14px;text-decoration:none"><i class="ti ti-shopping-cart"></i> ${t('bs.buyLicense')}</a>
         <!-- Sin esto, una cuenta recién creada se quedaba ATRAPADA aquí: la
              lista de negocios está vacía, así que no hay ninguna a la que ir,
              y la pantalla no tiene aspa ni botón de volver. Quien entraba con
@@ -2034,7 +2034,7 @@ function renderBusinessSelectScreenHtml(){
         <button class="btn btn-primary" onclick="addNewBusiness()"><i class="ti ti-plus"></i> ${t('btn.newIndependent')}</button>
         <button class="btn" onclick="pickParentForSucursal()"><i class="ti ti-copy"></i> ${t('btn.openBranch')}</button>
       </div>
-      <a class="bs-buy" href="https://buy.stripe.com/3cI5kCaCubwL9Bs3uDdwc04" target="_blank" rel="noopener"><i class="ti ti-shopping-cart"></i> ${t('bs.buyLicense')}</a>
+      <a class="bs-buy" href="https://buy.stripe.com/bJebJ0cKCfN19Bsc19dwc03" target="_blank" rel="noopener"><i class="ti ti-shopping-cart"></i> ${t('bs.buyLicense')}</a>
       <div class="bs-foot">
         <button type="button" class="bs-footbtn" onclick="promptChangeOwnerPassword()"><i class="ti ti-key" aria-hidden="true"></i><span>${t('bs.changePassword')}</span></button>
         <button type="button" class="bs-footbtn" onclick="exitToAccessScreen()"><i class="ti ti-logout" aria-hidden="true"></i><span>${t('bs.exitAccount')}</span></button>
@@ -8912,7 +8912,77 @@ function revisarPreciosPedidoPublico(reqItems, tipo){
     }
     return {l, qty, price, mods, plato};
   });
-  return {lineas, correcciones, sinVerificar};
+  return {lineas: aplicarComboPedidoPublico(aplicarNxMPedidoPublico(lineas)), correcciones, sinVerificar};
+}
+/* COMBOS (18/12): «hamburguesa + bebida por 12 €». Promo `descTipo:'combo'` con `comboPlatos:[{id,nombre}]` (2-4 platos distintos) y `comboPrecio` (cerrado,
+   IVA incluido). Cada conjunto COMPLETO en el pedido se cobra al precio del combo; el descuento se reparte entre las unidades (cada una pasa a valer
+   precio × P/S, redondeado, con el céntimo sobrante en la última) para que el IVA de cada línea siga siendo el suyo. Se usan las unidades MÁS BARATAS de
+   cada plato y nunca se sube un precio (si el combo no abarata, no se aplica). Es la ÚNICA implementación: la usan el TPV, la web (copia idéntica en
+   reservagastrogoan.html) y la app al recibir un pedido de la web. lineas = [{ref, id, price, qty}] → {ahorro, sets:[{combo, partes:[{ref, precio, nuevo}]}]}. */
+function comboCalcular(lineas, combos){
+  const r2 = x => Math.round((x + Number.EPSILON) * 100) / 100;
+  const resto = (lineas || []).map(l => ({ref: l.ref, id: l.id, price: Number(l.price) || 0, qty: Math.max(0, Math.floor(Number(l.qty) || 0))}));
+  const sets = []; let ahorro = 0;
+  (combos || []).slice().sort((a, b) => (a.id > b.id ? 1 : a.id < b.id ? -1 : 0)).forEach(c => {
+    const ids = (c.comboPlatos || []).map(x => x.id), P = Number(c.comboPrecio);
+    if(ids.length < 2 || !(P >= 0)) return;
+    for(let vuelta = 0; vuelta < 60; vuelta++){
+      const picks = ids.map(id => resto.filter(l => l.id === id && l.qty > 0).sort((a, b) => a.price - b.price)[0]);
+      if(picks.some(x => !x)) break;
+      const S = r2(picks.reduce((a, l) => a + l.price, 0));
+      if(S - P <= 0.004) break;                      // no abarata: no se aplica (y no se sigue probando con unidades más caras)
+      let acumulado = 0;
+      const partes = picks.map((l, i) => {
+        const nuevo = i === picks.length - 1 ? r2(P - acumulado) : r2(l.price * P / S);
+        acumulado = r2(acumulado + nuevo);
+        l.qty -= 1;
+        return {ref: l.ref, precio: l.price, nuevo};
+      });
+      sets.push({combo: c, partes}); ahorro = r2(ahorro + (S - P));
+    }
+  });
+  return {ahorro, sets};
+}
+// Combos que valen AHORA en la caja (día, franja horaria y cupo diario, como cualquier promo).
+function combosActivosAhora(){
+  const hoy = todayStr();
+  return (DB.promos || []).filter(p => p && p.descTipo === 'combo' && typeof promoTieneDescuento === 'function' && promoTieneDescuento(p) && promoOccursOn(p, hoy) && promoTimeActiveNow(p) && !(p.maxUses && promoUsesToday(p) >= p.maxUses));
+}
+// Pedido de la web: las unidades que forman un combo pasan a líneas de 1 unidad al precio repartido (la app decide; la web solo enseñó el total).
+function aplicarComboPedidoPublico(lineas){
+  const combos = combosActivosAhora(); if(!combos.length) return lineas;
+  const usables = lineas.filter(x => x.plato && !x.nxmGratis && !(getActivePromoForDish(x.plato.nombre, x.plato.id) || {}).nxmN);
+  const {sets} = comboCalcular(usables.map(x => ({ref: x, id: String(x.plato.id), price: x.price, qty: x.qty})), combos.map(cb => Object.assign({}, cb, {comboPlatos: (cb.comboPlatos || []).map(z => ({id: String(z.id), nombre: z.nombre}))})));
+  if(!sets.length) return lineas;
+  const resultado = lineas.slice();
+  sets.forEach(st => st.partes.forEach(pt => {
+    const x = pt.ref; x.qty -= 1;
+    resultado.splice(resultado.indexOf(x) + 1, 0, Object.assign({}, x, {qty: 1, price: pt.nuevo, comboId: st.combo.id}));
+  }));
+  return resultado.filter(x => x.qty > 0);
+}
+/* «Lleva N, paga M» (2×1…) en los pedidos de la web (18/12): la APP decide, no el navegador. Para cada plato con esa promo activa se cuentan las
+   unidades de todo el pedido; de cada N, N−M salen GRATIS (las de precio más bajo) como líneas aparte de precio 0. Así el total de la app es el
+   mismo que el que enseñó la web (misma regla, mismos precios) y el pago con tarjeta cuadra. Sin promo de este tipo no hace nada. */
+function aplicarNxMPedidoPublico(lineas){
+  const grupos = {};
+  lineas.forEach(x => {
+    if(!x.plato) return;
+    const pr = (typeof getActivePromoForDish === 'function') ? getActivePromoForDish(x.plato.nombre, x.plato.id) : null;
+    if(pr && pr.descTipo === 'nxm') (grupos[x.plato.id] = grupos[x.plato.id] || {pr, xs: []}).xs.push(x);
+  });
+  const resultado = lineas.slice();
+  Object.values(grupos).forEach(({pr, xs}) => {
+    const n = Number(pr.nxmN) || 2, m = Number(pr.nxmM) || 1;
+    let gratis = Math.floor(xs.reduce((a, x) => a + x.qty, 0) / n) * (n - m);
+    xs.slice().sort((a, b) => a.price - b.price).forEach(x => {
+      if(gratis <= 0) return;
+      const k = Math.min(gratis, x.qty); gratis -= k;
+      x.qty -= k;
+      resultado.splice(resultado.indexOf(x) + 1, 0, Object.assign({}, x, {qty: k, price: 0, nxmGratis: true}));
+    });
+  });
+  return resultado.filter(x => x.qty > 0);
 }
 // El gasto de envío, con la configuración del negocio y el subtotal ya bueno.
 /* Zonas de reparto con tarifa propia (14/11, plan delivery #20): `pedidos.zonas = [{nombre, cps:[…], fee, minimo, gratis}]`. Un campo vacío = el valor
@@ -10322,8 +10392,8 @@ function getPublicAllergensForSync(){
 function getActivePromosForSync(){
   const today = todayStr();
   return (DB.promos||[])
-    .filter(p => promoTieneDescuento(p) && p.menuItemPlatoId && promoOccursOn(p, today) && !(p.maxUses && promoUsesToday(p) >= p.maxUses))
-    .map(p => ({menuItemPlatoId: p.menuItemPlatoId, discountPct: p.discountPct || 0, descTipo: p.descTipo || 'pct', descImporte: p.descImporte || null, precioEspecial: p.precioEspecial != null ? p.precioEspecial : null, horaInicio: p.horaInicio||null, horaFin: p.horaFin||null}));
+    .filter(p => promoTieneDescuento(p) && (p.menuItemPlatoId || p.descTipo === 'combo') && promoOccursOn(p, today) && !(p.maxUses && promoUsesToday(p) >= p.maxUses))
+    .map(p => ({menuItemPlatoId: p.menuItemPlatoId, discountPct: p.discountPct || 0, descTipo: p.descTipo || 'pct', nxmN: p.nxmN || null, nxmM: p.nxmM || null, comboPlatos: p.descTipo === 'combo' ? (p.comboPlatos || []).map(x => ({id: x.id, nombre: x.nombre})) : null, comboPrecio: p.descTipo === 'combo' ? p.comboPrecio : null, id: p.id, titulo: p.descTipo === 'combo' ? p.titulo : null, descImporte: p.descImporte || null, precioEspecial: p.precioEspecial != null ? p.precioEspecial : null, horaInicio: p.horaInicio||null, horaFin: p.horaFin||null}));
 }
 
 /* ⚠️ LO QUE SE PUBLICA DEL NEGOCIO ES UNA LISTA BLANCA, NUNCA `DB.business`.
@@ -14846,7 +14916,7 @@ function avisoPropiedadReglas(){
     if(vistos.propiedadReglas === 1) return [];
     return [{count: 1, icon:'ti-shield-lock', id:'propiedadReglas', campana:true, soloDueno:true, ocultable:true,
       label: gl({es:'Tu nube aún no protege la ficha pública con tu identidad (ownerKeys no admitido: reglas antiguas). Todo funciona igual; actualiza las reglas cuando puedas', ca:'El teu núvol encara no protegeix la fitxa pública amb la teva identitat (ownerKeys no admès: regles antigues). Tot funciona igual; actualitza les regles quan puguis', en:'Your cloud does not yet protect the public listing with your identity (ownerKeys not accepted: old rules). Everything works the same; update the rules when you can'}),
-      onclick: `cerrarAvisos()`}];
+      onclick: `abrirAsistenteReglas()`}];
   }catch(e){ return []; }
 }
 /* ===== Copia diaria en la nube DEL PROPIO NEGOCIO (T-026, DT-026) =====

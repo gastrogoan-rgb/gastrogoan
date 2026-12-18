@@ -15,7 +15,7 @@ kicker: GastroGoan · Uso interno
 - **Precio:** **100 € pago único.** Sin suscripción, sin comisiones, del cliente para siempre.
 - **Argumento de venta:** sustituye 6-7 apps con cuota mensual (TPV, delivery, carta QR, personal, reservas, stock, economía) que suman **+300 €/mes (~3.600 €/año)**. Se amortiza el primer mes.
 - **Cobro:** enlace de Stripe → `https://buy.stripe.com/bJebJ0cKCfN19Bsc19dwc03`
-  - Segundo enlace, **solo la app (240 € + IVA, sin instalación)**, para quien YA es cliente y compra otro negocio: `https://buy.stripe.com/3cI5kCaCubwL9Bs3uDdwc04`. Es el del botón «Comprar nueva licencia» del selector de negocios. Si llega un pago por este enlace, es un negocio más de una cuenta existente (en el generador, solo paso 2: un código, sin cuenta nueva).
+  - **Decisión del dueño (18/12): cualquier licencia nueva cuesta 300 € + IVA** (240 € de licencia + 60 € de instalación: siempre hay algo que ver o instalar, también en un negocio nuevo de un cliente que ya tiene cuenta). El botón «Comprar licencia» del selector de negocios usa este mismo enlace. El enlace de 240 € (`3cI5kCaCubwL9Bs3uDdwc04`) ya no se usa. Si llega un pago de un cliente que YA tiene cuenta, en el generador es solo el paso 2: un código, sin cuenta nueva.
 
 ---
 

@@ -1382,20 +1382,26 @@ function promoOccursOn(p, ds){
    funciones: el TPV, la carta de la web, el aviso de Novedades y las etiquetas usan el MISMO cálculo. NO se ofrece «2×1»: el TPV
    fija el precio de cada línea al añadirla y un 2×1 depende de cuántas unidades acaban en la cuenta; mejor no prometer lo que la caja no haría. */
 function promoTieneDescuento(p){
+  if(p && p.descTipo === 'combo') return Array.isArray(p.comboPlatos) && p.comboPlatos.length >= 2 && p.comboPlatos.length <= 4 && Number(p.comboPrecio) >= 0 && p.comboPrecio !== '' && p.comboPrecio != null;   // combo: no va ligado a UN plato
   if(!p || !(p.menuItemName || p.menuItemPlatoId != null)) return false;
   if(p.descTipo === 'fijo') return p.descImporte > 0;
   if(p.descTipo === 'precio') return p.precioEspecial >= 0 && p.precioEspecial != null && p.precioEspecial !== '';
+  if(p.descTipo === 'nxm') return Number(p.nxmM) >= 1 && Number(p.nxmN) > Number(p.nxmM);   // «lleva N, paga M» (2×1 = N 2, M 1): solo en el TPV, ver tpvNxM*
   return p.discountPct > 0;
 }
 function promoPrecioAplicado(p, precio){
   const r2 = x => Math.round((x + Number.EPSILON) * 100) / 100;
   if(p.descTipo === 'fijo') return r2(Math.max(0, precio - (p.descImporte || 0)));
   if(p.descTipo === 'precio') return r2(Math.min(precio, Math.max(0, p.precioEspecial || 0)));
+  if(p.descTipo === 'combo') return precio;
+  if(p.descTipo === 'nxm') return precio;   // el precio de la unidad no cambia: lo que se regala son unidades enteras al cobrar
   return r2(precio * (1 - (p.discountPct || 0) / 100));
 }
 function promoEtiquetaDescuento(p){
   if(p.descTipo === 'fijo') return '−' + fmtMoney(p.descImporte || 0);
   if(p.descTipo === 'precio') return gl({es:'a ', ca:'a ', en:'at '}) + fmtMoney(p.precioEspecial || 0);
+  if(p.descTipo === 'nxm') return (p.nxmN || 2) + '×' + (p.nxmM || 1);
+  if(p.descTipo === 'combo') return gl({es:'Combo ', ca:'Combo ', en:'Combo '}) + fmtMoney(p.comboPrecio || 0);
   return (p.discountPct >= 100 ? gl({es:'gratis', ca:'gratis', en:'free'}) : '−' + p.discountPct + '%');
 }
 function getPromosForDate(ds){
@@ -1696,8 +1702,8 @@ function distTareasDelDia(emp, ds, idx, date){
   const d = getDistEmpData(emp.id);
   const out = [];
   if(empEnBaja(emp, ds)) return out;   // de baja ese día: no tiene tareas (ni cuentan como atrasadas)
-  (d.produccion[idx]||[]).forEach(task => out.push({k:'prod', id:task.id, text:task.text, bySelf:!!task.bySelf, done:isDistTareaDone(emp.id, ds, task.id), idx}));
-  ((d.tareasUnicas||{})[ds]||[]).forEach(task => out.push({k:'unica', id:task.id, text:task.text, bySelf:!!task.bySelf, done:isDistTareaDone(emp.id, ds, task.id)}));
+  (d.produccion[idx]||[]).forEach(task => out.push({k:'prod', id:task.id, text:task.text, bySelf:!!task.bySelf, done:isDistTareaDone(emp.id, ds, task.id), idx, prodInfo: task.prod || null}));
+  ((d.tareasUnicas||{})[ds]||[]).forEach(task => out.push({k:'unica', id:task.id, text:task.text, bySelf:!!task.bySelf, done:isDistTareaDone(emp.id, ds, task.id), prodInfo: task.prod || null}));
   ensureLimpiezaData();
   const monthKey = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}`;
   const checksMes = DB.limpieza.checksMes[monthKey] || {};
@@ -1916,7 +1922,7 @@ function dpFilaHtml(emp, ds, tk, puedeGestionar){
       </label>
       <div class="dp-tarea-txt">
         ${tk.k === 'promo' ? `<a class="dp-txt" href="#" onclick="event.preventDefault();openPromoModal(${tk.id})">${escapeHtml(tk.text)}</a>` : `<span class="dp-txt">${escapeHtml(tk.text)}</span>`}
-        <span class="dp-et-fila">${etiqueta}${origen}</span>
+        <span class="dp-et-fila">${etiqueta}${origen}${tk.prodInfo ? `<span class="dp-et dp-prod"><i class="ti ti-chef-hat"></i> ${escapeHtml(fmtNum(tk.prodInfo.cant))} ${escapeHtml(tk.prodInfo.unidad || '')}</span><button type="button" class="btn btn-fino btn-toque" onclick="distProdVerReceta('${escapeJsAttr(tk.prodInfo.tipo)}','${escapeJsAttr(tk.prodInfo.nombre)}')"><i class="ti ti-book"></i> ${gl({es:'Receta', ca:'Recepta', en:'Recipe'})}</button>` : ''}</span>
       </div>
       ${menu}
     </div>`;
@@ -2004,6 +2010,8 @@ function renderDistDetail(){
         <label><input type="radio" name="dp-rep" value="dia" id="dist-once-${sel.idx}" ${ownerSess ? '' : 'checked'}> <span>${gl({es:'Solo este día', ca:'Només aquest dia', en:'This day only'})}</span></label>
       </div>
       <button type="button" class="btn btn-fino is-on" onclick="addDistTarea(${sel.idx})"><i class="ti ti-plus"></i> ${gl({es:'Añadir', ca:'Afegir', en:'Add'})}</button>
+      <button type="button" class="btn btn-fino" onclick="openDistProduccion(${sel.idx})"><i class="ti ti-chef-hat"></i> ${gl({es:'Producción', ca:'Producció', en:'Production'})}</button>
+      ${ownerSess ? `<button type="button" class="btn btn-fino" onclick="printHojaProduccion('${selDs}')"><i class="ti ti-printer"></i> ${gl({es:'Hoja de producción', ca:'Full de producció', en:'Production sheet'})}</button>` : ''}
     </div>`;
   const dia = `
     <section class="dp-dia-panel" id="dp-dia-panel">
@@ -2223,6 +2231,115 @@ async function toggleDistTareaDone(dateStr, taskId, checked){
   d.doneDates[dateStr][taskId] = checked;
   saveDB();
   renderDistDetail();
+}
+
+/* ───────── PRODUCCIÓN en Distribución del trabajo (18/12) ─────────
+   Una tarea de Distribución puede ser «producir X»: un plato, una elaboración base o un menú, con cantidad y unidad. Es una tarea más
+   (misma cuenta «hechas / total», mismo marcar y desmarcar, «Puesta por el jefe/por mí») con un bloque `prod = {tipo, nombre, cant, unidad}`. Sale
+   con la cantidad y un botón «Receta» que abre su ficha/escandallo sin salir de Mi puesto. El propietario imprime la HOJA DE PRODUCCIÓN del día
+   (todo lo que hay que producir, por empleado y en total). No toca el stock. Se guarda dentro de la tarea (tareasUnicas / produccion), así que
+   sincroniza, tiene lápida y se fusiona como el resto de la distribución. */
+const DIST_PROD_UNIDADES = ['raciones', 'kg', 'L', 'uds', 'bandejas'];
+function distProdTexto(pr){
+  return gl({es:'Producir: ', ca:'Produir: ', en:'Produce: '}) + pr.nombre + ' × ' + fmtNum(pr.cant) + ' ' + (pr.unidad || '');
+}
+function distProdOpciones(tipo){
+  const ya = new Set(), out = [];
+  const add = n => { if(n && !ya.has(n)){ ya.add(n); out.push(n); } };
+  if(tipo === 'menu') (DB.menus || []).forEach(m => add(m.nombre));
+  else if(tipo === 'elab') (DB.recipes || []).filter(r => r.isBase && (r.area || 'cocina') === currentArea()).forEach(r => add(r.name));
+  else (DB.cartas || []).forEach(c => (c.secciones || []).forEach(sec => (sec.platos || []).forEach(p => add(p.nombre))));
+  return out.sort((a, b) => a.localeCompare(b));
+}
+function distProdTipoCambia(){
+  const tipo = document.getElementById('dprod-tipo').value, sel = document.getElementById('dprod-item');
+  const ops = distProdOpciones(tipo);
+  sel.innerHTML = `<option value="">${escapeHtml(t('label.selectDish'))}</option>` + ops.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+  const buscar = document.getElementById('dprod-item-buscar'); if(buscar) buscar.value = '';
+}
+function openDistProduccion(dayIdx){
+  const d = distDatosActuales(); if(!d) return;
+  openModal(`
+    <div class="modal-header">
+      <h3><i class="ti ti-chef-hat"></i> ${gl({es:'Producción a hacer', ca:'Producció a fer', en:'Production to do'})}</h3>
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+    </div>
+    <p class="pr-ayuda">${gl({es:'Elige qué hay que producir y cuánto. Sale como una tarea más, con su receta a un toque.', ca:'Tria què cal produir i quant. Surt com una tasca més, amb la seva recepta a un toc.', en:'Pick what to produce and how much. It appears as one more task, with its recipe one tap away.'})}</p>
+    <div class="field-row">
+      <div class="field"><label for="dprod-tipo">${gl({es:'Qué', ca:'Què', en:'What'})}</label>
+        <select id="dprod-tipo" onchange="distProdTipoCambia()">
+          <option value="plato">${gl({es:'Plato', ca:'Plat', en:'Dish'})}</option>
+          <option value="elab">${gl({es:'Elaboración base', ca:'Elaboració base', en:'Base preparation'})}</option>
+          <option value="menu">${gl({es:'Menú', ca:'Menú', en:'Set menu'})}</option>
+        </select></div>
+      <div class="field" style="flex:2"><label for="dprod-item">${gl({es:'Cuál', ca:'Quin', en:'Which'})}</label><select id="dprod-item"></select></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label for="dprod-cant">${gl({es:'Cantidad', ca:'Quantitat', en:'Amount'})}</label><input type="number" id="dprod-cant" min="0.01" step="any" inputmode="decimal" value="10"></div>
+      <div class="field"><label for="dprod-unidad">${gl({es:'Unidad', ca:'Unitat', en:'Unit'})}</label><select id="dprod-unidad">${DIST_PROD_UNIDADES.map(u => `<option value="${u}">${u}</option>`).join('')}</select></div>
+    </div>
+    <div class="dp-rep" role="radiogroup" aria-label="${escapeHtml(gl({es:'Cuándo', ca:'Quan', en:'When'}))}">
+      <label><input type="radio" name="dprod-rep" value="dia" checked> <span>${gl({es:'Solo este día', ca:'Només aquest dia', en:'This day only'})}</span></label>
+      <label><input type="radio" name="dprod-rep" value="semanal"> <span>${gl({es:'Cada ' + weekDayFull(dayIdx).toLowerCase(), ca:'Cada ' + weekDayFull(dayIdx).toLowerCase(), en:'Every ' + weekDayFull(dayIdx)})}</span></label>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-fino" onclick="closeModal()">${t('common.cancel')}</button>
+      <button class="btn btn-fino is-on" onclick="saveDistProduccion(${dayIdx})"><i class="ti ti-plus"></i> ${gl({es:'Añadir a su día', ca:'Afegir al seu dia', en:'Add to their day'})}</button>
+    </div>`);
+  distProdTipoCambia();
+  if(typeof ggSelectBuscable === 'function') ggSelectBuscable('dprod-item', gl({es:'Buscar…', ca:'Cercar…', en:'Search…'}));
+}
+function saveDistProduccion(dayIdx){
+  const d = distDatosActuales(); if(!d) return;
+  const tipo = document.getElementById('dprod-tipo').value, nombre = document.getElementById('dprod-item').value;
+  const cant = parseFloat(String(document.getElementById('dprod-cant').value).replace(',', '.')), unidad = document.getElementById('dprod-unidad').value;
+  if(!nombre){ showToast(gl({es:'Elige qué hay que producir.', ca:'Tria què cal produir.', en:'Pick what to produce.'})); return; }
+  if(!(cant > 0)){ showToast(gl({es:'Escribe una cantidad mayor que cero.', ca:'Escriu una quantitat més gran que zero.', en:'Enter an amount above zero.'})); return; }
+  const prod = {tipo, nombre, cant: Math.round(cant * 100) / 100, unidad};
+  const text = distProdTexto(prod), bySelf = !isOwnerSession();
+  const dia = (document.querySelector('input[name="dprod-rep"]:checked') || {}).value === 'dia';
+  if(dia){
+    const ds = dateStr(getWeekDates(distWeekOffset)[dayIdx]);
+    if(!d.tareasUnicas[ds]) d.tareasUnicas[ds] = [];
+    if(d.tareasUnicas[ds].some(x => x.text.trim().toLowerCase() === text.toLowerCase())){ showToast(t('msg.taskAlreadyExists')); return; }
+    d.tareasUnicas[ds].push({id: genId(), text, bySelf, prod});
+  } else {
+    if(!d.produccion[dayIdx]) d.produccion[dayIdx] = [];
+    if(d.produccion[dayIdx].some(x => x.text.trim().toLowerCase() === text.toLowerCase())){ showToast(t('msg.taskAlreadyExists')); return; }
+    d.produccion[dayIdx].push({id: genId(), text, bySelf, prod});
+  }
+  saveDB(); closeModal(); renderDistDetail();
+  showToast(gl({es:'Producción añadida', ca:'Producció afegida', en:'Production added'}));
+}
+function distProdVerReceta(tipo, nombre){
+  let cuerpo;
+  if(tipo === 'menu'){
+    const m = (DB.menus || []).find(x => x.nombre === nombre);
+    cuerpo = m ? `<h4>${escapeHtml(nombre)}</h4>${(m.grupos || []).map(g => `<div class="es-tit">${escapeHtml(g.nombre || '')}</div><ul class="dp-ings">${(g.opciones || []).map(o => `<li><span>${escapeHtml(o.nombre || '')}</span></li>`).join('')}</ul>`).join('')}`
+      : `<div class="empty es-vacio">${gl({es:'Ya no existe ese menú.', ca:'Ja no existeix aquest menú.', en:'That set menu no longer exists.'})}</div>`;
+  } else cuerpo = dpCargoDetalleHtml(tipo === 'elab' ? 'elab' : 'plato', nombre);
+  openModal(`<div class="modal-header"><h3><i class="ti ti-book"></i> ${gl({es:'Receta', ca:'Recepta', en:'Recipe'})}</h3><button class="modal-close" onclick="closeModal()">&times;</button></div><div class="dp-cargo-det">${cuerpo}</div>`, {xl: true});
+}
+// Hoja de producción del día (solo propietario): por empleado y el total de cada cosa. También sale impresa: lo que se ve en pantalla se imprime.
+function distProdDelDia(ds){
+  const date = new Date(ds + 'T12:00:00'), idx = (date.getDay() + 6) % 7, filas = [];
+  (DB.employees || []).filter(e => e && e.activo !== false && (e.area || 'cocina') === currentArea()).forEach(e => {
+    distTareasDelDia(e, ds, idx, date).filter(x => x.prodInfo).forEach(x => filas.push({emp: e.name, hecho: !!x.done, ...x.prodInfo}));
+  });
+  return filas;
+}
+function printHojaProduccion(ds){
+  if(!isOwnerSession()) return;
+  const filas = distProdDelDia(ds);
+  if(!filas.length){ showToast(gl({es:'Ese día no hay producción asignada.', ca:'Aquest dia no hi ha producció assignada.', en:'No production assigned that day.'})); return; }
+  const tot = {}; filas.forEach(f => { const k = f.tipo + '|' + f.nombre + '|' + f.unidad; tot[k] = tot[k] || {nombre: f.nombre, unidad: f.unidad, cant: 0}; tot[k].cant += Number(f.cant) || 0; });
+  const por = {}; filas.forEach(f => { (por[f.emp] = por[f.emp] || []).push(f); });
+  const body = `${printReportHeaderHtml(gl({es:'Hoja de producción', ca:'Full de producció', en:'Production sheet'}), fechaImpresaLegible ? fechaImpresaLegible(ds) : ds)}
+    <h3>${gl({es:'Total del día', ca:'Total del dia', en:'Day total'})}</h3>
+    <table><thead><tr><th>${gl({es:'Producir', ca:'Produir', en:'Produce'})}</th><th>${gl({es:'Cantidad', ca:'Quantitat', en:'Amount'})}</th></tr></thead><tbody>${Object.values(tot).map(x => `<tr><td>${escapeHtml(x.nombre)}</td><td><b>${escapeHtml(fmtNum(Math.round(x.cant * 100) / 100))} ${escapeHtml(x.unidad || '')}</b></td></tr>`).join('')}</tbody></table>
+    <h3>${gl({es:'Por persona', ca:'Per persona', en:'By person'})}</h3>
+    ${Object.entries(por).map(([n, fs]) => `<h4>${escapeHtml(n)}</h4><table><tbody>${fs.map(f => `<tr><td style="width:26px">☐</td><td>${escapeHtml(f.nombre)}</td><td><b>${escapeHtml(fmtNum(f.cant))} ${escapeHtml(f.unidad || '')}</b></td></tr>`).join('')}</tbody></table>`).join('')}`;
+  printReportWindow(gl({es:'Hoja de producción', ca:'Full de producció', en:'Production sheet'}), body);
 }
 function addDistTarea(dayIdx){
   const inp = document.getElementById('dist-tarea-'+dayIdx);
@@ -5158,6 +5275,22 @@ function promoDishOptions(){
   const orden = m => [...m.keys()].sort((a, b) => a.localeCompare(b));
   return {platos: orden(platos), bebidas: orden(bebidas)};
 }
+// Lista de platos de la carta para el combo (con casillas y buscador). Solo platos con id de carta: el TPV y la web los reconocen por él.
+function promoComboListaHtml(marcados, dis){
+  const ids = new Set((marcados || []).map(x => String(x.id)));
+  const vistos = new Set(), filas = [];
+  (DB.cartas || []).forEach(c => (c.secciones || []).forEach(sec => (sec.platos || []).forEach(pl => {
+    if(!pl || !pl.nombre || pl.id == null || vistos.has(pl.nombre)) return;
+    vistos.add(pl.nombre); filas.push(pl);
+  })));
+  filas.sort((a, b) => a.nombre.localeCompare(b.nombre));
+  if(!filas.length) return `<small>${escapeHtml(gl({es:'Aún no hay platos en ninguna carta.', ca:'Encara no hi ha plats a cap carta.', en:'There are no dishes in any menu yet.'}))}</small>`;
+  return filas.map(pl => `<label class="promo-combo-f" data-b="${escapeHtml(stripAccents(pl.nombre.toLowerCase()))}" style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" class="promo-combo-chk" value="${escapeHtml(String(pl.id))}" data-n="${escapeHtml(pl.nombre)}" ${ids.has(String(pl.id)) ? 'checked' : ''} ${dis || ''} onchange="promoPrecioPrev()"> <span>${escapeHtml(pl.nombre)} · ${fmtMoney(Number(pl.precio) || 0)}</span></label>`).join('');
+}
+function promoComboFiltrar(){
+  const q = stripAccents(String((document.getElementById('promo-combo-buscar') || {}).value || '').trim().toLowerCase());
+  document.querySelectorAll('.promo-combo-f').forEach(l => { l.style.display = !q || (l.getAttribute('data-b') || '').includes(q) ? 'flex' : 'none'; });
+}
 // Precio de carta de un plato/bebida por nombre (para enseñar el antes y el después).
 function promoPrecioDePlato(name){
   for(const c of (DB.cartas || [])){
@@ -5174,7 +5307,13 @@ function promoPrecioPrev(){
   const nombre = (document.getElementById('promo-dish') || {}).value;
   const precio = nombre ? promoPrecioDePlato(nombre) : null;
   const d = promoLeerDescuento();
+  if(d.descTipo === 'combo'){
+    const suma = (d.comboPlatos || []).reduce((a, x) => a + (promoPrecioDePlato(x.nombre) || 0), 0);
+    out.innerHTML = d.comboPrecio != null && suma > 0 ? `<i class="ti ti-tag"></i> ${escapeHtml(gl({es:'Sueltos suman', ca:'Sols sumen', en:'Separately they add up to'}))}: <s>${fmtMoney(suma)}</s> → <b>${fmtMoney(d.comboPrecio)}</b>${d.comboPrecio >= suma ? ' · ' + escapeHtml(gl({es:'no abarata: no se aplicará', ca:'no abarateix: no s\'aplicarà', en:'not cheaper: it will not apply'})) : ''}` : '';
+    return;
+  }
   if(!precio || !promoTieneDescuento({...d, menuItemName: nombre})){ out.textContent = ''; return; }
+  if(d.descTipo === 'nxm'){ out.innerHTML = `<i class="ti ti-tag"></i> ${escapeHtml(gl({es:'Al cobrar, de cada ' + d.nxmN + ' unidades se regalan ' + (d.nxmN - d.nxmM) + ' (las más baratas).', ca:'En cobrar, de cada ' + d.nxmN + ' unitats se\'n regalen ' + (d.nxmN - d.nxmM) + ' (les més barates).', en:'At checkout, of every ' + d.nxmN + ' units ' + (d.nxmN - d.nxmM) + ' are free (the cheapest).'}))}`; return; }
   const nuevo = promoPrecioAplicado(d, precio);
   out.innerHTML = `<i class="ti ti-tag"></i> ${escapeHtml(gl({es:'En carta', ca:'A la carta', en:'On the menu'}))}: <s>${fmtMoney(precio)}</s> → <b>${fmtMoney(nuevo)}</b>${d.descTipo === 'precio' && d.precioEspecial > precio ? ` <span style="color:var(--amber,#8A7440)">${escapeHtml(gl({es:'(más caro que el normal: no se aplica)', ca:'(més car que el normal: no s\'aplica)', en:'(dearer than normal: not applied)'}))}</span>` : ''}`;
 }
@@ -5256,11 +5395,11 @@ function openPromoModal(id, fecha, prefill){
             <label for="promo-dish">${t('promo.modal.dish')}</label>
             <select id="promo-dish" ${dis} onchange="promoPrecioPrev()">
               <option value="">${t('label.selectDish')}</option>
-              ${p.menuItemName && !conocido ? opcion(p.menuItemName) : ''}
+              ${p.menuItemName && !conocido && p.descTipo !== 'combo' ? opcion(p.menuItemName) : ''}
               ${dishes.platos.length ? `<optgroup label="${escapeHtml(gl({es:'Platos', ca:'Plats', en:'Dishes'}))}">${dishes.platos.map(opcion).join('')}</optgroup>` : ''}
               ${dishes.bebidas.length ? `<optgroup label="${escapeHtml(gl({es:'Bebidas', ca:'Begudes', en:'Drinks'}))}">${dishes.bebidas.map(opcion).join('')}</optgroup>` : ''}
             </select>
-            ${p.menuItemName && !p.menuItemPlatoId ? `<small style="color:var(--amber,#8A7440)">${t('promo.modal.dishLinkedByNameHint')}</small>` : ''}
+            ${p.menuItemName && !p.menuItemPlatoId && p.descTipo !== 'combo' ? `<small style="color:var(--amber,#8A7440)">${t('promo.modal.dishLinkedByNameHint')}</small>` : ''}
           </div>
           <div class="field">
             <label for="promo-desc-tipo">${escapeHtml(gl({es:'Tipo de descuento', ca:'Tipus de descompte', en:'Discount type'}))}</label>
@@ -5268,6 +5407,8 @@ function openPromoModal(id, fecha, prefill){
               <option value="pct" ${(!p.descTipo || p.descTipo==='pct') && !(p.discountPct>=100) ? 'selected' : ''}>${escapeHtml(gl({es:'Porcentaje (−N %)', ca:'Percentatge (−N %)', en:'Percentage (−N %)'}))}</option>
               <option value="fijo" ${p.descTipo==='fijo'?'selected':''}>${escapeHtml(gl({es:'Cantidad fija (−N €)', ca:'Quantitat fixa (−N €)', en:'Fixed amount (−N €)'}))}</option>
               <option value="precio" ${p.descTipo==='precio'?'selected':''}>${escapeHtml(gl({es:'Precio especial (a N €)', ca:'Preu especial (a N €)', en:'Special price (at N €)'}))}</option>
+              <option value="nxm" ${p.descTipo==='nxm'?'selected':''}>${escapeHtml(gl({es:'Lleva N, paga M (2×1, 3×2…)', ca:'Emporta N, paga M (2×1, 3×2…)', en:'Buy N, pay M (2-for-1, 3-for-2…)'}))}</option>
+              <option value="combo" ${p.descTipo==='combo'?'selected':''}>${escapeHtml(gl({es:'Combo (varios platos por un precio)', ca:'Combo (diversos plats per un preu)', en:'Combo (several dishes for one price)'}))}</option>
               <option value="gratis" ${(!p.descTipo || p.descTipo==='pct') && p.discountPct>=100 ? 'selected' : ''}>${escapeHtml(gl({es:'Gratis', ca:'Gratis', en:'Free'}))}</option>
             </select>
           </div>
@@ -5280,6 +5421,21 @@ function openPromoModal(id, fecha, prefill){
           <div class="field" id="promo-f-fijo" hidden>
             <label for="promo-desc-importe">${escapeHtml(gl({es:'Cuánto se descuenta (€, IVA incluido)', ca:'Quant es descompta (€, IVA inclòs)', en:'Amount off (€, VAT included)'}))}</label>
             <input type="number" id="promo-desc-importe" min="0.01" step="0.01" inputmode="decimal" value="${p.descImporte || ''}" ${dis} oninput="promoPrecioPrev()">
+          </div>
+          <div class="field" id="promo-f-nxm" hidden>
+            <label for="promo-nxm-n">${escapeHtml(gl({es:'Se llevan (N) y se pagan (M) · solo en el TPV', ca:'S\'emporten (N) i es paguen (M) · només al TPV', en:'Taken (N) and paid (M) · POS only'}))}</label>
+            <div style="display:flex;gap:8px;align-items:center">
+              <input type="number" id="promo-nxm-n" min="2" max="10" step="1" inputmode="numeric" value="${p.nxmN || 2}" ${dis} oninput="promoPrecioPrev()" style="max-width:90px">
+              <span aria-hidden="true">×</span>
+              <input type="number" id="promo-nxm-m" min="1" max="9" step="1" inputmode="numeric" value="${p.nxmM || 1}" ${dis} oninput="promoPrecioPrev()" style="max-width:90px">
+            </div>
+          </div>
+          <div class="field" id="promo-f-combo" hidden style="flex:1 1 100%">
+            <label for="promo-combo-buscar">${escapeHtml(gl({es:'Platos del combo (elige de 2 a 4) · solo platos de la carta', ca:'Plats del combo (tria de 2 a 4) · només plats de la carta', en:'Combo dishes (pick 2 to 4) · menu dishes only'}))}</label>
+            <input type="search" id="promo-combo-buscar" placeholder="${escapeHtml(gl({es:'Buscar plato…', ca:'Cercar plat…', en:'Search dish…'}))}" oninput="promoComboFiltrar()" ${dis} autocomplete="off">
+            <div id="promo-combo-lista" style="max-height:180px;overflow:auto;border:1px solid var(--line,#E7E2D9);padding:6px 8px;margin-top:6px">${promoComboListaHtml(p.comboPlatos || [], dis)}</div>
+            <label for="promo-combo-precio" style="margin-top:8px">${escapeHtml(gl({es:'Precio del combo (€, IVA incluido)', ca:'Preu del combo (€, IVA inclòs)', en:'Combo price (€, VAT included)'}))}</label>
+            <input type="number" id="promo-combo-precio" min="0" step="0.01" inputmode="decimal" value="${p.comboPrecio != null ? p.comboPrecio : ''}" ${dis} oninput="promoPrecioPrev()" style="max-width:140px">
           </div>
           <div class="field" id="promo-f-precio" hidden>
             <label for="promo-precio-especial">${escapeHtml(gl({es:'Precio final (€, IVA incluido)', ca:'Preu final (€, IVA inclòs)', en:'Final price (€, VAT included)'}))}</label>
@@ -5328,7 +5484,9 @@ function promoRepetirCambia(cual, el){
 }
 function promoTipoCambia(){
   const tipo = (document.getElementById('promo-desc-tipo') || {}).value || 'pct';
-  const m = {'promo-f-pct': tipo === 'pct', 'promo-f-fijo': tipo === 'fijo', 'promo-f-precio': tipo === 'precio'};
+  const m = {'promo-f-pct': tipo === 'pct', 'promo-f-fijo': tipo === 'fijo', 'promo-f-precio': tipo === 'precio', 'promo-f-nxm': tipo === 'nxm', 'promo-f-combo': tipo === 'combo'};
+  const campoPlato = (document.getElementById('promo-dish') || {}).closest ? document.getElementById('promo-dish').closest('.field') : null;
+  if(campoPlato) campoPlato.hidden = tipo === 'combo';   // un combo no va ligado a un plato: se elige su lista
   Object.keys(m).forEach(id => { const e = document.getElementById(id); if(e) e.hidden = !m[id]; });
   if(typeof promoPrecioPrev === 'function') promoPrecioPrev();
 }
@@ -5337,6 +5495,12 @@ function promoLeerDescuento(){
   if(tipo === 'fijo') return {descTipo:'fijo', descImporte: Math.round((parseFloat(String(document.getElementById('promo-desc-importe').value).replace(',', '.')) || 0) * 100) / 100, precioEspecial: null, discountPct: null};
   if(tipo === 'precio'){ const v = parseFloat(String(document.getElementById('promo-precio-especial').value).replace(',', '.')); return {descTipo:'precio', precioEspecial: isNaN(v) ? null : Math.round(v * 100) / 100, descImporte: null, discountPct: null}; }
   if(tipo === 'gratis') return {descTipo:'pct', discountPct: 100, descImporte: null, precioEspecial: null};
+  if(tipo === 'combo'){
+    const platos = [...document.querySelectorAll('.promo-combo-chk:checked')].map(x => ({id: x.value, nombre: x.getAttribute('data-n')}));
+    const v = parseFloat(String((document.getElementById('promo-combo-precio') || {}).value || '').replace(',', '.'));
+    return {descTipo:'combo', comboPlatos: platos, comboPrecio: isNaN(v) ? null : Math.round(v * 100) / 100, discountPct: null, descImporte: null, precioEspecial: null};
+  }
+  if(tipo === 'nxm') return {descTipo:'nxm', nxmN: parseInt(document.getElementById('promo-nxm-n').value) || 2, nxmM: parseInt(document.getElementById('promo-nxm-m').value) || 1, discountPct: null, descImporte: null, precioEspecial: null};
   return {descTipo:'pct', discountPct: Math.max(1, Math.min(99, parseInt(document.getElementById('promo-discount-pct').value) || 10)), descImporte: null, precioEspecial: null};
 }
 function togglePromoDiscountFields(){
@@ -5356,9 +5520,10 @@ async function savePromo(id){
   const hastaRaw = (document.getElementById('promo-hasta') || {}).value || '';
   const hasta = recurrence && hastaRaw ? hastaRaw : null;   // (el rango lo exige más abajo)
   const hasDiscount = document.getElementById('promo-has-discount').checked;
-  const menuItemName = hasDiscount ? (document.getElementById('promo-dish').value || null) : null;
-  const menuItemPlatoId = hasDiscount ? getDishPlatoIdForName(menuItemName) : null;
+  let menuItemName = hasDiscount ? (document.getElementById('promo-dish').value || null) : null;
+  let menuItemPlatoId = hasDiscount ? getDishPlatoIdForName(menuItemName) : null;
   const desc = hasDiscount ? promoLeerDescuento() : {descTipo: null, discountPct: null, descImporte: null, precioEspecial: null};
+  if(hasDiscount && desc.descTipo === 'combo'){ menuItemPlatoId = null; menuItemName = 'Combo: ' + (desc.comboPlatos || []).map(x => x.nombre).join(' + '); }
   const discountPct = desc.discountPct;
   const horaInicio = hasDiscount ? (document.getElementById('promo-hora-inicio').value || null) : null;
   const horaFin = hasDiscount ? (document.getElementById('promo-hora-fin').value || null) : null;
@@ -5366,8 +5531,10 @@ async function savePromo(id){
   const maxUses = hasDiscount && maxUsesRaw > 0 ? maxUsesRaw : null;
 
   if(!titulo){ showToast(t('msg.indicateTitle')); return; }
-  if(hasDiscount && !menuItemName){ showToast(t('msg.selectDish')); return; }
+  if(hasDiscount && !menuItemName && desc.descTipo !== 'combo'){ showToast(t('msg.selectDish')); return; }
   if(hasDiscount && desc.descTipo === 'fijo' && !(desc.descImporte > 0)){ showToast(gl({es:'Escribe cuánto se descuenta.', ca:'Escriu quant es descompta.', en:'Enter the amount off.'})); return; }
+  if(hasDiscount && desc.descTipo === 'combo' && !promoTieneDescuento({...desc})){ showToast(gl({es:'Un combo necesita de 2 a 4 platos y su precio.', ca:'Un combo necessita de 2 a 4 plats i el seu preu.', en:'A combo needs 2 to 4 dishes and a price.'})); return; }
+  if(hasDiscount && desc.descTipo === 'nxm' && !promoTieneDescuento({...desc, menuItemName: 'x'})){ showToast(gl({es:'En «Lleva N, paga M», N debe ser mayor que M y M al menos 1.', ca:'A «Emporta N, paga M», N ha de ser més gran que M i M com a mínim 1.', en:'In «Buy N, pay M», N must be greater than M and M at least 1.'})); return; }
   if(hasDiscount && desc.descTipo === 'precio' && desc.precioEspecial == null){ showToast(gl({es:'Escribe el precio final.', ca:'Escriu el preu final.', en:'Enter the final price.'})); return; }
   if(esRango && !hasta){ showToast(gl({es:'Para varios días seguidos, indica el último día.', ca:'Per a diversos dies seguits, indica l\'últim dia.', en:'For several days in a row, set the last day.'})); return; }
   if(hasDiscount && (!!horaInicio !== !!horaFin)){ showToast(t('msg.promoHorarioIncompleto')); return; }
@@ -5404,9 +5571,9 @@ async function savePromo(id){
   if(id){
     const promo = DB.promos.find(x=>x.id===id);
     if(!promo){ showToast(t('msg.promoNotFound')); return; }
-    Object.assign(promo, {fecha, titulo, descripcion, responsableId, recurrence, hasta, dias, menuItemName, menuItemPlatoId, discountPct, descTipo: desc.descTipo, descImporte: desc.descImporte, precioEspecial: desc.precioEspecial, horaInicio, horaFin, maxUses});
+    Object.assign(promo, {fecha, titulo, descripcion, responsableId, recurrence, hasta, dias, menuItemName, menuItemPlatoId, discountPct, descTipo: desc.descTipo, descImporte: desc.descImporte, precioEspecial: desc.precioEspecial, nxmN: desc.nxmN || null, nxmM: desc.nxmM || null, comboPlatos: desc.comboPlatos || null, comboPrecio: desc.comboPrecio != null ? desc.comboPrecio : null, horaInicio, horaFin, maxUses});
   }else{
-    DB.promos.push({id: genId(), fecha, titulo, descripcion, responsableId, recurrence, hasta, dias, menuItemName, menuItemPlatoId, discountPct, descTipo: desc.descTipo, descImporte: desc.descImporte, precioEspecial: desc.precioEspecial, horaInicio, horaFin, maxUses, usedDates:{}, done:false, doneAt:null, doneDates:{}, zona:'sala', ideaRef: pendingPromoIdeaRef});
+    DB.promos.push({id: genId(), fecha, titulo, descripcion, responsableId, recurrence, hasta, dias, menuItemName, menuItemPlatoId, discountPct, descTipo: desc.descTipo, descImporte: desc.descImporte, precioEspecial: desc.precioEspecial, nxmN: desc.nxmN || null, nxmM: desc.nxmM || null, comboPlatos: desc.comboPlatos || null, comboPrecio: desc.comboPrecio != null ? desc.comboPrecio : null, horaInicio, horaFin, maxUses, usedDates:{}, done:false, doneAt:null, doneDates:{}, zona:'sala', ideaRef: pendingPromoIdeaRef});
   }
   pendingPromoIdeaRef = null;
   saveDB();

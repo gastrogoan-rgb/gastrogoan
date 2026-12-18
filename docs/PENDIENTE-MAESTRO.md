@@ -1,8 +1,55 @@
 # Pendiente maestro de GastroGoan
 
-**Un solo sitio para todo lo que queda por hacer.** Actualizado el **27/11/2026** (viernes). Meta inmediata: poder empezar a vender el lunes 30/11 con tranquilidad.
+**Un solo sitio para todo lo que queda por hacer.** Actualizado el **18/12/2026** (viernes). Meta: app terminada según `docs/PLAN-DE-TRABAJO-APP.md` y empezar a vender.
 Quién: **Yo** = Claude · **Juntos** = hacen falta tus cuentas · **Tú** = solo tú puedes. Marca `[x]` al terminar y ponle la fecha.
 Los demás pendientes antiguos siguen en `docs/PENDIENTES.md`, `docs/PENDIENTE.md` y `reports/`; este manda cuando haya duda.
+
+## ESTADO 18/12/2026 (lo primero que hay que leer; manda sobre todo lo de abajo)
+
+**En producción:** `app.gastrogoan.com` sello **18/12/2026 10:28**. **En la rama, en batería, a punto de publicar:** licencia nueva a **300 € + IVA**, avisos sin botones mudos (incl. «Ver» de reglas antiguas → asistente), autoarreglo de la web de pedidos («mucho movimiento» por copia vieja) con detalle técnico, **promoción «lleva N, paga M» (2×1, 3×2) y combos** en TPV, web y app. Registro punto a punto: `docs/PLAN-DE-TRABAJO-APP.md`.
+
+**Ya hecho y publicado desde el 27/11:** acceso por email, GG-126 (aviso de recibos), GG-127 (objetivos), GG-120/121/122/123, Plan 360 y mantenimiento separados, tandas 1-9 y 11 del plan, fichajes, alarma de pedidos.
+
+### A · Lo que hace Claude (Yo)
+- [ ] **Publicar** lo de la rama (batería + `deploy/actualizar.sh` + merge) y comprobar la web de pedidos con una demo.
+- [x] **Producción en Distribución del trabajo** (18/12, en la rama y en batería): botón «Producción» junto a «Añadir» (plato, elaboración o menú, cantidad, día o cada semana), receta a un toque y «Hoja de producción» imprimible. Pendiente a futuro: que al marcarla hecha sume al stock de la elaboración.
+- [ ] **Web nueva** (aparcada): imágenes, composición, movimiento y contenido de cada panel (`docs/web-nueva/PLAN-MANANA.md`). Hace falta lo del dueño (textos, fecha del libro, glosario, 3 diseños).
+- [ ] Control Center (`cc.mjs`): registrar las tandas hechas.
+- [ ] `plan360.mjs` (Mantenimiento) falló 2 veces de madrugada y pasa de día: dependencia de la hora por localizar.
+- [ ] Firma mensual del fichaje por el empleado (geolocalización DESCARTADA: LOPDGDD art. 90). Combos con 2×1 en el mismo plato (hoy no se combinan).
+- [ ] Repasar con ojos nuevos lo que solo cubrieron pruebas: Reservas, Take away, Cobros, módulos de Sala, Gestión Económica (auditoría contable independiente).
+- [ ] Herramientas automáticas de seguridad (gitleaks, Semgrep, `npm audit`, cabeceras) y repasado global de fallos de copias viejas (sección 3).
+- [ ] Importar liquidaciones de Glovo/Uber/Just Eat cuando haya ficheros reales; combos y promociones: llevar el cupo diario (`maxUses`) también a combos.
+
+### B · Lo que hace el dueño (Tú)
+- [ ] **Probar la app de arriba abajo** (propia, con tus ojos) cuando se publique lo de hoy; anotar lo que no cuadre.
+- [ ] Pedido web con **2×1 / combo y tarjeta de prueba de Stripe** (hoy solo probado con cuentas, no con cobro real).
+- [ ] Abrir el enlace «Comprar licencia» (300 € + IVA) y confirmar que Stripe lo tiene activo; el de 240 € ya no se usa.
+- [ ] Confirmar con el cliente de la «sirena» que era la alarma de pedidos pendientes.
+- [ ] Leer los capítulos del manual (es/ca/en) y decir qué no cuadra. Frases de Batali: decidir.
+- [ ] **Vigilante de reservas** (conmutación a Cloudflare si cae Hetzner): comprobar en GitHub si está activo (ver «LaLiga» abajo).
+- [ ] Textos de «Mi trayectoria» y «Mentalidad», fecha del libro, glosario y 3 diseños para la **web nueva**.
+- [ ] Resto de pendientes «Tú» de las secciones 1, 2 y 5: abogado (condiciones, privacidad, contratos 360 y mantenimiento, RGPD), informático (email y dossier), 2-3 primeros clientes, copia maestra y acceso de emergencia, practicar la marcha atrás en Cloudflare Pages, soporte (WhatsApp y horario), reglas de Firebase del pedido en grupo, Stripe (comisión y devolver el cobro de 0,55 €), borrar `FIREBASE_DB_SECRET`, segunda IA revisando el repositorio, probar I+D con clave real, hardware (térmica, cajón, iPhone/iPad), primer servicio real con un cliente.
+
+### C · Juntos
+- [ ] **LaLiga y servidor** (ver análisis siguiente): decidir cuándo mover app y web comercial; activar el vigilante; segundo servidor.
+- [ ] Prueba de alta completa de un cliente nuevo en el dominio real; cobro automático del Plan 360 con Stripe; Glovo/Uber/Just Eat; ventas una a una en la nube (encender por negocio); cobro que se cuelga (sin causa confirmada).
+
+### LaLiga: análisis y recomendación (18/12)
+- **Hoy:** solo `reservas.gastrogoan.com` sale de un servidor propio (Hetzner, IP 5.222.10.11). La app, el panel y la web comercial siguen en Cloudflare Pages, que algunos operadores bloquean en partidos.
+- **Qué sufre cada cosa en un bloqueo:** la app instalada abre desde su copia guardada (`sw.js`) y los datos van por Firebase (Google), pero **quien abre por primera vez, o con la copia borrada** (Safari de iPhone la borra tras ~7 días sin uso), no entra. La web comercial (`gastrogoan.com`) la ve un cliente nuevo: **es la que más duele al vender**.
+- **Recomendación por orden:** (1) activar el vigilante y poner el **segundo servidor** (Oracle gratis o Hetzner ~5,5 €/mes) ANTES de mover nada; (2) mover primero la **web comercial** (estática, pequeña, sin riesgo de datos); (3) mover la **app y el panel** cuando haya dos servidores y se haya visto funcionar un partido; (4) mantener Cloudflare Pages como marcha atrás. No es buen momento de mover la app entera con UN solo servidor: se pasaría de «bloqueado alguna vez en partido» a «caído si falla esa máquina», que es peor para quien ya es cliente.
+- **¿Conmutación automática Hetzner → Cloudflare?** **No, no es automática por defecto.** Existe un vigilante en GitHub Actions (`.github/workflows/vigilante-reservas.yml`, cada 5 min) que, si Hetzner no responde 3 veces, apunta el dominio a Cloudflare Pages; pero **nace en simulación** y solo actúa si el dueño creó los secretos `CF_API_TOKEN`/`CF_ZONE_ID` y la variable `VIGILANTE_ACTIVO=si`. Tarda 5-15 min y **en un partido no sirve** (Cloudflare está bloqueado). Dos registros A (con segundo servidor) cubren solo «el servidor rechaza la conexión», no «colgado» o «error 503».
+
+### Producción en Distribución del trabajo (diseño, 18/12)
+Hoy `d.produccion[día]` es la plantilla semanal de tareas escritas (su nombre engaña) y `d.tareasUnicas[fecha]` las puntuales. Se añade a la tarea puntual y a la semanal un bloque opcional `prod = {tipo:'plato'|'elab'|'menu', nombre, cant, unidad}`: se elige con buscador de la carta, escandallo o menús, se pone cantidad y se asigna a un empleado y un día. Sale en «Mi puesto» como cualquier tarea (misma cuenta «hechas/total»), con la receta a un toque, y el propietario ve la **hoja de producción del día** (todo lo que hay que producir, por empleado y total) para imprimirla. No toca stock en esta primera versión.
+
+⚠️ Las secciones de abajo son del 25-27/11 y se conservan como historial: donde choquen con este bloque, manda este.
+
+## GG-126 y GG-127 (10/12, rama de trabajo, sin publicar)
+- **Aviso de recibos (GG-126)**: gasto fijo con «Avisar N días antes» (3 por defecto al crearlo; vacío = sin aviso; los anteriores no avisan) y compra con vencimiento opcional (`fechaPago` + `avisoDias`) salen en la campana y en «Hoy — Atención»; el recibo domiciliado avisa el día del cargo sin pedir pagar. Un gasto fijo no tiene «marca de pagado»: el aviso caduca al pasar el día y «Visto» lo apaga por aparato. Prueba `test/aviso-recibos.mjs`.
+- **Objetivos por periodo (GG-127)**: `DB.ge.objetivos['AAAA-MM'|'AAAA-T1'|'AAAA']`; tarjeta al principio de Gestión Económica › Ventas y resumen en el Panel (`js/finance.js` `objProgreso`). Prueba `test/objetivos.mjs`. Pendiente: capítulo del manual en los tres idiomas y pregunta de Ayuda.
+- [ ] **Yo** · Publicar con el resto de la tanda (`deploy/actualizar.sh`, commit y merge a `main`).
 
 ## Estado 27/11
 
@@ -124,3 +171,8 @@ VeriFactu como funcional · pedidos de Glovo/Uber/Just Eat dentro de la app · B
 ## 9. Hechos el 27/11
 - Publicación con sello 27/11/2026 07:15: pedido en grupo en la mesa (apagado por defecto), sonda de reglas, pequeños pendientes (ver «Estado 27/11»).
 - Batería completa de anoche: EXIT 0.
+
+
+## C1/B del Control Center (11/12): preparado, a la espera de ti
+- [ ] **Tú** · Cuando quieras cerrar la suplantación de propietarios (GG-015): publicar la app (lleva `movedFrom`), esperar ~7 días y pegar `reglas/propuesta-plataforma-b1.json` en la plataforma. Pasos exactos y cómo deshacerlo en `reglas/NOTAS.md` (sección «C1/B»). **No pegues nada antes de publicar la app.**
+- [ ] **Tú** · Tras actualizar, en cada negocio copiar el enlace/QR NUEVO de Mi Negocio (lleva la huella `k`, GG-076) y reimprimir el QR. Los antiguos siguen funcionando, sin esa protección.

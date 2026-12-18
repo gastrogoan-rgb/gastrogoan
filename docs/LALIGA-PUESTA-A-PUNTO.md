@@ -23,7 +23,7 @@ Los ficheros de `servidor/fase1/` son la fuente; `cloud-init.yaml` se genera con
 4. **Probar sin tocar el DNS** (tú desde el móvil o la tablet): el servidor publica además una dirección de prueba con la IP, `x-x-x-x.sslip.io` (con la IP con guiones), con certificado válido. Si la web carga ahí, el servidor funciona. Se prueba una reserva y el enlace corto.
 5. **Cambiar el DNS** (tú, en Cloudflare): borrar el CNAME de `reservas` y crear un registro **A** hacia la IP con la **nube gris** (solo DNS, sin proxy) y TTL bajo (60 s).
 6. **Probar en un partido real.** Con datos móviles de una operadora que bloquee, abrir la web y apuntar día, hora y operador.
-7. **Segundo servidor** (más adelante, si la prueba va bien): repetir 2 a 5 en otro proveedor y añadir un segundo registro A.
+7. **Segundo servidor** (más adelante, si la prueba va bien): repetir 2 a 5 en otro proveedor y añadir un segundo registro A. **Preparado (10/12, GG-120, sin poner en marcha): `docs/SEGUNDO-SERVIDOR-FAILOVER.md`** (cloud-init en `servidor/fase2/`, certificado con dos servidores, vigilante del DNS opcional y sus límites).
 
 ## Si el servidor no responde (cómo diagnosticarlo sin entrar en él)
 En Hetzner, abre el servidor y pulsa el icono **`>_` (Console)**. El arranque escribe ahí líneas que empiezan por `GG-ARRANQUE:` con cada paso (1/5 a 5/5) y un `LISTO` o un `FALLO en el paso: …`. Con una captura de esa pantalla se ve dónde se paró. Si falla algo, se arregla el fichero, se regenera `cloud-init.yaml` y se crea otro servidor (céntimos).

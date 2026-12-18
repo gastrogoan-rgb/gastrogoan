@@ -8199,3 +8199,7 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
 .ent-ruta-acc{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
 .ent-ruta-sel{flex:1 1 160px;min-width:0}
 .ent-ruta-sel .field{margin:0}
+
+/* 2×1 en la comanda del TPV */
+.tp-nxm{margin:8px 0 0;padding:8px 10px;border:1px solid var(--olive);background:#EEF2EA;color:var(--ink);font-size:13px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tp-nxm .ti{color:var(--olive)}
