@@ -2348,6 +2348,16 @@ function loadBusinessInfo(){
   infoLoadTimeout = setTimeout(() => {
     if(businessInfoLoadedOnce) return;
     apuntarDetalle('sin respuesta tras ' + (INFO_LOAD_TIMEOUT_MS/1000) + 's — posible saturación');
+    // Autocuración (18/12): la guía de la plataforma se guarda 10 min en el aparato del cliente. Si el negocio cambió de nube (una demo rehecha, una
+    // mudanza) esa copia apunta a una nube que ya no existe y la web se quedaba en «mucho movimiento» hasta borrar los datos del navegador.
+    // Antes de rendirse: se borra esa copia y se reintenta UNA vez (la marca va en sessionStorage para no entrar en bucle).
+    try{
+      if(!sessionStorage.getItem('gg_reintento_cache')){
+        let hubo = false;
+        platCacheAlmacenes().forEach(st => { try{ Object.keys(st).filter(k => k.startsWith('gg_cache_plat:')).forEach(k => { st.removeItem(k); hubo = true; }); }catch(e){} });
+        if(hubo){ sessionStorage.setItem('gg_reintento_cache', '1'); location.reload(); return; }
+      }
+    }catch(e){}
     showSaturacion();
   }, INFO_LOAD_TIMEOUT_MS);
   // C1 (3/12): la clave pública de cifrado vive en su propio nodo, que solo escribe el propietario; `info` lo puede escribir cualquier aparato con sesión.
