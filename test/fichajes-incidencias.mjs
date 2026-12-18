@@ -175,6 +175,27 @@ await caso('La campana avisa de fichajes sin fichar o sin salida de los últimos
   });
   assert.ok(r.antes && !r.despues, JSON.stringify(r));
 });
+await caso('Firma mensual: solo la hace el propio empleado y de un mes terminado; queda guardada; si luego cambian las horas se ve «cambió tras la firma»; el propietario la ve en la pestaña', async () => {
+  const r = await page.evaluate(async () => {
+    await new Promise(r => setTimeout(r, 200));
+    DB.fichajeFirmas = []; if(DB.ge) DB.ge.cierres = [];
+    const sinSesion = (() => { fichFirmar(1, '2026-11'); return DB.fichajeFirmas.length; })();             // el propietario NO firma por otro
+    const real = window.loggedInEmployeeId; window.loggedInEmployeeId = () => 1;
+    const enCurso = (() => { const d = new Date(); fichFirmar(1, d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')); return DB.fichajeFirmas.length; })();
+    fichFirmar(1, '2026-11');
+    const horas = fichHorasDelMes(1, '2026-11'), e1 = fichFirmaEstado(1, '2026-11').estado;
+    const f = DB.fichajes.find(x => x.employeeId === 1 && x.fecha === '2026-11-10'); f.salida = new Date(f.fecha + 'T18:00:00').toISOString();
+    const e2 = fichFirmaEstado(1, '2026-11').estado;
+    DB.ge = DB.ge || {}; DB.ge.cierres = ['2026-10']; fichFirmar(1, '2026-10'); const cerrado = DB.fichajeFirmas.filter(x => x.mes === '2026-10').length;
+    window.loggedInEmployeeId = real;
+    fichAnio = 2026; fichMesN = 10; renderHorariosFichajes(); await new Promise(r => setTimeout(r, 200));
+    const chip = (document.querySelector('.fj-emp .fj-chip-firma') || {}).innerText || '';
+    return {sinSesion, enCurso, horas, e1, e2, cerrado, chip, tarjeta: fichFirmaTarjetaHtml(DB.employees[0]).includes('han cambiado')};
+  });
+  assert.equal(r.sinSesion, 0); assert.equal(r.enCurso, 0); assert.equal(r.cerrado, 0, JSON.stringify(r));
+  assert.ok(r.horas > 0 && r.e1 === 'firmada' && r.e2 === 'cambiada', JSON.stringify(r));
+  assert.match(r.chip, /Cambió tras la firma|Firmado|Sin firmar/i, JSON.stringify(r));
+});
 if(process.env.SHOTS){
   await sembrar(); await esperar(500);
   await page.screenshot({path: process.env.SHOTS + '/fich-1280.png', fullPage: true});

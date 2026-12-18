@@ -14,9 +14,11 @@ Los demás pendientes antiguos siguen en `docs/PENDIENTES.md`, `docs/PENDIENTE.m
 - [ ] **Publicar** lo de la rama (batería + `deploy/actualizar.sh` + merge) y comprobar la web de pedidos con una demo.
 - [x] **Producción en Distribución del trabajo** (18/12, en la rama y en batería): botón «Producción» junto a «Añadir» (plato, elaboración o menú, cantidad, día o cada semana), receta a un toque y «Hoja de producción» imprimible. Pendiente a futuro: que al marcarla hecha sume al stock de la elaboración.
 - [ ] **Web nueva** (aparcada): imágenes, composición, movimiento y contenido de cada panel (`docs/web-nueva/PLAN-MANANA.md`). Hace falta lo del dueño (textos, fecha del libro, glosario, 3 diseños).
-- [ ] Control Center (`cc.mjs`): registrar las tandas hechas.
-- [ ] `plan360.mjs` (Mantenimiento) falló 2 veces de madrugada y pasa de día: dependencia de la hora por localizar.
-- [ ] Firma mensual del fichaje por el empleado (geolocalización DESCARTADA: LOPDGDD art. 90). Combos con 2×1 en el mismo plato (hoy no se combinan).
+- [x] Control Center: tandas registradas el 18/12.
+- [x] `plan360.mjs` (Mantenimiento): no depende de la hora (pasa con el reloj en 00:20, 12:00 y 23:50); falló solo con la máquina cargada por la batería. Si vuelve a fallar bajo carga, subir su espera.
+- [x] Firma mensual del fichaje por el empleado (hecha 18/12, en batería; geolocalización DESCARTADA: LOPDGDD art. 90). Combos con 2×1 en el mismo plato: hoy no se combinan.
+- [ ] **Pruebas independientes del año, ANTES del 1/1/2027** (≈25 pruebas con fechas fijas de 2026 fallarían ese día y pondrían rojo el CI de GitHub; no son fallos de la app). Lista en `docs/PLAN-DE-TRABAJO-APP.md` (registro del 18/12 noche).
+- [ ] Que la producción sume al stock: pendiente de definir la unidad de cada elaboración (sumar en otra unidad sería peor que no sumar).
 - [ ] Repasar con ojos nuevos lo que solo cubrieron pruebas: Reservas, Take away, Cobros, módulos de Sala, Gestión Económica (auditoría contable independiente).
 - [ ] Herramientas automáticas de seguridad (gitleaks, Semgrep, `npm audit`, cabeceras) y repasado global de fallos de copias viejas (sección 3).
 - [ ] Importar liquidaciones de Glovo/Uber/Just Eat cuando haya ficheros reales; combos y promociones: llevar el cupo diario (`maxUses`) también a combos.
