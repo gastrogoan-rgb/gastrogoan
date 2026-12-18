@@ -6,7 +6,7 @@ Los demás pendientes antiguos siguen en `docs/PENDIENTES.md`, `docs/PENDIENTE.m
 
 ## ESTADO 18/12/2026 (lo primero que hay que leer; manda sobre todo lo de abajo)
 
-**En producción:** `app.gastrogoan.com` sello **18/12/2026 10:28**. **En la rama, en batería, a punto de publicar:** licencia nueva a **300 € + IVA**, avisos sin botones mudos (incl. «Ver» de reglas antiguas → asistente), autoarreglo de la web de pedidos («mucho movimiento» por copia vieja) con detalle técnico, **promoción «lleva N, paga M» (2×1, 3×2) y combos** en TPV, web y app. Registro punto a punto: `docs/PLAN-DE-TRABAJO-APP.md`.
+**En producción:** `app.gastrogoan.com` sello **18/12/2026 17:52** (incluye 2×1, combos revisados, producción, firma mensual de fichajes, manual al día, licencia 300 €, avisos). **En la rama, en batería, a punto de publicar:** licencia nueva a **300 € + IVA**, avisos sin botones mudos (incl. «Ver» de reglas antiguas → asistente), autoarreglo de la web de pedidos («mucho movimiento» por copia vieja) con detalle técnico, **promoción «lleva N, paga M» (2×1, 3×2) y combos** en TPV, web y app. Registro punto a punto: `docs/PLAN-DE-TRABAJO-APP.md`.
 
 **Ya hecho y publicado desde el 27/11:** acceso por email, GG-126 (aviso de recibos), GG-127 (objetivos), GG-120/121/122/123, Plan 360 y mantenimiento separados, tandas 1-9 y 11 del plan, fichajes, alarma de pedidos.
 
