@@ -8203,3 +8203,9 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
 /* 2×1 en la comanda del TPV */
 .tp-nxm{margin:8px 0 0;padding:8px 10px;border:1px solid var(--olive);background:#EEF2EA;color:var(--ink);font-size:13px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .tp-nxm .ti{color:var(--olive)}
+
+/* Firma mensual de fichajes (18/12) */
+.fj-firma{margin-top:12px;padding:10px 12px;border:1px solid var(--olive);background:#EEF2EA;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.fj-chip-firma{font:500 11px/1 var(--mono);letter-spacing:.04em;padding:4px 7px;border:1px solid var(--line,#E7E2D9);margin-left:8px;white-space:nowrap;vertical-align:middle;color:var(--muted)}
+.fj-chip-firma.firmada{color:var(--olive);border-color:var(--olive)}
+.fj-chip-firma.cambiada{color:#8A3B2B;border-color:#8A3B2B}

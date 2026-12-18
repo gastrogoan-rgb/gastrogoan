@@ -16,3 +16,14 @@ if(objetivo && !Number.isNaN(objetivo)){
     return b;
   };
 }
+
+// 18/12: con GG_FECHA_NODE=1 TAMBIÉN el reloj de Node (el de la propia prueba) va desplazado, así prueba y página ven la misma fecha. Sirve para FIJAR el
+// mundo de las pruebas que traen fechas de 2026 escritas a mano (IS, serie de facturas…): con el reloj fijado dan el mismo resultado en cualquier año.
+if(objetivo && !Number.isNaN(objetivo) && process.env.GG_FECHA_NODE){
+  const off = objetivo - Date.now(), R = Date;
+  class F extends R {
+    constructor(...a){ if(a.length === 0) super(R.now() + off); else super(...a); }
+    static now(){ return R.now() + off; }
+  }
+  globalThis.Date = F;
+}

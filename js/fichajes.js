@@ -176,11 +176,60 @@ function fichFilaHtml(i){
     ${btn}
   </div>`;
 }
+
+/* ───────── FIRMA MENSUAL (18/12) ─────────
+   Cuando acaba el mes el empleado CONFIRMA sus horas («Confirmar mis horas de noviembre»): queda guardado qué horas confirmó y cuándo
+   (`DB.fichajeFirmas`). Si después alguien corrige un fichaje y las horas cambian, el propietario lo ve como «cambió tras la firma».
+   Así la nómina se apoya en un acuerdo, no en el recuerdo de cada uno. Solo firma el propio empleado, y solo meses ya terminados. */
+function fichMesClaveDe(anio, mes0){ return anio + '-' + String(mes0 + 1).padStart(2, '0'); }
+function fichHorasDelMes(empId, mesClave){
+  return fichNum((DB.fichajes || []).filter(f => f && f.employeeId === empId && (f.fecha || '').startsWith(mesClave)).reduce((s, f) => s + fichajeHoras(f), 0));
+}
+function fichFirmaDe(empId, mesClave){
+  return (DB.fichajeFirmas || []).filter(f => f && f.employeeId === empId && f.mes === mesClave).sort((a, b) => String(b.ts).localeCompare(String(a.ts)))[0] || null;
+}
+function fichFirmaEstado(empId, mesClave){
+  const f = fichFirmaDe(empId, mesClave);
+  if(!f) return {estado: 'pendiente', firma: null};
+  return {estado: Math.abs(f.horas - fichHorasDelMes(empId, mesClave)) > 0.01 ? 'cambiada' : 'firmada', firma: f};
+}
+function fichMesAnteriorClave(){ const d = new Date(); return fichMesClaveDe(d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear(), (d.getMonth() + 11) % 12); }
+function fichMesNombre(mesClave){ const [a, m] = mesClave.split('-').map(Number); return new Date(a, m - 1, 1).toLocaleDateString(localeActual(), {month: 'long', year: 'numeric'}); }
+function fichFirmar(empId, mesClave){
+  if(typeof loggedInEmployeeId !== 'function' || loggedInEmployeeId() !== empId){ showToast(gl({es:'Solo el propio empleado confirma sus horas.', ca:'Només el mateix empleat confirma les seves hores.', en:'Only the employee confirms their own hours.'})); return; }
+  if(mesClave >= fichMesClaveDe(new Date().getFullYear(), new Date().getMonth())){ showToast(gl({es:'El mes aún no ha terminado.', ca:'El mes encara no ha acabat.', en:'The month has not ended yet.'})); return; }
+  if(typeof geIsDateClosed === 'function' && geIsDateClosed(mesClave + '-01')){ showToast(t('hr.te.monthClosedError')); return; }
+  if(!DB.fichajeFirmas) DB.fichajeFirmas = [];
+  const e = (DB.employees || []).find(x => x.id === empId);
+  DB.fichajeFirmas.push({id: genId(), employeeId: empId, empleadoNombre: e ? e.name : '', mes: mesClave, horas: fichHorasDelMes(empId, mesClave), ts: new Date().toISOString()});
+  saveDB();
+  showToast(gl({es:'Horas confirmadas. ¡Gracias!', ca:'Hores confirmades. Gràcies!', en:'Hours confirmed. Thank you!'}));
+  if(typeof renderDistDetail === 'function' && document.getElementById('distribucion-content')) renderDistDetail();
+}
+// Lo que ve el empleado en «Mi puesto»: el mes anterior, con su botón si falta confirmarlo.
+function fichFirmaTarjetaHtml(emp){
+  const mes = fichMesAnteriorClave(), r = fichFirmaEstado(emp.id, mes), h = fichHorasDelMes(emp.id, mes);
+  if(h <= 0 && !r.firma) return '';
+  const nombre = fichMesNombre(mes);
+  if(r.estado === 'firmada') return `<p class="pr-ayuda"><i class="ti ti-circle-check" aria-hidden="true"></i> ${escapeHtml(gl({es:'Confirmaste tus horas de ' + nombre + ': ' + fmtDuracion(r.firma.horas), ca:'Vas confirmar les teves hores de ' + nombre + ': ' + fmtDuracion(r.firma.horas), en:'You confirmed your hours for ' + nombre + ': ' + fmtDuracion(r.firma.horas)}))}</p>`;
+  return `<div class="fj-firma"><span>${escapeHtml(gl({es:(r.estado === 'cambiada' ? 'Tus horas de ' + nombre + ' han cambiado desde que las confirmaste: ' : 'Tus horas de ' + nombre + ': ') + fmtDuracion(h), ca:(r.estado === 'cambiada' ? 'Les teves hores de ' + nombre + ' han canviat des que les vas confirmar: ' : 'Les teves hores de ' + nombre + ': ') + fmtDuracion(h), en:(r.estado === 'cambiada' ? 'Your hours for ' + nombre + ' changed since you confirmed them: ' : 'Your hours for ' + nombre + ': ') + fmtDuracion(h)}))}</span>
+    <button type="button" class="btn btn-fino is-on btn-toque" onclick="fichFirmar(${emp.id}, '${mes}')"><i class="ti ti-signature"></i> ${escapeHtml(gl({es:'Confirmar mis horas', ca:'Confirmar les meves hores', en:'Confirm my hours'}))}</button></div>`;
+}
+// Lo que ve el propietario en la pestaña Fichajes, por empleado y para el mes que mira.
+function fichFirmaChipHtml(empId, mesClave){
+  const finMes = mesClave < fichMesClaveDe(new Date().getFullYear(), new Date().getMonth());
+  if(!finMes) return '';
+  const r = fichFirmaEstado(empId, mesClave);
+  const txt = r.estado === 'firmada' ? gl({es:'Firmado ' + new Date(r.firma.ts).toLocaleDateString(localeActual(), {day:'numeric', month:'short'}), ca:'Signat ' + new Date(r.firma.ts).toLocaleDateString(localeActual(), {day:'numeric', month:'short'}), en:'Signed ' + new Date(r.firma.ts).toLocaleDateString(localeActual(), {day:'numeric', month:'short'})})
+    : r.estado === 'cambiada' ? gl({es:'Cambió tras la firma', ca:'Va canviar després de la signatura', en:'Changed after signing'}) : gl({es:'Sin firmar', ca:'Sense signar', en:'Not signed'});
+  return `<span class="fj-chip-firma ${r.estado}">${r.estado === 'firmada' ? '<i class="ti ti-circle-check"></i> ' : r.estado === 'cambiada' ? '<i class="ti ti-alert-triangle"></i> ' : ''}${escapeHtml(txt)}</span>`;
+}
+
 function fichResumenHtml(x){
   const R = x.resumen, dif = R.horas - R.previstas;
   const l = (es, ca, en, v) => `<div><span>${escapeHtml(gl({es, ca, en}))}</span><b>${v}</b></div>`;
   return `<div class="fj-emp" data-emp="${x.e.id}">
-    <h4>${escapeHtml(x.e.name)}</h4>
+    <h4>${escapeHtml(x.e.name)} ${fichFirmaChipHtml(x.e.id, fichMesClave(fichAnio, fichMesN))}</h4>
     <div class="fj-emp-g">
       ${l('Días fichados', 'Dies fitxats', 'Days clocked', R.diasFichados)}
       ${l('Horas fichadas', 'Hores fitxades', 'Hours clocked', fmtDuracion(R.horas))}

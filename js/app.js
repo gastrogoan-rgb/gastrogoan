@@ -2067,6 +2067,7 @@ function renderDistDetail(){
         <div><span class="st-cel-et">${gl({es:'Tareas de la semana', ca:'Tasques de la setmana', en:'Tasks this week'})}</span><b>${semHoy.hechas} / ${semHoy.total}</b></div>
         ${ventas ? `<div><span class="st-cel-et">${t('hr2.salesServedWeek')}</span><b>${ventas.count} · ${fmtMoney(ventas.total)}</b></div>` : ''}
       </div>
+      ${(typeof loggedInEmployeeId === 'function' && loggedInEmployeeId() === emp.id && typeof fichFirmaTarjetaHtml === 'function') ? fichFirmaTarjetaHtml(emp) : ''}
     </section>`;
 
   // ---- Nota para el siguiente turno (la de siempre: se escribe aquí y la lee quien entra después) ----
@@ -5486,7 +5487,9 @@ function promoTipoCambia(){
   const tipo = (document.getElementById('promo-desc-tipo') || {}).value || 'pct';
   const m = {'promo-f-pct': tipo === 'pct', 'promo-f-fijo': tipo === 'fijo', 'promo-f-precio': tipo === 'precio', 'promo-f-nxm': tipo === 'nxm', 'promo-f-combo': tipo === 'combo'};
   const campoPlato = (document.getElementById('promo-dish') || {}).closest ? document.getElementById('promo-dish').closest('.field') : null;
-  if(campoPlato) campoPlato.hidden = tipo === 'combo';   // un combo no va ligado a un plato: se elige su lista
+  if(campoPlato) campoPlato.hidden = tipo === 'combo';
+  const campoCupo = document.getElementById('promo-max-uses') ? document.getElementById('promo-max-uses').closest('.field') : null;
+  if(campoCupo){ campoCupo.hidden = tipo === 'combo'; if(tipo === 'combo') document.getElementById('promo-max-uses').value = ''; }   // el cupo diario no se cuenta en combos   // un combo no va ligado a un plato: se elige su lista
   Object.keys(m).forEach(id => { const e = document.getElementById(id); if(e) e.hidden = !m[id]; });
   if(typeof promoPrecioPrev === 'function') promoPrecioPrev();
 }
