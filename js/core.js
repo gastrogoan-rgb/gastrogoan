@@ -9125,7 +9125,7 @@ function apuntarComisionPagoOnline(req, importe){
   const comision = exacta ? req.comision : Math.round((importe * STRIPE_TARIFA_PCT / 100 + STRIPE_TARIFA_FIJA) * 100) / 100;
   if(!(comision > 0)) return;
   const fecha = todayStr();
-  const d = new Date(fecha);
+  const d = new Date(fecha + 'T12:00:00');   // ver operations.js: 'AAAA-MM-DD' se lee como UTC
   DB.ge.variables.push({
     id: idDeRefDePago(req.orderRef), mes: d.getMonth(), año: d.getFullYear(),
     categoria: 'COMISIONES VENTA', proveedor: 'Stripe', importe: comision,

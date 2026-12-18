@@ -419,9 +419,11 @@ let valesBusca = '';
 
 // Un canje DEVUELTO (venta anulada, «deshacer») no se borra: se marca `devuelto:true`. Si se borrara, la fusión con otro aparato que aún lo tiene lo
 // resucitaba y el saldo devuelto volvía a 0 (mergeValesRegalo UNE los canjes de las dos versiones). Aquí solo cuentan los vivos.
+// Día LOCAL de una marca ISO (UTC): `.slice(0,10)` ponía un vale vendido a las 00:30 del 1 de enero en el 31 de diciembre y su IVA en el trimestre anterior.
+function valeDiaLocal(iso){ if(!iso) return ''; return /T/.test(String(iso)) ? diaLocalDe(iso) : String(iso).slice(0, 10); }
 function valeCanjes(v){
   if(Array.isArray(v.canjes)) return v.canjes.filter(k => !(k && k.devuelto));
-  return v.redeemed ? [{fecha: (v.redeemedAt || v.createdAt || '').slice(0, 10), importe: v.importe || 0, nota: ''}] : [];
+  return v.redeemed ? [{fecha: valeDiaLocal(v.redeemedAt || v.createdAt), importe: v.importe || 0, nota: ''}] : [];
 }
 function valeSaldo(v){
   if(v.anulado || v.redeemed) return 0;
@@ -461,7 +463,7 @@ function valeAsientoAlta(v){
   if(!DB.ge) DB.ge = {};
   if(!Array.isArray(DB.ge.vales)) DB.ge.vales = [];
   if(valeAsiento(v)) return;
-  DB.ge.vales.push({id: genId(), valeId: v.id, fecha: (v.createdAt || todayStr()).slice(0, 10), tipo: v.fiscal || 'polivalente', codigo: v.code,
+  DB.ge.vales.push({id: genId(), valeId: v.id, fecha: valeDiaLocal(v.createdAt) || todayStr(), tipo: v.fiscal || 'polivalente', codigo: v.code,
     importe: v.importe, iva: v.fiscal === 'univalente' ? (parseFloat(v.iva) || 0) : 0, canjeFecha: null, canjeParcial: 0, venceEn: v.venceEn || null});
 }
 function valeAsientoCanje(v){
@@ -757,6 +759,8 @@ function valeDeshacerCanje(id){
   if(!Array.isArray(v.canjes)) v.canjes = valeCanjes(v).slice();
   let i = v.canjes.length - 1; while(i >= 0 && v.canjes[i] && v.canjes[i].devuelto) i--;
   if(i < 0) return;
+  // Un canje hecho al cobrar en el TPV tiene su venta: devolver el saldo dejaría la venta cobrada con el vale Y el vale gastable otra vez.
+  if(v.canjes[i].venta){ showToast(gl({es:'Ese canje pagó una venta del TPV: para devolver el saldo, anula esa venta (el vale se devuelve solo).', ca:'Aquest bescanvi va pagar una venda del TPV: per tornar el saldo, anul·la aquesta venda (el val es torna sol).', en:'That redemption paid a POS sale: to give the balance back, cancel that sale (the voucher is returned automatically).'}), 6000); return; }
   v.canjes[i].devuelto = true; v.canjes[i].devueltoEn = new Date().toISOString();
   v.redeemed = false; v.redeemedAt = null;
   valeAsientoCanje(v);

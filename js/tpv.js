@@ -4048,8 +4048,12 @@ function confirmAddOrderItem(orderId, secId, platoId){
   const vale = valeParaNuevaLinea(order);
   const existing = order.items.find(l => (l.vale||1) === vale && l.platoId === platoId && (l.tanda||'') === tanda && (l.notas||'') === notas && l.estado !== 'entregado' && (!l.marchada || autoSend) && normMods(l.modificadores) === normMods(selectedMods));
   let line;
-  if(existing){
+  // Cupo diario de la promo (maxUses): cada unidad que se suma a una línea CON promo gasta cupo; con el cupo agotado la unidad nueva va en línea aparte, a precio normal.
+  const promoDeLinea = existing && existing.promoId != null ? (DB.promos || []).find(x => x.id === existing.promoId) : null;
+  const cupoAgotado = !!(promoDeLinea && promoDeLinea.maxUses && promoUsesToday(promoDeLinea) >= promoDeLinea.maxUses);
+  if(existing && !cupoAgotado){
     existing.qty += 1;
+    if(promoDeLinea) registerPromoUse(promoDeLinea.id);
     line = existing;
   } else {
     line = {
