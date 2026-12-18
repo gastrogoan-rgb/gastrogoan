@@ -8868,13 +8868,19 @@ function buscarPlatoEnCartas(platoId, nombre){
   }
   return null;
 }
+// Una promo solo rebaja el precio aceptado si está vigente AHORA (día, franja y cupo), igual que en la caja (getActivePromoForDish).
+// Antes cualquier promo del plato, aunque fuera de otro día o agotada, fijaba el mínimo que se aceptaba.
+function promoVigenteAhora(p){
+  try{ return promoOccursOn(p, todayStr()) && promoTimeActiveNow(p) && !(p.maxUses && promoUsesToday(p) >= p.maxUses); }
+  catch(e){ return true; }
+}
 function promoPublicaDelPlato(platoId){
-  const promo = (DB.promos || []).find(p => p && promoTieneDescuento(p) && p.menuItemPlatoId === platoId);
+  const promo = (DB.promos || []).find(p => p && promoTieneDescuento(p) && p.menuItemPlatoId === platoId && promoVigenteAhora(p));
   return promo ? (promo.discountPct || 0) : 0;
 }
 // Precio que ve el público de un plato con su promo (% , € fijos o precio especial): el MISMO cálculo que la caja (promoPrecioAplicado).
 function promoPublicaPrecio(platoId, base){
-  const promo = (DB.promos || []).find(p => p && promoTieneDescuento(p) && p.menuItemPlatoId === platoId);
+  const promo = (DB.promos || []).find(p => p && promoTieneDescuento(p) && p.menuItemPlatoId === platoId && promoVigenteAhora(p));
   return promo ? promoPrecioAplicado(promo, base) : base;
 }
 // Devuelve las líneas con el precio bueno y la lista de lo corregido.
@@ -8889,7 +8895,7 @@ function revisarPreciosPedidoPublico(reqItems, tipo){
     const modsEnviados = Array.isArray(l.modificadores) ? l.modificadores.filter(m => m && m.nombre) : [];
     if(!plato){
       sinVerificar++;
-      return {l, qty, price: enviado, mods: modsEnviados.map(m => ({nombre: m.nombre, precio: Number(m.precio) || 0})), plato: null};
+      return {l, qty, price: Math.max(0, enviado), mods: modsEnviados.map(m => ({nombre: m.nombre, precio: Number(m.precio) || 0})), plato: null};
     }
     // Los extras, con el precio de NUESTRA ficha del plato (por id, y si no
     // hay id, por nombre). Uno que el plato no tiene no suma nada.
@@ -9185,6 +9191,8 @@ function aplicarPagoConfirmado(req){
       // sabe todavía qué va a pedir ni con qué IVA (ver ventasDepositosDelDia,
       // js/hr.js).
       reservationPaid.depositSalePending = req.amount;
+      // Reserva ya cancelada cuando llega el pago: ese dinero no es una venta, hay que devolverlo (si no, contaba como ingreso y sin aviso).
+      if(reservationPaid.status === 'cancelada'){ reservationPaid.depositSalePending = 0; marcarSenalParaDevolver(reservationPaid); }
       const pasaAConfirmada = reservationPaid.status === 'pendiente' && reservationPaid.tableId;
       if(pasaAConfirmada) reservationPaid.status = 'confirmada';
       syncReservationStatusForPublic(reservationPaid);
@@ -9947,6 +9955,11 @@ function initPublicRequestsListener(){
           void AUTO_CONFIRM_MARGIN;
           const confirmManualDesde = parseInt(DB.business.reservaConfirmManualDesde) || 0;
           const exigeConfirmacionManual = (confirmManualDesde > 0 && newPeople >= confirmManualDesde);
+          // Si al cambiar de personas la señal que toca es mayor que la ya fijada/pagada, no se autoconfirma: queda pendiente para que el personal la reclame.
+          const senalNueva = senalReservaPropia(newPeople);
+          const senalVigente = (target.depositRequired || target.depositConfirmed) ? (parseFloat(target.depositAmount) || 0) : 0;
+          const faltaSenal = senalNueva > senalVigente + 0.01;
+          if(faltaSenal){ target.senalPendienteRevisar = senalNueva; logAudit('edit', t('audit.reservationModifiedByClient').replace('${name}', target.clientName||'?') + ' · ' + fmtMoney(senalNueva), 'critical'); }
           target.date = newDate; target.time = newTime; target.people = newPeople;
           target.tableId = matchedTableId;
           // Igual que al crear la reserva nueva (más arriba en esta misma
@@ -9954,7 +9967,7 @@ function initPublicRequestsListener(){
           // autoconfirma solo por tener mesa/aforo disponible — si no, un
           // cliente que no llegó a pagar podía "confirmar" su reserva sin
           // más que tocar Modificar y cambiar la hora un minuto.
-          target.status = (matchedTableId != null && !(target.depositRequired && !target.depositConfirmed) && !exigeConfirmacionManual) ? 'confirmada' : 'pendiente';
+          target.status = (matchedTableId != null && !(target.depositRequired && !target.depositConfirmed) && !exigeConfirmacionManual && !faltaSenal) ? 'confirmada' : 'pendiente';
           // El propio cliente acaba de editarla desde "Gestionar mi reserva"
           // (esta misma pantalla), así que ya está viendo el resultado en
           // vivo — no hace falta avisarle de nada más, solo sincronizar el
@@ -10075,7 +10088,7 @@ function initPublicRequestsListener(){
           // confirmación del banco. Sin esto, el estado no se publicaba hasta
           // aceptarlo, y al volver del pago leía «No encontramos ese pedido».
           if(newOrder) syncOrderStatusForPublic(newOrder);
-        } else if(DB.business.pedidosOnlineActivos !== false && !req.pendienteVerificarZona && !zonaDeRepartoDePedido(req).fuera && !bajoMinimo && typeof acceptOnlineOrder === 'function'){
+        } else if(DB.business.pedidosOnlineActivos !== false && !req.pendienteVerificarZona && !zonaDeRepartoDePedido(req).fuera && !bajoMinimo && !revisado.sinVerificar && typeof acceptOnlineOrder === 'function'){
           // Con el interruptor de "Pedidos online" en ON (por defecto), el
           // pedido se acepta solo, sin pasar por la bandeja de pendientes —
           // salvo que necesite verificación manual de zona de reparto, en

@@ -257,6 +257,7 @@ lanzar; node test/promo-nxm.mjs > "$SALIDA/promonxm.txt" 2>&1 & PNXM=$!
 lanzar; node test/promo-nxm-web.mjs > "$SALIDA/promonxmweb.txt" 2>&1 & PNXMW=$!
 lanzar; node test/promo-combo.mjs > "$SALIDA/promocombo.txt" 2>&1 & PCMB=$!
 lanzar; node test/distribucion-produccion.mjs > "$SALIDA/distprod.txt" 2>&1 & PDPR=$!
+lanzar; node test/revision-cobros-reservas.mjs > "$SALIDA/revcobros.txt" 2>&1 & PRCR=$!
 lanzar; node test/web-saturacion-cache.mjs > "$SALIDA/websatcache.txt" 2>&1 & PWSC=$!
 lanzar; node test/parpadeo.mjs > "$SALIDA/parpadeo.txt" 2>&1 & PPARP=$!
 lanzar; node test/instalar.mjs > "$SALIDA/instalar.txt" 2>&1 & PINST=$!
@@ -612,6 +613,7 @@ espera $PNXM "Promoción «lleva N, paga M» (2×1, 3×2) en el TPV: total, lín
 espera $PNXMW "Promoción «lleva N, paga M» en la web pública: subtotal con las unidades gratis, línea en el resumen y la app decide al recibir (2 pagadas + 1 gratis, mismo total)" "$SALIDA/promonxmweb.txt" "todos los casos pasaron"
 espera $PCMB "Combos (hamburguesa + caña por 12 €): cálculo exacto, TPV, cobro real, sin combo nada cambia, pedido de la web y ventana de promociones" "$SALIDA/promocombo.txt" "todos los casos pasaron"
 espera $PDPR "Producción en Distribución del trabajo: asignar producir X (cantidad) a un empleado, cada semana o un día, receta a un toque, hoja de producción" "$SALIDA/distprod.txt" "todos los casos pasaron"
+espera $PRCR "revisión independiente: pedidos web, señal y promos vigentes" "$SALIDA/revcobros.txt" "todos los casos pasaron"
 espera $PWSC "Web de pedidos: si la nube no responde borra la copia de la plataforma y reintenta una vez (sin bucle) y el aviso lleva detalle técnico" "$SALIDA/websatcache.txt" "todos los casos pasaron"
 espera $PPARP "Parpadeo: una ráfaga de cambios remotos se funde en un repintado y no vuelve a animar las cifras" "$SALIDA/parpadeo.txt" "todos los casos pasaron"
 espera $PINST "Anclar a la pantalla de inicio: app y web de reservas, Android e iPhone, nunca en un ordenador, «Ahora no» lo calla" "$SALIDA/instalar.txt" "todos los casos pasaron"
