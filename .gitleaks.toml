@@ -1,0 +1,16 @@
+# Lista blanca de gitleaks. Regla: solo lo que NO es un secreto.
+title = "GastroGoan"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "apiKey pública de Firebase (va en el navegador por diseño) y ficheros generados"
+regexes = [
+  '''AIzaSy[0-9A-Za-z_-]{33}''',
+]
+paths = [
+  '''dist/''',
+  '''deploy/.*/public/''',
+  '''package-lock\.json''',
+]
