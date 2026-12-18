@@ -1,0 +1,48 @@
+# Seguridad automática: gitleaks (claves olvidadas) y Semgrep (patrones peligrosos).
+#
+# Por qué existe: el repositorio es PÚBLICO. Una clave de Stripe o la clave
+# privada de Firebase colada en un commit queda visible para siempre, aunque
+# se borre después. Esto lo vigila una máquina en cada subida a main y cada
+# lunes, sin coste (Actions es gratis en repositorios públicos).
+#
+# - gitleaks revisa TODO el historial. Si encuentra algo, la tanda sale en rojo.
+# - Semgrep solo INFORMA (no tumba nada): en esta app un aviso automático hay
+#   que comprobarlo antes de hacerle caso (ver CLAUDE.md, «Un linter por
+#   fichero NO entiende esta app»). Se lee el resumen y se decide a mano.
+# - La `apiKey` pública de Firebase no es un secreto: está en la lista blanca
+#   de `.gitleaks.toml`.
+
+name: Seguridad
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+jobs:
+  gitleaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Instalar gitleaks
+        run: |
+          V=8.18.4
+          curl -sSL "https://github.com/gitleaks/gitleaks/releases/download/v${V}/gitleaks_${V}_linux_x64.tar.gz" | tar xz gitleaks
+      - name: Buscar claves en todo el historial
+        run: ./gitleaks detect --source . --config .gitleaks.toml --redact --no-banner -v
+
+  semgrep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar Semgrep
+        run: pip install semgrep
+      - name: Analizar js/ y las webs públicas (solo informa)
+        continue-on-error: true
+        run: semgrep scan --config p/javascript --config p/secrets --metrics=off --quiet js reservagastrogoan.html worker || true
