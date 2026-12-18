@@ -7633,7 +7633,7 @@ const ARRAYS_CON_LAPIDA = new Set([
      reallyDeleteEmployee (js/hr.js) borra de verdad fichajes,
      turnoSwapRequests y vacationRequests del empleado eliminado — sin
      lápida, resucitaban al sincronizar un dispositivo que aún los tenía. */
-  'fichajes', 'turnoSwapRequests', 'vacationRequests', 'pedidoSolicitudes', 'fichajeSolicitudes',
+  'fichajes', 'turnoSwapRequests', 'vacationRequests', 'pedidoSolicitudes', 'fichajeSolicitudes', 'fichajeFirmas',
   /* Igual para horariosFijos: reallyDeleteEmployee lo borra de verdad al
      eliminar un empleado, y quitarSchedule también borra el patrón entero
      al desactivar el horario fijo — sin lápida, resucitaría al sincronizar
@@ -7811,7 +7811,7 @@ const MERGEABLE_ARRAYS = new Set([
   'cashClosures','employees','turnos','fichajes','promos','horariosFijos',
   'cleaningTasks','clients','chatMessages','reservations',
   'ingredientCategories','recipeCategories','elaboraciones',
-  'voidLog','discountLog','waitlist','vacationRequests','fichajeSolicitudes','npsScores','bankReconciliations','pedidoSolicitudes','novedades',
+  'voidLog','discountLog','waitlist','vacationRequests','fichajeSolicitudes','fichajeFirmas','npsScores','bankReconciliations','pedidoSolicitudes','novedades',
   // Arrays con id que se quedaban fuera: dos dispositivos que añaden cada uno
   // una entrada distinta (una anulación aquí, un check-in de ánimo allá, una
   // solicitud de cambio de turno acullá) casi a la vez y en ese hueco sin
@@ -14270,6 +14270,7 @@ function defaultData(){
     auditLog: [], // {id, ts, actor, action, summary} — quién hizo qué, para negocios con varios encargados
     pushSubscriptions: [], // {deviceId, subscription, updatedAt} — dispositivos suscritos a avisos push reales
     waitlist: [], // {id, name, phone, people, notes, status:'esperando'|'sentado'|'cancelada', createdAt} — cola de espera para walk-ins sin mesa libre
+    fichajeFirmas: [], // {id, employeeId, mes:'AAAA-MM', horas, ts}  (18/12: el empleado confirma sus horas del mes)
     fichajeSolicitudes: [], // {id, employeeId, fecha, entrada:'HH:MM', salida:'HH:MM', nota, status:'pending'|'approved'|'rejected', createdAt, decidedAt}  (17/12: «me olvidé de fichar»)
     vacationRequests: [], // {id, employeeId, fromDate, toDate, notes, status:'pending'|'approved'|'rejected', createdAt}
     novedades: [], // {id, tema, asunto, titular, cuerpo, oferta, cta, seg, enviados:{clienteId:{em,wa}}, estado} — novedades comerciales a clientes (Promoción → Novedades)
