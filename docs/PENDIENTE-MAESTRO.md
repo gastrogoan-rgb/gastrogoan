@@ -4,29 +4,45 @@
 Quién: **Yo** = Claude · **Juntos** = hacen falta tus cuentas · **Tú** = solo tú puedes. Marca `[x]` al terminar y ponle la fecha.
 Los demás pendientes antiguos siguen en `docs/PENDIENTES.md`, `docs/PENDIENTE.md` y `reports/`; este manda cuando haya duda.
 
-## ESTADO 18/12/2026 (lo primero que hay que leer)
+## ESTADO 18/12/2026 (lo primero que hay que leer; manda sobre todo lo de abajo)
 
-**En producción:** `app.gastrogoan.com` sello **18/12/2026 10:28** (tandas 1-9 del plan, fichajes, alarma de pedidos, avisos sin botones mudos). **En la rama, pendiente de batería y publicar:** licencia nueva a **300 € + IVA** (un solo enlace), «Ver» de reglas antiguas que abre el asistente, autoarreglo de la web de pedidos («mucho movimiento» por copia vieja de la plataforma) y detalle técnico en esa pantalla. Registro punto a punto: `docs/PLAN-DE-TRABAJO-APP.md` (casillas al día: 60 hechas, 11 con matiz).
+**En producción:** `app.gastrogoan.com` sello **18/12/2026 10:28**. **En la rama, en batería, a punto de publicar:** licencia nueva a **300 € + IVA**, avisos sin botones mudos (incl. «Ver» de reglas antiguas → asistente), autoarreglo de la web de pedidos («mucho movimiento» por copia vieja) con detalle técnico, **promoción «lleva N, paga M» (2×1, 3×2) y combos** en TPV, web y app. Registro punto a punto: `docs/PLAN-DE-TRABAJO-APP.md`.
 
-**Ya publicado desde el 27/11 (marcar como hecho en las secciones de abajo):** acceso por email, GG-126 (aviso de recibos), GG-127 (objetivos por periodo), GG-120/121/122/123 (segundo servidor preparado, prueba de carga, recibo domiciliado, catálogo sin duplicados), Plan 360 y mantenimiento por separado, todo el plan de trabajo de las tandas 1-9 y 11.
+**Ya hecho y publicado desde el 27/11:** acceso por email, GG-126 (aviso de recibos), GG-127 (objetivos), GG-120/121/122/123, Plan 360 y mantenimiento separados, tandas 1-9 y 11 del plan, fichajes, alarma de pedidos.
 
-**Lo que hace Claude (Yo), abierto:**
-- [ ] **Yo** · Publicar lo de la rama (batería + `deploy/actualizar.sh` + merge) y verificar la web de pedidos con una demo.
-- [x] **Yo** · **Promoción 2×1 / 3×2 («Lleva N, paga M»)** hecha el 18/12 en el TPV y en la web pública, con pruebas (`test/promo-nxm.mjs`, `test/promo-nxm-web.mjs`). Pendiente: combos y descuento por primer pedido. **Tú:** probar un pedido web con 2×1 y tarjeta de prueba de Stripe.
-- [ ] **Yo** · Control Center (`cc.mjs`): comprobar si hay que registrar las tandas hechas.
-- [ ] **Yo** · `plan360.mjs` (caso Mantenimiento) falló dos veces de madrugada y pasa de día: dependencia de la hora por localizar.
-- [ ] **Yo** · Ideas de fichajes no hechas: firma mensual del empleado (geolocalización DESCARTADA por LOPDGDD art. 90).
-- [ ] **Yo** · Repasar con ojos nuevos lo que solo cubrieron las pruebas: Reservas, Take away, Cobros, módulos de Sala, Gestión Económica (auditoría contable independiente).
+### A · Lo que hace Claude (Yo)
+- [ ] **Publicar** lo de la rama (batería + `deploy/actualizar.sh` + merge) y comprobar la web de pedidos con una demo.
+- [ ] **Producción en Distribución del trabajo** (pedido 18/12): asignar a un empleado un plato, elaboración o menú para producir (cantidad, día, receta a un toque, hoja de producción imprimible). Diseño abajo.
+- [ ] **Web nueva** (aparcada): imágenes, composición, movimiento y contenido de cada panel (`docs/web-nueva/PLAN-MANANA.md`). Hace falta lo del dueño (textos, fecha del libro, glosario, 3 diseños).
+- [ ] Control Center (`cc.mjs`): registrar las tandas hechas.
+- [ ] `plan360.mjs` (Mantenimiento) falló 2 veces de madrugada y pasa de día: dependencia de la hora por localizar.
+- [ ] Firma mensual del fichaje por el empleado (geolocalización DESCARTADA: LOPDGDD art. 90). Combos con 2×1 en el mismo plato (hoy no se combinan).
+- [ ] Repasar con ojos nuevos lo que solo cubrieron pruebas: Reservas, Take away, Cobros, módulos de Sala, Gestión Económica (auditoría contable independiente).
+- [ ] Herramientas automáticas de seguridad (gitleaks, Semgrep, `npm audit`, cabeceras) y repasado global de fallos de copias viejas (sección 3).
+- [ ] Importar liquidaciones de Glovo/Uber/Just Eat cuando haya ficheros reales; combos y promociones: llevar el cupo diario (`maxUses`) también a combos.
 
-**Lo que hace el dueño (Tú), abierto:**
-- [ ] **Tú** · Comprobar con una promoción activa que un pedido online cobra el precio rebajado (el circuito Stripe de punta a punta ya salió bien).
-- [ ] **Tú** · Abrir el enlace «Comprar licencia» (300 € + IVA) y ver que Stripe lo tiene activo; confirmar que el enlace de 240 € ya no hace falta.
-- [ ] **Tú** · Confirmar con el cliente de la «sirena» que era la alarma de pedidos pendientes.
-- [ ] **Tú** · Leer los capítulos del manual (es/ca/en) y decir qué no cuadra.
-- [ ] **Tú** · Frases de Batali: decidir. Resto de pendientes «Tú» de las secciones 1-2 y 5 (abogado, informático, clientes de prueba, copia maestra, reglas de Firebase del pedido en grupo, Stripe).
-- [ ] **Tú** · Hablar de la **web nueva** (ver abajo).
+### B · Lo que hace el dueño (Tú)
+- [ ] **Probar la app de arriba abajo** (propia, con tus ojos) cuando se publique lo de hoy; anotar lo que no cuadre.
+- [ ] Pedido web con **2×1 / combo y tarjeta de prueba de Stripe** (hoy solo probado con cuentas, no con cobro real).
+- [ ] Abrir el enlace «Comprar licencia» (300 € + IVA) y confirmar que Stripe lo tiene activo; el de 240 € ya no se usa.
+- [ ] Confirmar con el cliente de la «sirena» que era la alarma de pedidos pendientes.
+- [ ] Leer los capítulos del manual (es/ca/en) y decir qué no cuadra. Frases de Batali: decidir.
+- [ ] **Vigilante de reservas** (conmutación a Cloudflare si cae Hetzner): comprobar en GitHub si está activo (ver «LaLiga» abajo).
+- [ ] Textos de «Mi trayectoria» y «Mentalidad», fecha del libro, glosario y 3 diseños para la **web nueva**.
+- [ ] Resto de pendientes «Tú» de las secciones 1, 2 y 5: abogado (condiciones, privacidad, contratos 360 y mantenimiento, RGPD), informático (email y dossier), 2-3 primeros clientes, copia maestra y acceso de emergencia, practicar la marcha atrás en Cloudflare Pages, soporte (WhatsApp y horario), reglas de Firebase del pedido en grupo, Stripe (comisión y devolver el cobro de 0,55 €), borrar `FIREBASE_DB_SECRET`, segunda IA revisando el repositorio, probar I+D con clave real, hardware (térmica, cajón, iPhone/iPad), primer servicio real con un cliente.
 
-**Web nueva de GastroGoan (aparcada, sin publicar en gastrogoan.com hasta que el dueño lo diga):** maqueta en `gastrogoan-nueva.pages.dev` (código en `web-nueva/masa/`), plan en `docs/web-nueva/PLAN-MANANA.md`, medidas en `FICHA-CHEFMASA.md`. Faltan: las imágenes (una por objeto, mínimo 1000 px, recorte y sombra única), la composición final (paralaje, logo con blend), movimiento y efectos, y el contenido de cada panel. **Pendiente del dueño:** textos de «Mi trayectoria» y «Mentalidad», la fecha del libro, el glosario y las tres propuestas de diseño.
+### C · Juntos
+- [ ] **LaLiga y servidor** (ver análisis siguiente): decidir cuándo mover app y web comercial; activar el vigilante; segundo servidor.
+- [ ] Prueba de alta completa de un cliente nuevo en el dominio real; cobro automático del Plan 360 con Stripe; Glovo/Uber/Just Eat; ventas una a una en la nube (encender por negocio); cobro que se cuelga (sin causa confirmada).
+
+### LaLiga: análisis y recomendación (18/12)
+- **Hoy:** solo `reservas.gastrogoan.com` sale de un servidor propio (Hetzner, IP 5.222.10.11). La app, el panel y la web comercial siguen en Cloudflare Pages, que algunos operadores bloquean en partidos.
+- **Qué sufre cada cosa en un bloqueo:** la app instalada abre desde su copia guardada (`sw.js`) y los datos van por Firebase (Google), pero **quien abre por primera vez, o con la copia borrada** (Safari de iPhone la borra tras ~7 días sin uso), no entra. La web comercial (`gastrogoan.com`) la ve un cliente nuevo: **es la que más duele al vender**.
+- **Recomendación por orden:** (1) activar el vigilante y poner el **segundo servidor** (Oracle gratis o Hetzner ~5,5 €/mes) ANTES de mover nada; (2) mover primero la **web comercial** (estática, pequeña, sin riesgo de datos); (3) mover la **app y el panel** cuando haya dos servidores y se haya visto funcionar un partido; (4) mantener Cloudflare Pages como marcha atrás. No es buen momento de mover la app entera con UN solo servidor: se pasaría de «bloqueado alguna vez en partido» a «caído si falla esa máquina», que es peor para quien ya es cliente.
+- **¿Conmutación automática Hetzner → Cloudflare?** **No, no es automática por defecto.** Existe un vigilante en GitHub Actions (`.github/workflows/vigilante-reservas.yml`, cada 5 min) que, si Hetzner no responde 3 veces, apunta el dominio a Cloudflare Pages; pero **nace en simulación** y solo actúa si el dueño creó los secretos `CF_API_TOKEN`/`CF_ZONE_ID` y la variable `VIGILANTE_ACTIVO=si`. Tarda 5-15 min y **en un partido no sirve** (Cloudflare está bloqueado). Dos registros A (con segundo servidor) cubren solo «el servidor rechaza la conexión», no «colgado» o «error 503».
+
+### Producción en Distribución del trabajo (diseño, 18/12)
+Hoy `d.produccion[día]` es la plantilla semanal de tareas escritas (su nombre engaña) y `d.tareasUnicas[fecha]` las puntuales. Se añade a la tarea puntual y a la semanal un bloque opcional `prod = {tipo:'plato'|'elab'|'menu', nombre, cant, unidad}`: se elige con buscador de la carta, escandallo o menús, se pone cantidad y se asigna a un empleado y un día. Sale en «Mi puesto» como cualquier tarea (misma cuenta «hechas/total»), con la receta a un toque, y el propietario ve la **hoja de producción del día** (todo lo que hay que producir, por empleado y total) para imprimirla. No toca stock en esta primera versión.
 
 ⚠️ Las secciones de abajo son del 25-27/11 y se conservan como historial: donde choquen con este bloque, manda este.
 
