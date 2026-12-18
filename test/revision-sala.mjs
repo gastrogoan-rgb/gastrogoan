@@ -49,14 +49,6 @@ await caso('Vale: «Deshacer el último canje» NO devuelve el saldo de un canje
   });
   assert.deepEqual(r, {tpv: [false, true], manual: [true, false]}, JSON.stringify(r));
 });
-await caso('Promoción en RANGO con días concretos: el día de inicio solo vale si es uno de esos días', async () => {
-  const r = await app.evaluate(() => {
-    const hoy = todayStr(), dow = new Date(hoy + 'T00:00:00').getDay();
-    const p = o => ({fecha: hoy, hasta: hoy, recurrence: 'range', ...o});
-    return {noMarcado: promoOccursOn(p({dias: [(dow + 1) % 7]}), hoy), marcado: promoOccursOn(p({dias: [dow]}), hoy), todos: promoOccursOn(p({dias: []}), hoy), puntual: promoOccursOn({fecha: hoy, recurrence: null}, hoy)};
-  });
-  assert.deepEqual(r, {noMarcado: false, marcado: true, todos: true, puntual: true}, JSON.stringify(r));
-});
 await caso('Olvido RGPD: borra también el nombre y teléfono en Reservas, pedidos abiertos y papelera; las ventas cobradas se conservan', async () => {
   const r = await app.evaluate(() => {
     window.requestBusinessPinAction = (a, b, fn) => fn(); window.renderClientes = () => {}; window.closeModal = () => {}; window.showToast = () => {};

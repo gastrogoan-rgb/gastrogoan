@@ -43,6 +43,7 @@ Arreglados con prueba (`test/revision-gestion.mjs`): reserva de IVA de Tesorerí
 - **Venta anulada que llevaba señal**: el paquete del gestor y el 303 difieren en 20 € de base / 2 € de IVA por periodo si la rectificativa cae en otro trimestre. Caso raro; hay que decidirlo con el gestor.
 - **«Ventas» con y sin propina**: el Panel y Tesorería suman `sale.total` (con propina); la pestaña Ventas la resta. ¿Una sola definición?
 - **«Tu food cost real este mes»** cuenta TODAS las compras variables (comisiones de Stripe, envíos…); «Usarlo» lo fija como objetivo y puede duplicar la comisión del datáfono.
+- **Promoción en rango con días concretos**: el día de inicio siempre cuenta aunque no sea uno de los días marcados (lo fija `test/promo-tipos-rango`). ¿Es lo que quieres o debe obedecer los días también el primero? Si lo cambias, hay que tocar `promoOccursOn` y `fechasDeRango`.
 - Código muerto: `libroIngresos` (js/hr.js) no incluye vales univalentes y nadie lo llama; si se reactiva, su IVA no cuadra con el 303.
 
 ### LaLiga: análisis y recomendación (18/12)

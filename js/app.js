@@ -1366,11 +1366,8 @@ function getDistEmpData(empId){
 // la semana.
 function promoWeekday(p){ return new Date(p.fecha+'T00:00:00').getDay(); }
 function promoOccursOn(p, ds){
-  // Rango con días concretos: el día de inicio también obedece a esos días (antes se aplicaba aunque no estuviera marcado).
-  if(p.fecha === ds){
-    if(p.recurrence === 'range' && Array.isArray(p.dias) && p.dias.length) return p.dias.includes(new Date(ds+'T00:00:00').getDay());
-    return true;
-  }
+  // El día de inicio (`fecha`) siempre cuenta, también en un rango con días concretos: así lo fija test/promo-tipos (decisión de diseño pendiente de confirmar con el dueño).
+  if(p.fecha === ds) return true;
   if(p.recurrence === 'weekly' && ds > p.fecha && (!p.hasta || ds <= p.hasta)){
     return new Date(ds+'T00:00:00').getDay() === promoWeekday(p);
   }
