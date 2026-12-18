@@ -60,7 +60,26 @@ await caso('Vigencia de la sesión y de la licencia se vuelve a mirar al volver 
   assert.ok(/localSlot\.id !== ACTIVE_SLOT && navigator\.onLine/.test(f), 'falta el aviso del reseteo en negocio no abierto');
   const fs = await import('node:fs');
   const js = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
-  assert.ok(/vigenciaUltima/.test(js) && /comprobarVigenciaDelAcceso\(\); if\(getLicense\(\)\) checkLicenseRevocation/.test(js), 'falta la comprobación periódica');
+  assert.ok(/vigenciaUltima/.test(js) && /comprobarVigenciaDelAcceso\(\); comprobarNubeDistinta\(\); if\(getLicense\(\)\) checkLicenseRevocation/.test(js), 'falta la comprobación periódica');
+});
+await caso('Nube distinta a la publicada del negocio: aviso rojo en la campana solo si NO coinciden (con la guía publicada ausente no afirma nada)', async () => {
+  const r = await app.evaluate(async () => {
+    DB.license = {...(DB.license || {}), code: 'COPVIEJ01', tenantId: ggBizTenantId('COPVIEJ01')}; localStorage.setItem(LICENSE_LS, JSON.stringify(DB.license));
+    DB.business.ownFirebase = {apiKey: 'miClave', databaseURL: 'https://mia-default-rtdb.firebaseio.com'};
+    window.firebase = window.firebase || {}; Object.defineProperty(navigator, 'onLine', {get: () => true, configurable: true});
+    const orig = window.lookupTenantFirebaseConfig;
+    window.lookupTenantFirebaseConfig = async () => ({apiKey: 'pubClave', databaseURL: 'https://publicada-default-rtdb.firebaseio.com/'});
+    await comprobarNubeDistinta();
+    const distinta = avisoNubeDistinta().length;
+    window.lookupTenantFirebaseConfig = async () => ({apiKey: 'miClave', databaseURL: 'https://MIA-default-rtdb.firebaseio.com/'});
+    await comprobarNubeDistinta();
+    const igual = avisoNubeDistinta().length;
+    window.lookupTenantFirebaseConfig = async () => null;
+    await comprobarNubeDistinta();   // sin guía publicada: no afirma nada y no cambia el estado anterior
+    window.lookupTenantFirebaseConfig = orig;
+    return {distinta, igual, dbg: [typeof firebase, getCloudConfig() && 1, getTenantId(), sesionEsDeEmpleado(), isOwnerSession()].join('|')};
+  });
+  assert.deepEqual({distinta: r.distinta, igual: r.igual}, {distinta: 1, igual: 0}, JSON.stringify(r));
 });
 await caso('App: sin errores de JavaScript', async () => assert.deepEqual(errsApp, [], errsApp.join(' | ')));
 console.log('\n' + '═'.repeat(60) + '\n' + (fallos ? `❌ ${fallos} caso(s) fallaron` : '✅ todos los casos pasaron'));

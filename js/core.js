@@ -14946,6 +14946,39 @@ function avisoPropiedadReglas(){
       onclick: `abrirAsistenteReglas()`}];
   }catch(e){ return []; }
 }
+/* ===== Nube distinta a la del negocio (18/12, repaso de copias viejas) =====
+   `ownFirebase` vive dentro de los datos del negocio, y un aparato que ya la tiene no vuelve a preguntar. Si en un aparato se cambia la nube a mano, los demás
+   siguen escribiendo en la vieja y los datos quedan partidos SIN AVISO (norma nº 1). `tenantLookup` (la guía publicada, que desde el 25/11 nadie puede
+   reapuntar) es la referencia: si la nube que usa este aparato no coincide, aviso rojo en la campana con la forma de arreglarlo. Solo propietario, solo con internet. */
+let nubeDistintaInfo = null;
+function nubeUrlNormal(u){ return String(u || '').trim().toLowerCase().replace(/\/+$/, ''); }
+async function comprobarNubeDistinta(){
+  try{
+    if(typeof firebase === 'undefined' || !navigator.onLine) return;
+    const mia = getCloudConfig(), tId = getTenantId();
+    if(!mia || !tId || sesionEsDeEmpleado()) return;
+    const pub = await lookupTenantFirebaseConfig(tId);
+    if(!pub || !pub.databaseURL || !pub.apiKey) return;   // sin guía publicada o sin poder leerla: no se afirma nada
+    nubeDistintaInfo = nubeUrlNormal(pub.databaseURL) === nubeUrlNormal(mia.databaseURL) ? null : {apiKey: pub.apiKey, databaseURL: pub.databaseURL, miaURL: mia.databaseURL};
+    if(typeof avisosProgramar === 'function') avisosProgramar();
+  }catch(e){}
+}
+function avisoNubeDistinta(){
+  try{
+    if(!nubeDistintaInfo || typeof isOwnerSession !== 'function' || !isOwnerSession()) return [];
+    return [{count: 1, icon: 'ti-cloud-off', id: 'nubeDistinta', campana: true, soloDueno: true, critico: true,
+      label: gl({es:'Este aparato usa una nube distinta a la que tiene publicada tu negocio: no ve lo que suben los demás aparatos', ca:'Aquest aparell fa servir un núvol diferent del que té publicat el teu negoci: no veu el que pugen els altres aparells', en:'This device uses a different cloud from the one published for your business: it cannot see what other devices upload'}),
+      onclick: 'nubeDistintaArreglar()'}];
+  }catch(e){ return []; }
+}
+async function nubeDistintaArreglar(){
+  const i = nubeDistintaInfo; if(!i) return;
+  const ok = await confirmModal(gl({es:'Este aparato escribe en otra nube (' + i.miaURL + ') distinta a la publicada para tu negocio (' + i.databaseURL + '). ¿Cambiar a la nube publicada? Lo que tengas guardado en este aparato se conserva y se sube a ella; los demás aparatos ya la usan. Si cambiaste la nube a propósito, di que no y vuelve a publicar la guía desde GastroGoan.', ca:'Aquest aparell escriu en un altre núvol (' + i.miaURL + ') diferent del publicat per al teu negoci (' + i.databaseURL + '). Vols canviar al núvol publicat? El que tinguis guardat en aquest aparell es conserva i es puja allà; els altres aparells ja el fan servir. Si has canviat el núvol a propòsit, digues que no.', en:'This device writes to another cloud (' + i.miaURL + ') than the one published for your business (' + i.databaseURL + '). Switch to the published one? What is saved on this device is kept and uploaded to it; the other devices already use it. If you changed the cloud on purpose, say no.'}));
+  if(!ok) return;
+  DB.business.ownFirebase = {apiKey: i.apiKey, databaseURL: i.databaseURL};
+  await saveDB();
+  location.reload();
+}
 /* ===== Copia diaria en la nube DEL PROPIO NEGOCIO (T-026, DT-026) =====
    Cada negocio guarda, en SU Firebase (no en el de GastroGoan: coste cero para la plataforma), una copia comprimida de sus datos una vez al día, y conserva las
    últimas 7. Protege de un borrado o una mezcla de datos mala (la copia es de otro día), NO de perder el proyecto de Firebase entero (para eso, la copia a archivo).

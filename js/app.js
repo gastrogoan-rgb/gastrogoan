@@ -10955,7 +10955,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   document.addEventListener('visibilitychange', () => {
     if(document.hidden || Date.now() - vigenciaUltima < 30 * 60 * 1000 || !navigator.onLine) return;
     vigenciaUltima = Date.now();
-    try{ comprobarVigenciaDelAcceso(); if(getLicense()) checkLicenseRevocation(); }catch(e){}
+    try{ comprobarVigenciaDelAcceso(); comprobarNubeDistinta(); if(getLicense()) checkLicenseRevocation(); }catch(e){}
   });
   // Pide al navegador que NO borre los datos del aparato si le falta sitio o pasan días sin abrirla (Safari los purga a los 7 días):
   // un borrado así deja sin sesión, sin licencia y sin datos locales, y se ve como un login «que no toca».
@@ -10966,6 +10966,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   initPublicRequestsListener();
   // Contraseña cambiada en otro aparato: esta sesión deja de valer (solo con internet); y se borran las rutas de cuenta antiguas que no llegaron a borrarse.
   setTimeout(() => { try{ comprobarVigenciaDelAcceso(); limpiarCuentasAntiguasPendientes(); }catch(e){} }, 2500);
+  setTimeout(() => { try{ comprobarNubeDistinta(); }catch(e){} }, 9000);
   applyHelpI18n();
   updateChatBadge();
   let initial = (location.hash || '#home').replace('#','');
