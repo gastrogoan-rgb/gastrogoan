@@ -716,7 +716,7 @@ function avisosLista(){
   }
   avisosDeLaApp().filter(i => i.campana && i.count > 0 && (dueno || (!i.soloDueno && !(AVISOS_SOLO_SALA.has(i.id) && areaEmp !== 'sala')))).forEach(i => {
     if(i.ocultable && vistos[i.id] === i.count) return;
-    filas.push({id: i.id, icon: i.icon, warn: !!i.warn, html: '<strong>' + i.count + '</strong> · ' + i.label, ir: i.onclick, ocultable: i.ocultable, count: i.count});
+    filas.push({id: i.id, icon: i.icon, warn: !!i.warn, html: '<strong>' + i.count + '</strong> · ' + i.label, ir: (i.onclick && i.onclick !== 'cerrarAvisos()') ? i.onclick : '', ocultable: i.ocultable, count: i.count});   // un aviso que solo informa no lleva «Ver» (antes cerraba la campana y parecía roto)
   });
   // Lo que pide una decisión, delante; lo informativo, detrás.
   return filas.sort((a, b) => (b.warn ? 1 : 0) - (a.warn ? 1 : 0));

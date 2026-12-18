@@ -31,6 +31,13 @@ for(const f of ['js/panel.js', 'js/finance.js']){
   }
 }
 console.log('Acciones recogidas:', acciones.size);
+await caso('Ningún aviso declara como acción «cerrarAvisos()» (un «Ver» que solo cierra la campana parece roto): o abre algo o no lleva botón', async () => {
+  const solo = [...acciones].filter(a => /^cerrarAvisos\(\)$/.test(a));
+  const fuente = fs.readFileSync('js/core.js', 'utf8');
+  const enCore = [...fuente.matchAll(/onclick:\s*`cerrarAvisos\(\)`/g)].length;
+  assert.deepEqual(solo, [], 'acciones: ' + solo.join(','));
+  assert.ok(enCore <= 2, 'quedan ' + enCore + ' avisos informativos con cerrarAvisos(); el renderizado les quita el botón, pero la regla es no añadir más');
+});
 
 await page.evaluate(() => {
   ['netlify-gate','license-gate','extconn-gate','firebase-gate','revoked-gate','app-splash'].forEach(id => document.getElementById(id)?.remove());
@@ -132,6 +139,16 @@ await caso('Pulsar «Ver» cuando YA estás en esa pantalla no se queda mudo: av
 await caso('Y los chips de «Hoy — Atención» del Panel pasan por la misma red', async () => {
   const r = await page2.evaluate(async () => { currentFolder = 'gestion'; ownerUnlocked = true; navigate('dashboard'); await new Promise(r => setTimeout(r, 1500)); return [...document.querySelectorAll('.att-chip')].map(b => b.getAttribute('onclick')); });
   assert.ok(r.length > 0 && r.every(o => /^avisoActuar\(/.test(o)), JSON.stringify(r).slice(0, 300));
+});
+await caso('«Tu nube aún no protege la ficha pública…»: su «Ver» abre el asistente de Actualizar mis reglas (antes solo cerraba la campana)', async () => {
+  const r = await page2.evaluate(async () => {
+    window.ggPropiedadEstado = () => 'reglas-antiguas';
+    const fila = avisosLista().find(f => f.id === 'propiedadReglas');
+    if(!fila) return {fila: false};
+    closeModal(); avisosIr(fila.ir); await new Promise(r => setTimeout(r, 500));
+    return {fila: true, ir: fila.ir, asistente: !!document.getElementById('reglas-wiz')};
+  });
+  assert.ok(r.fila && r.asistente, JSON.stringify(r));
 });
 await caso('Sin errores de JavaScript en los avisos reales', async () => assert.deepEqual(errs2, [], errs2.join(' | ')));
 await caso('Ningún error de JavaScript', async () => assert.deepEqual(errs, [], errs.join(' | ')));
