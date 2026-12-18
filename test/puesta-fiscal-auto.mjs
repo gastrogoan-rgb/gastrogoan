@@ -24,11 +24,13 @@ await caso('Licencia sin datos fiscales: al abrir el negocio se piden solos a la
   await montar(); const r = await ev(async () => { await ggFiscalAutoRefresco(); return {lic: DB.license.fiscal, forma: DB.business.formaJuridica, fijado: DB.business.fiscalFijado, avisos: window.__avisos.length, lecturas: window.__lecturas}; });
   assert.equal(r.lic.formaJuridica, 'autonomo'); assert.equal(r.forma, 'autonomo'); assert.equal(r.fijado, true); assert.equal(r.avisos, 0); assert.equal(r.lecturas, 1);
 });
-await caso('No repite la lectura en la misma hora, ni si el negocio ya tiene sus datos fiscales', async () => {
+await caso('No repite la lectura en la misma hora; con los datos ya fijados la repite como mucho cada 6 h (por si GastroGoan los corrige) y los actualiza', async () => {
   await montar(); const una = await ev(async () => { await ggFiscalAutoRefresco(); await ggFiscalAutoRefresco(); return window.__lecturas; });
   assert.equal(una, 1, 'leyó más de una vez en la misma hora');
   const dos = await ev(async () => { fiscalAutoUltimo = 0; window.__lecturas = 0; DB.license = {code: 'ABCD1234', fiscal: {formaJuridica: 'sociedad'}}; await ggFiscalAutoRefresco(); return window.__lecturas; });
-  assert.equal(dos, 0);
+  assert.equal(dos, 1, 'fijado: una lectura cuando toca (cada 6 h), para recoger una corrección');
+  const tres = await ev(async () => { window.__lecturas = 0; await ggFiscalAutoRefresco(); return {lecturas: window.__lecturas, forma: DB.license.fiscal.formaJuridica}; });
+  assert.deepEqual(tres, {lecturas: 0, forma: 'autonomo'}, 'ya fijado y leído hace poco: no vuelve a leer; y la corrección de la plataforma ya entró');
 });
 await caso('Si la plataforma aún no tiene la forma jurídica, no inventa nada y no molesta; «Comprobar cambios» a mano sigue avisando', async () => {
   const r = await ev(async () => { fiscalAutoUltimo = 0; DB.license = {code: 'ABCD1234'}; delete DB.business.fiscalFijado; window.__avisos = []; window.verifyCodeIssuedOnPlatform = async () => ({at: 1}); await ggFiscalAutoRefresco(); const silencio = window.__avisos.length; await refrescarFiscalDeLicencia(); return {silencio, manual: window.__avisos.length, fiscal: DB.license.fiscal || null}; });

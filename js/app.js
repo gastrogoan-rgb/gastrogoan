@@ -2230,15 +2230,49 @@ async function toggleDistTareaDone(dateStr, taskId, checked){
   const d = distDatosActuales(); if(!d) return;
   if(!d.doneDates[dateStr]) d.doneDates[dateStr] = {};
   d.doneDates[dateStr][taskId] = checked;
+  distProdStockAjustar(d, dateStr, taskId, checked);
   saveDB();
   renderDistDetail();
+}
+// Producción hecha → stock de la elaboración (18/12). SOLO si es una elaboración base que existe en Stock y la unidad de la tarea es la MISMA
+// que la de su stock (kg con kg, L con L, uds con uds): sumar 3 «bandejas» a un stock en kg sería peor que no sumar. Desmarcar lo deshace con
+// lo que se sumó entonces (`d.prodStock`), no con lo que diga la tarea ahora. En otro caso no toca nada y la tarea sigue siendo solo una tarea.
+function distProdUnidadNorm(u){
+  const x = String(u || '').trim().toLowerCase();
+  if(['l', 'lt', 'litro', 'litros'].includes(x)) return 'l';
+  if(['ud', 'uds', 'ud.', 'uds.', 'unidad', 'unidades'].includes(x)) return 'uds';
+  if(['kg', 'kilo', 'kilos'].includes(x)) return 'kg';
+  return x;
+}
+function distProdStockAjustar(d, ds, taskId, checked){
+  const clave = ds + '|' + taskId;
+  if(!d.prodStock) d.prodStock = {};
+  if(!checked){
+    const prev = d.prodStock[clave];
+    if(!prev) return;
+    const e = getElaboracion(prev.elabId);
+    if(e){ e.qty = Math.max(0, Math.round(((Number(e.qty) || 0) - prev.cant) * 1000) / 1000); showToast(gl({es:'Stock restado: ', ca:'Estoc restat: ', en:'Stock subtracted: '}) + e.name + ' −' + fmtNum(prev.cant) + ' ' + (e.unit || '')); }
+    delete d.prodStock[clave];
+    return;
+  }
+  if(d.prodStock[clave]) return;   // ya sumada
+  const idx = (new Date(ds + 'T12:00:00').getDay() + 6) % 7;
+  const tarea = ((d.tareasUnicas || {})[ds] || []).concat(d.produccion[idx] || []).find(x => x && x.id === taskId && x.prod);
+  if(!tarea || tarea.prod.tipo !== 'elab') return;
+  const nombre = String(tarea.prod.nombre || '').trim().toLowerCase();
+  const e = (DB.elaboraciones || []).find(x => x && (x.area || 'cocina') === currentArea() && String(x.name || '').trim().toLowerCase() === nombre);
+  if(!e || !e.unit || distProdUnidadNorm(e.unit) !== distProdUnidadNorm(tarea.prod.unidad)) return;
+  const cant = Number(tarea.prod.cant) || 0; if(!(cant > 0)) return;
+  e.qty = Math.round(((Number(e.qty) || 0) + cant) * 1000) / 1000;
+  d.prodStock[clave] = {elabId: e.id, cant};
+  showToast(gl({es:'Stock sumado: ', ca:'Estoc sumat: ', en:'Stock added: '}) + e.name + ' +' + fmtNum(cant) + ' ' + e.unit);
 }
 
 /* ───────── PRODUCCIÓN en Distribución del trabajo (18/12) ─────────
    Una tarea de Distribución puede ser «producir X»: un plato, una elaboración base o un menú, con cantidad y unidad. Es una tarea más
    (misma cuenta «hechas / total», mismo marcar y desmarcar, «Puesta por el jefe/por mí») con un bloque `prod = {tipo, nombre, cant, unidad}`. Sale
    con la cantidad y un botón «Receta» que abre su ficha/escandallo sin salir de Mi puesto. El propietario imprime la HOJA DE PRODUCCIÓN del día
-   (todo lo que hay que producir, por empleado y en total). No toca el stock. Se guarda dentro de la tarea (tareasUnicas / produccion), así que
+   (todo lo que hay que producir, por empleado y en total). Solo suma al stock de una elaboración base cuando la unidad coincide (distProdStockAjustar). Se guarda dentro de la tarea (tareasUnicas / produccion), así que
    sincroniza, tiene lápida y se fusiona como el resto de la distribución. */
 const DIST_PROD_UNIDADES = ['raciones', 'kg', 'L', 'uds', 'bandejas'];
 function distProdTexto(pr){
@@ -10915,6 +10949,14 @@ window.addEventListener('DOMContentLoaded', async () => {
   // caduque mientras el dispositivo se está usando de verdad.
   ['pointerdown','keydown'].forEach(evt => document.addEventListener(evt, recordAccessActivity, {passive:true}));
   document.addEventListener('visibilitychange', () => { if(!document.hidden && isAccessSessionExpiredByInactivity()){ clearAccessSession('inactividad'); location.reload(); } });
+  // Una tablet de TPV con sesión abierta no se recarga nunca: si el dueño cambia su contraseña en otro aparato (o se revoca la licencia) se enteraba
+  // solo al reiniciar. Al volver a la pestaña, como mucho cada 30 min, se vuelve a comprobar (solo con internet; sin él no se bloquea a nadie).
+  let vigenciaUltima = Date.now();
+  document.addEventListener('visibilitychange', () => {
+    if(document.hidden || Date.now() - vigenciaUltima < 30 * 60 * 1000 || !navigator.onLine) return;
+    vigenciaUltima = Date.now();
+    try{ comprobarVigenciaDelAcceso(); comprobarNubeDistinta(); if(getLicense()) checkLicenseRevocation(); }catch(e){}
+  });
   // Pide al navegador que NO borre los datos del aparato si le falta sitio o pasan días sin abrirla (Safari los purga a los 7 días):
   // un borrado así deja sin sesión, sin licencia y sin datos locales, y se ve como un login «que no toca».
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
@@ -10924,6 +10966,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   initPublicRequestsListener();
   // Contraseña cambiada en otro aparato: esta sesión deja de valer (solo con internet); y se borran las rutas de cuenta antiguas que no llegaron a borrarse.
   setTimeout(() => { try{ comprobarVigenciaDelAcceso(); limpiarCuentasAntiguasPendientes(); }catch(e){} }, 2500);
+  setTimeout(() => { try{ comprobarNubeDistinta(); }catch(e){} }, 9000);
   applyHelpI18n();
   updateChatBadge();
   let initial = (location.hash || '#home').replace('#','');

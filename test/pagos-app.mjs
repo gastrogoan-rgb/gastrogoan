@@ -38,7 +38,7 @@ await page.evaluate(() => {
     {id: 100, nombre: 'Hamburguesa', precio: 12, deliverySupplement: 1, modificadores: [{id: 1, nombre: 'Queso', precio: 1.5}]},
     {id: 101, nombre: 'Ensalada', precio: 9},
   ]}]}];
-  DB.promos = [{id: 5, menuItemPlatoId: 101, discountPct: 20}];
+  DB.promos = [{id: 5, fecha: todayStr(), menuItemPlatoId: 101, discountPct: 20}];   // una promo real siempre lleva fecha: solo rebaja el precio aceptado si está vigente hoy
   window.__buzon = [];
   const oyentes = [];
   const fakeApp = {database: () => ({ref: () => ({on: (ev, cb) => { oyentes.push(cb); }})})};

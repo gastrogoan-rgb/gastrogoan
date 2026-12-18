@@ -1028,6 +1028,9 @@ async function confirmEmployeeAccess(){
       // podía así fijarle un PIN nuevo a otro empleado y suplantarlo. Se
       // exige aquí el PIN del negocio (el mismo que protege anular una
       // venta o borrar un empleado) antes de permitirlo.
+      // Reseteo en un negocio que NO es el abierto: solo se escribiría en la copia de este aparato y, al abrirlo, la nube (con el PIN viejo) ganaría la
+      // fusión: «PIN restablecido» y luego «credenciales incorrectas». Con internet se pide abrir antes ese negocio, para que el cambio suba.
+      if(localSlot.id !== ACTIVE_SLOT && navigator.onLine){ showToast(gl({es:'Abre primero este negocio desde el selector (Negocios) y restablece el PIN desde dentro, para que el cambio llegue a todos los aparatos.', ca:'Obre primer aquest negoci des del selector (Negocis) i restableix el PIN des de dins, perquè el canvi arribi a tots els aparells.', en:'Open this business first from the selector (Businesses) and reset the PIN from inside, so the change reaches every device.'}), 7000); return; }
       const bizPin = await promptText(t('access.ownerPinRequiredForReset'), '', {title: t('title.enterBusinessPin'), icon: 'ti-lock'});
       if(bizPin === null) return;
       const bizSlot = slotData.business || {};
@@ -3049,9 +3052,11 @@ async function verifyCodeIssuedOnPlatform(code){
 let fiscalAutoUltimo = 0;
 async function ggFiscalAutoRefresco(){
   try{
-    if(Date.now() - fiscalAutoUltimo < 3600000) return;
     const code = DB.license && DB.license.code;
-    if(!code || (DB.license.fiscal && DB.license.fiscal.formaJuridica) || (DB.business && DB.business.fiscalFijado)) return;
+    // Ya fijado: se vuelve a mirar cada 6 h (una lectura pequeña), por si GastroGoan corrigió la forma jurídica en el generador; sin fijar, cada hora.
+    const yaFijado = !!((DB.license && DB.license.fiscal && DB.license.fiscal.formaJuridica) || (DB.business && DB.business.fiscalFijado));
+    if(Date.now() - fiscalAutoUltimo < (yaFijado ? 6 * 3600000 : 3600000)) return;
+    if(!code) return;
     fiscalAutoUltimo = Date.now();
     await refrescarFiscalDeLicencia(true);
   }catch(e){}
@@ -8868,13 +8873,19 @@ function buscarPlatoEnCartas(platoId, nombre){
   }
   return null;
 }
+// Una promo solo rebaja el precio aceptado si está vigente AHORA (día, franja y cupo), igual que en la caja (getActivePromoForDish).
+// Antes cualquier promo del plato, aunque fuera de otro día o agotada, fijaba el mínimo que se aceptaba.
+function promoVigenteAhora(p){
+  try{ return promoOccursOn(p, todayStr()) && promoTimeActiveNow(p) && !(p.maxUses && promoUsesToday(p) >= p.maxUses); }
+  catch(e){ return true; }
+}
 function promoPublicaDelPlato(platoId){
-  const promo = (DB.promos || []).find(p => p && promoTieneDescuento(p) && p.menuItemPlatoId === platoId);
+  const promo = (DB.promos || []).find(p => p && promoTieneDescuento(p) && p.menuItemPlatoId === platoId && promoVigenteAhora(p));
   return promo ? (promo.discountPct || 0) : 0;
 }
 // Precio que ve el público de un plato con su promo (% , € fijos o precio especial): el MISMO cálculo que la caja (promoPrecioAplicado).
 function promoPublicaPrecio(platoId, base){
-  const promo = (DB.promos || []).find(p => p && promoTieneDescuento(p) && p.menuItemPlatoId === platoId);
+  const promo = (DB.promos || []).find(p => p && promoTieneDescuento(p) && p.menuItemPlatoId === platoId && promoVigenteAhora(p));
   return promo ? promoPrecioAplicado(promo, base) : base;
 }
 // Devuelve las líneas con el precio bueno y la lista de lo corregido.
@@ -8889,7 +8900,7 @@ function revisarPreciosPedidoPublico(reqItems, tipo){
     const modsEnviados = Array.isArray(l.modificadores) ? l.modificadores.filter(m => m && m.nombre) : [];
     if(!plato){
       sinVerificar++;
-      return {l, qty, price: enviado, mods: modsEnviados.map(m => ({nombre: m.nombre, precio: Number(m.precio) || 0})), plato: null};
+      return {l, qty, price: Math.max(0, enviado), mods: modsEnviados.map(m => ({nombre: m.nombre, precio: Number(m.precio) || 0})), plato: null};
     }
     // Los extras, con el precio de NUESTRA ficha del plato (por id, y si no
     // hay id, por nombre). Uno que el plato no tiene no suma nada.
@@ -9185,6 +9196,8 @@ function aplicarPagoConfirmado(req){
       // sabe todavía qué va a pedir ni con qué IVA (ver ventasDepositosDelDia,
       // js/hr.js).
       reservationPaid.depositSalePending = req.amount;
+      // Reserva ya cancelada cuando llega el pago: ese dinero no es una venta, hay que devolverlo (si no, contaba como ingreso y sin aviso).
+      if(reservationPaid.status === 'cancelada'){ reservationPaid.depositSalePending = 0; marcarSenalParaDevolver(reservationPaid); }
       const pasaAConfirmada = reservationPaid.status === 'pendiente' && reservationPaid.tableId;
       if(pasaAConfirmada) reservationPaid.status = 'confirmada';
       syncReservationStatusForPublic(reservationPaid);
@@ -9658,6 +9671,12 @@ const CAMPOS_PRIVADOS_SOLICITUD = ['clientName', 'clientPhone', 'clientEmail', '
 function b64aBytes(b64){ const bin = atob(b64), u = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
 // Devuelve true si ACABA de crear la clave (para republicar el espejo con ella).
 async function asegurarClaveSolicitudes(){
+  // Con la nube del negocio conectada, NO se genera una clave hasta que haya llegado el bloque `business` de la nube: un aparato con copia vieja creaba
+  // un par nuevo, lo publicaba, y al llegar la nube ganaba la clave del otro aparato; lo cifrado con la nueva ya no lo abría nadie.
+  if(typeof cloudRef !== 'undefined' && cloudRef && !negocioDeNubeRecibido){
+    for(let i = 0; i < 40 && !negocioDeNubeRecibido; i++) await new Promise(r => setTimeout(r, 250));
+    if(!negocioDeNubeRecibido) return false;
+  }
   const b = DB.business;
   if(!b || (b.reqPub && b.reqPriv)) return false;
   if(typeof crypto === 'undefined' || !crypto.subtle) return false;
@@ -9947,6 +9966,11 @@ function initPublicRequestsListener(){
           void AUTO_CONFIRM_MARGIN;
           const confirmManualDesde = parseInt(DB.business.reservaConfirmManualDesde) || 0;
           const exigeConfirmacionManual = (confirmManualDesde > 0 && newPeople >= confirmManualDesde);
+          // Si al cambiar de personas la señal que toca es mayor que la ya fijada/pagada, no se autoconfirma: queda pendiente para que el personal la reclame.
+          const senalNueva = senalReservaPropia(newPeople);
+          const senalVigente = (target.depositRequired || target.depositConfirmed) ? (parseFloat(target.depositAmount) || 0) : 0;
+          const faltaSenal = senalNueva > senalVigente + 0.01;
+          if(faltaSenal){ target.senalPendienteRevisar = senalNueva; logAudit('edit', t('audit.reservationModifiedByClient').replace('${name}', target.clientName||'?') + ' · ' + fmtMoney(senalNueva), 'critical'); }
           target.date = newDate; target.time = newTime; target.people = newPeople;
           target.tableId = matchedTableId;
           // Igual que al crear la reserva nueva (más arriba en esta misma
@@ -9954,7 +9978,7 @@ function initPublicRequestsListener(){
           // autoconfirma solo por tener mesa/aforo disponible — si no, un
           // cliente que no llegó a pagar podía "confirmar" su reserva sin
           // más que tocar Modificar y cambiar la hora un minuto.
-          target.status = (matchedTableId != null && !(target.depositRequired && !target.depositConfirmed) && !exigeConfirmacionManual) ? 'confirmada' : 'pendiente';
+          target.status = (matchedTableId != null && !(target.depositRequired && !target.depositConfirmed) && !exigeConfirmacionManual && !faltaSenal) ? 'confirmada' : 'pendiente';
           // El propio cliente acaba de editarla desde "Gestionar mi reserva"
           // (esta misma pantalla), así que ya está viendo el resultado en
           // vivo — no hace falta avisarle de nada más, solo sincronizar el
@@ -10075,7 +10099,7 @@ function initPublicRequestsListener(){
           // confirmación del banco. Sin esto, el estado no se publicaba hasta
           // aceptarlo, y al volver del pago leía «No encontramos ese pedido».
           if(newOrder) syncOrderStatusForPublic(newOrder);
-        } else if(DB.business.pedidosOnlineActivos !== false && !req.pendienteVerificarZona && !zonaDeRepartoDePedido(req).fuera && !bajoMinimo && typeof acceptOnlineOrder === 'function'){
+        } else if(DB.business.pedidosOnlineActivos !== false && !req.pendienteVerificarZona && !zonaDeRepartoDePedido(req).fuera && !bajoMinimo && !revisado.sinVerificar && typeof acceptOnlineOrder === 'function'){
           // Con el interruptor de "Pedidos online" en ON (por defecto), el
           // pedido se acepta solo, sin pasar por la bandeja de pendientes —
           // salvo que necesite verificación manual de zona de reparto, en
@@ -12036,7 +12060,9 @@ function avisoUrgenteEnPantalla(m){
     if(navigator.vibrate) try{ navigator.vibrate([200, 100, 200]); }catch(e){}
   }catch(e){ console.error('aviso urgente', e); }
 }
+let negocioDeNubeRecibido = false;   // true en cuanto llega el bloque `business` de la nube (ver asegurarClaveSolicitudes)
 function applyRemoteBlock(key, remoteValue){
+  if(key === 'business') setTimeout(() => { negocioDeNubeRecibido = true; }, 0);
   /* Con las ventas una a una, el bloque antiguo `sales` solo puede traer ventas de un aparato sin actualizar:
      se AÑADE lo que falte y nada más (js/ventas-nube.js). */
   if(key === 'sales' && typeof vnActivo === 'function' && vnActivo()){ vnLegacyEntrante(remoteValue); return; }
@@ -14919,6 +14945,39 @@ function avisoPropiedadReglas(){
       label: gl({es:'Tu nube aún no protege la ficha pública con tu identidad (ownerKeys no admitido: reglas antiguas). Todo funciona igual; actualiza las reglas cuando puedas', ca:'El teu núvol encara no protegeix la fitxa pública amb la teva identitat (ownerKeys no admès: regles antigues). Tot funciona igual; actualitza les regles quan puguis', en:'Your cloud does not yet protect the public listing with your identity (ownerKeys not accepted: old rules). Everything works the same; update the rules when you can'}),
       onclick: `abrirAsistenteReglas()`}];
   }catch(e){ return []; }
+}
+/* ===== Nube distinta a la del negocio (18/12, repaso de copias viejas) =====
+   `ownFirebase` vive dentro de los datos del negocio, y un aparato que ya la tiene no vuelve a preguntar. Si en un aparato se cambia la nube a mano, los demás
+   siguen escribiendo en la vieja y los datos quedan partidos SIN AVISO (norma nº 1). `tenantLookup` (la guía publicada, que desde el 25/11 nadie puede
+   reapuntar) es la referencia: si la nube que usa este aparato no coincide, aviso rojo en la campana con la forma de arreglarlo. Solo propietario, solo con internet. */
+let nubeDistintaInfo = null;
+function nubeUrlNormal(u){ return String(u || '').trim().toLowerCase().replace(/\/+$/, ''); }
+async function comprobarNubeDistinta(){
+  try{
+    if(typeof firebase === 'undefined' || !navigator.onLine) return;
+    const mia = getCloudConfig(), tId = getTenantId();
+    if(!mia || !tId || sesionEsDeEmpleado()) return;
+    const pub = await lookupTenantFirebaseConfig(tId);
+    if(!pub || !pub.databaseURL || !pub.apiKey) return;   // sin guía publicada o sin poder leerla: no se afirma nada
+    nubeDistintaInfo = nubeUrlNormal(pub.databaseURL) === nubeUrlNormal(mia.databaseURL) ? null : {apiKey: pub.apiKey, databaseURL: pub.databaseURL, miaURL: mia.databaseURL};
+    if(typeof avisosProgramar === 'function') avisosProgramar();
+  }catch(e){}
+}
+function avisoNubeDistinta(){
+  try{
+    if(!nubeDistintaInfo || typeof isOwnerSession !== 'function' || !isOwnerSession()) return [];
+    return [{count: 1, icon: 'ti-cloud-off', id: 'nubeDistinta', campana: true, soloDueno: true, critico: true,
+      label: gl({es:'Este aparato usa una nube distinta a la que tiene publicada tu negocio: no ve lo que suben los demás aparatos', ca:'Aquest aparell fa servir un núvol diferent del que té publicat el teu negoci: no veu el que pugen els altres aparells', en:'This device uses a different cloud from the one published for your business: it cannot see what other devices upload'}),
+      onclick: 'nubeDistintaArreglar()'}];
+  }catch(e){ return []; }
+}
+async function nubeDistintaArreglar(){
+  const i = nubeDistintaInfo; if(!i) return;
+  const ok = await confirmModal(gl({es:'Este aparato escribe en otra nube (' + i.miaURL + ') distinta a la publicada para tu negocio (' + i.databaseURL + '). ¿Cambiar a la nube publicada? Lo que tengas guardado en este aparato se conserva y se sube a ella; los demás aparatos ya la usan. Si cambiaste la nube a propósito, di que no y vuelve a publicar la guía desde GastroGoan.', ca:'Aquest aparell escriu en un altre núvol (' + i.miaURL + ') diferent del publicat per al teu negoci (' + i.databaseURL + '). Vols canviar al núvol publicat? El que tinguis guardat en aquest aparell es conserva i es puja allà; els altres aparells ja el fan servir. Si has canviat el núvol a propòsit, digues que no.', en:'This device writes to another cloud (' + i.miaURL + ') than the one published for your business (' + i.databaseURL + '). Switch to the published one? What is saved on this device is kept and uploaded to it; the other devices already use it. If you changed the cloud on purpose, say no.'}));
+  if(!ok) return;
+  DB.business.ownFirebase = {apiKey: i.apiKey, databaseURL: i.databaseURL};
+  await saveDB();
+  location.reload();
 }
 /* ===== Copia diaria en la nube DEL PROPIO NEGOCIO (T-026, DT-026) =====
    Cada negocio guarda, en SU Firebase (no en el de GastroGoan: coste cero para la plataforma), una copia comprimida de sus datos una vez al día, y conserva las
