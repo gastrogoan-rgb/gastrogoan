@@ -13805,15 +13805,24 @@ function stripeCuentaConfirmar(accountId){
   DB.business.stripeCuentaVista = Object.assign({}, DB.business.stripeCuentaVista, {accountId, ts: Date.now()});
   saveDB(); loadPagoOnlineStatus();
 }
-async function loadPagoOnlineStatus(){
+/* 18/12: Mi Negocio se repinta en cada cambio de un campo y cada repintado preguntaba al Worker de pagos (gráficas de Cloudflare: 13.100 peticiones en 24 h con solo
+   demos, 8.380 de ellas con error 403; el plan gratuito da 100.000 al día para TODOS los negocios). Ahora el repintado automático reutiliza la última respuesta (también un error)
+   durante 2 min; los botones («Reintentar», conectar, desconectar…) siguen preguntando de verdad. */
+let _pagoEstadoCache = null;   // {data, ts, tenantId}
+async function loadPagoOnlineStatus(opts){
   const el = document.getElementById('pago-online-status');
   const acciones = document.getElementById('pago-online-acciones');
   if(!el || !getTenantId()) return;
   let data = null;
   try{
     const {tenantId, publicId} = pagoOnlineIdentidad();
-    // POST con la prueba de propietario: solo así el Worker enseña a nombre de quién está la cuenta (GET solo dice si cobra).
-    data = (await pagoOnlineLlamar('/stripe/estado', {})).data;
+    if(opts && opts.auto && _pagoEstadoCache && _pagoEstadoCache.tenantId === tenantId && Date.now() - _pagoEstadoCache.ts < 120000){
+      data = _pagoEstadoCache.data;
+    }else{
+      // POST con la prueba de propietario: solo así el Worker enseña a nombre de quién está la cuenta (GET solo dice si cobra).
+      data = (await pagoOnlineLlamar('/stripe/estado', {})).data;
+      _pagoEstadoCache = {data, ts: Date.now(), tenantId};
+    }
   }catch(e){ data = null; }
   if(!data || data.error){
     pagoOnlineActivo = false;

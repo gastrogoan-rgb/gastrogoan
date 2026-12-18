@@ -9199,7 +9199,7 @@ function renderMiNegocio(){
     </div>
   `;
   renderMiNegocioIndice();
-  loadPagoOnlineStatus();
+  loadPagoOnlineStatus({auto: true});
   renderMesasConfigList();
   ggPintarColoresDelLogo();
 }
