@@ -1,8 +1,34 @@
 # Pendiente maestro de GastroGoan
 
-**Un solo sitio para todo lo que queda por hacer.** Actualizado el **27/11/2026** (viernes). Meta inmediata: poder empezar a vender el lunes 30/11 con tranquilidad.
+**Un solo sitio para todo lo que queda por hacer.** Actualizado el **18/12/2026** (viernes). Meta: app terminada según `docs/PLAN-DE-TRABAJO-APP.md` y empezar a vender.
 Quién: **Yo** = Claude · **Juntos** = hacen falta tus cuentas · **Tú** = solo tú puedes. Marca `[x]` al terminar y ponle la fecha.
 Los demás pendientes antiguos siguen en `docs/PENDIENTES.md`, `docs/PENDIENTE.md` y `reports/`; este manda cuando haya duda.
+
+## ESTADO 18/12/2026 (lo primero que hay que leer)
+
+**En producción:** `app.gastrogoan.com` sello **18/12/2026 10:28** (tandas 1-9 del plan, fichajes, alarma de pedidos, avisos sin botones mudos). **En la rama, pendiente de batería y publicar:** licencia nueva a **300 € + IVA** (un solo enlace), «Ver» de reglas antiguas que abre el asistente, autoarreglo de la web de pedidos («mucho movimiento» por copia vieja de la plataforma) y detalle técnico en esa pantalla. Registro punto a punto: `docs/PLAN-DE-TRABAJO-APP.md` (casillas al día: 60 hechas, 11 con matiz).
+
+**Ya publicado desde el 27/11 (marcar como hecho en las secciones de abajo):** acceso por email, GG-126 (aviso de recibos), GG-127 (objetivos por periodo), GG-120/121/122/123 (segundo servidor preparado, prueba de carga, recibo domiciliado, catálogo sin duplicados), Plan 360 y mantenimiento por separado, todo el plan de trabajo de las tandas 1-9 y 11.
+
+**Lo que hace Claude (Yo), abierto:**
+- [ ] **Yo** · Publicar lo de la rama (batería + `deploy/actualizar.sh` + merge) y verificar la web de pedidos con una demo.
+- [ ] **Yo** · **Promociones 2×1 y combos** (decidido el 18/12): sin romper TPV, web pública ni contabilidad.
+- [ ] **Yo** · Control Center (`cc.mjs`): comprobar si hay que registrar las tandas hechas.
+- [ ] **Yo** · `plan360.mjs` (caso Mantenimiento) falló dos veces de madrugada y pasa de día: dependencia de la hora por localizar.
+- [ ] **Yo** · Ideas de fichajes no hechas: firma mensual del empleado (geolocalización DESCARTADA por LOPDGDD art. 90).
+- [ ] **Yo** · Repasar con ojos nuevos lo que solo cubrieron las pruebas: Reservas, Take away, Cobros, módulos de Sala, Gestión Económica (auditoría contable independiente).
+
+**Lo que hace el dueño (Tú), abierto:**
+- [ ] **Tú** · Comprobar con una promoción activa que un pedido online cobra el precio rebajado (el circuito Stripe de punta a punta ya salió bien).
+- [ ] **Tú** · Abrir el enlace «Comprar licencia» (300 € + IVA) y ver que Stripe lo tiene activo; confirmar que el enlace de 240 € ya no hace falta.
+- [ ] **Tú** · Confirmar con el cliente de la «sirena» que era la alarma de pedidos pendientes.
+- [ ] **Tú** · Leer los capítulos del manual (es/ca/en) y decir qué no cuadra.
+- [ ] **Tú** · Frases de Batali: decidir. Resto de pendientes «Tú» de las secciones 1-2 y 5 (abogado, informático, clientes de prueba, copia maestra, reglas de Firebase del pedido en grupo, Stripe).
+- [ ] **Tú** · Hablar de la **web nueva** (ver abajo).
+
+**Web nueva de GastroGoan (aparcada, sin publicar en gastrogoan.com hasta que el dueño lo diga):** maqueta en `gastrogoan-nueva.pages.dev` (código en `web-nueva/masa/`), plan en `docs/web-nueva/PLAN-MANANA.md`, medidas en `FICHA-CHEFMASA.md`. Faltan: las imágenes (una por objeto, mínimo 1000 px, recorte y sombra única), la composición final (paralaje, logo con blend), movimiento y efectos, y el contenido de cada panel. **Pendiente del dueño:** textos de «Mi trayectoria» y «Mentalidad», la fecha del libro, el glosario y las tres propuestas de diseño.
+
+⚠️ Las secciones de abajo son del 25-27/11 y se conservan como historial: donde choquen con este bloque, manda este.
 
 ## GG-126 y GG-127 (10/12, rama de trabajo, sin publicar)
 - **Aviso de recibos (GG-126)**: gasto fijo con «Avisar N días antes» (3 por defecto al crearlo; vacío = sin aviso; los anteriores no avisan) y compra con vencimiento opcional (`fechaPago` + `avisoDias`) salen en la campana y en «Hoy — Atención»; el recibo domiciliado avisa el día del cargo sin pedir pagar. Un gasto fijo no tiene «marca de pagado»: el aviso caduca al pasar el día y «Visto» lo apaga por aparato. Prueba `test/aviso-recibos.mjs`.
