@@ -1702,8 +1702,8 @@ function distTareasDelDia(emp, ds, idx, date){
   const d = getDistEmpData(emp.id);
   const out = [];
   if(empEnBaja(emp, ds)) return out;   // de baja ese día: no tiene tareas (ni cuentan como atrasadas)
-  (d.produccion[idx]||[]).forEach(task => out.push({k:'prod', id:task.id, text:task.text, bySelf:!!task.bySelf, done:isDistTareaDone(emp.id, ds, task.id), idx}));
-  ((d.tareasUnicas||{})[ds]||[]).forEach(task => out.push({k:'unica', id:task.id, text:task.text, bySelf:!!task.bySelf, done:isDistTareaDone(emp.id, ds, task.id)}));
+  (d.produccion[idx]||[]).forEach(task => out.push({k:'prod', id:task.id, text:task.text, bySelf:!!task.bySelf, done:isDistTareaDone(emp.id, ds, task.id), idx, prodInfo: task.prod || null}));
+  ((d.tareasUnicas||{})[ds]||[]).forEach(task => out.push({k:'unica', id:task.id, text:task.text, bySelf:!!task.bySelf, done:isDistTareaDone(emp.id, ds, task.id), prodInfo: task.prod || null}));
   ensureLimpiezaData();
   const monthKey = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}`;
   const checksMes = DB.limpieza.checksMes[monthKey] || {};
@@ -1922,7 +1922,7 @@ function dpFilaHtml(emp, ds, tk, puedeGestionar){
       </label>
       <div class="dp-tarea-txt">
         ${tk.k === 'promo' ? `<a class="dp-txt" href="#" onclick="event.preventDefault();openPromoModal(${tk.id})">${escapeHtml(tk.text)}</a>` : `<span class="dp-txt">${escapeHtml(tk.text)}</span>`}
-        <span class="dp-et-fila">${etiqueta}${origen}</span>
+        <span class="dp-et-fila">${etiqueta}${origen}${tk.prodInfo ? `<span class="dp-et dp-prod"><i class="ti ti-chef-hat"></i> ${escapeHtml(fmtNum(tk.prodInfo.cant))} ${escapeHtml(tk.prodInfo.unidad || '')}</span><button type="button" class="btn btn-fino btn-toque" onclick="distProdVerReceta('${escapeJsAttr(tk.prodInfo.tipo)}','${escapeJsAttr(tk.prodInfo.nombre)}')"><i class="ti ti-book"></i> ${gl({es:'Receta', ca:'Recepta', en:'Recipe'})}</button>` : ''}</span>
       </div>
       ${menu}
     </div>`;
@@ -2010,6 +2010,8 @@ function renderDistDetail(){
         <label><input type="radio" name="dp-rep" value="dia" id="dist-once-${sel.idx}" ${ownerSess ? '' : 'checked'}> <span>${gl({es:'Solo este día', ca:'Només aquest dia', en:'This day only'})}</span></label>
       </div>
       <button type="button" class="btn btn-fino is-on" onclick="addDistTarea(${sel.idx})"><i class="ti ti-plus"></i> ${gl({es:'Añadir', ca:'Afegir', en:'Add'})}</button>
+      <button type="button" class="btn btn-fino" onclick="openDistProduccion(${sel.idx})"><i class="ti ti-chef-hat"></i> ${gl({es:'Producción', ca:'Producció', en:'Production'})}</button>
+      ${ownerSess ? `<button type="button" class="btn btn-fino" onclick="printHojaProduccion('${selDs}')"><i class="ti ti-printer"></i> ${gl({es:'Hoja de producción', ca:'Full de producció', en:'Production sheet'})}</button>` : ''}
     </div>`;
   const dia = `
     <section class="dp-dia-panel" id="dp-dia-panel">
@@ -2229,6 +2231,115 @@ async function toggleDistTareaDone(dateStr, taskId, checked){
   d.doneDates[dateStr][taskId] = checked;
   saveDB();
   renderDistDetail();
+}
+
+/* ───────── PRODUCCIÓN en Distribución del trabajo (18/12) ─────────
+   Una tarea de Distribución puede ser «producir X»: un plato, una elaboración base o un menú, con cantidad y unidad. Es una tarea más
+   (misma cuenta «hechas / total», mismo marcar y desmarcar, «Puesta por el jefe/por mí») con un bloque `prod = {tipo, nombre, cant, unidad}`. Sale
+   con la cantidad y un botón «Receta» que abre su ficha/escandallo sin salir de Mi puesto. El propietario imprime la HOJA DE PRODUCCIÓN del día
+   (todo lo que hay que producir, por empleado y en total). No toca el stock. Se guarda dentro de la tarea (tareasUnicas / produccion), así que
+   sincroniza, tiene lápida y se fusiona como el resto de la distribución. */
+const DIST_PROD_UNIDADES = ['raciones', 'kg', 'L', 'uds', 'bandejas'];
+function distProdTexto(pr){
+  return gl({es:'Producir: ', ca:'Produir: ', en:'Produce: '}) + pr.nombre + ' × ' + fmtNum(pr.cant) + ' ' + (pr.unidad || '');
+}
+function distProdOpciones(tipo){
+  const ya = new Set(), out = [];
+  const add = n => { if(n && !ya.has(n)){ ya.add(n); out.push(n); } };
+  if(tipo === 'menu') (DB.menus || []).forEach(m => add(m.nombre));
+  else if(tipo === 'elab') (DB.recipes || []).filter(r => r.isBase && (r.area || 'cocina') === currentArea()).forEach(r => add(r.name));
+  else (DB.cartas || []).forEach(c => (c.secciones || []).forEach(sec => (sec.platos || []).forEach(p => add(p.nombre))));
+  return out.sort((a, b) => a.localeCompare(b));
+}
+function distProdTipoCambia(){
+  const tipo = document.getElementById('dprod-tipo').value, sel = document.getElementById('dprod-item');
+  const ops = distProdOpciones(tipo);
+  sel.innerHTML = `<option value="">${escapeHtml(t('label.selectDish'))}</option>` + ops.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+  const buscar = document.getElementById('dprod-item-buscar'); if(buscar) buscar.value = '';
+}
+function openDistProduccion(dayIdx){
+  const d = distDatosActuales(); if(!d) return;
+  openModal(`
+    <div class="modal-header">
+      <h3><i class="ti ti-chef-hat"></i> ${gl({es:'Producción a hacer', ca:'Producció a fer', en:'Production to do'})}</h3>
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+    </div>
+    <p class="pr-ayuda">${gl({es:'Elige qué hay que producir y cuánto. Sale como una tarea más, con su receta a un toque.', ca:'Tria què cal produir i quant. Surt com una tasca més, amb la seva recepta a un toc.', en:'Pick what to produce and how much. It appears as one more task, with its recipe one tap away.'})}</p>
+    <div class="field-row">
+      <div class="field"><label for="dprod-tipo">${gl({es:'Qué', ca:'Què', en:'What'})}</label>
+        <select id="dprod-tipo" onchange="distProdTipoCambia()">
+          <option value="plato">${gl({es:'Plato', ca:'Plat', en:'Dish'})}</option>
+          <option value="elab">${gl({es:'Elaboración base', ca:'Elaboració base', en:'Base preparation'})}</option>
+          <option value="menu">${gl({es:'Menú', ca:'Menú', en:'Set menu'})}</option>
+        </select></div>
+      <div class="field" style="flex:2"><label for="dprod-item">${gl({es:'Cuál', ca:'Quin', en:'Which'})}</label><select id="dprod-item"></select></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label for="dprod-cant">${gl({es:'Cantidad', ca:'Quantitat', en:'Amount'})}</label><input type="number" id="dprod-cant" min="0.01" step="any" inputmode="decimal" value="10"></div>
+      <div class="field"><label for="dprod-unidad">${gl({es:'Unidad', ca:'Unitat', en:'Unit'})}</label><select id="dprod-unidad">${DIST_PROD_UNIDADES.map(u => `<option value="${u}">${u}</option>`).join('')}</select></div>
+    </div>
+    <div class="dp-rep" role="radiogroup" aria-label="${escapeHtml(gl({es:'Cuándo', ca:'Quan', en:'When'}))}">
+      <label><input type="radio" name="dprod-rep" value="dia" checked> <span>${gl({es:'Solo este día', ca:'Només aquest dia', en:'This day only'})}</span></label>
+      <label><input type="radio" name="dprod-rep" value="semanal"> <span>${gl({es:'Cada ' + weekDayFull(dayIdx).toLowerCase(), ca:'Cada ' + weekDayFull(dayIdx).toLowerCase(), en:'Every ' + weekDayFull(dayIdx)})}</span></label>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-fino" onclick="closeModal()">${t('common.cancel')}</button>
+      <button class="btn btn-fino is-on" onclick="saveDistProduccion(${dayIdx})"><i class="ti ti-plus"></i> ${gl({es:'Añadir a su día', ca:'Afegir al seu dia', en:'Add to their day'})}</button>
+    </div>`);
+  distProdTipoCambia();
+  if(typeof ggSelectBuscable === 'function') ggSelectBuscable('dprod-item', gl({es:'Buscar…', ca:'Cercar…', en:'Search…'}));
+}
+function saveDistProduccion(dayIdx){
+  const d = distDatosActuales(); if(!d) return;
+  const tipo = document.getElementById('dprod-tipo').value, nombre = document.getElementById('dprod-item').value;
+  const cant = parseFloat(String(document.getElementById('dprod-cant').value).replace(',', '.')), unidad = document.getElementById('dprod-unidad').value;
+  if(!nombre){ showToast(gl({es:'Elige qué hay que producir.', ca:'Tria què cal produir.', en:'Pick what to produce.'})); return; }
+  if(!(cant > 0)){ showToast(gl({es:'Escribe una cantidad mayor que cero.', ca:'Escriu una quantitat més gran que zero.', en:'Enter an amount above zero.'})); return; }
+  const prod = {tipo, nombre, cant: Math.round(cant * 100) / 100, unidad};
+  const text = distProdTexto(prod), bySelf = !isOwnerSession();
+  const dia = (document.querySelector('input[name="dprod-rep"]:checked') || {}).value === 'dia';
+  if(dia){
+    const ds = dateStr(getWeekDates(distWeekOffset)[dayIdx]);
+    if(!d.tareasUnicas[ds]) d.tareasUnicas[ds] = [];
+    if(d.tareasUnicas[ds].some(x => x.text.trim().toLowerCase() === text.toLowerCase())){ showToast(t('msg.taskAlreadyExists')); return; }
+    d.tareasUnicas[ds].push({id: genId(), text, bySelf, prod});
+  } else {
+    if(!d.produccion[dayIdx]) d.produccion[dayIdx] = [];
+    if(d.produccion[dayIdx].some(x => x.text.trim().toLowerCase() === text.toLowerCase())){ showToast(t('msg.taskAlreadyExists')); return; }
+    d.produccion[dayIdx].push({id: genId(), text, bySelf, prod});
+  }
+  saveDB(); closeModal(); renderDistDetail();
+  showToast(gl({es:'Producción añadida', ca:'Producció afegida', en:'Production added'}));
+}
+function distProdVerReceta(tipo, nombre){
+  let cuerpo;
+  if(tipo === 'menu'){
+    const m = (DB.menus || []).find(x => x.nombre === nombre);
+    cuerpo = m ? `<h4>${escapeHtml(nombre)}</h4>${(m.grupos || []).map(g => `<div class="es-tit">${escapeHtml(g.nombre || '')}</div><ul class="dp-ings">${(g.opciones || []).map(o => `<li><span>${escapeHtml(o.nombre || '')}</span></li>`).join('')}</ul>`).join('')}`
+      : `<div class="empty es-vacio">${gl({es:'Ya no existe ese menú.', ca:'Ja no existeix aquest menú.', en:'That set menu no longer exists.'})}</div>`;
+  } else cuerpo = dpCargoDetalleHtml(tipo === 'elab' ? 'elab' : 'plato', nombre);
+  openModal(`<div class="modal-header"><h3><i class="ti ti-book"></i> ${gl({es:'Receta', ca:'Recepta', en:'Recipe'})}</h3><button class="modal-close" onclick="closeModal()">&times;</button></div><div class="dp-cargo-det">${cuerpo}</div>`, {xl: true});
+}
+// Hoja de producción del día (solo propietario): por empleado y el total de cada cosa. También sale impresa: lo que se ve en pantalla se imprime.
+function distProdDelDia(ds){
+  const date = new Date(ds + 'T12:00:00'), idx = (date.getDay() + 6) % 7, filas = [];
+  (DB.employees || []).filter(e => e && e.activo !== false && (e.area || 'cocina') === currentArea()).forEach(e => {
+    distTareasDelDia(e, ds, idx, date).filter(x => x.prodInfo).forEach(x => filas.push({emp: e.name, hecho: !!x.done, ...x.prodInfo}));
+  });
+  return filas;
+}
+function printHojaProduccion(ds){
+  if(!isOwnerSession()) return;
+  const filas = distProdDelDia(ds);
+  if(!filas.length){ showToast(gl({es:'Ese día no hay producción asignada.', ca:'Aquest dia no hi ha producció assignada.', en:'No production assigned that day.'})); return; }
+  const tot = {}; filas.forEach(f => { const k = f.tipo + '|' + f.nombre + '|' + f.unidad; tot[k] = tot[k] || {nombre: f.nombre, unidad: f.unidad, cant: 0}; tot[k].cant += Number(f.cant) || 0; });
+  const por = {}; filas.forEach(f => { (por[f.emp] = por[f.emp] || []).push(f); });
+  const body = `${printReportHeaderHtml(gl({es:'Hoja de producción', ca:'Full de producció', en:'Production sheet'}), fechaImpresaLegible ? fechaImpresaLegible(ds) : ds)}
+    <h3>${gl({es:'Total del día', ca:'Total del dia', en:'Day total'})}</h3>
+    <table><thead><tr><th>${gl({es:'Producir', ca:'Produir', en:'Produce'})}</th><th>${gl({es:'Cantidad', ca:'Quantitat', en:'Amount'})}</th></tr></thead><tbody>${Object.values(tot).map(x => `<tr><td>${escapeHtml(x.nombre)}</td><td><b>${escapeHtml(fmtNum(Math.round(x.cant * 100) / 100))} ${escapeHtml(x.unidad || '')}</b></td></tr>`).join('')}</tbody></table>
+    <h3>${gl({es:'Por persona', ca:'Per persona', en:'By person'})}</h3>
+    ${Object.entries(por).map(([n, fs]) => `<h4>${escapeHtml(n)}</h4><table><tbody>${fs.map(f => `<tr><td style="width:26px">☐</td><td>${escapeHtml(f.nombre)}</td><td><b>${escapeHtml(fmtNum(f.cant))} ${escapeHtml(f.unidad || '')}</b></td></tr>`).join('')}</tbody></table>`).join('')}`;
+  printReportWindow(gl({es:'Hoja de producción', ca:'Full de producció', en:'Production sheet'}), body);
 }
 function addDistTarea(dayIdx){
   const inp = document.getElementById('dist-tarea-'+dayIdx);

@@ -12,7 +12,7 @@ Los demás pendientes antiguos siguen en `docs/PENDIENTES.md`, `docs/PENDIENTE.m
 
 ### A · Lo que hace Claude (Yo)
 - [ ] **Publicar** lo de la rama (batería + `deploy/actualizar.sh` + merge) y comprobar la web de pedidos con una demo.
-- [ ] **Producción en Distribución del trabajo** (pedido 18/12): asignar a un empleado un plato, elaboración o menú para producir (cantidad, día, receta a un toque, hoja de producción imprimible). Diseño abajo.
+- [x] **Producción en Distribución del trabajo** (18/12, en la rama y en batería): botón «Producción» junto a «Añadir» (plato, elaboración o menú, cantidad, día o cada semana), receta a un toque y «Hoja de producción» imprimible. Pendiente a futuro: que al marcarla hecha sume al stock de la elaboración.
 - [ ] **Web nueva** (aparcada): imágenes, composición, movimiento y contenido de cada panel (`docs/web-nueva/PLAN-MANANA.md`). Hace falta lo del dueño (textos, fecha del libro, glosario, 3 diseños).
 - [ ] Control Center (`cc.mjs`): registrar las tandas hechas.
 - [ ] `plan360.mjs` (Mantenimiento) falló 2 veces de madrugada y pasa de día: dependencia de la hora por localizar.
