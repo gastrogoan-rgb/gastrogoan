@@ -108,6 +108,43 @@ await caso('COBRO real con combo: la venta es de 12,00 y sus líneas suman 12,00
   assert.deepEqual(errs, []); await page.close();
 });
 
+await caso('Revisión independiente: lo YA pagado online no se toca con combos (el cliente pagó 13 €), ni los pedidos que llegan resueltos de la web', async () => {
+  const {page} = await abrir(1280, 800);
+  const r = await page.evaluate(() => {
+    DB.promos = [{id: 7200, fecha: todayStr(), titulo: 'Combo burger', descripcion: '', responsableId: null, recurrence: null, hasta: null, menuItemName: 'Combo: Hamburguesa de ternera + Caña de cerveza', menuItemPlatoId: null, discountPct: null, descTipo: 'combo', comboPlatos: [{id: '103', nombre: 'Hamburguesa de ternera'}, {id: '104', nombre: 'Caña de cerveza'}], comboPrecio: 12, descImporte: null, precioEspecial: null, horaInicio: null, horaFin: null, maxUses: null, usedDates: {}, done: false, doneDates: {}, zona: 'sala'}];
+    const L = (id, n, p, extra) => Object.assign({lineId: genId(), platoId: id, recipeId: null, name: n, price: p, qty: 1, tanda: 'Principales', estado: null, marchada: 0, bebida: false, notas: '', vale: 1}, extra || {});
+    const normal = {id: 8801, tableId: 4, tipo: 'mesa', status: 'abierta', items: [L(103, 'Hamburguesa de ternera', 14), L(104, 'Caña de cerveza', 2.5)], tandas: ['Principales'], createdAt: new Date().toISOString()};
+    const pagado = {id: 8802, tableId: 5, tipo: 'mesa', status: 'abierta', items: [L(103, 'Hamburguesa de ternera', 14, {pagadoOnline: true}), L(104, 'Caña de cerveza', 2.5, {pagadoOnline: true})], tandas: ['Principales'], createdAt: new Date().toISOString()};
+    const web = {id: 8803, tableId: null, tipo: 'takeaway', origenOnline: true, status: 'pendiente-online', items: [L(103, 'Hamburguesa de ternera', 14), L(104, 'Caña de cerveza', 2.5)], tandas: [], createdAt: new Date().toISOString()};
+    return {normal: orderTotal(normal), pagado: orderTotal(pagado), web: orderTotal(web)};
+  });
+  assert.equal(r.normal, 12); assert.equal(r.pagado, 16.5, JSON.stringify(r)); assert.equal(r.web, 16.5, JSON.stringify(r));
+  await page.close();
+});
+
+await caso('Revisión independiente: al abrir el cobro y volver, dos líneas con NOTAS distintas no se funden (con 2×1 de la hamburguesa a 14 €: «sin cebolla» y «poco hecha»)', async () => {
+  const {page, errs} = await abrir(1280, 800);
+  const r = await page.evaluate(async () => {
+    DB.promos = [{id: 7300, fecha: todayStr(), titulo: '2×1', descripcion: '', responsableId: null, recurrence: null, hasta: null, menuItemName: 'Hamburguesa de ternera', menuItemPlatoId: 103, discountPct: null, descTipo: 'nxm', nxmN: 2, nxmM: 1, descImporte: null, precioEspecial: null, horaInicio: null, horaFin: null, maxUses: null, usedDates: {}, done: false, doneDates: {}, zona: 'sala'}];
+    const o = DB.tpvOrders.find(x => x.id === 903);
+    const mk = nota => ({lineId: genId(), platoId: 103, recipeId: null, name: 'Hamburguesa de ternera', price: 14, qty: 1, tanda: 'Principales', notas: nota, vale: 1, nxm: {id: 7300, n: 2, m: 1}, originalPrice: 14});
+    o.items = [mk('sin cebolla'), mk('poco hecha')];
+    const antes = orderTotal(o), foto = () => o.items.map(l => [l.qty, l.price, l.notas, !!l.nxmGratis]);
+    openPaymentModal(903); await new Promise(r => setTimeout(r, 250));
+    const cobro = foto(), totalCobro = orderTotal(o);
+    closeModal(); renderTableOrderModal(903); await new Promise(r => setTimeout(r, 250));
+    return {antes, cobro, totalCobro, vuelta: foto()};
+  });
+  assert.equal(r.antes, 14); assert.equal(r.totalCobro, 14, JSON.stringify(r));
+  assert.deepEqual(r.vuelta, [[1, 14, 'sin cebolla', false], [1, 14, 'poco hecha', false]], JSON.stringify(r));
+  assert.deepEqual(errs, []); await page.close();
+});
+
+await caso('Revisión independiente: un plato con varias promociones, la primera fuera de franja → web y app eligen la MISMA (la que vale ahora)', async () => {
+  const web = await page0web();
+  assert.ok(web.ok, JSON.stringify(web));
+});
+
 await caso('Sin combo, o con la promoción fuera de día, nada cambia (burger + caña = 16,50)', async () => {
   const {page} = await abrir(1280, 800);
   const r = await page.evaluate(() => {
@@ -155,6 +192,25 @@ await caso('La ventana de promociones ofrece «Combo», con lista de platos con 
   assert.match(r.prev, /16,50/); assert.match(r.etiqueta, /Combo/);
   assert.deepEqual(errs, []); await page.close();
 });
+
+async function page0web(){
+  const {semilla} = await import('./_semilla-publica.mjs');
+  const w = await browser.newPage(); await w.setViewport({width: 390, height: 800});
+  await w.setRequestInterception(true);
+  w.on('request', r => /firebase|firebaseio|gstatic|googleapis|qrserver/.test(r.url()) ? r.abort() : r.continue());
+  await w.goto(`http://localhost:${PORT}/dist/reservagastrogoan.html`, {waitUntil:'domcontentloaded'}); await new Promise(r => setTimeout(r, 500));
+  const r = await w.evaluate(sd => {
+    const ahora = new Date(), m = ahora.getHours() * 60 + ahora.getMinutes(), hh = x => String(Math.floor(((x % 1440) + 1440) % 1440 / 60)).padStart(2, '0') + ':' + String(((x % 1440) + 1440) % 1440 % 60).padStart(2, '0');
+    sd.promos = [
+      {menuItemPlatoId: 11, discountPct: 20, descTipo: 'pct', horaInicio: hh(m + 120), horaFin: hh(m + 180)},      // la primera: fuera de franja
+      {menuItemPlatoId: 11, discountPct: 0, descTipo: 'nxm', nxmN: 2, nxmM: 1, horaInicio: null, horaFin: null}];   // la segunda: vale ahora
+    window.DB = DB = sd; businessInfoLoadedOnce = true; currentTab = 'takeaway'; cart.length = 0;
+    changeCartQty(11, 1, 1, 'Croquetas de jamón', 9.5); changeCartQty(11, 1, 1, 'Croquetas de jamón', 9.5);
+    const pr = getActivePromoForPlatoPublic(11);
+    return {ok: !!pr && pr.descTipo === 'nxm' && cartSubtotal() === 9.5, tipo: pr && pr.descTipo, subtotal: cartSubtotal()};
+  }, semilla());
+  await w.close(); return r;
+}
 
 console.log('\n' + '═'.repeat(60) + '\n' + (fallos ? `❌ ${fallos} caso(s) fallaron` : '✅ todos los casos pasaron'));
 await browser.close(); process.exitCode = fallos ? 1 : 0;
