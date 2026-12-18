@@ -1255,7 +1255,7 @@ function tpvNxMMaterializarSolo(order){
       if(faltan <= 0) return;
       const k = Math.min(faltan, l.qty); faltan -= k;
       const marchadas = Math.min(k, l.marchada || 0);
-      const libre = Object.assign({}, l, {lineId: genId(), qty: k, price: 0, originalPrice: l.price, nxmGratis: true, marchada: marchadas || undefined, promoTxt: l.promoTxt});
+      const libre = Object.assign({}, l, {lineId: genId(), qty: k, price: 0, nxmBase: l.price, nxmGratis: true, marchada: marchadas || undefined, promoTxt: l.promoTxt});
       if(!libre.marchada) delete libre.marchada;
       if(l.modificadores) libre.modificadores = l.modificadores.map(x => Object.assign({}, x));
       l.qty -= k; if(l.marchada) l.marchada = Math.max(0, l.marchada - marchadas);
@@ -1264,13 +1264,18 @@ function tpvNxMMaterializarSolo(order){
     });
   });
 }
+// Dos líneas se pueden fundir en una SOLO si son la misma en todo lo que importa (notas, extras, tanda, vale, pagada online): si no, se perdería una nota.
+function tpvLineaIgual(a, b){
+  const mods = x => JSON.stringify((x.modificadores || []).map(m => [m.nombre, Number(m.precio) || 0]).sort());
+  return (a.tanda || '') === (b.tanda || '') && (a.vale || 1) === (b.vale || 1) && (a.notas || '') === (b.notas || '') && mods(a) === mods(b) && !!a.pagadoOnline === !!b.pagadoOnline && !!a.bebida === !!b.bebida;
+}
 function tpvNxMDesmaterializar(order){ tpvNxMDesmaterializarSolo(order); tpvComboDesmaterializar(order); }
 function tpvNxMDesmaterializarSolo(order){
   if(!order || !(order.items || []).some(l => l && l.nxmGratis)) return;
   order.items.filter(l => l.nxmGratis).forEach(libre => {
-    const pago = order.items.find(l => !l.nxmGratis && l.nxm && libre.nxm && l.nxm.id === libre.nxm.id && l.platoId === libre.platoId && l.price === libre.originalPrice && (l.tanda || '') === (libre.tanda || '') && (l.vale || 1) === (libre.vale || 1));
+    const pago = order.items.find(l => !l.nxmGratis && l.nxm && libre.nxm && l.nxm.id === libre.nxm.id && l.platoId === libre.platoId && l.price === libre.nxmBase && tpvLineaIgual(l, libre));
     if(pago){ pago.qty += libre.qty; if(libre.marchada) pago.marchada = (pago.marchada || 0) + libre.marchada; }
-    else { libre.price = libre.originalPrice; delete libre.nxmGratis; return; }
+    else { libre.price = libre.nxmBase; delete libre.nxmGratis; delete libre.nxmBase; return; }
     order.items.splice(order.items.indexOf(libre), 1);
   });
 }
@@ -1279,7 +1284,9 @@ function tpvNxMDesmaterializarSolo(order){
    cada unidad del combo a una línea de 1 unidad con su precio repartido (IVA por línea correcto) y al volver a la comanda se deshace—. El cálculo es
    `comboCalcular` (js/core.js). No entran las líneas con 2×1 ni las ya materializadas. */
 function tpvComboLineasUsables(order){
-  return (order.items || []).filter(l => l && !l.nxm && !l.nxmGratis && !l.comboId && l.platoId != null && l.price > 0);
+  // Nunca sobre lo que ya llegó resuelto: pedidos de la web (los descuenta la app al recibirlos) y líneas pagadas online (el cliente ya pagó ESE precio).
+  if(order.origenOnline) return [];
+  return (order.items || []).filter(l => l && !l.nxm && !l.nxmGratis && !l.comboId && !l.pagadoOnline && !l.pagoOnlinePendiente && l.platoId != null && l.price > 0);
 }
 function tpvComboCalcular(order){
   if(typeof comboCalcular !== 'function' || typeof combosActivosAhora !== 'function') return {ahorro: 0, sets: []};
@@ -1293,7 +1300,7 @@ function tpvComboMaterializar(order){
   sets.forEach(st => st.partes.forEach(pt => {
     const l = pt.ref, idx = order.items.indexOf(l); if(idx < 0 || l.qty < 1) return;
     const marchada = (l.marchada || 0) > 0 ? 1 : 0;
-    const nueva = Object.assign({}, l, {lineId: genId(), qty: 1, price: pt.nuevo, originalPrice: l.price, comboId: st.combo.id});
+    const nueva = Object.assign({}, l, {lineId: genId(), qty: 1, price: pt.nuevo, comboBase: l.price, comboId: st.combo.id});
     if(l.modificadores) nueva.modificadores = l.modificadores.map(x => Object.assign({}, x));
     if(marchada) nueva.marchada = 1; else delete nueva.marchada;
     l.qty -= 1; if(marchada) l.marchada = Math.max(0, l.marchada - 1);
@@ -1304,9 +1311,9 @@ function tpvComboMaterializar(order){
 function tpvComboDesmaterializar(order){
   if(!order || !(order.items || []).some(l => l && l.comboId)) return;
   order.items.filter(l => l.comboId).forEach(c => {
-    const pago = order.items.find(l => !l.comboId && !l.nxmGratis && l.platoId === c.platoId && l.price === c.originalPrice && (l.tanda || '') === (c.tanda || '') && (l.vale || 1) === (c.vale || 1) && (l.notas || '') === (c.notas || ''));
+    const pago = order.items.find(l => !l.comboId && !l.nxmGratis && l.platoId === c.platoId && l.price === c.comboBase && tpvLineaIgual(l, c));
     if(pago){ pago.qty += c.qty; if(c.marchada) pago.marchada = (pago.marchada || 0) + c.marchada; order.items.splice(order.items.indexOf(c), 1); }
-    else { c.price = c.originalPrice; delete c.comboId; }
+    else { c.price = c.comboBase; delete c.comboId; delete c.comboBase; }
   });
 }
 

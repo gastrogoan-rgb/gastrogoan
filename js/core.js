@@ -8951,7 +8951,7 @@ function combosActivosAhora(){
 // Pedido de la web: las unidades que forman un combo pasan a líneas de 1 unidad al precio repartido (la app decide; la web solo enseñó el total).
 function aplicarComboPedidoPublico(lineas){
   const combos = combosActivosAhora(); if(!combos.length) return lineas;
-  const usables = lineas.filter(x => x.plato && !x.nxmGratis && !(getActivePromoForDish(x.plato.nombre, x.plato.id) || {}).nxmN);
+  const usables = lineas.filter(x => x.plato && !x.nxmGratis && x.price > 0 && !(getActivePromoForDish(x.plato.nombre, x.plato.id) || {}).nxmN);
   const {sets} = comboCalcular(usables.map(x => ({ref: x, id: String(x.plato.id), price: x.price, qty: x.qty})), combos.map(cb => Object.assign({}, cb, {comboPlatos: (cb.comboPlatos || []).map(z => ({id: String(z.id), nombre: z.nombre}))})));
   if(!sets.length) return lineas;
   const resultado = lineas.slice();

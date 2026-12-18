@@ -2577,14 +2577,16 @@ function getActiveCartas(){
 // usos porque el mirror público (getActivePromosForSync, js/core.js) ya
 // deja de publicar la promo en cuanto se agota el cupo del día.
 function getActivePromoForPlatoPublic(platoId){
-  const promo = (DB.promos||[]).find(p => p.menuItemPlatoId === platoId);
-  if(!promo) return null;
-  if(!promo.horaInicio || !promo.horaFin) return promo;
+  // La PRIMERA promo de ese plato que vale AHORA (como getActivePromoForDish de la app): si la primera está fuera de franja se mira la siguiente.
+  // Antes se miraba solo la primera y la web y la app podían elegir promos distintas (y el pago con tarjeta no cuadraba).
   const toMin = hhmm => { const [h,m] = (hhmm||'').split(':').map(Number); return (h||0)*60+(m||0); };
   const nowMin = new Date().getHours()*60 + new Date().getMinutes();
-  const start = toMin(promo.horaInicio), end = toMin(promo.horaFin);
-  const active = end > start ? (nowMin >= start && nowMin < end) : (nowMin >= start || nowMin < end);
-  return active ? promo : null;
+  return (DB.promos||[]).find(promo => {
+    if(promo.menuItemPlatoId !== platoId) return false;
+    if(!promo.horaInicio || !promo.horaFin) return true;
+    const start = toMin(promo.horaInicio), end = toMin(promo.horaFin);
+    return end > start ? (nowMin >= start && nowMin < end) : (nowMin >= start || nowMin < end);
+  }) || null;
 }
 // Mismo cálculo que la caja (promoPrecioAplicado, js/app.js): −N %, −N € o «a N €» (nunca más caro que el normal).
 function promoDiscountedPrice(precio, promo){
@@ -2651,7 +2653,7 @@ function combosBannerHtml(){
 }
 function cartComboAhorro(){
   const combos = combosActivosWeb(); if(!combos.length) return 0;
-  const usables = cart.filter(l => { const pr = getActivePromoForPlatoPublic(l.recipeId); return !(pr && pr.descTipo === 'nxm'); });
+  const usables = cart.filter(l => { const pr = getActivePromoForPlatoPublic(l.recipeId); return l.price > 0 && !(pr && pr.descTipo === 'nxm'); });
   return comboCalcular(usables.map(l => ({ref: l, id: String(l.recipeId), price: l.price, qty: l.qty})), combos).ahorro;
 }
 // Subtotal del pedido ya con el 2×1 aplicado: es el que se usa para el mínimo, el envío gratis, la propina, el código y el cobro.
