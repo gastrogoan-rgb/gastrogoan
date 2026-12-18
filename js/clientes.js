@@ -757,6 +757,8 @@ function valeDeshacerCanje(id){
   if(!Array.isArray(v.canjes)) v.canjes = valeCanjes(v).slice();
   let i = v.canjes.length - 1; while(i >= 0 && v.canjes[i] && v.canjes[i].devuelto) i--;
   if(i < 0) return;
+  // Un canje hecho al cobrar en el TPV tiene su venta: devolver el saldo dejaría la venta cobrada con el vale Y el vale gastable otra vez.
+  if(v.canjes[i].venta){ showToast(gl({es:'Ese canje pagó una venta del TPV: para devolver el saldo, anula esa venta (el vale se devuelve solo).', ca:'Aquest bescanvi va pagar una venda del TPV: per tornar el saldo, anul·la aquesta venda (el val es torna sol).', en:'That redemption paid a POS sale: to give the balance back, cancel that sale (the voucher is returned automatically).'}), 6000); return; }
   v.canjes[i].devuelto = true; v.canjes[i].devueltoEn = new Date().toISOString();
   v.redeemed = false; v.redeemedAt = null;
   valeAsientoCanje(v);
