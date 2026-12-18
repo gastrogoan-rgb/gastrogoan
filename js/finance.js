@@ -480,7 +480,8 @@ function conVentasEnCache(fn){
   try{ return fn(); }finally{ ventasActivasCache = null; }
 }
 function salesTotalForRange(startDate, endDate){
-  return activeSales().filter(s=>s.date>=startDate && s.date<=endDate).reduce((sum,s)=>sum+s.total,0);
+  // Sin la propina (no es facturación del negocio): igual que la pestaña Ventas y los KPIs del coach (decisión del dueño, 18/12).
+  return activeSales().filter(s=>s.date>=startDate && s.date<=endDate).reduce((sum,s)=>sum+s.total-(parseFloat(s.propina)||0),0);
 }
 function salesTotalForMonth(year, month){
   const start = `${year}-${String(month+1).padStart(2,'0')}-01`;

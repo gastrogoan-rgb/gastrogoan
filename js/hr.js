@@ -2880,7 +2880,10 @@ const GE = (function(){
     document.getElementById('pe-otros').value = config().peOtrosPct || '';
     // Food cost REAL del mes en curso, para compararlo con el objetivo sin ir a otra pantalla.
     const hoy = new Date(), fn = facturacionNetaMes(hoy.getMonth(), hoy.getFullYear());
-    const real = fn > 0 ? totalVariablesNetoMes(hoy.getMonth(), hoy.getFullYear()) / fn * 100 : null;
+    // Food cost = lo que gastas en PRODUCTO (materia prima, bebidas, café); no cuenta comisiones, envíos, limpieza ni packaging (decisión del dueño, 18/12): «Usarlo» fija el objetivo y
+    // las comisiones ya van en «otros costes variables», así no se cuentan dos veces.
+    const enProducto = v => ['MATERIA PRIMA', 'BEBIDAS', 'CAFÉ/INFUSIONES'].includes(v.categoria);
+    const real = fn > 0 ? variablesMes(hoy.getMonth(), hoy.getFullYear()).filter(enProducto).reduce((s, v) => s + (parseFloat(v.importe) || 0), 0) / fn * 100 : null;
     document.getElementById('pe-fc-real').innerHTML = real == null ? '' : `${gl({es:'Tu food cost real este mes: ', ca:'El teu food cost real aquest mes: ', en:'Your actual food cost this month: '})}<b>${pct1(real)} %</b> <button type="button" class="btn btn-sm" onclick="GE.peUsarFoodCostReal(${Math.round(real)})">${gl({es:'Usarlo', ca:'Fer-lo servir', en:'Use it'})}</button>`;
     calcPE();
   }
@@ -3790,8 +3793,8 @@ const GE = (function(){
     const realOG = capexCuotaMes(activeMonth, teYear) + capexContado + realComisiones;
     const impMes = impuestoMes(activeMonth, teYear);
     const realBenPreTax = facNeta - realPer - realGF - realMP - realOG;
-    // Igual que resultadoMes(): el "Beneficio/Ahorro" descuenta también el impuesto sobre
-    // beneficios para que coincida con el "Resultado Neto" de la Cuenta de Resultados.
+    // «Lo que queda en caja» (antes «Beneficio/Ahorro»): es una cifra de CAJA, no el Resultado neto de la Cuenta de Resultados. Resta el sueldo del titular y la cuota entera
+    // del préstamo (que la contabilidad sustituye por amortización + intereses), y por eso no tiene por qué coincidir con ella (decisión del dueño, 18/12). Descuenta el impuesto.
     const realBen = realBenPreTax - impMes;
 
     // IVA: Modelo 303 se liquida trimestralmente, no cada mes — se muestra el acumulado
