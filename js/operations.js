@@ -2615,7 +2615,7 @@ function registerPedidoComoGastoVariable(o){
   const envio = providerShippingCost(getProviderByName(o.supplier), pedidoOrderedBase(o));
   if(!Object.keys(byGroup).length && envio <= 0){ o.gvCreated = true; return; }
   const fecha = todayStr();
-  const d = new Date(fecha);
+  const d = new Date(fecha + 'T12:00:00');   // 'AAAA-MM-DD' a secas se lee como UTC: en husos por detrás de UTC el día 1 caía en el mes anterior
   // Fecha de pago por defecto: 30 días desde la recepción (el plazo más
   // habitual con proveedores), editable luego desde el aviso de facturas
   // pendientes — no es más que un recordatorio, no afecta a ningún cálculo.
@@ -3890,7 +3890,7 @@ function pfGastoDesdeFactura(o, previos){
   });
   const base = previos[0] || null;
   const fecha = base ? base.fecha : todayStr();
-  const d = new Date(fecha);
+  const d = new Date(fecha + 'T12:00:00');   // ver arriba: nunca new Date('AAAA-MM-DD') para sacar mes y año
   // GG-122: si el gasto ya existía conserva su fecha y su forma de pago; si no, las de la compra.
   const pago = base && base.fechaPago ? {fechaPago: base.fechaPago, ...(base.formaPago ? {formaPago: base.formaPago} : {})} : pagoDeCompra(o, o.supplier, fecha);
   const pagada = previos.length > 0 && previos.every(v => v.pagada);

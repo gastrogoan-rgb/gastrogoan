@@ -37,6 +37,14 @@ Los demás pendientes antiguos siguen en `docs/PENDIENTES.md`, `docs/PENDIENTE.m
 - [ ] **LaLiga y servidor** (ver análisis siguiente): decidir cuándo mover app y web comercial; activar el vigilante; segundo servidor.
 - [ ] Prueba de alta completa de un cliente nuevo en el dominio real; cobro automático del Plan 360 con Stripe; Glovo/Uber/Just Eat; ventas una a una en la nube (encender por negocio); cobro que se cuelga (sin causa confirmada).
 
+### Auditoría contable independiente (18/12 noche): decisiones de CRITERIO para el dueño (no se tocaron sus cifras)
+Arreglados con prueba (`test/revision-gestion.mjs`): reserva de IVA de Tesorería con compensación de trimestres a favor, fecha local de los vales univalentes y mes/año de los gastos automáticos. **Quedan por decidir contigo** (la cifra depende de qué quieres que signifique):
+- **Tesorería «Beneficio/Ahorro» ≠ Resultado neto de la Cuenta de Resultados**: Tesorería es de caja (incluye el sueldo del titular de un autónomo y la cuota entera del préstamo); la Cuenta de Resultados usa amortización + intereses. ¿Se deja de caja y se cambia la etiqueta/comentario, o se iguala? El Punto de equilibrio manual también suma el titular y la cuota.
+- **Venta anulada que llevaba señal**: el paquete del gestor y el 303 difieren en 20 € de base / 2 € de IVA por periodo si la rectificativa cae en otro trimestre. Caso raro; hay que decidirlo con el gestor.
+- **«Ventas» con y sin propina**: el Panel y Tesorería suman `sale.total` (con propina); la pestaña Ventas la resta. ¿Una sola definición?
+- **«Tu food cost real este mes»** cuenta TODAS las compras variables (comisiones de Stripe, envíos…); «Usarlo» lo fija como objetivo y puede duplicar la comisión del datáfono.
+- Código muerto: `libroIngresos` (js/hr.js) no incluye vales univalentes y nadie lo llama; si se reactiva, su IVA no cuadra con el 303.
+
 ### LaLiga: análisis y recomendación (18/12)
 - **Hoy:** solo `reservas.gastrogoan.com` sale de un servidor propio (Hetzner, IP 5.222.10.11). La app, el panel y la web comercial siguen en Cloudflare Pages, que algunos operadores bloquean en partidos.
 - **Qué sufre cada cosa en un bloqueo:** la app instalada abre desde su copia guardada (`sw.js`) y los datos van por Firebase (Google), pero **quien abre por primera vez, o con la copia borrada** (Safari de iPhone la borra tras ~7 días sin uso), no entra. La web comercial (`gastrogoan.com`) la ve un cliente nuevo: **es la que más duele al vender**.
