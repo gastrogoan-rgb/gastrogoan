@@ -2074,12 +2074,23 @@ function apuntarDetalle(txt){
    no se puede DISTINGUIR eso de una red lenta cualquiera; el mensaje es
    honesto para los dos casos y el botón de reintentar cubre ambos. */
 function showSaturacion(){
+  // El mismo «Detalle técnico» plegado que la pantalla de error: este aviso sale por una causa que NO se distingue de fuera (nube llena, red lenta,
+  // enlace que no resuelve), y sin la traza no hay forma de saber cuál por teléfono.
+  const traza = detalleTecnico.length
+    ? `<details style="margin-top:14px;text-align:left">
+         <summary style="font-size:12px;color:var(--muted);cursor:pointer">Detalle técnico</summary>
+         <div style="font-size:11px;color:var(--muted);overflow-wrap:break-word;margin-top:6px;line-height:1.5">
+           ${detalleTecnico.map(x => escapeHtml(x)).join('<br>')}
+           <br>${escapeHtml(location.href)}
+         </div>
+       </details>` : '';
   document.getElementById('app').innerHTML = `
     <div class="error-box">
       <div class="icon warn-icon" aria-hidden="true"></div>
       <h2>${escapeHtml(t('error.saturacion.title'))}</h2>
       <p style="font-size:14px;color:var(--muted);line-height:1.55">${t('error.saturacion.body')}</p>
       <button class="btn btn-primary" style="margin-top:18px" onclick="location.reload()">${t('common.retry')}</button>
+      ${traza}
     </div>
   `;
 }
