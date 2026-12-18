@@ -20,7 +20,7 @@ Los demás pendientes antiguos siguen en `docs/PENDIENTES.md`, `docs/PENDIENTE.m
 - [ ] **Pruebas independientes del año, ANTES del 1/1/2027** (≈25 pruebas con fechas fijas de 2026 fallarían ese día y pondrían rojo el CI de GitHub; no son fallos de la app). Lista en `docs/PLAN-DE-TRABAJO-APP.md` (registro del 18/12 noche).
 - [ ] Que la producción sume al stock: pendiente de definir la unidad de cada elaboración (sumar en otra unidad sería peor que no sumar).
 - [ ] Repasar con ojos nuevos lo que solo cubrieron pruebas: Reservas, Take away, Cobros, módulos de Sala, Gestión Económica (auditoría contable independiente).
-- [ ] Herramientas automáticas de seguridad (gitleaks, Semgrep, `npm audit`, cabeceras) y repasado global de fallos de copias viejas (sección 3).
+- [~] Herramientas automáticas de seguridad (18/12): **hecho** búsqueda de claves en todo lo versionado (solo sale la `apiKey` pública de Firebase de la plataforma, que no es un secreto; ninguna clave privada, de Stripe, de GitHub ni de AWS), cabeceras de los 4 dominios correctas (HSTS, CSP, nosniff; `app` y `admin` con X-Frame-Options; `reservas` embebible a propósito) y `npm audit`: 5 avisos altos, TODOS en herramientas de pruebas (puppeteer, ws, zod), que no viajan al cliente. **Falta**: Semgrep y gitleaks (no se pueden descargar desde este entorno; mejor en GitHub Actions) y el repasado global de fallos de copias viejas (sección 3).
 - [ ] Importar liquidaciones de Glovo/Uber/Just Eat cuando haya ficheros reales; combos y promociones: llevar el cupo diario (`maxUses`) también a combos.
 
 ### B · Lo que hace el dueño (Tú)
