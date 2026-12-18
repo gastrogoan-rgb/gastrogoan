@@ -1366,6 +1366,7 @@ function getDistEmpData(empId){
 // la semana.
 function promoWeekday(p){ return new Date(p.fecha+'T00:00:00').getDay(); }
 function promoOccursOn(p, ds){
+  // El día de inicio (`fecha`) siempre cuenta, también en un rango con días concretos: así lo fija test/promo-tipos (decisión de diseño pendiente de confirmar con el dueño).
   if(p.fecha === ds) return true;
   if(p.recurrence === 'weekly' && ds > p.fecha && (!p.hasta || ds <= p.hasta)){
     return new Date(ds+'T00:00:00').getDay() === promoWeekday(p);
@@ -3177,6 +3178,9 @@ function mergeClients(sourceId, targetId){
   if(!target.email && source.email) target.email = source.email;
   if(!target.cp && source.cp) target.cp = source.cp;
   if(!target.cumpleanos && source.cumpleanos) target.cumpleanos = source.cumpleanos;
+  // Una BAJA de marketing no se pierde al fusionar: si cualquiera de los dos no quiere novedades, el resultado tampoco (RGPD/LSSI). Y los no-show se suman.
+  if(source.marketingConsent === false || target.marketingConsent === false) target.marketingConsent = false;
+  target.noShows = (target.noShows || 0) + (source.noShows || 0);
   if(source.notes){
     target.notes = target.notes ? `${target.notes}\n${source.notes}` : source.notes;
   }
@@ -3407,6 +3411,12 @@ function eraseClientDataRGPD(id){
     c.marketingConsent = false;
     c.erasedAt = new Date().toISOString();
     (DB.giftVouchers||[]).forEach(v => { if(v.clienteId===id){ v.paraNombre = ''; v.clienteNombre = ''; } });
+    // También lo que cuelga de ese cliente en Reservas y pedidos abiertos y en la papelera (la ficha ya no es el único sitio con su nombre y teléfono). Las VENTAS cobradas
+    // no se tocan: el ticket/factura se conserva por obligación fiscal.
+    const anon = t('label.erasedClientName');
+    (DB.reservations||[]).forEach(r => { if(r.clientId===id){ r.clientName = anon; r.clientPhone = ''; r.clientEmail = ''; r.notes = ''; } });
+    (DB.tpvOrders||[]).forEach(o => { if(o.clientId===id){ o.clienteNombre = anon; o.clienteTelefono = ''; o.clienteEmail = ''; o.clienteDireccion = ''; } });
+    (DB.trash||[]).forEach(x => { if(x && x.type === 'client' && x.item && x.item.id === id){ x.item.name = anon; x.item.phone = ''; x.item.email = ''; x.item.allergies = ''; x.item.notes = ''; x.item.cp = ''; x.item.cumpleanos = ''; } });
     saveDB();
     closeModal();
     renderClientes();
@@ -3564,6 +3574,15 @@ async function setReservationStatus(id, status){
       showToast(t('msg.assignTableBeforeConfirm'));
       openReservationModal(id);
       return;
+    }
+    // Una reserva de la lista de espera no bloqueaba su mesa: puede que otra reserva la haya ocupado mientras esperaba. Al confirmar se comprueba que sigue libre.
+    if(r.status === 'lista_espera' && r.tableId && DB.tables.length){
+      const libres = getAvailableTablesForReservation(r.date, r.time, id, r.people) || [];
+      if(!libres.some(tb => tb.id === r.tableId)){
+        showToast(gl({es:'Esa mesa ya está ocupada a esa hora por otra reserva. Elige otra mesa para confirmarla.', ca:'Aquesta taula ja està ocupada a aquesta hora per una altra reserva. Tria\'n una altra per confirmar-la.', en:'That table is already taken at that time by another booking. Pick another table to confirm it.'}));
+        openReservationModal(id);
+        return;
+      }
     }
     const turnoIdx = getTurnoIndexForTime(r.date, r.time);
     const aforo = parseInt(DB.business.aforo) || 0;

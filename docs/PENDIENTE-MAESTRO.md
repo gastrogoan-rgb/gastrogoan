@@ -11,15 +11,15 @@ Los demás pendientes antiguos siguen en `docs/PENDIENTES.md`, `docs/PENDIENTE.m
 **Ya hecho y publicado desde el 27/11:** acceso por email, GG-126 (aviso de recibos), GG-127 (objetivos), GG-120/121/122/123, Plan 360 y mantenimiento separados, tandas 1-9 y 11 del plan, fichajes, alarma de pedidos.
 
 ### A · Lo que hace Claude (Yo)
-- [ ] **Publicar** lo de la rama (batería + `deploy/actualizar.sh` + merge) y comprobar la web de pedidos con una demo.
+- [x] **Publicado el 18/12 noche (sello 21:14)**: revisión independiente de cobros/reservas (4 fallos), producción que suma al stock, repaso de copias viejas (5 arreglos + aviso de «nube distinta»), gitleaks/Semgrep. Batería: sin fallos nuevos; emulador: solo el caso conocido de Plan 360. **Tuyo**: comprobar la web de pedidos con una demo.
 - [x] **Producción en Distribución del trabajo** (18/12, en la rama y en batería): botón «Producción» junto a «Añadir» (plato, elaboración o menú, cantidad, día o cada semana), receta a un toque y «Hoja de producción» imprimible. Pendiente a futuro: que al marcarla hecha sume al stock de la elaboración.
 - [ ] **Web nueva** (aparcada): imágenes, composición, movimiento y contenido de cada panel (`docs/web-nueva/PLAN-MANANA.md`). Hace falta lo del dueño (textos, fecha del libro, glosario, 3 diseños).
 - [x] Control Center: tandas registradas el 18/12.
 - [x] `plan360.mjs` (Mantenimiento): no depende de la hora (pasa con el reloj en 00:20, 12:00 y 23:50); falló solo con la máquina cargada por la batería. Si vuelve a fallar bajo carga, subir su espera.
 - [x] Firma mensual del fichaje por el empleado (hecha 18/12, en batería; geolocalización DESCARTADA: LOPDGDD art. 90). Combos con 2×1 en el mismo plato: hoy no se combinan.
 - [ ] **Pruebas independientes del año, ANTES del 1/1/2027** (≈25 pruebas con fechas fijas de 2026 fallarían ese día y pondrían rojo el CI de GitHub; no son fallos de la app). Lista en `docs/PLAN-DE-TRABAJO-APP.md` (registro del 18/12 noche).
-- [ ] Que la producción sume al stock: pendiente de definir la unidad de cada elaboración (sumar en otra unidad sería peor que no sumar).
-- [ ] Repasar con ojos nuevos lo que solo cubrieron pruebas: Reservas, Take away, Cobros, módulos de Sala, Gestión Económica (auditoría contable independiente).
+- [x] Producción → stock (18/12): suma solo si la unidad de la tarea coincide con la de la elaboración; si no, no toca nada.
+- [~] Repaso con ojos nuevos: hecho Cobros, Take away y Reservas (revisión independiente 18/12). **Falta** módulos de Sala y Gestión Económica (auditoría contable independiente).
 - [~] Herramientas automáticas de seguridad (18/12): **hecho** búsqueda de claves en todo lo versionado (solo sale la `apiKey` pública de Firebase de la plataforma, que no es un secreto; ninguna clave privada, de Stripe, de GitHub ni de AWS), cabeceras de los 4 dominios correctas (HSTS, CSP, nosniff; `app` y `admin` con X-Frame-Options; `reservas` embebible a propósito) y `npm audit`: 5 avisos altos, TODOS en herramientas de pruebas (puppeteer, ws, zod), que no viajan al cliente. **Hecho el 18/12 (noche)**: `.github/workflows/seguridad.yml` + `.gitleaks.toml` (gitleaks sobre todo el historial, rojo si hay algo; Semgrep solo informa; en cada subida a main y cada lunes; aún sin ver su primera ejecución en GitHub). **Falta** el repasado global de fallos de copias viejas (sección 3).
 - [ ] Importar liquidaciones de Glovo/Uber/Just Eat cuando haya ficheros reales; combos y promociones: llevar el cupo diario (`maxUses`) también a combos.
 
@@ -36,6 +36,15 @@ Los demás pendientes antiguos siguen en `docs/PENDIENTES.md`, `docs/PENDIENTE.m
 ### C · Juntos
 - [ ] **LaLiga y servidor** (ver análisis siguiente): decidir cuándo mover app y web comercial; activar el vigilante; segundo servidor.
 - [ ] Prueba de alta completa de un cliente nuevo en el dominio real; cobro automático del Plan 360 con Stripe; Glovo/Uber/Just Eat; ventas una a una en la nube (encender por negocio); cobro que se cuelga (sin causa confirmada).
+
+### Auditoría contable independiente (18/12 noche): decisiones de CRITERIO para el dueño (no se tocaron sus cifras)
+Arreglados con prueba (`test/revision-gestion.mjs`): reserva de IVA de Tesorería con compensación de trimestres a favor, fecha local de los vales univalentes y mes/año de los gastos automáticos. **Quedan por decidir contigo** (la cifra depende de qué quieres que signifique):
+- **Tesorería «Beneficio/Ahorro» ≠ Resultado neto de la Cuenta de Resultados**: Tesorería es de caja (incluye el sueldo del titular de un autónomo y la cuota entera del préstamo); la Cuenta de Resultados usa amortización + intereses. ¿Se deja de caja y se cambia la etiqueta/comentario, o se iguala? El Punto de equilibrio manual también suma el titular y la cuota.
+- **Venta anulada que llevaba señal**: el paquete del gestor y el 303 difieren en 20 € de base / 2 € de IVA por periodo si la rectificativa cae en otro trimestre. Caso raro; hay que decidirlo con el gestor.
+- **«Ventas» con y sin propina**: el Panel y Tesorería suman `sale.total` (con propina); la pestaña Ventas la resta. ¿Una sola definición?
+- **«Tu food cost real este mes»** cuenta TODAS las compras variables (comisiones de Stripe, envíos…); «Usarlo» lo fija como objetivo y puede duplicar la comisión del datáfono.
+- **Promoción en rango con días concretos**: el día de inicio siempre cuenta aunque no sea uno de los días marcados (lo fija `test/promo-tipos-rango`). ¿Es lo que quieres o debe obedecer los días también el primero? Si lo cambias, hay que tocar `promoOccursOn` y `fechasDeRango`.
+- Código muerto: `libroIngresos` (js/hr.js) no incluye vales univalentes y nadie lo llama; si se reactiva, su IVA no cuadra con el 303.
 
 ### LaLiga: análisis y recomendación (18/12)
 - **Hoy:** solo `reservas.gastrogoan.com` sale de un servidor propio (Hetzner, IP 5.222.10.11). La app, el panel y la web comercial siguen en Cloudflare Pages, que algunos operadores bloquean en partidos.
@@ -113,7 +122,7 @@ Detalle en `docs/CHECKLIST-LUNES.md`.
 
 ## 3. Después del lunes (por orden)
 - [ ] **Juntos** · **Plan de continuidad: que la app no se caiga y no dependamos de nadie.** Un solo punto con cinco partes: (1) copias fuera de nuestras cuentas, del código y del registro de licencias (`issuedCodes`, `ownerNames`, `codeClaims`, `adminSalesLog`), con una restauración probada de verdad; (2) accesos de respaldo, o sea verificación en dos pasos, códigos impresos y una segunda persona con acceso de emergencia en GitHub, Cloudflare, Firebase y Stripe; (3) volver a la versión anterior en dos clics, practicado una vez; (4) vigilancia gratuita que avise si cae `app.`, `reservas.` o `admin.`; (5) guías al día (`CLAUDE.md`, `docs/GUIA-PARA-EL-DUENO.md`) y un procedimiento para que otra persona o IA pueda retomar el proyecto sin nosotros. Detalle en `docs/GUIA-PARA-EL-DUENO.md`, secciones 3 a 5 y 9.
-- [ ] **Yo** · **Repasado global de fallos de copias viejas** (lo que pidió el 25/11 tras el bug de la contraseña): empleados (bajas, permisos, sesiones abiertas), nombre y licencia del negocio, web pública frente a la app, ajustes por aparato (claves de IA, VeriFactu, idioma, QR de mesa). Un agente a la vez, con una prueba por hallazgo.
+- [x] (hecho 18/12, ver arriba; queda abierto solo el aviso del espejo público al arrancar con copia vieja, baja) **Yo** · **Repasado global de fallos de copias viejas** (lo que pidió el 25/11 tras el bug de la contraseña): empleados (bajas, permisos, sesiones abiertas), nombre y licencia del negocio, web pública frente a la app, ajustes por aparato (claves de IA, VeriFactu, idioma, QR de mesa). Un agente a la vez, con una prueba por hallazgo.
 - [~] **Tú** · Ventas una a una en la nube (26/11, `js/ventas-nube.js`): HECHO y probado con emulador de dos aparatos, pero **apagado en los negocios existentes**. Tras publicar, activarlo en un negocio con muchas ventas (Mi Negocio → Datos) cuando TODOS sus aparatos hayan abierto la app actualizada. Ver CLAUDE.md.
 - [~] **Yo** · Cobro doble de la misma mesa en dos aparatos: arreglado en código (las dos ventas se conservan; `ventaIdBase` en js/core.js; prueba `test/cobro-misma-mesa.mjs`). Pendiente de confirmar: el emulador `test/emulador/cobro.mjs` (casos 1 y 1b) y el caso 3 (reserva que aparece sola), que seguía en rojo por otra causa el 26/11. Repetir con el emulador antes de darlo por cerrado.
 - [ ] **Yo** · Cobro que se cuelga: sigue sin causa confirmada. Cuando lo notes, dime cuántas ventas llevas en el día y qué pulsas.

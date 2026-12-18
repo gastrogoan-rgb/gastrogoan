@@ -259,6 +259,8 @@ lanzar; node test/promo-combo.mjs > "$SALIDA/promocombo.txt" 2>&1 & PCMB=$!
 lanzar; node test/distribucion-produccion.mjs > "$SALIDA/distprod.txt" 2>&1 & PDPR=$!
 lanzar; node test/revision-cobros-reservas.mjs > "$SALIDA/revcobros.txt" 2>&1 & PRCR=$!
 lanzar; node test/copias-viejas.mjs > "$SALIDA/copiasviejas.txt" 2>&1 & PCVJ=$!
+lanzar; node test/revision-sala.mjs > "$SALIDA/revsala.txt" 2>&1 & PRSA=$!
+lanzar; node test/revision-gestion.mjs > "$SALIDA/revgestion.txt" 2>&1 & PRGE=$!
 lanzar; node test/web-saturacion-cache.mjs > "$SALIDA/websatcache.txt" 2>&1 & PWSC=$!
 lanzar; node test/parpadeo.mjs > "$SALIDA/parpadeo.txt" 2>&1 & PPARP=$!
 lanzar; node test/instalar.mjs > "$SALIDA/instalar.txt" 2>&1 & PINST=$!
@@ -616,6 +618,8 @@ espera $PCMB "Combos (hamburguesa + caña por 12 €): cálculo exacto, TPV, cob
 espera $PDPR "Producción en Distribución del trabajo: asignar producir X (cantidad) a un empleado, cada semana o un día, receta a un toque, hoja de producción" "$SALIDA/distprod.txt" "todos los casos pasaron"
 espera $PRCR "revisión independiente: pedidos web, señal y promos vigentes" "$SALIDA/revcobros.txt" "todos los casos pasaron"
 espera $PCVJ "copias viejas entre aparatos: forma jurídica corregida, clave de solicitudes tras la nube, GGGG y vigencia periódica" "$SALIDA/copiasviejas.txt" "todos los casos pasaron"
+espera $PRSA "revisión independiente de Sala: baja al fusionar, vale con venta, rango de promo, olvido RGPD, lista de espera y cupo de promo" "$SALIDA/revsala.txt" "todos los casos pasaron"
+espera $PRGE "auditoría contable independiente: IVA reservado con compensación, fecha local de los vales y de los gastos automáticos" "$SALIDA/revgestion.txt" "todos los casos pasaron"
 espera $PWSC "Web de pedidos: si la nube no responde borra la copia de la plataforma y reintenta una vez (sin bucle) y el aviso lleva detalle técnico" "$SALIDA/websatcache.txt" "todos los casos pasaron"
 espera $PPARP "Parpadeo: una ráfaga de cambios remotos se funde en un repintado y no vuelve a animar las cifras" "$SALIDA/parpadeo.txt" "todos los casos pasaron"
 espera $PINST "Anclar a la pantalla de inicio: app y web de reservas, Android e iPhone, nunca en un ordenador, «Ahora no» lo calla" "$SALIDA/instalar.txt" "todos los casos pasaron"

@@ -109,7 +109,7 @@ await caso('Anular la venta pagada con vale devuelve el saldo Y la fusión con l
 });
 await caso('«Deshacer último canje» también sobrevive a la fusión, y un canje nuevo posterior sí cuenta', async () => {
   const r = await ev(() => {
-    const k1 = {fecha: todayStr(), importe: 30, nota: '', venta: 'a'}, k2 = {fecha: todayStr(), importe: 20, nota: '', venta: 'b'};
+    const k1 = {fecha: todayStr(), importe: 30, nota: ''}, k2 = {fecha: todayStr(), importe: 20, nota: ''};   // canjes manuales: uno que pagó una venta del TPV no se deshace aquí (se anula la venta)
     const base = {id: 95, code: 'UNDO0001', tipo: 'importe', importe: 100, createdAt: new Date().toISOString(), canjes: [k1, k2]};
     const enB = JSON.parse(JSON.stringify(base)); DB.giftVouchers = [JSON.parse(JSON.stringify(base))];
     window.renderClientes = () => {};
