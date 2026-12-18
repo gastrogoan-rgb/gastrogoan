@@ -1766,6 +1766,14 @@ Todo a coste cero por licencia (marcas de tiempo, estados y el navegador del cli
 - **Sigue sin hacerse**: fidelización visible al pagar (el programa es por visitas y habría que leer la ficha del cliente en público), pedido en grupo con pagos repartidos (pide estado compartido y reglas nuevas), mapa en vivo.
 
 
+## Fichajes, alarma de pedidos y lo de las tandas 6-9 (17-18/12)
+
+- **Fichajes** (`js/fichajes.js`, pestaña «Fichajes» de Horarios, solo propietario): `fichCalcular` detecta sin fichar, sin salida, tarde, menos, extra, sin turno y corregido; corregir/añadir pasa por `fichAplicar` (motivo obligatorio, `original`/`historial` como rastro). **Un mes cerrado en Tesorería NO se corrige** (`geIsDateClosed`). El empleado pide «Me olvidé de fichar» (`DB.fichajeSolicitudes`) y la campana avisa al dueño, además de los fichajes sin fichar/sin salida de los últimos 3 días (`fichInc`). Descarga Excel/CSV para nóminas. Un fichaje abierto > 16 h no suma horas. Clases CSS `fj-*` (no `fi-*`, que es la ficha técnica). Prueba: `test/fichajes-incidencias.mjs`.
+- **Alarma de pedidos pendientes** (`js/entregas.js`, `ENT_ALARMA_FASES`): 8 s el primer minuto y medio, 60 s hasta los 15 min, luego silencio; banner de texto con Ver/Silenciar. Un cliente la oyó como «sirena» que no paraba.
+- **Promociones**: rango de fechas y días, descuento %, € fijo, precio fijo o gratis (`promoTieneDescuento` acepta una promo con solo `menuItemPlatoId`: las antiguas siguen rebajando). **El 2×1 NO se ofrece**: el TPV fija el precio unitario al añadir.
+- ⚠️ **Pruebas con horas fijas** (21:00…): un pedido programado a más de 35 min es «lejano» y no sale en Repartos; las pruebas fijan `esPedidoProgramadoLejano = () => false` para no depender de la hora a la que corren (fallaban pasada la medianoche).
+- Tandas 6-9: fichas con conservación y ficha de elaboración base; Escandallo con cantidad bruta y orden; pedido agrupado por categorías; TPV con doble toque, anulaciones por día, lista de espera con cronómetro, agotado que avisa, mesa que avisa sola; delivery con pestañas Pedido · Empaquetado · Reparto, etiquetas de bolsa y rutas sugeridas; pantalla de listos para verla desde lejos.
+
 ## Bloqueos de LaLiga a Cloudflare (15/11)
 
 En los partidos algunos operadores españoles bloquean IP de Cloudflare y caen webs legítimas (permiso judicial hasta junio de 2027). Al dueño le pasó un sábado: la web de reservas no abría.
