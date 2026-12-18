@@ -5432,7 +5432,7 @@ function openPromoModal(id, fecha, prefill){
           </div>
           <div class="field" id="promo-f-combo" hidden style="flex:1 1 100%">
             <label for="promo-combo-buscar">${escapeHtml(gl({es:'Platos del combo (elige de 2 a 4) · solo platos de la carta', ca:'Plats del combo (tria de 2 a 4) · només plats de la carta', en:'Combo dishes (pick 2 to 4) · menu dishes only'}))}</label>
-            <input type="search" id="promo-combo-buscar" placeholder="${escapeHtml(t('ph.search') || 'Buscar')}" oninput="promoComboFiltrar()" ${dis} autocomplete="off">
+            <input type="search" id="promo-combo-buscar" placeholder="${escapeHtml(gl({es:'Buscar plato…', ca:'Cercar plat…', en:'Search dish…'}))}" oninput="promoComboFiltrar()" ${dis} autocomplete="off">
             <div id="promo-combo-lista" style="max-height:180px;overflow:auto;border:1px solid var(--line,#E7E2D9);padding:6px 8px;margin-top:6px">${promoComboListaHtml(p.comboPlatos || [], dis)}</div>
             <label for="promo-combo-precio" style="margin-top:8px">${escapeHtml(gl({es:'Precio del combo (€, IVA incluido)', ca:'Preu del combo (€, IVA inclòs)', en:'Combo price (€, VAT included)'}))}</label>
             <input type="number" id="promo-combo-precio" min="0" step="0.01" inputmode="decimal" value="${p.comboPrecio != null ? p.comboPrecio : ''}" ${dis} oninput="promoPrecioPrev()" style="max-width:140px">
