@@ -92,7 +92,7 @@ await caso('Delivery: el pedido abre en «Pedido» (lo pedido arriba, sin la tar
     out.reparto2 = vis('.tp-or-repartocol'); out.boton = !![...document.querySelectorAll('.tp-or-repartocol button')].find(b => /entregado/i.test(b.textContent));
     return out;
   });
-  assert.ok(r.pedido && !r.reparto, JSON.stringify(r)); assert.ok(r.pest.length === 2 && /Reparto/.test(r.pest[1]), 'un pedido de la web no se toma: Pedido + Reparto: ' + JSON.stringify(r)); assert.ok(r.primeraLinea < 420, 'lo pedido se ve sin bajar: ' + JSON.stringify(r));
+  assert.ok(r.pedido && !r.reparto, JSON.stringify(r)); assert.ok(r.pest.length === 3 && /Empaquetado/.test(r.pest[1]) && /Reparto/.test(r.pest[2]), 'un pedido de la web no se toma: Pedido + Empaquetado + Reparto: ' + JSON.stringify(r)); assert.ok(r.primeraLinea < 420, 'lo pedido se ve sin bajar: ' + JSON.stringify(r));
   assert.ok(r.reparto2 && r.boton, JSON.stringify(r));
   await page.close();
 });

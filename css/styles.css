@@ -8121,3 +8121,81 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
 .fj-acc{display:inline-flex;gap:6px;flex-wrap:wrap}
 .fj-sol{border-top:2px solid var(--olive)}
 @media (max-width:640px){.fj-fila .fj-acc{grid-column:1/-1}}
+
+/* Fichas (17/12): temperatura exacta, botones de la elaboración base */
+.fi-temp-exacta{margin-top:6px;width:100%;max-width:150px}
+.fi-base-acc{display:inline-flex;gap:4px;margin-left:8px;vertical-align:middle}
+.fi-base-bt{min-width:32px;padding:0 6px}
+
+/* Pedido: resumen agrupado por categoría (17/12) */
+.pc-res-cat{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:10px;padding:4px 0;border-bottom:1px solid var(--ink);font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.pc-res-cat:first-child{margin-top:0}
+.pc-res-cat b{font-weight:600;color:var(--ink)}
+
+.merma-cant{display:flex;gap:8px;align-items:center}
+.merma-cant input{flex:1 1 auto;min-width:0}
+.merma-cant select{flex:0 0 84px}
+
+/* Nota para el siguiente turno: leída / hecha (17/12) */
+.dp-nota-estado{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:8px;font-size:12px}
+.dp-nota-et{display:inline-flex;align-items:center;gap:5px;color:var(--muted)}
+.dp-nota-et.is-leida,.dp-nota-et.is-hecha{color:var(--olive);font-weight:600}
+.dp-nota-bt{display:inline-flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+
+/* Limpieza: cómo se limpia (17/12) */
+.lp-como{margin-top:4px;font-size:12px}
+.lp-como summary{cursor:pointer;color:var(--olive);font-weight:600;min-height:24px}
+.lp-como p{margin:4px 0 0;white-space:pre-wrap;color:var(--ink);line-height:1.45}
+
+/* Promoción: días de la semana de un rango (17/12) */
+.pm-dias{display:flex;gap:6px;flex-wrap:wrap}
+.pm-dia{display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:40px;border:1px solid var(--hair);border-radius:3px;cursor:pointer;font-family:var(--mono);font-size:12px;background:#fff;position:relative}
+.pm-dia input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0}
+.pm-dia:has(input:checked){background:var(--olive);color:#fff;border-color:var(--olive)}
+.pm-dia:has(input:focus-visible){outline:2px solid var(--olive);outline-offset:2px}
+
+.cl-seg{display:inline-flex;gap:8px;flex-wrap:wrap;max-width:100%;min-width:0}
+.cl-seg select{min-width:0;flex:1 1 150px;max-width:100%}
+@media (max-width:640px){.cl-seg{display:flex;width:100%}.cl-seg select{flex:1 1 140px}}
+
+#view-tpv .tp-linea-txt,.tp-linea-txt{-webkit-user-select:none;user-select:none;touch-action:manipulation}
+
+.tp-void-dias{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.tp-void-dias b{font-family:var(--mono);margin-left:4px}
+.tp-void-res{margin:0 0 8px;font-size:13px;color:var(--muted)}
+
+/* Lista de espera: puesto, cronómetro con color y resumen (17/12) */
+.wl-resumen{margin:0 0 10px;font-size:13px;color:var(--muted)}
+.wl-n{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font-family:var(--mono);font-size:12px;margin-right:6px}
+.wl-t{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:2px 8px;border:1px solid var(--hair);border-radius:3px;color:var(--muted)}
+.wl-t-ambar{color:#7A5200;background:#FBF1DA;border-color:#C9A24B}
+.wl-t-rojo{color:var(--red);background:var(--red-l);border-color:var(--red);font-weight:600}
+
+/* Franja «Agotado ahora» en TPV y cocina (17/12) */
+.gg-agotados{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 10px;padding:8px 12px;background:var(--red-l);border:1px solid var(--red);border-radius:3px;font-size:13px}
+.gg-agotados > i{color:var(--red);font-size:18px}
+.gg-agotados > b{color:var(--red);font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.gg-ag-n{padding:2px 8px;border:1px solid var(--red);border-radius:3px;background:#fff;color:var(--ink)}
+.gg-ag-mas{color:var(--red);font-weight:600}
+
+/* La mesa que avisa sola (17/12): borde y fondo propios SIEMPRE; el parpadeo, solo si el aparato admite movimiento. */
+.tp-mesa.tp-pend{border-color:#B4432F !important;box-shadow:inset 4px 0 0 #B4432F;background-image:linear-gradient(0deg,rgba(180,67,47,.07),rgba(180,67,47,.07))}
+.tp-av.is-pase{background:#EDF1EC;border-color:var(--olive);color:var(--olive)}
+.tp-av.is-agotado{background:#FBF3DF;border-color:#D9B35A;color:#7A5200}
+.tp-av.pend{outline:2px solid #B4432F;outline-offset:1px}
+@media (prefers-reduced-motion:no-preference){
+  .tp-mesa.tp-pend{animation:mesa-avisa 1.8s ease-in-out infinite}
+  @keyframes mesa-avisa{0%,100%{box-shadow:inset 4px 0 0 #B4432F,0 0 0 0 rgba(180,67,47,0)}50%{box-shadow:inset 4px 0 0 #B4432F,0 0 0 4px rgba(180,67,47,.25)}}
+}
+
+/* Pedido → Empaquetado → Reparto (17/12): con varias pestañas, «Pedido» no se estira a todo el ancho. */
+.tp-or-pest .tp-or-pestana.tp-or-pest-compacta{flex:0 1 auto !important;white-space:nowrap}
+.tp-or-pest-empaque .badge{margin-left:4px}
+
+/* Rutas sugeridas de reparto (17/12) */
+.ent-rutas{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-bottom:18px}
+.ent-ruta-paradas{margin:0 0 8px;padding-left:20px;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.ent-ruta-paradas small{font-family:var(--mono);color:var(--muted);margin-left:6px}
+.ent-ruta-acc{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.ent-ruta-sel{flex:1 1 160px;min-width:0}
+.ent-ruta-sel .field{margin:0}

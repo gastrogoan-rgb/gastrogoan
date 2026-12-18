@@ -124,7 +124,7 @@ await caso('«En este capítulo» salta al apartado y anterior/siguiente cambian
     goManualChapter(MANUAL_CHAPTERS.findIndex(c => c.id === 'tpv')); await esp(200);
     const its = [...document.querySelectorAll('.mnl-toc-it')];
     const out = {saltos: its.length};
-    its[its.length - 1].click(); await esp(900);
+    its[its.length - 1].click(); await esp(2200);
     const h = document.getElementById('mnl-h-' + (its.length - 1)); const q = h.getBoundingClientRect();
     out.visible = q.top >= 0 && q.top < innerHeight;
     const antes = manualChapter;

@@ -7453,12 +7453,50 @@ function ownerRespondVacationRequest(requestId, approve){
 // sin depender de que alguien se acuerde de decirlo de palabra.
 function shiftHandoffKey(area, fecha){ return area + '_' + (fecha||todayStr()); }
 function getShiftHandoffNote(area, fecha){ return (DB.shiftHandoffNotes||{})[shiftHandoffKey(area,fecha)] || ''; }
+/* ESTADO de la nota (17/12): hasta hoy solo se escribía; el siguiente turno la leía (o no) y nadie sabía si se había enterado. Ahora la
+   nota puede quedar «leída por …» y «hecha por …». Se guarda en OTRA clave del mismo mapa (`area_fecha#estado`, un texto JSON) y no
+   dentro de la nota: así un aparato con la versión anterior sigue viendo la nota como texto y no la rompe. Si la nota CAMBIA, el
+   estado se borra (lo que se leyó ya no es lo que dice). */
+function shiftHandoffEstadoKey(area, fecha){ return shiftHandoffKey(area, fecha) + '#estado'; }
+function shiftHandoffEstado(area, fecha){
+  try{ const v = JSON.parse((DB.shiftHandoffNotes || {})[shiftHandoffEstadoKey(area, fecha)] || 'null'); return v && typeof v === 'object' ? {leidas: v.leidas || {}, hecha: v.hecha || null} : {leidas: {}, hecha: null}; }
+  catch(e){ return {leidas: {}, hecha: null}; }
+}
 function saveShiftHandoffNote(area, text){
   if(!DB.shiftHandoffNotes) DB.shiftHandoffNotes = {};
-  const key = shiftHandoffKey(area);
-  if(text.trim()) DB.shiftHandoffNotes[key] = text.trim();
-  else delete DB.shiftHandoffNotes[key];
+  const key = shiftHandoffKey(area), nuevo = text.trim();
+  if(nuevo !== (DB.shiftHandoffNotes[key] || '')) delete DB.shiftHandoffNotes[shiftHandoffEstadoKey(area)];   // otra nota, otro estado
+  if(nuevo) DB.shiftHandoffNotes[key] = nuevo;
+  else { delete DB.shiftHandoffNotes[key]; delete DB.shiftHandoffNotes[shiftHandoffEstadoKey(area)]; }
   saveDB();
+}
+// que: 'leida' (la marca quien la lee) · 'hecha' (lo que pedía la nota ya está hecho) · 'pendiente' (deshace «hecha»).
+function shiftHandoffMarcar(area, que){
+  if(!getShiftHandoffNote(area)) return;
+  const e = shiftHandoffEstado(area), quien = (typeof currentActorName === 'function' ? currentActorName() : '') || '—', ahora = new Date().toISOString();
+  if(que === 'leida'){ if(e.leidas[quien]) return; e.leidas[quien] = ahora; }
+  else if(que === 'hecha') e.hecha = {por: quien, ts: ahora};
+  else if(que === 'pendiente') e.hecha = null;
+  if(!e.hecha) delete e.hecha;
+  DB.shiftHandoffNotes[shiftHandoffEstadoKey(area)] = JSON.stringify(e);
+  saveDB();
+  const box = document.getElementById('dp-nota-estado'); if(box) box.outerHTML = shiftHandoffEstadoHtml(area);
+}
+function shiftHandoffEstadoHtml(area){
+  if(!getShiftHandoffNote(area)) return '<div id="dp-nota-estado"></div>';
+  const e = shiftHandoffEstado(area), hh = iso => new Date(iso).toTimeString().slice(0, 5);
+  const yo = (typeof currentActorName === 'function' ? currentActorName() : '') || '—';
+  const leidas = Object.keys(e.leidas).map(n => `${escapeHtml(n)} ${hh(e.leidas[n])}`).join(' · ');
+  const a = escapeJsAttr(area);
+  return `<div id="dp-nota-estado" class="dp-nota-estado">
+    <span class="dp-nota-et ${leidas ? 'is-leida' : ''}"><i class="ti ti-${leidas ? 'eye-check' : 'eye-off'}"></i> ${leidas ? escapeHtml(gl({es:'Leída por', ca:'Llegida per', en:'Read by'})) + ' ' + leidas : escapeHtml(gl({es:'Sin leer', ca:'Sense llegir', en:'Unread'}))}</span>
+    <span class="dp-nota-et ${e.hecha ? 'is-hecha' : ''}"><i class="ti ti-${e.hecha ? 'circle-check' : 'circle-dashed'}"></i> ${e.hecha ? escapeHtml(gl({es:'Hecha por', ca:'Feta per', en:'Done by'})) + ' ' + escapeHtml(e.hecha.por) + ' ' + hh(e.hecha.ts) : escapeHtml(gl({es:'Pendiente', ca:'Pendent', en:'Pending'}))}</span>
+    <span class="dp-nota-bt">
+      ${e.leidas[yo] ? '' : `<button type="button" class="btn btn-sm btn-fino" onclick="shiftHandoffMarcar('${a}','leida')"><i class="ti ti-eye-check"></i> ${escapeHtml(gl({es:'Marcar como leída', ca:'Marcar com a llegida', en:'Mark as read'}))}</button>`}
+      ${e.hecha ? `<button type="button" class="btn btn-sm btn-fino" onclick="shiftHandoffMarcar('${a}','pendiente')">${escapeHtml(gl({es:'Deshacer «hecha»', ca:'Desfer «feta»', en:'Undo "done"'}))}</button>`
+                : `<button type="button" class="btn btn-sm btn-fino is-on" onclick="shiftHandoffMarcar('${a}','hecha')"><i class="ti ti-check"></i> ${escapeHtml(gl({es:'Marcar como hecha', ca:'Marcar com a feta', en:'Mark as done'}))}</button>`}
+    </span>
+  </div>`;
 }
 
 // Resumen del turno al fichar entrada: qué turno le toca hoy, cuántas
@@ -7491,7 +7529,7 @@ function showShiftBriefing(employeeId){
     ${descansoWarning ? `<div class="card owner-only" style="margin-top:10px;border:1px solid var(--red);background:var(--red-l)"><i class="ti ti-alert-triangle" style="color:var(--red)"></i> ${escapeHtml(descansoWarning)}</div>` : ''}
     ${handoffNote ? `<div class="card" style="margin-top:10px;background:var(--brand-cream)"><strong><i class="ti ti-arrow-forward-up"></i> ${t('briefing.handoffLabel')}:</strong><br>${escapeHtml(handoffNote)}</div>` : ''}
     <div class="modal-footer">
-      <button class="btn btn-primary" onclick="closeModal()">${t('common.understood')}</button>
+      <button class="btn btn-primary" onclick="${handoffNote ? `shiftHandoffMarcar('${escapeJsAttr(area)}','leida');` : ''}closeModal()">${t('common.understood')}</button>
     </div>
   `);
 }

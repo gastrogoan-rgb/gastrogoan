@@ -288,6 +288,51 @@ async function deleteRecipeCategory(key){
   showToast(t('msg.categoryDeleted'));
 }
 
+/* ORDENAR el Escandallo (17/12): por nombre (como siempre), precio, food cost, margen o coste, de menor a mayor y al revés. Solo sale
+   cuando se está viendo una lista de platos (dentro de una carpeta o buscando): en la vista de carpetas no habría nada que ordenar.
+   Los platos sin precio van SIEMPRE al final, ordenes como ordenes (su food cost no existe: un «infinito» los pondría de peores). */
+let escandalloOrden = 'creacion';   // por defecto, como están guardados (el orden de siempre); el alfabético es una opción más
+const ES_ORDENES = [
+  ['creacion', {es:'Como los creaste', ca:'Com els vas crear', en:'As created'}],
+  ['nombre', {es:'Nombre A-Z', ca:'Nom A-Z', en:'Name A-Z'}],
+  ['precio-asc', {es:'Precio: menor a mayor', ca:'Preu: de menor a major', en:'Price: low to high'}],
+  ['precio-desc', {es:'Precio: mayor a menor', ca:'Preu: de major a menor', en:'Price: high to low'}],
+  ['fc-asc', {es:'Food cost: mejor primero', ca:'Food cost: millor primer', en:'Food cost: best first'}],
+  ['fc-desc', {es:'Food cost: peor primero', ca:'Food cost: pitjor primer', en:'Food cost: worst first'}],
+  ['margen-desc', {es:'Margen: mayor a menor', ca:'Marge: de major a menor', en:'Margin: high to low'}],
+  ['margen-asc', {es:'Margen: menor a mayor', ca:'Marge: de menor a major', en:'Margin: low to high'}],
+  ['coste-desc', {es:'Coste: mayor a menor', ca:'Cost: de major a menor', en:'Cost: high to low'}],
+  ['coste-asc', {es:'Coste: menor a mayor', ca:'Cost: de menor a major', en:'Cost: low to high'}]
+];
+function esSetOrden(v){ escandalloOrden = v; renderEscandallo(); }
+function esPrecioBaseDe(r){ return r.priceBase != null ? r.priceBase : (r.ivaPct != null && r.price ? r.price / (1 + r.ivaPct / 100) : (r.price || 0)); }
+function esMargenDe(r){ return esPrecioBaseDe(r) - recipeCost(r); }
+function esOrdenar(lista, orden){
+  const [campo, sentido] = String(orden || 'nombre').split('-');
+  const cmpNombre = (a, b) => a.name.localeCompare(b.name, undefined, {sensitivity:'base'});
+  if(campo === 'creacion') return lista.slice();
+  if(campo === 'nombre') return lista.slice().sort(cmpNombre);
+  const valor = r => campo === 'precio' ? (r.price || 0) : campo === 'fc' ? recipeFoodCostPct(r) : campo === 'margen' ? esMargenDe(r) : recipeCost(r);
+  const sinPrecio = r => !r.isBase && !(r.price > 0);
+  const k = sentido === 'desc' ? -1 : 1;
+  return lista.slice().sort((a, b) => {
+    const sa = sinPrecio(a), sb = sinPrecio(b);
+    if(sa !== sb && (campo === 'fc' || campo === 'margen' || campo === 'precio')) return sa ? 1 : -1;
+    const d = (valor(a) - valor(b)) * k;
+    return isFinite(d) && d !== 0 ? d : cmpNombre(a, b);
+  });
+}
+function esPintarOrden(visible){
+  const sel = document.getElementById('escandallo-orden'); if(!sel) return;
+  sel.hidden = !visible;
+  const isElab = escandalloTab === 'elaboraciones';
+  // En elaboraciones no hay precio de venta: solo nombre y coste.
+  const ops = ES_ORDENES.filter(([k]) => !isElab || k === 'creacion' || k === 'nombre' || k.startsWith('coste'));
+  if(!ops.some(([k]) => k === escandalloOrden)) escandalloOrden = 'creacion';
+  const html = ops.map(([k, l]) => `<option value="${k}"${k === escandalloOrden ? ' selected' : ''}>${escapeHtml(gl(l))}</option>`).join('');
+  if(sel.dataset.h !== html){ sel.innerHTML = html; sel.dataset.h = html; }
+  sel.value = escandalloOrden;
+}
 function renderEscandallo(){
   maybeShowCategoryIconHint();
   const isElab = escandalloTab === 'elaboraciones';
@@ -336,6 +381,7 @@ function renderEscandallo(){
   const nombreDe = key => key === '__none__' ? t('label.noCategory') : key;
   const unidades = n => isElab ? (n===1 ? tA('label.oneElaboration').replace(/^1 /,'') : tA('label.nElaborations').replace('${n} ','')) : currentArea()==='sala' ? (n===1 ? t('noun.drink') : t('noun.drinks')) : (n===1 ? t('noun.dish') : t('noun.dishes'));
 
+  esPintarOrden(searching || escandalloFolder !== null);
   if(!searching && escandalloFolder === null){
     // Vista de carpetas por categoría (mismas tarjetas que las de Mega Lista)
     const folders = getEscandalloFolders(areaRecipes);
@@ -369,9 +415,9 @@ function renderEscandallo(){
     return;
   }
 
-  const visibleRecipes = (!searching && escandalloFolder !== null)
+  const visibleRecipes = esOrdenar((!searching && escandalloFolder !== null)
     ? recipes.filter(r => (r.category || '__none__') === escandalloFolder)
-    : recipes;
+    : recipes, escandalloOrden);
 
   if(!visibleRecipes.length){
     box.innerHTML = backBtn + `<div class="empty"><i class="ti ti-search-off"></i>${t('common.noResults')}</div>`;
@@ -407,7 +453,7 @@ function esTarjetaHtml(r){
   const k = (et, v) => `<span class="es-cifra"><i>${et}</i><b>${v}</b></span>`;
   const cifras = r.isBase
     ? k(t('label.totalCost'), fmtMoney(bd.total)) + k(t('label.yieldShort'), `${fmtNum(r.baseYield||1)} ${escapeHtml(r.baseUnit||'L')}`)
-    : k(t('label.totalCost'), fmtMoney(bd.total)) + k(t('label.salePriceShort'), fmtMoney(r.price||0));
+    : k(t('label.totalCost'), fmtMoney(bd.total)) + k(t('label.salePriceShort'), fmtMoney(r.price||0)) + (r.price > 0 ? k(t('label.margin'), fmtMoney(esMargenDe(r))) : '');
   return `
     <article class="es-plato" role="button" tabindex="0" onclick="openEscandalloRecipe(${r.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openEscandalloRecipe(${r.id})}">
       <div class="es-plato-cab">
@@ -1680,7 +1726,7 @@ function getFichaIngredientLines(f){
   if(r){
     return (r.ingredients||[]).map(line => {
       const info = renderEscandalloLineLabel(line);
-      return info ? {qty: line.qty, unit: info.unit, name: info.name} : null;
+      return info ? {qty: line.qty, unit: info.unit, name: info.name, baseRecipeId: line.type === 'base' ? line.baseRecipeId : null} : null;
     }).filter(Boolean);
   }
   // Sin escandallo vinculado: usar las cantidades guardadas como texto, sin recalcular
@@ -1771,7 +1817,7 @@ function fiFoto(){
   syncFichaModalFields();
   const f = fichaModalState;
   // La producción NO cuenta: se guarda al instante (es una escala de trabajo, no contenido de la ficha).
-  return JSON.stringify({n:f.name, c:f.comensales, t:f.tiempo, tp:f.temp, i:f.ingredients, p:f.pasos, d:f.pasosDet, a:f.allergens, pr:f.presentation, dc:f.descripcionCarta||'', ph:f.photo ? f.photo.length : 0, bt:f.bebidaTipo, b:f.bebida});
+  return JSON.stringify({n:f.name, c:f.comensales, t:f.tiempo, tp:f.temp, te:f.tempExacta||'', cv:f.conservacion||'', dt:f.detalles||'', i:f.ingredients, p:f.pasos, d:f.pasosDet, a:f.allergens, pr:f.presentation, dc:f.descripcionCarta||'', ph:f.photo ? f.photo.length : 0, bt:f.bebidaTipo, b:f.bebida});
 }
 function fiSucia(){ return !!(fichaHoja && fichaModalState) && fiFoto() !== fichaHojaBase; }
 function fiMarcarCambio(){ const el = document.getElementById('fi-sucio'); if(el) el.hidden = !fiSucia(); }
@@ -1808,6 +1854,42 @@ function fiTituloIngredientes(f){
   const unidad = produccion === 1 ? (sala ? t('noun.drink') : t('noun.ration')) : (sala ? t('noun.drinks') : t('noun.rations'));
   return `${t('label.ingredients')} <span class="fi-para">${gl({es:'para', ca:'per a', en:'for'})} ${fmtNum(produccion)} ${escapeHtml(unidad)}</span>`;
 }
+/* Una elaboración base dentro de un plato (17/12): su nombre lleva dos botones. «Ver ficha» abre la ficha de esa elaboración
+   (con el aviso de cambios sin guardar de siempre) y «Copiar cómo se prepara» trae sus pasos a ESTA ficha para no teclearlos a mano:
+   se COPIAN (no se enlazan), cada uno con el nombre de la elaboración delante, y se pueden editar después. */
+function fiFichaDeBase(baseRecipeId){ return (DB.fichas || []).find(x => x && String(x.recipeId) === String(baseRecipeId)) || null; }
+function fiBaseAccionesHtml(baseRecipeId, ro){
+  const fb = fiFichaDeBase(baseRecipeId);
+  if(!fb) return '';
+  const ver = `<button type="button" class="btn btn-sm btn-fino fi-base-bt" data-tip="${escapeHtml(gl({es:'Ver la ficha de esta elaboración', ca:'Veure la fitxa d\'aquesta elaboració', en:'Open this preparation\'s card'}))}" aria-label="${escapeHtml(gl({es:'Ver ficha', ca:'Veure fitxa', en:'Open card'}))}" onclick="fiAbrirFichaDeBase(${fb.id})"><i class="ti ti-external-link"></i></button>`;
+  const copiar = (ro || !(fb.pasos || []).some(p => p && String(p).trim())) ? '' : `<button type="button" class="btn btn-sm btn-fino fi-base-bt" data-tip="${escapeHtml(gl({es:'Copiar cómo se prepara a esta ficha', ca:'Copiar com es prepara a aquesta fitxa', en:'Copy how it is made into this card'}))}" aria-label="${escapeHtml(gl({es:'Copiar cómo se prepara', ca:'Copiar com es prepara', en:'Copy how it is made'}))}" onclick="fiCopiarPasosDeBase(${fb.id})"><i class="ti ti-copy"></i></button>`;
+  return ` <span class="fi-base-acc">${ver}${copiar}</span>`;
+}
+function fiAbrirFichaDeBase(fichaId){
+  const ir = () => { fichaHoja = false; fichaModalState = null; fichaHojaBase = ''; openFichaModal(fichaId); };
+  if(typeof ggEditorSucio === 'function' && ggEditorSucio()) ggGuardarSiHaceFalta(ir); else ir();
+}
+function fiCopiarPasosDeBase(fichaBaseId){
+  const fb = (DB.fichas || []).find(x => x.id === fichaBaseId); if(!fb || !fichaModalState) return;
+  syncFichaModalFields();
+  const f = fichaModalState, nombre = fb.name || '';
+  if(!Array.isArray(f.pasos)) f.pasos = [];
+  if(!Array.isArray(f.pasosDet)) f.pasosDet = [];
+  while(f.pasosDet.length < f.pasos.length) f.pasosDet.push({});
+  // Un único paso vacío de partida (ficha nueva) se aprovecha en vez de dejarlo colgando antes de lo copiado.
+  if(f.pasos.length === 1 && !String(f.pasos[0] || '').trim()){ f.pasos = []; f.pasosDet = []; }
+  const antes = f.pasos.length;
+  (fb.pasos || []).forEach((p, i) => {
+    if(!p || !String(p).trim()) return;
+    f.pasos.push(`${nombre}: ${String(p).trim()}`);
+    const d = (fb.pasosDet || [])[i] || {};
+    f.pasosDet.push({...(d.min ? {min: d.min} : {}), ...(d.aviso ? {aviso: d.aviso} : {})});
+  });
+  const n = f.pasos.length - antes;
+  renderFichaModal();
+  fiMarcarCambio();
+  showToast(gl({es: n + (n === 1 ? ' paso copiado de «' : ' pasos copiados de «') + nombre + '». Edítalos si hace falta.', ca: n + (n === 1 ? ' pas copiat de «' : ' passos copiats de «') + nombre + '». Edita\'ls si cal.', en: n + (n === 1 ? ' step copied from «' : ' steps copied from «') + nombre + '». Edit them if needed.'}));
+}
 function fiIngredientesHtml(f){
   const ro = !editUnlocked;
   const {factor} = fiFactor(f);
@@ -1815,7 +1897,7 @@ function fiIngredientesHtml(f){
     const lineas = getFichaIngredientLines(f);
     if(!lineas.length) return `<div class="empty es-vacio"><i class="ti ti-basket"></i>${t('empty.noIngredients')}</div>`;
     return `<ul class="fi-ings">${lineas.map(l => `
-      <li><span class="fi-ing-q">${l.qty != null ? `${fmtCant(l.qty * factor)} <small>${escapeHtml(l.unit)}</small>` : '—'}</span><span class="fi-ing-n">${escapeHtml(l.name)}</span></li>`).join('')}</ul>
+      <li><span class="fi-ing-q">${l.qty != null ? `${fmtCant(l.qty * factor)} <small>${escapeHtml(l.unit)}</small>` : '—'}</span><span class="fi-ing-n">${escapeHtml(l.name)}${l.baseRecipeId ? fiBaseAccionesHtml(l.baseRecipeId, ro) : ''}</span></li>`).join('')}</ul>
       <p class="es-nota"><i class="ti ti-calculator"></i> ${gl({es:'Las cantidades salen del Escandallo y se ajustan solas a la producción.', ca:'Les quantitats surten de l\'Escandall i s\'ajusten soles a la producció.', en:'Quantities come from Costing and scale with the production.'})}</p>`;
   }
   const lista = (f.ingredients && f.ingredients.length) ? f.ingredients : [''];
@@ -2056,7 +2138,7 @@ function renderFichaModal(){
           ${metaCampo('ficha-comensales', isSala ? t('label.servings') : t('label.diners'), `<input type="number" id="ficha-comensales" value="${f.comensales||2}" step="1" min="1" ${lockedAttr}>`)}
           ${metaCampo('ficha-produccion', t('label.production'), `<input type="number" id="ficha-produccion" value="${produccion}" step="1" min="1" max="100000" onchange="updateFichaProduccion(this.value)">`)}
           ${metaCampo('ficha-tiempo', t('label.prepTime') , `<input type="number" id="ficha-tiempo" value="${f.tiempo||''}" step="1" min="0" ${roAttr}>`)}
-          ${isSala && f.bebidaTipo ? '' : metaCampo('ficha-temp', t('label.servingTemp'), `<select id="ficha-temp" ${roAttr}>${FICHA_TEMPS.map(tv=>`<option value="${tv}"${tv===f.temp?' selected':''}>${fichaTempLabel(tv)}</option>`).join('')}</select>`)}
+          ${isSala && f.bebidaTipo ? '' : metaCampo('ficha-temp', t('label.servingTemp'), `<select id="ficha-temp" ${roAttr}>${FICHA_TEMPS.map(tv=>`<option value="${tv}"${tv===f.temp?' selected':''}>${fichaTempLabel(tv)}</option>`).join('')}</select><input type="text" id="ficha-temp-exacta" class="fi-temp-exacta" maxlength="16" value="${escapeHtml(f.tempExacta||'')}" placeholder="${escapeHtml(gl({es:'Exacta: 65 °C', ca:'Exacta: 65 °C', en:'Exact: 65 °C'}))}" aria-label="${escapeHtml(gl({es:'Temperatura exacta (opcional)', ca:'Temperatura exacta (opcional)', en:'Exact temperature (optional)'}))}" ${roAttr} oninput="fiMarcarCambio()">`)}
         </div>
       </div>
     </section>
@@ -2093,6 +2175,17 @@ function renderFichaModal(){
            : `<textarea id="ficha-presentation" rows="3" placeholder="${isSala ? t('ph.serviceNotes') : t('ph.presentationNotes')}">${escapeHtml(f.presentation||'')}</textarea>`}
     </section>`}
 
+    <section class="es-card fi-ancho fi-cons">
+      <h3 class="es-tit">${gl({es:'Conservación', ca:'Conservació', en:'Storage'})}</h3>
+      ${ro ? `<p class="fi-leer">${escapeHtml(f.conservacion || '') || `<span class="es-pista">${t('label.notSpecified')}</span>`}</p>`
+           : `<textarea id="ficha-conservacion" rows="2" maxlength="400" placeholder="${escapeHtml(gl({es:'Ej.: 0-4 °C, 3 días, en recipiente cerrado', ca:'Ex.: 0-4 °C, 3 dies, en recipient tancat', en:'E.g. 0-4 °C, 3 days, closed container'}))}" oninput="fiMarcarCambio()">${escapeHtml(f.conservacion||'')}</textarea>`}
+    </section>
+    <section class="es-card fi-ancho fi-dets">
+      <h3 class="es-tit">${gl({es:'Detalles', ca:'Detalls', en:'Details'})}</h3>
+      ${ro ? `<p class="fi-leer">${escapeHtml(f.detalles || '') || `<span class="es-pista">${t('label.notSpecified')}</span>`}</p>`
+           : `<textarea id="ficha-detalles" rows="3" maxlength="800" placeholder="${escapeHtml(gl({es:'Trucos, proveedor recomendado, cambios por temporada…', ca:'Trucs, proveïdor recomanat, canvis per temporada…', en:'Tips, recommended supplier, seasonal changes…'}))}" oninput="fiMarcarCambio()">${escapeHtml(f.detalles||'')}</textarea>`}
+    </section>
+
   `;
   document.querySelectorAll('#ficha-steps .fi-paso-txt').forEach(fiAutoAlto);
 }
@@ -2127,6 +2220,9 @@ function syncFichaModalFields(){
   if(comensalesEl) f.comensales = comensalesEl.value;
   if(tiempoEl) f.tiempo = tiempoEl.value;
   if(tempEl) f.temp = tempEl.value;
+  const tempExEl = document.getElementById('ficha-temp-exacta'); if(tempExEl) f.tempExacta = tempExEl.value;
+  const consEl = document.getElementById('ficha-conservacion'); if(consEl) f.conservacion = consEl.value;
+  const detEl = document.getElementById('ficha-detalles'); if(detEl) f.detalles = detEl.value;
   if(presEl) f.presentation = presEl.value;
   const descCartaEl = document.getElementById('ficha-desc-carta');
   if(descCartaEl) f.descripcionCarta = descCartaEl.value;
@@ -2266,6 +2362,9 @@ async function saveFicha(){
     produccion: Math.max(1, f.produccion || parseInt(f.comensales) || 1),
     tiempo: f.tiempo ? Math.max(0, parseInt(f.tiempo)||0) : '',
     temp: f.temp || 'CALIENTE',
+    tempExacta: (f.tempExacta || '').trim().slice(0, 16),
+    conservacion: (f.conservacion || '').trim().slice(0, 400),
+    detalles: (f.detalles || '').trim().slice(0, 800),
     ingredients: f.ingredients.filter(i => i && i.trim()),
     // Los pasos vacíos se tiran con sus detalles (tiempo, ojo) para que sigan alineados.
     ...(() => {
@@ -2422,7 +2521,7 @@ function printFicha(id){
         ${x.d.aviso ? `<div class="fp-ojo"><b>${gl({es:'OJO', ca:'ULL', en:'WATCH OUT'})}</b> ${escapeHtml(x.d.aviso)}</div>` : ''}
       </div>
     </div>`).join('');
-  const temp = (f.bebidaTipo && bebidaDatos(f).tempServicio !== undefined) ? `${escapeHtml(String(bebidaDatos(f).tempServicio))} °C` : (f.temp ? escapeHtml(fichaTempLabel(f.temp)) : '');
+  const temp = (f.bebidaTipo && bebidaDatos(f).tempServicio !== undefined) ? `${escapeHtml(String(bebidaDatos(f).tempServicio))} °C` : (f.temp ? escapeHtml(fichaTempLabel(f.temp)) + (f.tempExacta ? ' · ' + escapeHtml(f.tempExacta) : '') : '');
   const meta = [
     [fArea==='sala' ? t('label.servings') : gl({es:'Producción', ca:'Producció', en:'Production'}), `${fmtNum(produccion)} ${escapeHtml(unidad)}`],
     f.tiempo ? [t('label.prepTime'), `${f.tiempo} min`] : null,
@@ -2477,6 +2576,8 @@ function printFicha(id){
       </div>
     </div>
     ${isBaseElaboration ? '' : `<h2>${fArea==='sala' ? t('label.serviceNotes') : t('label.plating')}</h2><p style="white-space:pre-wrap">${escapeHtml(f.presentation) || t('label.notSpecified')}</p>`}
+    ${f.conservacion ? `<h2>${gl({es:'Conservación', ca:'Conservació', en:'Storage'})}</h2><p style="white-space:pre-wrap">${escapeHtml(f.conservacion)}</p>` : ''}
+    ${f.detalles ? `<h2>${gl({es:'Detalles', ca:'Detalls', en:'Details'})}</h2><p style="white-space:pre-wrap">${escapeHtml(f.detalles)}</p>` : ''}
     ${bebidaImpresoHtml(f)}
   `;
   printReportWindow(displayName, body, {winSize:'width=860,height=1000'});

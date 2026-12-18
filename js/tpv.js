@@ -261,6 +261,7 @@ function renderRepartosControlModalBody(){
     </div>
   `;};
   box.innerHTML = `
+    ${typeof entRutasSugeridasHtml === 'function' ? entRutasSugeridasHtml() : ''}
     <h4 style="margin:6px 0"><i class="ti ti-clock"></i> ${t('reparto.enCurso')} (${active.length})</h4>
     ${active.length ? `<div class="grid grid-3" style="margin-bottom:18px">${active.map(renderRow).join('')}</div>` : `<div class="empty" style="padding:14px;margin-bottom:14px">${t('reparto.emptyActive')}</div>`}
     <h4 style="margin:6px 0"><i class="ti ti-history"></i> ${t('reparto.historialHoy')} (${delivered.length})</h4>
@@ -858,8 +859,7 @@ async function acceptOnlineOrder(orderId, auto){
       // precio base, y cualquier pedido con extras o suplemento de domicilio
       // «no cuadraba»: pagado con tarjeta, no entraba solo nunca.
       const dish = findActiveDishByName(l.name) || findActiveDishByName(String(l.name || '').replace(/\s*\(.*\)\s*$/, ''));
-      const pct = (dish && typeof promoPublicaDelPlato === 'function') ? promoPublicaDelPlato(dish.id) : 0;
-      const minimo = dish && typeof dish.precio === 'number' ? dish.precio * (1 - pct / 100) : 0;
+      const minimo = dish && typeof dish.precio === 'number' ? ((typeof promoPublicaPrecio === 'function') ? promoPublicaPrecio(dish.id, dish.precio) : dish.precio) : 0;
       if(!dish || dish.disponible === false || l.price + 0.01 < minimo){
         anyMismatch = true;
       }
@@ -1273,6 +1273,7 @@ function openTableOrder(tableId, orderId){
   const abrirPedido = o => { tpvOrderMobilePane = (o && (o.items||[]).length) ? 'comanda' : 'carta'; };
   if(orderId){
     abrirPedido(DB.tpvOrders.find(o => o.id === orderId));
+    if(typeof tpvMarcarAvisosVistos === 'function') tpvMarcarAvisosVistos(DB.tpvOrders.find(o => o.id === orderId));
     renderTableOrderModal(orderId);
     return;
   }
@@ -1284,7 +1285,7 @@ function openTableOrder(tableId, orderId){
       const otro = (DB.employees || []).find(e => e.id === order.camareroId);
       if(otro) showToast(gl({es:'Esta mesa la lleva ' + otro.name + '. Puedes ayudar.', ca:'Aquesta taula la porta ' + otro.name + '. Pots ajudar.', en:'This table is ' + otro.name + '\'s. You can help out.'}));
     }
-    abrirPedido(order); renderTableOrderModal(order.id); return;
+    abrirPedido(order); if(typeof tpvMarcarAvisosVistos === 'function') tpvMarcarAvisosVistos(order); renderTableOrderModal(order.id); return;
   }
   tpvOrderMobilePane = 'carta';
   openNewOrderPaxModal(tableId);
@@ -1967,6 +1968,40 @@ function renderDishInfoModalHtml(recipeId, nombre, allergensManualStr, volverJs,
 // equipo, con la opción de "sentar" cuando se libera un hueco (lo que hace
 // es simplemente quitarlos de la lista; abrir la comanda de la mesa se
 // sigue haciendo a mano, como con cualquier cliente).
+/* TEMPORIZADOR POR CLIENTE (17/12): la lista de espera enseñaba «12 minutos» en gris y nada más. Ahora cada cliente lleva su puesto en la cola,
+   un cronómetro que se actualiza solo (cada 15 s mientras la ventana está abierta) y un color que avisa: sin tiempo prometido, ámbar a los 15
+   min y rojo a los 30; con tiempo prometido («te damos mesa en 20 min»), ámbar al 75 % y rojo cuando se pasa. Y un botón para avisarle por
+   WhatsApp de que su mesa está lista (solo con móvil: whatsappDeTelefono). */
+function waitlistEstado(w){
+  const min = waitlistMinutesWaiting(w), pr = parseInt(w.promesa) > 0 ? parseInt(w.promesa) : 0;
+  const clase = pr ? (min >= pr ? 'rojo' : min >= pr * 0.75 ? 'ambar' : 'ok') : (min >= 30 ? 'rojo' : min >= 15 ? 'ambar' : 'ok');
+  return {min, pr, clase, resta: pr ? pr - min : null};
+}
+function waitlistChipHtml(w){
+  const e = waitlistEstado(w);
+  const txt = e.pr ? (e.resta > 0 ? gl({es:`quedan ${e.resta} min`, ca:`queden ${e.resta} min`, en:`${e.resta} min left`}) : gl({es:`se pasó ${-e.resta} min`, ca:`s'ha passat ${-e.resta} min`, en:`${-e.resta} min over`})) : '';
+  return `<span class="wl-t wl-t-${e.clase}" data-wl="${w.id}"><i class="ti ti-clock"></i> <b>${e.min}</b> ${escapeHtml(t('waitlist.minutesWaiting'))}${e.pr ? ` · ${escapeHtml(gl({es:'prometido', ca:'promès', en:'promised'}))} ${e.pr}` : ''}${txt ? ` · ${escapeHtml(txt)}` : ''}</span>`;
+}
+function waitlistAvisoWa(w){
+  const n = (typeof whatsappDeTelefono === 'function') ? whatsappDeTelefono(w.phone) : '';
+  if(!n) return '';
+  const neg = (DB.business && DB.business.name) || '';
+  const msg = gl({es:`Hola ${w.name}, ya tenemos mesa para ${w.people} en ${neg}. ¡Te esperamos!`, ca:`Hola ${w.name}, ja tenim taula per a ${w.people} a ${neg}. Us esperem!`, en:`Hi ${w.name}, your table for ${w.people} at ${neg} is ready. See you now!`});
+  return `<a class="btn btn-sm btn-icon" href="https://wa.me/${n}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" data-tip="${escapeHtml(gl({es:'Avisar por WhatsApp: mesa lista', ca:'Avisar per WhatsApp: taula llesta', en:'WhatsApp: table ready'}))}" aria-label="${escapeHtml(gl({es:'Avisar por WhatsApp', ca:'Avisar per WhatsApp', en:'WhatsApp'}))}"><i class="ti ti-brand-whatsapp"></i></a>`;
+}
+let _wlReloj = null;
+function waitlistTick(){
+  const caja = document.getElementById('wl-lista');
+  if(!caja){ clearInterval(_wlReloj); _wlReloj = null; return; }   // la ventana ya no está: el reloj se apaga solo
+  (DB.waitlist || []).filter(w => w.status === 'esperando').forEach(w => { const el = caja.querySelector(`[data-wl="${w.id}"]`); if(el) el.outerHTML = waitlistChipHtml(w); });
+  const med = document.getElementById('wl-resumen'); if(med) med.innerHTML = waitlistResumenHtml();
+}
+function waitlistResumenHtml(){
+  const L = (DB.waitlist || []).filter(w => w.status === 'esperando');
+  if(!L.length) return '';
+  const media = Math.round(L.reduce((a, w) => a + waitlistMinutesWaiting(w), 0) / L.length), personas = L.reduce((a, w) => a + (w.people || 0), 0);
+  return `<b>${L.length}</b> ${escapeHtml(gl({es:L.length === 1 ? 'grupo' : 'grupos', ca:L.length === 1 ? 'grup' : 'grups', en:L.length === 1 ? 'party' : 'parties'}))} · <b>${personas}</b> ${escapeHtml(gl({es:'personas', ca:'persones', en:'guests'}))} · ${escapeHtml(gl({es:'espera media', ca:'espera mitjana', en:'average wait'}))} <b>${media}</b> min`;
+}
 function openWaitlistModal(){
   const waiting = (DB.waitlist||[]).filter(w => w.status === 'esperando').sort((a,b) => new Date(a.createdAt) - new Date(b.createdAt));
   openModal(`
@@ -1974,18 +2009,21 @@ function openWaitlistModal(){
       <h3><i class="ti ti-users-group"></i> ${t('waitlist.title')}</h3>
       <button class="modal-close" onclick="closeModal()">&times;</button>
     </div>
-    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
-      ${!waiting.length ? `<div class="empty"><i class="ti ti-mood-smile"></i>${t('waitlist.empty')}</div>` : waiting.map(w => `
-        <div class="card" style="padding:10px 12px">
-          <div style="display:flex;justify-content:space-between;align-items:center">
-            <div>
+    <p class="wl-resumen" id="wl-resumen">${waitlistResumenHtml()}</p>
+    <div id="wl-lista" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
+      ${!waiting.length ? `<div class="empty"><i class="ti ti-mood-smile"></i>${t('waitlist.empty')}</div>` : waiting.map((w, i) => `
+        <div class="card wl-fila" style="padding:10px 12px" data-wlfila="${w.id}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <div style="min-width:0">
+              <span class="wl-n" aria-label="${escapeHtml(gl({es:'Puesto en la cola', ca:'Lloc a la cua', en:'Place in the queue'}))}">${i + 1}</span>
               <strong>${escapeHtml(w.name)}</strong> · <i class="ti ti-users"></i> ${w.people}
               ${w.phone ? `<div style="font-size:12px;color:var(--muted)"><i class="ti ti-phone"></i> ${escapeHtml(w.phone)}</div>` : ''}
               ${w.notes ? `<div style="font-size:12px;color:var(--muted)">${escapeHtml(w.notes)}</div>` : ''}
-              <div style="font-size:11px;color:var(--muted)">${waitlistMinutesWaiting(w)} ${t('waitlist.minutesWaiting')}</div>
+              <div style="margin-top:4px">${waitlistChipHtml(w)}</div>
             </div>
             <div style="display:flex;gap:6px">
               ${w.phone ? `<a class="btn btn-sm btn-icon" href="tel:${escapeHtml(w.phone)}" title="${t('waitlist.callHint')}"><i class="ti ti-phone"></i></a>` : ''}
+              ${waitlistAvisoWa(w)}
               <button class="btn btn-sm btn-primary" onclick="openSeatWaitlistTableModal(${w.id})" title="${t('waitlist.seatHint')}"><i class="ti ti-armchair"></i></button>
               <button class="owner-only btn btn-sm btn-danger" onclick="cancelWaitlistEntry(${w.id})" title="${t('waitlist.cancelHint')}"><i class="ti ti-x"></i></button>
             </div>
@@ -1997,6 +2035,7 @@ function openWaitlistModal(){
     <div class="field-row">
       <div class="field"><label>${t('label.clientName')}</label><input type="text" id="wl-name"></div>
       <div class="field"><label>${t('th.people')}</label><input type="number" id="wl-people" value="2" min="1" max="50"></div>
+      <div class="field"><label>${escapeHtml(gl({es:'Tiempo prometido (min)', ca:'Temps promès (min)', en:'Promised wait (min)'}))}</label><input type="number" id="wl-promesa" min="1" max="240" inputmode="numeric" placeholder="${escapeHtml(gl({es:'opcional', ca:'opcional', en:'optional'}))}"></div>
     </div>
     <div class="field"><label>${t('waitlist.phone')}</label><input type="tel" id="wl-phone" placeholder="600 000 000"></div>
     <div class="field"><label>${t('waitlist.notes')}</label><input type="text" id="wl-notes"></div>
@@ -2005,6 +2044,8 @@ function openWaitlistModal(){
       <button class="btn btn-primary" onclick="addWaitlistEntry()"><i class="ti ti-plus"></i> ${t('waitlist.add')}</button>
     </div>
   `);
+  if(_wlReloj) clearInterval(_wlReloj);
+  _wlReloj = setInterval(waitlistTick, 15000);
 }
 function waitlistMinutesWaiting(w){
   return Math.max(0, Math.round((Date.now() - new Date(w.createdAt).getTime()) / 60000));
@@ -2014,6 +2055,7 @@ async function addWaitlistEntry(){
   const people = parseInt(document.getElementById('wl-people').value) || 1;
   const phone = document.getElementById('wl-phone').value.trim();
   const notes = document.getElementById('wl-notes').value.trim();
+  const promesa = parseInt((document.getElementById('wl-promesa') || {}).value) || null;
   if(!name){ showToast(t('waitlist.needName')); return; }
   if(!DB.waitlist) DB.waitlist = [];
   // La lista sincroniza entre dispositivos y es normal que varios camareros
@@ -2025,7 +2067,7 @@ async function addWaitlistEntry(){
     w.name.trim().toLowerCase() === name.toLowerCase()
   ));
   if(dupe && !(await confirmModal(t('waitlist.confirmDuplicate').replace('${name}', dupe.name)))) return;
-  DB.waitlist.push({id: genId(), name, phone, people, notes, status: 'esperando', createdAt: new Date().toISOString()});
+  DB.waitlist.push({id: genId(), name, phone, people, notes, ...(promesa ? {promesa} : {}), status: 'esperando', createdAt: new Date().toISOString()});
   saveDB();
   openWaitlistModal();
 }
@@ -2545,6 +2587,48 @@ function marcarTandaRecogidaDesdeSala(orderId, tanda, vale){
 // avisar de que algo se había terminado era decírselo a alguien con
 // acceso. Este toggle actúa directamente sobre DB.cartas (no pasa por el
 // borrador del editor de Carta, cartaEdit) y se guarda al instante.
+/* AGOTADO AVISA A TODOS (17/12): marcar un plato como agotado (o devolverlo) lo veía solo quien lo marcaba, hasta que sincronizaba la carta.
+   Ahora, lo marque cocina o sala: (1) un aviso en el chat general (con banner urgente cuando se agota), (2) una franja «Agotado ahora»
+   siempre a la vista en el TPV y en la pantalla de cocina, y (3) si el negocio imprime, un vale en cada impresora de comandas. */
+function agotadosAhora(){
+  const out = [];
+  getActiveCartas().forEach(c => (c.secciones || []).forEach(sec => (sec.platos || []).forEach(p => { if(p.disponible === false) out.push(tItem(p)); })));
+  (DB.menus || []).forEach(m => {
+    if(m.disponible === false) out.push(tItem(m));
+    (m.grupos || []).forEach(g => (g.opciones || []).forEach(o => { if(o.disponible === false) out.push(`${tItem(o)} (${tItem(m)})`); }));
+  });
+  return [...new Set(out)];
+}
+function agotadosFranjaHtml(){
+  const L = agotadosAhora();
+  if(!L.length) return '';
+  const ver = L.slice(0, 10).map(n => `<span class="gg-ag-n">${escapeHtml(n)}</span>`).join('');
+  return `<div class="gg-agotados" role="status"><i class="ti ti-flame-off" aria-hidden="true"></i><b>${escapeHtml(gl({es:'Agotado ahora', ca:'Esgotat ara', en:'Sold out now'}))}</b>${ver}${L.length > 10 ? `<span class="gg-ag-mas">+${L.length - 10}</span>` : ''}</div>`;
+}
+// La franja «Agotado ahora» tiene que cambiar en cuanto se marca, no al repintar la pantalla por otra causa.
+function agotadosRefrescar(){
+  try{
+    const a = document.querySelector('.view.active');
+    if(!a) return;
+    if(a.id === 'view-tpv' && typeof renderTPV === 'function') renderTPV();
+    else if(a.id === 'view-comandascocina') renderComandasCocina();
+  }catch(e){}
+}
+function avisarAgotado(nombre, agotado){
+  try{
+    const authorId = getChatAuthor(), autor = getChatAuthorName(authorId);
+    if(!DB.chatMessages) DB.chatMessages = [];
+    const txt = (agotado ? '🚫 Agotado: ' : '✅ Vuelve a haber: ') + nombre;
+    DB.chatMessages.push({id: genId(), channel: 'general', authorId, authorName: autor, text: txt, sys: {k: 'agotado', nombre, agotado: !!agotado}, ts: new Date().toISOString(), ...(agotado ? {urgent: true} : {})});
+    if(agotado && typeof sendPushToAll === 'function') sendPushToAll('🚫 ' + autor, txt);
+    setTimeout(agotadosRefrescar, 0);
+    const modo = (DB.business && DB.business.comandas && DB.business.comandas.modo) || 'pantalla';
+    if(modo === 'impresion' && typeof ensureComandaPrinters === 'function'){
+      const titulo = (agotado ? gl({es:'AGOTADO', ca:'ESGOTAT', en:'SOLD OUT'}) : gl({es:'DISPONIBLE DE NUEVO', ca:'DISPONIBLE DE NOU', en:'BACK IN STOCK'})) + ' · ' + autor;
+      ensureComandaPrinters().filter(p => p.activo).forEach(p => printComandaTicket(p.nombre, (agotado ? '🚫 ' : '✅ ') + titulo, [{qty: '', name: nombre, notas: ''}], p.anchoTicket, null, p.id));
+    }
+  }catch(e){ console.error('avisarAgotado', e); }
+}
 function quickToggleDishAvailability(cartaId, secId, platoId){
   const carta = (DB.cartas||[]).find(c => c.id === cartaId);
   const sec = carta && (carta.secciones||[]).find(s => s.id === secId);
@@ -2552,6 +2636,7 @@ function quickToggleDishAvailability(cartaId, secId, platoId){
   if(!p) return;
   p.disponible = p.disponible === false ? true : false;
   logAudit('availability', t(p.disponible===false ? 'audit.dishMarkedOut' : 'audit.dishMarkedAvailable').replace('${name}', tItem(p)));
+  avisarAgotado(tItem(p), p.disponible === false);
   saveDB();
   renderMarkDishOutModal();
   const active = document.querySelector('.view.active');
@@ -2569,6 +2654,7 @@ function quickToggleMenuOptionAvailability(menuId, grupoId, opcionId){
   const o = g && (g.opciones||[]).find(x => x.id === opcionId);
   if(!o) return;
   o.disponible = o.disponible === false ? true : false;
+  avisarAgotado(`${tItem(o)} (${tItem(m)})`, o.disponible === false);
   saveDB();
   renderMarkDishOutModal();
 }
@@ -2576,6 +2662,7 @@ function quickToggleMenuAvailability(menuId){
   const m = (DB.menus||[]).find(x => x.id === menuId);
   if(!m) return;
   m.disponible = m.disponible === false ? true : false;
+  avisarAgotado(tItem(m), m.disponible === false);
   saveDB();
   renderMarkDishOutModal();
 }
@@ -3010,6 +3097,7 @@ function renderComandasCocina(){
       <button class="btn btn-sm btn-fino kds-toolbar-caos ${chaosCocina?'is-on':''}" onclick="toggleChaosCocina()" title="${t('kitchen.chaos.hint')}"><i class="ti ti-flame"></i> ${t('tpv.chaos.btn')}</button>
       <button class="btn btn-sm btn-fino" onclick="openMarkDishOutModal()"><i class="ti ti-flame-off"></i> ${t('btn.markDishOut')}</button>
     </div>
+    ${agotadosFranjaHtml()}
   `;
 
   if(comandasCocinaTab === 'cerradas'){
@@ -4201,10 +4289,23 @@ function reallyCancelSale(saleId, pin){
   showToast(t('msg.saleVoided'));
 }
 
+/* ANULACIONES POR DÍA (17/12): el historial agrupaba todo el mes en una tabla; para revisar la caja de un día había que leer fila a fila.
+   Ahora, sobre la tabla, una tira con los DÍAS del mes que tienen anulaciones (y cuántas) y un toque filtra ese día; «Todo el mes»
+   vuelve. El día elegido solo vale dentro del mes que se está mirando (al cambiar de mes se limpia). */
+let tpvVoidDia = '';
+function tpvVoidSetDia(d){ tpvVoidDia = d || ''; openVoidLogModal(true); }
 function openVoidLogModal(keep){
-  if(keep !== true) tpvHistReset();
+  if(keep !== true){ tpvHistReset(); tpvVoidDia = ''; }
   const todas = [...(DB.voidLog||[])].reverse();
-  const log = tpvHistFiltra(todas, e => e.fecha);
+  const delMes = tpvHistFiltra(todas, e => e.fecha);
+  const dias = {};
+  delMes.forEach(e => { const d = dias[e.fecha] = dias[e.fecha] || {n: 0, unid: 0}; d.n++; d.unid += (Number(e.cantidad) || 0); });
+  if(tpvVoidDia && !dias[tpvVoidDia]) tpvVoidDia = '';
+  const log = tpvVoidDia ? delMes.filter(e => e.fecha === tpvVoidDia) : delMes;
+  const diasHtml = Object.keys(dias).length ? `<div class="tp-void-dias" role="group" aria-label="${escapeHtml(gl({es:'Anulaciones por día', ca:'Anul·lacions per dia', en:'Voids by day'}))}">
+      <button type="button" class="btn btn-sm btn-fino${tpvVoidDia ? '' : ' is-on'}" aria-pressed="${!tpvVoidDia}" onclick="tpvVoidSetDia('')">${escapeHtml(gl({es:'Todo el mes', ca:'Tot el mes', en:'Whole month'}))} <b>${delMes.length}</b></button>
+      ${Object.keys(dias).sort().reverse().map(d => `<button type="button" class="btn btn-sm btn-fino${tpvVoidDia === d ? ' is-on' : ''}" aria-pressed="${tpvVoidDia === d}" data-dia="${d}" onclick="tpvVoidSetDia('${d}')">${escapeHtml(fechaLegibleCorta(d))} <b>${dias[d].n}</b></button>`).join('')}
+    </div>` : '';
   const selectorPeriodo = ggPeriodoHtml({anio: tpvHistPeriodo.anio, mes: tpvHistPeriodo.mes, cb: 'tpvHistCbVoids', datos: tpvHistDatos(todas, e => e.fecha), anual: true});
   openModal(`
     <div class="modal-header">
@@ -4212,6 +4313,8 @@ function openVoidLogModal(keep){
       <button class="modal-close" onclick="closeModal()">&times;</button>
     </div>
     <div class="tp-hist-per">${selectorPeriodo}</div>
+    ${diasHtml}
+    ${tpvVoidDia ? `<p class="tp-void-res">${escapeHtml(gl({es:`${log.length} ${log.length === 1 ? 'anulación' : 'anulaciones'} el ${fechaLegibleCorta(tpvVoidDia)} · ${dias[tpvVoidDia].unid} ${dias[tpvVoidDia].unid === 1 ? 'unidad' : 'unidades'}`, ca:`${log.length} ${log.length === 1 ? 'anul·lació' : 'anul·lacions'} el ${fechaLegibleCorta(tpvVoidDia)} · ${dias[tpvVoidDia].unid} ${dias[tpvVoidDia].unid === 1 ? 'unitat' : 'unitats'}`, en:`${log.length} ${log.length === 1 ? 'void' : 'voids'} on ${fechaLegibleCorta(tpvVoidDia)} · ${dias[tpvVoidDia].unid} ${dias[tpvVoidDia].unid === 1 ? 'unit' : 'units'}`}))}</p>` : ''}
     <div class="table-wrap">
       <table class="table-cards">
         <thead><tr><th>${t('common.date')}</th><th>${t('th.time')}</th><th>${t('label.tables')}</th><th>${t('label.dishElaboration')}</th><th>${t('label.quantity')}</th><th>${t('label.responsible')}</th><th>${t('label.voidReason')}</th></tr></thead>
@@ -4365,9 +4468,11 @@ function applyActivePromoToLine(line, dishName){
   const promo = getActivePromoForDish(dishName || line.name, line.platoId);
   if(!promo) return;
   line.originalPrice = line.price;
-  line.price = roundMoney(line.price * (1 - promo.discountPct/100));
+  line.price = promoPrecioAplicado(promo, line.price);
   line.promoId = promo.id;
-  line.promoPct = promo.discountPct;
+  // promoPct: lo que de verdad se rebaja, en %, para las pantallas que ya lo leen (badge de la comanda); equivale al −N % de siempre.
+  line.promoPct = (promo.descTipo === 'fijo' || promo.descTipo === 'precio') ? (line.originalPrice > 0 ? Math.round((1 - line.price / line.originalPrice) * 1000) / 10 : 0) : promo.discountPct;
+  if(promo.descTipo === 'fijo' || promo.descTipo === 'precio') line.promoTxt = promoEtiquetaDescuento(promo);
   registerPromoUse(promo.id);
 }
 

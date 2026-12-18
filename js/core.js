@@ -8869,8 +8869,13 @@ function buscarPlatoEnCartas(platoId, nombre){
   return null;
 }
 function promoPublicaDelPlato(platoId){
-  const promo = (DB.promos || []).find(p => p && p.discountPct && p.menuItemPlatoId === platoId);
-  return promo ? promo.discountPct : 0;
+  const promo = (DB.promos || []).find(p => p && promoTieneDescuento(p) && p.menuItemPlatoId === platoId);
+  return promo ? (promo.discountPct || 0) : 0;
+}
+// Precio que ve el público de un plato con su promo (% , € fijos o precio especial): el MISMO cálculo que la caja (promoPrecioAplicado).
+function promoPublicaPrecio(platoId, base){
+  const promo = (DB.promos || []).find(p => p && promoTieneDescuento(p) && p.menuItemPlatoId === platoId);
+  return promo ? promoPrecioAplicado(promo, base) : base;
 }
 // Devuelve las líneas con el precio bueno y la lista de lo corregido.
 // `tipo`: 'delivery' | 'takeaway' | 'mesa'.
@@ -8896,8 +8901,8 @@ function revisarPreciosPedidoPublico(reqItems, tipo){
     const extras = mods.reduce((s, m) => s + m.precio, 0);
     let base = Number(plato.precio) || 0;
     if(tipo === 'delivery' && plato.deliverySupplement) base = Math.round((base + Number(plato.deliverySupplement)) * 100) / 100;
-    const pct = promoPublicaDelPlato(plato.id);
-    const conPromo = pct ? Math.round(base * (1 - pct / 100) * 100) / 100 : base;
+    const conPromo = promoPublicaPrecio(plato.id, base);
+    const pct = conPromo < base - 0.004 ? 1 : 0;   // ¿hay una promo que de verdad rebaja? (da igual de qué tipo)
     const minimo = Math.round((conPromo + extras) * 100) / 100;
     const maximo = Math.round((base + extras) * 100) / 100;
     let price = enviado;
@@ -10317,8 +10322,8 @@ function getPublicAllergensForSync(){
 function getActivePromosForSync(){
   const today = todayStr();
   return (DB.promos||[])
-    .filter(p => p.discountPct && p.menuItemPlatoId && promoOccursOn(p, today) && !(p.maxUses && promoUsesToday(p) >= p.maxUses))
-    .map(p => ({menuItemPlatoId: p.menuItemPlatoId, discountPct: p.discountPct, horaInicio: p.horaInicio||null, horaFin: p.horaFin||null}));
+    .filter(p => promoTieneDescuento(p) && p.menuItemPlatoId && promoOccursOn(p, today) && !(p.maxUses && promoUsesToday(p) >= p.maxUses))
+    .map(p => ({menuItemPlatoId: p.menuItemPlatoId, discountPct: p.discountPct || 0, descTipo: p.descTipo || 'pct', descImporte: p.descImporte || null, precioEspecial: p.precioEspecial != null ? p.precioEspecial : null, horaInicio: p.horaInicio||null, horaFin: p.horaFin||null}));
 }
 
 /* ⚠️ LO QUE SE PUBLICA DEL NEGOCIO ES UNA LISTA BLANCA, NUNCA `DB.business`.
@@ -15536,9 +15541,13 @@ async function printToThermalPrinter(text, printerId, opts){
   }
 }
 
+let _ultimoGenId = 0;
 function genId(){
-  // Id único incluso si varios dispositivos crean datos a la vez
-  const id = Date.now() * 1000 + Math.floor(Math.random() * 1000);
+  // Id único incluso si varios dispositivos crean datos a la vez. Y dentro de ESTE aparato, nunca repetido: con el azar solo (0-999
+  // sobre el mismo milisegundo) una plantilla de 19 frases creadas en bucle chocaba en uno de cada seis intentos (17/12).
+  let id = Date.now() * 1000 + Math.floor(Math.random() * 1000);
+  if(id <= _ultimoGenId) id = _ultimoGenId + 1;
+  _ultimoGenId = id;
   DB.nextId = Math.max(DB.nextId || 1, id + 1);
   return id;
 }

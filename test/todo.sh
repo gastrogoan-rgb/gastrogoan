@@ -342,6 +342,22 @@ lanzar; node test/food-cost-objetivo.mjs > "$SALIDA/fcobjetivo.txt" 2>&1 & PFCO=
 lanzar; node test/megalista-seed-sin-duplicados.mjs > "$SALIDA/mlseed.txt" 2>&1 & PMLS=$!
 lanzar; node test/alarma-no-satura.mjs > "$SALIDA/alarmanosatura.txt" 2>&1 & PALN=$!
 lanzar; node test/fichajes-incidencias.mjs > "$SALIDA/fichincid.txt" 2>&1 & PFIN=$!
+lanzar; node test/fichas-t6.mjs > "$SALIDA/fichast6.txt" 2>&1 & PFT6=$!
+lanzar; node test/escandallo-ordenar.mjs > "$SALIDA/escordenar.txt" 2>&1 & PESO=$!
+lanzar; node test/pedido-resumen-categorias.mjs > "$SALIDA/pedcat.txt" 2>&1 & PPCA=$!
+lanzar; node test/merma-unidades.mjs > "$SALIDA/mermauni.txt" 2>&1 & PMUN=$!
+lanzar; node test/nota-turno-estado.mjs > "$SALIDA/notaturno.txt" 2>&1 & PNTE=$!
+lanzar; node test/limpieza-como.mjs > "$SALIDA/limpcomo.txt" 2>&1 & PLCO=$!
+lanzar; node test/promo-tipos-rango.mjs > "$SALIDA/promotipos.txt" 2>&1 & PPTR=$!
+lanzar; node test/clientes-segmentos.mjs > "$SALIDA/cliseg.txt" 2>&1 & PCSG=$!
+lanzar; node test/tpv-doble-toque.mjs > "$SALIDA/tpvdoble.txt" 2>&1 & PTDT=$!
+lanzar; node test/tpv-anulaciones-dia.mjs > "$SALIDA/tpvanuldia.txt" 2>&1 & PTAD=$!
+lanzar; node test/tpv-lista-espera.mjs > "$SALIDA/tpvlistaesp.txt" 2>&1 & PTLE=$!
+lanzar; node test/tpv-agotado-avisa.mjs > "$SALIDA/tpvagotado.txt" 2>&1 & PTAG=$!
+lanzar; node test/tpv-mesas-avisan.mjs > "$SALIDA/tpvmesasav.txt" 2>&1 & PTMA=$!
+lanzar; node test/tpv-delivery-secciones.mjs > "$SALIDA/tpvdelsec.txt" 2>&1 & PTDS=$!
+lanzar; node test/listos-pantalla.mjs > "$SALIDA/listospant.txt" 2>&1 & PLPA=$!
+lanzar; node test/tpv-rutas-reparto.mjs > "$SALIDA/tpvrutas.txt" 2>&1 & PTRR=$!
 lanzar; bash test/emulador/topes-reglas.sh > "$SALIDA/topesreglas.txt" 2>&1 & PTOPES=$!
 lanzar; node test/iconos.mjs > "$SALIDA/iconos.txt" 2>&1 & P87=$!
 lanzar; node test/sw-legal.mjs > "$SALIDA/sw-legal.txt" 2>&1 & P88=$!
@@ -621,6 +637,22 @@ espera $PFCO "Oferta: food cost objetivo por carta y por menú (verde si cumple,
 espera $PMLS "Mega Lista: el catálogo base de una licencia nueva no trae productos repetidos (es/ca/en, cocina y sala), ids estables y la detección de duplicados funciona" "$SALIDA/mlseed.txt" "todos los casos pasaron"
 espera $PALN "Alarma de pedidos y reservas pendientes: se espacia y calla a los 15 min, las reservas de otro día no suenan, cartel con texto y «Silenciar»" "$SALIDA/alarmanosatura.txt" "todos los casos pasaron"
 espera $PFIN "Fichajes e incidencias: detecta sin fichar, sin salida, tarde, horas de más y sin turno; añadir o corregir con motivo y rastro; resumen y descarga para la nómina; solo propietario" "$SALIDA/fichincid.txt" "todos los casos pasaron"
+espera $PFT6 "Fichas técnicas: temperatura exacta a mano, conservación y detalles, elaboración base con enlace a su ficha y copia de sus pasos" "$SALIDA/fichast6.txt" "todos los casos pasaron"
+espera $PESO "Escandallo: ordenar por precio, food cost, margen y coste (sin precio siempre al final) y margen en cada tarjeta" "$SALIDA/escordenar.txt" "todos los casos pasaron"
+espera $PPCA "Pedido a proveedor: el resumen agrupa por categoría con subtotales y cataloga solos los productos sin categoría" "$SALIDA/pedcat.txt" "todos los casos pasaron"
+espera $PMUN "Anotar merma: buscador de producto y unidad de uso (g, cl, ml) convertida a la del producto, con su coste y su stock" "$SALIDA/mermauni.txt" "todos los casos pasaron"
+espera $PNTE "Nota para el siguiente turno: leída / hecha con quién y hora, sin romper aparatos antiguos; horas del mes en Mi puesto" "$SALIDA/notaturno.txt" "todos los casos pasaron"
+espera $PLCO "Limpieza: la tarea pide producto, con qué, dónde y cómo se limpia (producto y forma obligatorios; las antiguas se editan sin rellenarlos)" "$SALIDA/limpcomo.txt" "todos los casos pasaron"
+espera $PPTR "Promociones: rango de fechas (con días de la semana) y descuentos en %, € fijos, precio especial y gratis, igual en caja, en lo que se acepta del público y en la web de pedidos" "$SALIDA/promotipos.txt" "todos los casos pasaron"
+espera $PCSG "Clientes: filtrar por código postal y por edad (sumados al filtro de arriba) y enviar una novedad a ese segmento; Novedades «Por edad»" "$SALIDA/cliseg.txt" "todos los casos pasaron"
+espera $PTDT "TPV: doble toque sobre un plato con ×2 o más quita uno (con ×1 no; marchado, pide PIN)" "$SALIDA/tpvdoble.txt" "todos los casos pasaron"
+espera $PTAD "TPV: anulaciones por día (tira de días con su cuenta, filtra, se limpia al cambiar de mes)" "$SALIDA/tpvanuldia.txt" "todos los casos pasaron"
+espera $PTLE "TPV: lista de espera con puesto en la cola, cronómetro por cliente con color, tiempo prometido y aviso por WhatsApp" "$SALIDA/tpvlistaesp.txt" "todos los casos pasaron"
+espera $PTAG "Marcar agotado avisa a todos: chat general (urgente, 3 idiomas), franja «Agotado ahora» en TPV y cocina, y vale impreso en cada impresora activa" "$SALIDA/tpvagotado.txt" "todos los casos pasaron"
+espera $PTMA "TPV: la mesa avisa sola en el plano (comida lista en el pase, plato agotado), se apaga al entrar y sin movimiento sigue viéndose" "$SALIDA/tpvmesasav.txt" "todos los casos pasaron"
+espera $PTDS "TPV delivery: sin camarero, pestañas Pedido → Empaquetado → Reparto y etiqueta de bolsa por la tiquetera" "$SALIDA/tpvdelsec.txt" "todos los casos pasaron"
+espera $PLPA "Pantalla de listos (?listos=1) para verla desde lejos: tinta, números enormes, vacíos con texto, destello solo en lo nuevo y solo con movimiento, móvil sin desborde" "$SALIDA/listospant.txt" "todos los casos pasaron"
+espera $PTRR "Reparto: rutas sugeridas por zona, hora prometida y tope de paradas; asignar la ruta entera; no mezcla repartidores distintos" "$SALIDA/tpvrutas.txt" "todos los casos pasaron"
 
 espera $PVM2 "Vídeo móvil, paquete 2 (TPV, Comandas Cocina, Reservas, Promoción, Clientes): cabecera de comanda, tiempos legibles, columna única en Cocina, calendarios y filtros a 320-430 px" "$SALIDA/videom2.txt" "casos pasaron"
 espera $PVM4 "Vídeo móvil, paquete 4 (Cocina): teclado numérico, cantidades pequeñas, plurales, Stock con etiqueta viva y orden fijo, Personal, Distribución, alérgenos que envuelven y fechas legibles" "$SALIDA/cocina-movil.txt" "Todo en orden"

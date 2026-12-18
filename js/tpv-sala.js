@@ -118,6 +118,7 @@ function renderTPV(){
   const tiposServicio = (DB.business && DB.business.tiposServicio) || {mesa:true, takeaway:true, delivery:true};
   box.innerHTML = `
     ${tpvBarraHtml()}
+    ${agotadosFranjaHtml()}
     ${renderLastCallBanner()}
     ${renderQrMesaPendientes()}
     <div id="tpv-mesas-section">${renderTpvMesas(tiposServicio)}</div>
@@ -182,6 +183,39 @@ function mesaPasaFiltro(table, est){
   return true;
 }
 
+/* LA MESA AVISA SOLA (17/12): en servicio nadie entra mesa por mesa a mirar si hay algo. Una mesa con algo que hacer o mirar DESTACA
+   (borde y fondo propios; parpadea suave si el aparato admite movimiento) y dice QUÉ con sus iconos: comida lista en el pase, un plato
+   suyo que se ha agotado, incidencia de cocina sin leer, lo que el cliente añadió o un pedido por QR. Al ENTRAR en la mesa se apaga
+   (`order.visto` guarda lo que ya se vio) y vuelve a encenderse solo si hay algo NUEVO (otro plato listo, otro agotado…). */
+function tpvAvisosMesa(order, table){
+  const out = [];
+  if(!order) return out;
+  const vis = order.visto || {};
+  const listos = (order.items || []).filter(l => !l.bebida && l.estado === 'entregado' && !l.recogidoAt);
+  if(listos.length){
+    const sig = listos.map(l => (l.lineId || l.name) + '@' + (l.entregadoAt || '')).sort().join('|');
+    out.push({k:'pase', ico:'ti-bell-ringing', tit: gl({es:'Comida lista en el pase', ca:'Menjar llest al pas', en:'Food ready at the pass'}), sig, pend: vis.pase !== sig});
+  }
+  const ago = (order.items || []).filter(l => (l.marchada || 0) < l.qty && l.platoId != null && (typeof findCartaPlatoById === 'function') && (findCartaPlatoById(l.platoId) || {}).disponible === false);
+  if(ago.length){
+    const sig = ago.map(l => l.platoId).sort().join(',');
+    out.push({k:'agotado', ico:'ti-flame-off', tit: gl({es:'Un plato de esta mesa se ha agotado: ' + ago.map(l => l.name).join(', '), ca:'Un plat d\'aquesta taula s\'ha esgotat: ' + ago.map(l => l.name).join(', '), en:'A dish on this table is sold out: ' + ago.map(l => l.name).join(', ')}), sig, pend: vis.agotado !== sig});
+  }
+  return out;
+}
+// Al abrir la mesa se da por visto lo que había (pase y agotado); el resto de avisos (incidencia, cliente, QR) ya tienen su propio «visto».
+function tpvMarcarAvisosVistos(order){
+  if(!order) return;
+  const av = tpvAvisosMesa(order), v = {};
+  av.forEach(a => { v[a.k] = a.sig; });
+  if(JSON.stringify(order.visto || {}) === JSON.stringify(v)) return;
+  order.visto = v;
+  saveDB();
+}
+// ¿Este pedido necesita la pestaña «Empaquetado»? (reparto propio, recoger pedido por la web o por teléfono) y ya lleva algo. (17/12)
+function tpvTieneEmpaque(order){
+  return !!order && (esRepartoPropio(order) || (order.tipo === 'takeaway' && order.origenOnline) || order.origenTelefono) && (order.items || []).length > 0;
+}
 function renderMesaCard(table){
   const est = tpvEstadoMesa(table);
   const order = est.order, phase = est.phase;
@@ -202,7 +236,10 @@ function renderMesaCard(table){
   const parpadeo = (chaosMode && mins !== null && mins >= 90) ? ' mesa-blink-urgent' : '';
   const nQr = (typeof pedidosMesaQrPendientes === 'function') ? pedidosMesaQrPendientes(table.id).length : 0;
   const incid = order && incidenciaAbierta(order);
+  const avMesa = tpvAvisosMesa(order, table);
+  const pendMesa = avMesa.some(a => a.pend) || !!nQr || !!(order && incid && incidenciaSinLeer(order, 'sala')) || !!hayNuevos;
   const avisos = [
+    ...avMesa.map(a => `<span class="tp-av is-${a.k}${a.pend ? ' pend' : ''}" title="${escapeHtml(a.tit)}"><i class="ti ${a.ico}"></i></span>`),
     nQr ? `<span class="tp-av is-qr" title="${escapeHtml(t('qrMesa.tpv.titulo'))}"><i class="ti ti-qrcode"></i>${nQr}</span>` : '',
     incid ? `<span class="tp-av is-inc${incidenciaSinLeer(order, 'sala') ? ' nuevo' : ''}" title="${escapeHtml(gl({es:'Incidencia en cocina', ca:'Incidència a cuina', en:'Kitchen incident'}))}"><i class="ti ti-alert-triangle"></i></span>` : '',
     hayNuevos ? `<span class="tp-av is-nuevo" title="${escapeHtml(t('label.newItemsFromClient'))}"><i class="ti ti-bell-ringing"></i></span>` : '',
@@ -214,7 +251,7 @@ function renderMesaCard(table){
   const estadoIc = order ? (phase ? phase.icon : 'ti-users') : 'ti-door-enter';
   const aria = `${nombre}, ${estadoTxt}${order ? ', ' + fmtMoney(total) : ''}${order && order.pax ? ', ' + order.pax + ' ' + t('common.persAbbr') : ''}${mins !== null ? ', ' + fmtDurMin(mins) : ''}`;
   return `
-  <button type="button" class="tp-mesa is-${est.key}${upcomingRes ? ' es-reservada' : ''}${mesaFria ? ' es-fria' : ''}${parpadeo}" data-mesa="${table.id}" onclick="openTableOrder(${table.id})" aria-label="${escapeHtml(aria)}">
+  <button type="button" class="tp-mesa is-${est.key}${upcomingRes ? ' es-reservada' : ''}${mesaFria ? ' es-fria' : ''}${pendMesa ? ' tp-pend' : ''}${parpadeo}" data-mesa="${table.id}" onclick="openTableOrder(${table.id})" aria-label="${escapeHtml(aria)}">
     <span class="tp-mesa-top">
       <b class="tp-mesa-nombre">${escapeHtml(nombre)}</b>
       ${mins !== null ? `<span class="tp-mesa-tiempo${claseTiempo}" title="${escapeHtml(t('label.timeOpen'))}"><i class="ti ti-clock"></i> ${fmtDurCorta(mins)}</span>` : ''}
@@ -416,6 +453,16 @@ function renderMenuSelectorInline(order, menu){
 
 // Una línea de menú que llega de la web viene como «Menú (Grupo: opción, Grupo: opción)». Se pinta el menú y, debajo, las opciones sin repetir
 // el nombre del grupo cuando coincide con el del menú («Plato único (Plato único: Rodaballo…)» salía con el nombre dos veces, 18/11).
+// DOBLE TOQUE para quitar uno (17/12): si el plato lleva ×2 o más, un doble clic/toque sobre su nombre quita una unidad (igual que el «−»).
+// Con ×1 NO hace nada: quitar el plato entero de un doble toque sin querer es peor que tener que pulsar el aspa. Sobre un botón o un
+// campo no actúa (esos ya tienen su función).
+function tpvQuitarUnoDobleToque(ev, orderId, idx){
+  if(ev && ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, [data-acc]')) return;
+  const o = (DB.tpvOrders || []).find(x => x.id === orderId), l = o && o.items && o.items[idx];
+  if(!l || !(l.qty >= 2)) return;
+  if(ev && ev.preventDefault) ev.preventDefault();
+  changeOrderItemQty(orderId, idx, -1);
+}
 function tpvLineaNombreHtml(line){
   const nombre = String(line.name || '');
   const m = nombre.match(/^(.*?) \((.*: .*)\)$/);
@@ -427,7 +474,7 @@ function tpvLineaNombreHtml(line){
 
 // Las insignias de una línea (promoción, pagado online, precio cambiado, plato que ya no está).
 function tpvLineaInsigniasHtml(line){
-  return `${line.promoId ? ` <span class="badge badge-green txt-xs"><i class="ti ti-discount-2"></i> -${line.promoPct}%</span>` : ''}${line.pagadoOnline ? ` <span class="badge badge-green txt-xs" title="${escapeHtml((line.pagadorNombre ? t('label.paidOnlineByHint').replace('${name}', line.pagadorNombre) : t('label.paidOnline')))}"><i class="ti ti-credit-card"></i></span>` : line.pagoOnlinePendiente ? ` <span class="badge badge-amber txt-xs" title="${escapeHtml(t('label.paymentPending'))}"><i class="ti ti-clock-exclamation"></i></span>` : ''}${line.priceMismatch ? ` <i class="ti ti-alert-triangle" style="color:var(--ink)" title="${escapeHtml(t('msg.priceChangedSinceOrder'))}"></i>` : ''}${line.unavailableNow ? ` <i class="ti ti-alert-circle" style="color:var(--red)" title="${escapeHtml(t('msg.dishNoLongerInCarta'))}"></i>` : ''}`;
+  return `${line.promoId ? ` <span class="badge badge-green txt-xs"><i class="ti ti-discount-2"></i> ${line.promoTxt ? escapeHtml(line.promoTxt) : '-' + line.promoPct + '%'}</span>` : ''}${line.pagadoOnline ? ` <span class="badge badge-green txt-xs" title="${escapeHtml((line.pagadorNombre ? t('label.paidOnlineByHint').replace('${name}', line.pagadorNombre) : t('label.paidOnline')))}"><i class="ti ti-credit-card"></i></span>` : line.pagoOnlinePendiente ? ` <span class="badge badge-amber txt-xs" title="${escapeHtml(t('label.paymentPending'))}"><i class="ti ti-clock-exclamation"></i></span>` : ''}${line.priceMismatch ? ` <i class="ti ti-alert-triangle" style="color:var(--ink)" title="${escapeHtml(t('msg.priceChangedSinceOrder'))}"></i>` : ''}${line.unavailableNow ? ` <i class="ti ti-alert-circle" style="color:var(--red)" title="${escapeHtml(t('msg.dishNoLongerInCarta'))}"></i>` : ''}`;
 }
 
 // Una tanda (un «tiempo» de la comida): su cabecera con el estado y «Marchar», y sus líneas.
@@ -491,7 +538,7 @@ function renderTandaGroupCard(order, g, isMenu, ocultarNombreMenuEnCabecera){
         <b class="tp-q-n" aria-label="${escapeHtml(gl({es:'Cantidad', ca:'Quantitat', en:'Quantity'}))}">${line.qty}</b>
         <button type="button" class="tp-q" aria-label="${escapeHtml(gl({es:'Añadir uno', ca:'Afegir-ne un', en:'Add one'}))}" onclick="changeOrderItemQty(${order.id}, ${idx}, 1)"><i class="ti ti-plus"></i></button>`}
       </div>
-      <div class="tp-linea-txt">${tpvLineaNombreHtml(line)}${lineStatus}${menuBadge}${tpvLineaInsigniasHtml(line)}${nota}</div>
+      <div class="tp-linea-txt"${(soloLectura || line.qty < 2) ? '' : ` ondblclick="tpvQuitarUnoDobleToque(event, ${order.id}, ${idx})" title="${escapeHtml(gl({es:'Doble toque: quitar uno', ca:'Doble toc: treure\'n un', en:'Double tap: remove one'}))}"`}>${tpvLineaNombreHtml(line)}${lineStatus}${menuBadge}${tpvLineaInsigniasHtml(line)}${nota}</div>
       <div class="tp-linea-pre">${fmtMoney(line.price * line.qty)}</div>
       ${soloLectura ? '' : `<div class="tp-linea-acc">${ggMenuAcciones([
         {icono:'ti-note', texto:t('common.notes'), fn:`openLineNotesModal(${order.id}, ${idx})`},
@@ -614,7 +661,7 @@ function renderTableOrderModal(orderId){
   const camareroFijo = order.camareroId != null || order.openedByOwner;
   // 18/11 (dueño): el camarero NO se enseña en la comanda —la app ya sabe quién toma la nota y se ve en la vista general de mesas—.
   // Solo sale un botón cuando la mesa NO tiene camarero y hay que asignarlo.
-  const camareroBadge = (DB.employees.length && !camareroFijo)
+  const camareroBadge = (DB.employees.length && !camareroFijo && order.tipo !== 'delivery')   // un domicilio no lleva camarero (17/12): lo lleva el repartidor
     ? `<button type="button" class="btn btn-sm btn-fino tp-or-peq" onclick="openSetCamareroModal(${order.id})" title="${t('title.changeWaiter')}"><i class="ti ti-user"></i> ${camareroLabel}</button>`
     : '';
   // Alérgenos: botón pequeño. Con alérgenos avisados se pone rojo y cuenta cuántos; el detalle está dentro (promptTableAllergens).
@@ -712,8 +759,9 @@ function renderTableOrderModal(orderId){
     <div class="tp-or-vista" role="tablist" aria-label="${escapeHtml(gl({es:'Vista de la mesa', ca:'Vista de la taula', en:'Table view'}))}">
       <div class="tp-or-pest">
         ${soloConsulta ? '' : `<button type="button" role="tab" class="tp-or-pestana tp-or-pest-nota${panel === 'carta' ? ' is-on' : ''}" aria-selected="${panel === 'carta'}" onclick="setTpvOrderMobilePane('carta', ${order.id})"><i class="ti ti-pencil-plus"></i> ${escapeHtml(gl({es:'Tomar nota', ca:'Prendre nota', en:'Take order'}))}</button>`}
-        <button type="button" role="tab" class="tp-or-pestana${(panel === 'comanda' || (soloConsulta && panel !== 'reparto')) ? ' is-on' : ''}" aria-selected="${panel === 'comanda' || (soloConsulta && panel !== 'reparto')}" onclick="setTpvOrderMobilePane('comanda', ${order.id})"><i class="ti ti-clipboard-list"></i> ${escapeHtml(gl({es:'Pedido', ca:'Comanda', en:'Order'}))}${unidades ? ` <b class="tp-or-barra-n">${unidades}</b>` : ''} <span class="tp-or-pest-tot">${fmtMoney(total)}</span></button>
-        ${(esRepartoPropio(order) || (order.tipo === 'takeaway' && order.origenOnline) || order.origenTelefono) ? `<button type="button" role="tab" class="tp-or-pestana tp-or-pest-reparto${panel === 'reparto' ? ' is-on' : ''}" aria-selected="${panel === 'reparto'}" onclick="setTpvOrderMobilePane('reparto', ${order.id})"><i class="ti ti-moped"></i> ${escapeHtml(order.tipo === 'delivery' ? gl({es:'Reparto', ca:'Repartiment', en:'Delivery'}) : gl({es:'Empaquetado', ca:'Empaquetat', en:'Packing'}))}${esRepartoPropio(order) ? repartoStatusBadgeHtml(order) : ''}</button>` : ''}
+        <button type="button" role="tab" class="tp-or-pestana${tpvTieneEmpaque(order) ? ' tp-or-pest-compacta' : ''}${(panel === 'comanda' || (soloConsulta && panel !== 'reparto' && panel !== 'empaque')) ? ' is-on' : ''}" aria-selected="${panel === 'comanda' || (soloConsulta && panel !== 'reparto' && panel !== 'empaque')}" onclick="setTpvOrderMobilePane('comanda', ${order.id})"><i class="ti ti-clipboard-list"></i> ${escapeHtml(gl({es:'Pedido', ca:'Comanda', en:'Order'}))}${unidades ? ` <b class="tp-or-barra-n">${unidades}</b>` : ''} <span class="tp-or-pest-tot">${fmtMoney(total)}</span></button>
+        ${tpvTieneEmpaque(order) ? `<button type="button" role="tab" class="tp-or-pestana tp-or-pest-reparto tp-or-pest-empaque${panel === 'empaque' ? ' is-on' : ''}" aria-selected="${panel === 'empaque'}" onclick="setTpvOrderMobilePane('empaque', ${order.id})"><i class="ti ti-package"></i> ${escapeHtml(gl({es:'Empaquetado', ca:'Empaquetat', en:'Packing'}))}${(typeof entEmpaqueResumen === 'function') ? entEmpaqueResumen(order) : ''}</button>` : ''}
+        ${esRepartoPropio(order) ? `<button type="button" role="tab" class="tp-or-pestana tp-or-pest-reparto${panel === 'reparto' ? ' is-on' : ''}" aria-selected="${panel === 'reparto'}" onclick="setTpvOrderMobilePane('reparto', ${order.id})"><i class="ti ti-moped"></i> ${escapeHtml(gl({es:'Reparto', ca:'Repartiment', en:'Delivery'}))}${repartoStatusBadgeHtml(order)}</button>` : ''}
       </div>
     </div>
     ${renderOrderClientNotesHtml(order)}
@@ -724,10 +772,11 @@ function renderTableOrderModal(orderId){
         ${selectorHtml}
         ${soloConsulta ? '' : tpvBandejaHtml(order)}
       </section>
-      <section class="tp-or-col tp-or-comanda ${(panel === 'comanda' || (soloConsulta && panel !== 'reparto')) ? 'tpv-pane-active' : ''}" aria-label="${escapeHtml(t('label.order'))}">
+      <section class="tp-or-col tp-or-comanda ${(panel === 'comanda' || (soloConsulta && panel !== 'reparto' && panel !== 'empaque')) ? 'tpv-pane-active' : ''}" aria-label="${escapeHtml(t('label.order'))}">
         ${comandaHtml}
       </section>
-      ${(esRepartoPropio(order) || (order.tipo === 'takeaway' && order.origenOnline) || order.origenTelefono) ? `<section class="tp-or-col tp-or-repartocol ${panel === 'reparto' ? 'tpv-pane-active' : ''}" aria-label="${escapeHtml(gl({es:'Reparto', ca:'Repartiment', en:'Delivery'}))}">${esRepartoPropio(order) ? renderRepartoControlCardHtml(order) : ''}${typeof entEmpaquetadoHtml === 'function' && (order.items || []).length ? entEmpaquetadoHtml(order) : ''}${typeof entOrdenCocinaHtml === 'function' ? entOrdenCocinaHtml(order) : ''}</section>` : ''}
+      ${tpvTieneEmpaque(order) ? `<section class="tp-or-col tp-or-repartocol tp-or-empaquecol ${panel === 'empaque' ? 'tpv-pane-active' : ''}" aria-label="${escapeHtml(gl({es:'Empaquetado', ca:'Empaquetat', en:'Packing'}))}">${typeof entEmpaquetadoHtml === 'function' ? entEmpaquetadoHtml(order) : ''}${typeof entOrdenCocinaHtml === 'function' ? entOrdenCocinaHtml(order) : ''}</section>` : ''}
+      ${esRepartoPropio(order) ? `<section class="tp-or-col tp-or-repartocol ${panel === 'reparto' ? 'tpv-pane-active' : ''}" aria-label="${escapeHtml(gl({es:'Reparto', ca:'Repartiment', en:'Delivery'}))}">${renderRepartoControlCardHtml(order)}</section>` : ''}
     </div>
     <div class="modal-footer tp-or-pie">${actionButtons}</div>
   `, {order: true});

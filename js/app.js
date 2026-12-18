@@ -734,9 +734,12 @@ function limpiezaTareaRowHtml(tarea, checks, monthKey, compacta){
         <span class="dp-txt">${escapeHtml(tarea.area)}${tarea.tipo==='puntual' ? ` <i class="ti ti-calendar-event lp-puntual" title="${escapeHtml(t('limpieza.recurrenceOnce'))}"></i>` : ''}</span>
         <span class="lp-tarea-sub">
           ${tarea.producto ? `<span><i class="ti ti-spray"></i> ${escapeHtml(tarea.producto)}</span>` : ''}
+          ${tarea.conQue ? `<span><i class="ti ti-tools"></i> ${escapeHtml(tarea.conQue)}</span>` : ''}
+          ${tarea.donde ? `<span><i class="ti ti-map-pin"></i> ${escapeHtml(tarea.donde)}</span>` : ''}
           ${resp ? `<span class="lp-resp"><i style="background:${escapeHtml(resp.color||'#DF7039')}"></i>${escapeHtml(resp.name)}</span>` : ''}
           ${quien ? `<span class="lp-hecha-por"><i class="ti ti-check"></i> ${quien}</span>` : ''}
         </span>
+        ${tarea.como ? `<details class="lp-como"><summary>${escapeHtml(gl({es:'Cómo se limpia', ca:'Com es neteja', en:'How to clean it'}))}</summary><p>${escapeHtml(tarea.como)}</p></details>` : ''}
       </div>
       ${ggMenuAcciones([
         {icono:'ti-pencil', texto:t('common.edit'), fn:`openLimpiezaTareaMesModal(${tarea.id})`, estricto:true},
@@ -913,6 +916,21 @@ function openLimpiezaTareaMesModal(id){
       <label for="new-limpieza-producto">${t('limpieza.cleaningProduct')}</label>
       <input type="text" id="new-limpieza-producto" value="${tarea?escapeHtml(tarea.producto||''):''}" placeholder="${t('limpieza.productPh')}">
     </div>
+    <!-- 17/12: una tarea de limpieza tiene que decir CÓMO se limpia, no solo qué: producto, con qué (utensilio o equipo), dónde y la forma. -->
+    <div class="field-row">
+      <div class="field">
+        <label for="new-limpieza-conque">${escapeHtml(gl({es:'Con qué (utensilio o equipo)', ca:'Amb què (estri o equip)', en:'With what (tool or equipment)'}))}</label>
+        <input type="text" id="new-limpieza-conque" maxlength="80" value="${tarea?escapeHtml(tarea.conQue||''):''}" placeholder="${escapeHtml(gl({es:'Ej.: bayeta azul, cepillo, vaporeta', ca:'Ex.: baieta blava, raspall, vaporeta', en:'E.g. blue cloth, brush, steamer'}))}">
+      </div>
+      <div class="field">
+        <label for="new-limpieza-donde">${escapeHtml(gl({es:'Dónde', ca:'On', en:'Where'}))}</label>
+        <input type="text" id="new-limpieza-donde" maxlength="80" value="${tarea?escapeHtml(tarea.donde||''):''}" placeholder="${escapeHtml(gl({es:'Ej.: sobre los fuegos, cámara 2', ca:'Ex.: sobre els fogons, cambra 2', en:'E.g. above the hob, fridge 2'}))}">
+      </div>
+    </div>
+    <div class="field">
+      <label for="new-limpieza-como">${escapeHtml(gl({es:'Cómo se limpia (paso a paso)', ca:'Com es neteja (pas a pas)', en:'How to clean it (step by step)'}))}</label>
+      <textarea id="new-limpieza-como" rows="3" maxlength="600" placeholder="${escapeHtml(gl({es:'Ej.: 1) apagar y esperar a que enfríe · 2) desmontar filtros · 3) desengrasante 10 min · 4) aclarar y secar', ca:'Ex.: 1) apagar i esperar que es refredi · 2) desmuntar filtres · 3) desgreixant 10 min · 4) aclarir i assecar', en:'E.g. 1) switch off and let cool · 2) remove filters · 3) degreaser 10 min · 4) rinse and dry'}))}">${tarea?escapeHtml(tarea.como||''):''}</textarea>
+    </div>
     <div class="field">
       <label for="new-limpieza-tipo">${t('limpieza.recurrence')}</label>
       <select id="new-limpieza-tipo" onchange="toggleLimpiezaTareaTipoFields(this.value)">
@@ -953,6 +971,17 @@ function confirmLimpiezaTareaMes(id){
   const area = document.getElementById('new-limpieza-area').value;
   if(!area || !area.trim()){ showToast(t('msg.writeAreaTask')); return; }
   const producto = document.getElementById('new-limpieza-producto').value || '';
+  const conQue = (document.getElementById('new-limpieza-conque') || {value:''}).value.trim();
+  const donde = (document.getElementById('new-limpieza-donde') || {value:''}).value.trim();
+  const como = (document.getElementById('new-limpieza-como') || {value:''}).value.trim();
+  // Producto y forma de limpiar son OBLIGATORIOS: sin ellos la tarea no dice cómo se hace (y una tarea que ya existía y se edita
+  // sin completarlos se deja guardar solo si no los tenía de antes: no se obliga a rellenar todo el histórico de golpe).
+  const antes = id ? DB.limpieza.tareas.find(x=>x.id===id) : null;
+  const heredaVacios = !!(antes && !antes.como && !antes.producto);
+  if(!heredaVacios){
+    if(!producto.trim()){ showToast(gl({es:'Indica con qué producto se limpia.', ca:'Indica amb quin producte es neteja.', en:'Say which product is used.'})); return; }
+    if(!como){ showToast(gl({es:'Explica cómo se limpia (aunque sea en una línea).', ca:'Explica com es neteja (encara que sigui en una línia).', en:'Explain how it is cleaned (even in one line).'})); return; }
+  }
   const tipo = document.getElementById('new-limpieza-tipo').value === 'puntual' ? 'puntual' : 'mensual';
   let dia = null, fecha = null;
   if(tipo === 'puntual'){
@@ -969,12 +998,12 @@ function confirmLimpiezaTareaMes(id){
     // Al cambiar de tipo se suelta el campo del tipo anterior (una tarea
     // puntual no debe arrastrar un diaMes viejo que la resucitaría cada mes
     // si algún día se le vuelve a cambiar el tipo, y viceversa).
-    Object.assign(tarea, {area: area.trim(), producto: producto.trim(), tipo, diaMes: dia, fecha, responsableId});
+    Object.assign(tarea, {area: area.trim(), producto: producto.trim(), conQue, donde, como, tipo, diaMes: dia, fecha, responsableId});
   } else {
     // Ojo: "area" aquí es el campo de texto libre ("Campana extractora"...);
     // el área de negocio (cocina/sala) se guarda aparte como zona, para poder
     // filtrar sin chocar con ese nombre de campo ya existente.
-    DB.limpieza.tareas.push({id: genId(), area: area.trim(), producto: producto.trim(), tipo, diaMes: dia, fecha, responsableId, zona: currentArea()});
+    DB.limpieza.tareas.push({id: genId(), area: area.trim(), producto: producto.trim(), conQue, donde, como, tipo, diaMes: dia, fecha, responsableId, zona: currentArea()});
   }
   saveDB();
   closeModal();
@@ -1341,7 +1370,33 @@ function promoOccursOn(p, ds){
   if(p.recurrence === 'weekly' && ds > p.fecha && (!p.hasta || ds <= p.hasta)){
     return new Date(ds+'T00:00:00').getDay() === promoWeekday(p);
   }
+  // RANGO (17/12): «del 15 al 20 de agosto», todos los días o solo ciertos días de la semana (`dias`: 0=domingo…6=sábado; vacío = todos).
+  if(p.recurrence === 'range' && ds > p.fecha && ds <= (p.hasta || p.fecha)){
+    const dias = Array.isArray(p.dias) ? p.dias : [];
+    return !dias.length || dias.includes(new Date(ds+'T00:00:00').getDay());
+  }
   return false;
+}
+/* TIPOS DE DESCUENTO (17/12): hasta hoy solo «−N %». Ahora también «−N €» sobre el precio (`descTipo:'fijo'`, `descImporte`) y «a N €»
+   (`descTipo:'precio'`, `precioEspecial`: precio cerrado, nunca más caro que el normal). «Gratis» es un −100 %. Todo pasa por estas
+   funciones: el TPV, la carta de la web, el aviso de Novedades y las etiquetas usan el MISMO cálculo. NO se ofrece «2×1»: el TPV
+   fija el precio de cada línea al añadirla y un 2×1 depende de cuántas unidades acaban en la cuenta; mejor no prometer lo que la caja no haría. */
+function promoTieneDescuento(p){
+  if(!p || !(p.menuItemName || p.menuItemPlatoId != null)) return false;
+  if(p.descTipo === 'fijo') return p.descImporte > 0;
+  if(p.descTipo === 'precio') return p.precioEspecial >= 0 && p.precioEspecial != null && p.precioEspecial !== '';
+  return p.discountPct > 0;
+}
+function promoPrecioAplicado(p, precio){
+  const r2 = x => Math.round((x + Number.EPSILON) * 100) / 100;
+  if(p.descTipo === 'fijo') return r2(Math.max(0, precio - (p.descImporte || 0)));
+  if(p.descTipo === 'precio') return r2(Math.min(precio, Math.max(0, p.precioEspecial || 0)));
+  return r2(precio * (1 - (p.discountPct || 0) / 100));
+}
+function promoEtiquetaDescuento(p){
+  if(p.descTipo === 'fijo') return '−' + fmtMoney(p.descImporte || 0);
+  if(p.descTipo === 'precio') return gl({es:'a ', ca:'a ', en:'at '}) + fmtMoney(p.precioEspecial || 0);
+  return (p.discountPct >= 100 ? gl({es:'gratis', ca:'gratis', en:'free'}) : '−' + p.discountPct + '%');
 }
 function getPromosForDate(ds){
   return DB.promos.filter(p => promoOccursOn(p, ds));
@@ -1450,12 +1505,12 @@ function getActivePromoForDish(name, platoId){
   const today = todayStr();
   const usableNow = p => promoOccursOn(p, today) && promoTimeActiveNow(p) && !(p.maxUses && promoUsesToday(p) >= p.maxUses);
   if(platoId != null){
-    const byId = DB.promos.find(p => p.discountPct && p.menuItemPlatoId === platoId && usableNow(p));
+    const byId = DB.promos.find(p => promoTieneDescuento(p) && p.menuItemPlatoId === platoId && usableNow(p));
     if(byId) return byId;
   }
   if(!name) return null;
   const norm = stripAccents(name.trim().toLowerCase());
-  return DB.promos.find(p => p.discountPct && p.menuItemName && !p.menuItemPlatoId && usableNow(p) && stripAccents(p.menuItemName.trim().toLowerCase()) === norm) || null;
+  return DB.promos.find(p => promoTieneDescuento(p) && p.menuItemName && !p.menuItemPlatoId && usableNow(p) && stripAccents(p.menuItemName.trim().toLowerCase()) === norm) || null;
 }
 // Se llama justo después de que una promo se haya aplicado de verdad a una
 // línea (ver applyActivePromoToLine, js/tpv.js) para descontar del cupo
@@ -1479,7 +1534,7 @@ function pruneOldPromos(){
   cutoff.setMonth(cutoff.getMonth() - PROMO_RETENTION_MONTHS);
   const cutoffStr = dateStr(cutoff);
   const before = DB.promos.length;
-  DB.promos = DB.promos.filter(p => p.recurrence === 'weekly' || p.fecha >= cutoffStr);
+  DB.promos = DB.promos.filter(p => p.recurrence === 'weekly' || (p.recurrence === 'range' ? (p.hasta || p.fecha) : p.fecha) >= cutoffStr);
   if(DB.promos.length !== before) saveDB();
 }
 
@@ -1987,6 +2042,8 @@ function renderDistDetail(){
   // ---- Próximos turnos + semana en cifras ----
   const proximos = (DB.turnos||[]).filter(x => x.employeeId === emp.id && x.fecha > hoy && ['M','T','P','C'].includes(x.tipo)).sort((a,b) => a.fecha.localeCompare(b.fecha)).slice(0, 4);
   const horasSem = employeeHoursInRange(emp.id, getWeekDates(0).map(dateStr));
+  // Horas del MES (17/12): hasta hoy, las que ficha de verdad (un fichaje abierto de más de 16 h no cuenta: ver fichajeHoras).
+  const horasMes = (() => { const d = new Date(), n = d.getDate(), ds = []; for(let i = 1; i <= n; i++) ds.push(dateStr(new Date(d.getFullYear(), d.getMonth(), i))); return employeeHoursInRange(emp.id, ds); })();
   const ventas = isSala ? camareroSalesInRange(emp.id, getWeekDates(0).map(dateStr)) : null;
   const turnosCard = `
     <section class="dp-card">
@@ -1998,6 +2055,7 @@ function renderDistDetail(){
       }).join('')}</div>` : `<p class="pr-ayuda">${gl({es:'No hay turnos asignados en los próximos días.', ca:'No hi ha torns assignats els propers dies.', en:'No shifts assigned in the coming days.'})}</p>`}
       <div class="dp-cifras">
         <div><span class="st-cel-et">${t('hr2.hoursThisWeek')}</span><b>${fmtDuracion(horasSem)}</b></div>
+        <div><span class="st-cel-et">${t('hr2.hoursThisMonth')}</span><b>${fmtDuracion(horasMes)}</b></div>
         <div><span class="st-cel-et">${gl({es:'Tareas de la semana', ca:'Tasques de la setmana', en:'Tasks this week'})}</span><b>${semHoy.hechas} / ${semHoy.total}</b></div>
         ${ventas ? `<div><span class="st-cel-et">${t('hr2.salesServedWeek')}</span><b>${ventas.count} · ${fmtMoney(ventas.total)}</b></div>` : ''}
       </div>
@@ -2009,6 +2067,7 @@ function renderDistDetail(){
     <section class="dp-card">
       <h3 class="dp-h"><i class="ti ti-notes"></i> ${t('handoff.label')}</h3>
       <textarea id="dp-nota-turno" rows="3" maxlength="500" placeholder="${escapeHtml(t('handoff.placeholder'))}" aria-label="${escapeHtml(t('handoff.label'))}" onchange="saveShiftHandoffNote('${escapeJsAttr(areaEmp)}', this.value)">${escapeHtml(getShiftHandoffNote(areaEmp))}</textarea>
+      ${shiftHandoffEstadoHtml(areaEmp)}
     </section>`;
 
   box.innerHTML = `
@@ -2396,7 +2455,40 @@ function dpManualTocar(d){
   d.manual.actualizado = new Date().toISOString();
   saveDB();
 }
+/* Plantilla COMPLETA del manual del puesto (17/12): la básica de siempre (8 frases) más lo que un manual de verdad lleva —higiene y
+   APPCC, alérgenos, seguridad, comunicación, cierre— cada punto con su explicación, y un apartado de consejos. El propietario la
+   aplica con un toque y después edita, borra o añade lo suyo: es un punto de partida, no un texto cerrado. */
 function dpManualPlantilla(area){
+  const sala = area === 'sala';
+  const base = dpManualPlantillaBasica(area);
+  const x = (es, ca, en, tipo, tes, tca, ten) => ({id: genId(), tipo, titulo: gl({es, ca, en}), texto: gl({es: tes, ca: tca, en: ten})});
+  const extra = sala ? [
+    x('Alérgenos: preguntar y comunicar', 'Al·lèrgens: preguntar i comunicar', 'Allergens: ask and pass it on', 'obligacion', 'Antes de tomar nota, preguntar si hay alergias o intolerancias y marcarlas en la mesa; la cocina las ve en el ticket.', 'Abans de prendre nota, preguntar si hi ha al·lèrgies o intoleràncies i marcar-les a la taula; la cuina les veu al tiquet.', 'Before taking the order, ask about allergies and intolerances and flag them on the table; the kitchen sees them on the ticket.'),
+    x('Higiene personal y manos limpias', 'Higiene personal i mans netes', 'Personal hygiene and clean hands', 'obligacion', 'Lavarse las manos al entrar, tras tocar dinero o basura y siempre antes de servir comida.', 'Rentar-se les mans en entrar, després de tocar diners o escombraries i sempre abans de servir menjar.', 'Wash hands on arrival, after handling cash or waste and always before serving food.'),
+    x('Cierre de mi zona', 'Tancament de la meva zona', 'Closing my area', 'obligacion', 'Recoger, limpiar mesas y sillas, reponer lo que falte y dejar el material listo para el turno siguiente; anotar en la nota del turno lo pendiente.', 'Recollir, netejar taules i cadires, reposar el que falti i deixar el material a punt per al torn següent; anotar a la nota del torn el que quedi pendent.', 'Clear and clean tables and chairs, restock what is missing and leave things ready for the next shift; note what is pending in the shift note.'),
+    x('Las mesas y las comandas que llevo', 'Les taules i les comandes que porto', 'The tables and orders I handle', 'responsabilidad', 'Saber en todo momento qué ha pedido cada mesa, qué está marchado y qué falta por servir; ayudar si otra mesa se retrasa.', 'Saber en tot moment què ha demanat cada taula, què està marxat i què falta per servir; ajudar si una altra taula es retarda.', 'Always know what each table ordered, what has been fired and what is left to serve; help if another table is running late.'),
+    x('El material y la cristalería', 'El material i la cristalleria', 'Equipment and glassware', 'responsabilidad', 'Cuidar el material; avisar de roturas o de lo que se estropea, no esconderlo.', 'Cuidar el material; avisar de trencaments o del que es fa malbé, no amagar-ho.', 'Look after the equipment; report breakages and damage, do not hide them.'),
+    x('Tratar siempre bien al cliente, incluso con una queja', 'Tractar sempre bé el client, fins i tot amb una queixa', 'Always treat guests well, even with a complaint', 'norma', 'Escuchar sin discutir, pedir disculpas y avisar al encargado; nunca responder mal ni delante de otros clientes.', 'Escoltar sense discutir, demanar disculpes i avisar l\'encarregat; mai respondre malament ni davant d\'altres clients.', 'Listen without arguing, apologise and call the manager; never answer back or do it in front of other guests.'),
+    x('Alcohol: no servir a menores ni a quien ya ha bebido de más', 'Alcohol: no servir a menors ni a qui ja ha begut de més', 'Alcohol: never serve minors or anyone who has had too much', 'norma', 'Pedir el DNI ante la duda y avisar al encargado.', 'Demanar el DNI davant el dubte i avisar l\'encarregat.', 'Ask for ID when in doubt and tell the manager.'),
+    x('Suelo mojado y cristal roto: avisar y recoger al momento', 'Terra mullat i vidre trencat: avisar i recollir al moment', 'Wet floor and broken glass: warn and clean up at once', 'norma', 'Es la causa más frecuente de accidentes en sala.', 'És la causa més freqüent d\'accidents a la sala.', 'It is the most common cause of accidents on the floor.'),
+    x('Dónde está el botiquín y quién es el encargado hoy', 'On és la farmaciola i qui és l\'encarregat avui', 'Where the first-aid kit is and who is in charge today', 'nota', 'Mirar el cuadro de turnos al llegar; ante cualquier duda, preguntar antes de actuar.', 'Mirar el quadre de torns en arribar; davant qualsevol dubte, preguntar abans d\'actuar.', 'Check the shift board on arrival; if in doubt, ask before acting.'),
+    x('Usar la nota del siguiente turno', 'Fer servir la nota del torn següent', 'Use the next-shift note', 'nota', 'Dejar escrito lo pendiente y marcar como leída la del turno anterior: así nada depende de la memoria.', 'Deixar escrit el pendent i marcar com a llegida la del torn anterior: així res depèn de la memòria.', 'Write down what is pending and mark the previous shift\'s note as read: nothing depends on memory.')
+  ] : [
+    x('Higiene y APPCC: temperaturas y registros', 'Higiene i APPCC: temperatures i registres', 'Hygiene and HACCP: temperatures and records', 'obligacion', 'Anotar las temperaturas de cámaras y de lo que se mantiene en caliente en los registros del Plan de Limpieza; avisar si algo está fuera de rango.', 'Anotar les temperatures de cambres i del que es manté calent als registres del Pla de Neteja; avisar si alguna cosa està fora de rang.', 'Log fridge temperatures and hot-holding in the Cleaning Plan records; report anything out of range.'),
+    x('Alérgenos: cada plato, su ficha', 'Al·lèrgens: cada plat, la seva fitxa', 'Allergens: every dish, its card', 'obligacion', 'Seguir la ficha técnica; si un ingrediente cambia, avisar para actualizar los alérgenos antes de servir.', 'Seguir la fitxa tècnica; si un ingredient canvia, avisar per actualitzar els al·lèrgens abans de servir.', 'Follow the recipe card; if an ingredient changes, report it so the allergens are updated before serving.'),
+    x('Respetar los gramajes y las mermas de la ficha', 'Respectar els gramatges i les minves de la fitxa', 'Respect the portion sizes and waste in the card', 'obligacion', 'El coste del plato se calcula con esas cantidades: pasarse o quedarse corto cambia el margen.', 'El cost del plat es calcula amb aquestes quantitats: passar-se o quedar-se curt canvia el marge.', 'The dish cost is calculated with those quantities: going over or under changes the margin.'),
+    x('Cierre de cocina', 'Tancament de cuina', 'Closing the kitchen', 'obligacion', 'Apagar y limpiar fogones, plancha y freidoras, tapar y etiquetar lo que se guarda, vaciar basuras y dejar anotado lo que falta para mañana.', 'Apagar i netejar fogons, planxa i fregidores, tapar i etiquetar el que es guarda, buidar escombraries i deixar anotat el que falta per a demà.', 'Turn off and clean the hob, griddle and fryers, cover and label what is stored, empty the bins and note what is needed for tomorrow.'),
+    x('Mermas y desperdicio', 'Minves i malbaratament', 'Waste and spoilage', 'responsabilidad', 'Anotar en Stock lo que se tira y por qué: sin ese dato no hay forma de reducirlo.', 'Anotar a Estoc el que es llença i per què: sense aquesta dada no hi ha manera de reduir-ho.', 'Log in Stock what is thrown away and why: without it there is no way to reduce it.'),
+    x('Rotación de producto: primero lo más antiguo', 'Rotació de producte: primer el més antic', 'Stock rotation: oldest first', 'responsabilidad', 'Colocar lo nuevo detrás y comprobar fechas de caducidad al guardar y al usar.', 'Col·locar el nou al darrere i comprovar dates de caducitat en guardar i en fer servir.', 'Put new stock behind and check expiry dates when storing and using.'),
+    x('Cuchillos y fuego: seguridad primero', 'Ganivets i foc: la seguretat primer', 'Knives and fire: safety first', 'norma', 'Cuchillo siempre a la vista y afilado, nunca en el fregadero con agua; aviso en voz alta al pasar con algo caliente («¡caliente, espalda!»).', 'Ganivet sempre a la vista i esmolat, mai a la pica amb aigua; avís en veu alta en passar amb alguna cosa calenta («calent, esquena!»).', 'Knife always in sight and sharp, never in a sink full of water; call out when passing with something hot.'),
+    x('Producto crudo y cocinado, separados', 'Producte cru i cuinat, separats', 'Raw and cooked kept apart', 'norma', 'Tablas, cuchillos y recipientes distintos y bien identificados para evitar contaminación cruzada.', 'Taules, ganivets i recipients diferents i ben identificats per evitar contaminació creuada.', 'Different, clearly marked boards, knives and containers to avoid cross-contamination.'),
+    x('Ante una duda de alérgenos, no servir hasta preguntar', 'Davant un dubte d\'al·lèrgens, no servir fins preguntar', 'If unsure about allergens, do not serve until you ask', 'norma', 'Mejor retrasar un plato que poner en riesgo a un cliente.', 'Millor retardar un plat que posar en risc un client.', 'Better to delay a dish than put a guest at risk.'),
+    x('Dónde están las fichas técnicas y el plan de limpieza', 'On són les fitxes tècniques i el pla de neteja', 'Where the recipe cards and cleaning plan are', 'nota', 'Todo está en la app: Fichas técnicas y Plan de Limpieza. Ante una duda, mirar la ficha antes que preguntar.', 'Tot és a l\'app: Fitxes tècniques i Pla de Neteja. Davant un dubte, mirar la fitxa abans de preguntar.', 'It is all in the app: Recipe cards and Cleaning Plan. If in doubt, check the card before asking.'),
+    x('Usar la nota del siguiente turno', 'Fer servir la nota del torn següent', 'Use the next-shift note', 'nota', 'Dejar escrito lo pendiente y marcar como leída la del turno anterior: así nada depende de la memoria.', 'Deixar escrit el pendent i marcar com a llegida la del torn anterior: així res depèn de la memòria.', 'Write down what is pending and mark the previous shift\'s note as read: nothing depends on memory.')
+  ];
+  return [...base, ...extra];
+}
+function dpManualPlantillaBasica(area){
   const sala = area === 'sala';
   const o = (es, ca, en, tipo) => ({id: genId(), tipo, titulo: gl({es, ca, en}), texto: ''});
   return sala ? [
@@ -4066,7 +4158,8 @@ function pmSumaDias(ds, n){
 // Etiquetas pequeñas de una acción (descuento, franja, usos, repetición).
 function pmEtiquetasHtml(p, ds){
   const et = [];
-  if(p.menuItemName) et.push(`<span class="pm-et is-dto"><i class="ti ti-discount-2"></i> ${escapeHtml(p.menuItemName)} −${p.discountPct}%</span>`);
+  if(p.menuItemName) et.push(`<span class="pm-et is-dto"><i class="ti ti-discount-2"></i> ${escapeHtml(p.menuItemName)} ${escapeHtml(promoEtiquetaDescuento(p))}</span>`);
+  if(p.recurrence === 'range' && p.hasta) et.push(`<span class="pm-et"><i class="ti ti-calendar-event"></i> ${escapeHtml(ggFechaCorta(p.fecha))} – ${escapeHtml(ggFechaCorta(p.hasta))}</span>`);
   if(p.menuItemName && p.horaInicio && p.horaFin) et.push(`<span class="pm-et"><i class="ti ti-clock"></i> ${escapeHtml(p.horaInicio)}–${escapeHtml(p.horaFin)}</span>`);
   if(p.menuItemName && p.maxUses) et.push(`<span class="pm-et" title="${escapeHtml(t('promo.modal.maxUsesHint'))}"><i class="ti ti-ticket"></i> ${ds === todayStr() ? promoUsesToday(p) : ((p.usedDates && p.usedDates[ds]) || 0)}/${p.maxUses}</span>`);
   if(p.recurrence === 'weekly') et.push(`<span class="pm-et" title="${escapeHtml(t('promo.modal.recurrenceHint'))}"><i class="ti ti-repeat"></i> ${escapeHtml(p.hasta ? gl({es:'Cada semana hasta el ', ca:'Cada setmana fins al ', en:'Weekly until '}) + new Date(p.hasta + 'T00:00:00').toLocaleDateString(localeActual(), {day:'numeric', month:'short'}) : gl({es:'Cada semana', ca:'Cada setmana', en:'Every week'}))}</span>`);
@@ -5079,11 +5172,11 @@ function promoPrecioPrev(){
   const out = document.getElementById('promo-precio-prev');
   if(!out) return;
   const nombre = (document.getElementById('promo-dish') || {}).value;
-  const pct = parseInt((document.getElementById('promo-discount-pct') || {}).value);
   const precio = nombre ? promoPrecioDePlato(nombre) : null;
-  if(!precio || !(pct > 0)){ out.textContent = ''; return; }
-  const nuevo = Math.round(precio * (1 - Math.min(100, pct) / 100) * 100) / 100;
-  out.innerHTML = `<i class="ti ti-tag"></i> ${escapeHtml(gl({es:'En carta', ca:'A la carta', en:'On the menu'}))}: <s>${fmtMoney(precio)}</s> → <b>${fmtMoney(nuevo)}</b>`;
+  const d = promoLeerDescuento();
+  if(!precio || !promoTieneDescuento({...d, menuItemName: nombre})){ out.textContent = ''; return; }
+  const nuevo = promoPrecioAplicado(d, precio);
+  out.innerHTML = `<i class="ti ti-tag"></i> ${escapeHtml(gl({es:'En carta', ca:'A la carta', en:'On the menu'}))}: <s>${fmtMoney(precio)}</s> → <b>${fmtMoney(nuevo)}</b>${d.descTipo === 'precio' && d.precioEspecial > precio ? ` <span style="color:var(--amber,#8A7440)">${escapeHtml(gl({es:'(más caro que el normal: no se aplica)', ca:'(més car que el normal: no s\'aplica)', en:'(dearer than normal: not applied)'}))}</span>` : ''}`;
 }
 
 // Guarda el ideaRef de la idea de contenido con la que se abrió el modal
@@ -5133,12 +5226,20 @@ function openPromoModal(id, fecha, prefill){
         </div>
       </div>
       <label class="pm-opcion owner-only">
-        <input type="checkbox" id="promo-recurrence" ${p.recurrence==='weekly'?'checked':''} ${dis} onchange="document.getElementById('promo-hasta-campo').hidden=!this.checked">
+        <input type="checkbox" id="promo-recurrence" ${p.recurrence==='weekly'?'checked':''} ${dis} onchange="promoRepetirCambia('weekly', this)">
         <span>${t('promo.modal.recurrenceLabel')}</span>
       </label>
       <p class="pr-ayuda owner-only">${t('promo.modal.recurrenceHint')}</p>
-      <div class="field" id="promo-hasta-campo" ${p.recurrence==='weekly' ? '' : 'hidden'}>
-        <label for="promo-hasta">${escapeHtml(gl({es:'Se repite hasta (opcional)', ca:'Es repeteix fins (opcional)', en:'Repeats until (optional)'}))}</label>
+      <label class="pm-opcion owner-only">
+        <input type="checkbox" id="promo-rango" ${p.recurrence==='range'?'checked':''} ${dis} onchange="promoRepetirCambia('range', this)">
+        <span>${escapeHtml(gl({es:'Varios días seguidos (de un día a otro)', ca:'Diversos dies seguits (d\'un dia a un altre)', en:'Several days in a row (from one day to another)'}))}</span>
+      </label>
+      <div class="field" id="promo-dias-campo" ${p.recurrence==='range' ? '' : 'hidden'}>
+        <label>${escapeHtml(gl({es:'Qué días de la semana (ninguno marcado = todos)', ca:'Quins dies de la setmana (cap marcat = tots)', en:'Which weekdays (none ticked = all)'}))}</label>
+        <div class="pm-dias">${[[1,'L','L','M'],[2,'M','M','T'],[3,'X','X','W'],[4,'J','J','T'],[5,'V','V','F'],[6,'S','S','S'],[0,'D','D','S']].map(([n, es, ca, en]) => `<label class="pm-dia"><input type="checkbox" class="promo-dia" value="${n}" ${(p.dias||[]).includes(n)?'checked':''} ${dis}><span>${gl({es, ca, en})}</span></label>`).join('')}</div>
+      </div>
+      <div class="field" id="promo-hasta-campo" ${(p.recurrence==='weekly' || p.recurrence==='range') ? '' : 'hidden'}>
+        <label for="promo-hasta">${escapeHtml(gl({es:'Hasta el día (obligatorio en varios días seguidos; opcional si se repite cada semana)', ca:'Fins al dia (obligatori en diversos dies seguits; opcional si es repeteix cada setmana)', en:'Until (required for several days in a row; optional for weekly)'}))}</label>
         <input type="date" id="promo-hasta" value="${escapeHtml(p.hasta||'')}" ${dis}>
         <small class="pr-ayuda">${escapeHtml(gl({es:'Vacío = sin fecha de fin. Pon una para una promo de temporada (verano, Navidad…).', ca:'Buit = sense data de fi. Posa\'n una per a una promo de temporada (estiu, Nadal…).', en:'Empty = no end date. Set one for a seasonal promo (summer, Christmas…).'}))}</small>
       </div>
@@ -5162,8 +5263,27 @@ function openPromoModal(id, fecha, prefill){
             ${p.menuItemName && !p.menuItemPlatoId ? `<small style="color:var(--amber,#8A7440)">${t('promo.modal.dishLinkedByNameHint')}</small>` : ''}
           </div>
           <div class="field">
+            <label for="promo-desc-tipo">${escapeHtml(gl({es:'Tipo de descuento', ca:'Tipus de descompte', en:'Discount type'}))}</label>
+            <select id="promo-desc-tipo" ${dis} onchange="promoTipoCambia()">
+              <option value="pct" ${(!p.descTipo || p.descTipo==='pct') && !(p.discountPct>=100) ? 'selected' : ''}>${escapeHtml(gl({es:'Porcentaje (−N %)', ca:'Percentatge (−N %)', en:'Percentage (−N %)'}))}</option>
+              <option value="fijo" ${p.descTipo==='fijo'?'selected':''}>${escapeHtml(gl({es:'Cantidad fija (−N €)', ca:'Quantitat fixa (−N €)', en:'Fixed amount (−N €)'}))}</option>
+              <option value="precio" ${p.descTipo==='precio'?'selected':''}>${escapeHtml(gl({es:'Precio especial (a N €)', ca:'Preu especial (a N €)', en:'Special price (at N €)'}))}</option>
+              <option value="gratis" ${(!p.descTipo || p.descTipo==='pct') && p.discountPct>=100 ? 'selected' : ''}>${escapeHtml(gl({es:'Gratis', ca:'Gratis', en:'Free'}))}</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field" id="promo-f-pct">
             <label for="promo-discount-pct">${t('promo.modal.discountPct')}</label>
-            <input type="number" id="promo-discount-pct" min="1" max="100" step="1" value="${p.discountPct||10}" ${dis} oninput="promoPrecioPrev()">
+            <input type="number" id="promo-discount-pct" min="1" max="100" step="1" value="${p.discountPct && p.discountPct < 100 ? p.discountPct : 10}" ${dis} oninput="promoPrecioPrev()">
+          </div>
+          <div class="field" id="promo-f-fijo" hidden>
+            <label for="promo-desc-importe">${escapeHtml(gl({es:'Cuánto se descuenta (€, IVA incluido)', ca:'Quant es descompta (€, IVA inclòs)', en:'Amount off (€, VAT included)'}))}</label>
+            <input type="number" id="promo-desc-importe" min="0.01" step="0.01" inputmode="decimal" value="${p.descImporte || ''}" ${dis} oninput="promoPrecioPrev()">
+          </div>
+          <div class="field" id="promo-f-precio" hidden>
+            <label for="promo-precio-especial">${escapeHtml(gl({es:'Precio final (€, IVA incluido)', ca:'Preu final (€, IVA inclòs)', en:'Final price (€, VAT included)'}))}</label>
+            <input type="number" id="promo-precio-especial" min="0" step="0.01" inputmode="decimal" value="${p.precioEspecial != null ? p.precioEspecial : ''}" ${dis} oninput="promoPrecioPrev()">
           </div>
         </div>
         <p class="pr-ayuda" id="promo-precio-prev"></p>
@@ -5192,9 +5312,32 @@ function openPromoModal(id, fecha, prefill){
       ${ro ? '' : `<button class="btn btn-primary" onclick="savePromo(${id||'null'})">${t("common.save")}</button>`}
     </div>
   `);
+  promoTipoCambia();
   promoPrecioPrev();
   ggSelectBuscable('promo-dish', gl({es:'Buscar plato o bebida…', ca:'Cercar plat o beguda…', en:'Search dish or drink…'}));
   const ta = document.getElementById('promo-descripcion'); if(ta && typeof lpAuto === 'function') lpAuto(ta);
+}
+// Todos los días que cubre un rango (tope de 400: una promo no dura más de un año largo).
+function fechasDeRango(p){ const out = []; let d = p.fecha, n = 0; while(d && d <= (p.hasta || p.fecha) && n++ < 400){ out.push(d); d = addDaysStr(d, 1); } return out; }
+function promoRepetirCambia(cual, el){
+  // «cada semana» y «varios días seguidos» son excluyentes entre sí.
+  const w = document.getElementById('promo-recurrence'), r = document.getElementById('promo-rango');
+  if(el.checked){ if(cual === 'weekly') r.checked = false; else w.checked = false; }
+  document.getElementById('promo-hasta-campo').hidden = !(w.checked || r.checked);
+  document.getElementById('promo-dias-campo').hidden = !r.checked;
+}
+function promoTipoCambia(){
+  const tipo = (document.getElementById('promo-desc-tipo') || {}).value || 'pct';
+  const m = {'promo-f-pct': tipo === 'pct', 'promo-f-fijo': tipo === 'fijo', 'promo-f-precio': tipo === 'precio'};
+  Object.keys(m).forEach(id => { const e = document.getElementById(id); if(e) e.hidden = !m[id]; });
+  if(typeof promoPrecioPrev === 'function') promoPrecioPrev();
+}
+function promoLeerDescuento(){
+  const tipo = (document.getElementById('promo-desc-tipo') || {}).value || 'pct';
+  if(tipo === 'fijo') return {descTipo:'fijo', descImporte: Math.round((parseFloat(String(document.getElementById('promo-desc-importe').value).replace(',', '.')) || 0) * 100) / 100, precioEspecial: null, discountPct: null};
+  if(tipo === 'precio'){ const v = parseFloat(String(document.getElementById('promo-precio-especial').value).replace(',', '.')); return {descTipo:'precio', precioEspecial: isNaN(v) ? null : Math.round(v * 100) / 100, descImporte: null, discountPct: null}; }
+  if(tipo === 'gratis') return {descTipo:'pct', discountPct: 100, descImporte: null, precioEspecial: null};
+  return {descTipo:'pct', discountPct: Math.max(1, Math.min(99, parseInt(document.getElementById('promo-discount-pct').value) || 10)), descImporte: null, precioEspecial: null};
 }
 function togglePromoDiscountFields(){
   const checked = document.getElementById('promo-has-discount').checked;
@@ -5207,13 +5350,16 @@ async function savePromo(id){
   const descripcion = document.getElementById('promo-descripcion').value.trim();
   const responsableIdRaw = document.getElementById('promo-responsable').value;
   const responsableId = responsableIdRaw ? parseInt(responsableIdRaw) : null;
-  const recurrence = document.getElementById('promo-recurrence').checked ? 'weekly' : null;
+  const esRango = !!(document.getElementById('promo-rango') || {}).checked;
+  const recurrence = esRango ? 'range' : (document.getElementById('promo-recurrence').checked ? 'weekly' : null);
+  const dias = esRango ? [...document.querySelectorAll('.promo-dia:checked')].map(x => parseInt(x.value)) : [];
   const hastaRaw = (document.getElementById('promo-hasta') || {}).value || '';
-  const hasta = recurrence && hastaRaw ? hastaRaw : null;
+  const hasta = recurrence && hastaRaw ? hastaRaw : null;   // (el rango lo exige más abajo)
   const hasDiscount = document.getElementById('promo-has-discount').checked;
   const menuItemName = hasDiscount ? (document.getElementById('promo-dish').value || null) : null;
   const menuItemPlatoId = hasDiscount ? getDishPlatoIdForName(menuItemName) : null;
-  const discountPct = hasDiscount ? Math.max(1, Math.min(100, parseInt(document.getElementById('promo-discount-pct').value)||10)) : null;
+  const desc = hasDiscount ? promoLeerDescuento() : {descTipo: null, discountPct: null, descImporte: null, precioEspecial: null};
+  const discountPct = desc.discountPct;
   const horaInicio = hasDiscount ? (document.getElementById('promo-hora-inicio').value || null) : null;
   const horaFin = hasDiscount ? (document.getElementById('promo-hora-fin').value || null) : null;
   const maxUsesRaw = hasDiscount ? parseInt(document.getElementById('promo-max-uses').value) : NaN;
@@ -5221,6 +5367,9 @@ async function savePromo(id){
 
   if(!titulo){ showToast(t('msg.indicateTitle')); return; }
   if(hasDiscount && !menuItemName){ showToast(t('msg.selectDish')); return; }
+  if(hasDiscount && desc.descTipo === 'fijo' && !(desc.descImporte > 0)){ showToast(gl({es:'Escribe cuánto se descuenta.', ca:'Escriu quant es descompta.', en:'Enter the amount off.'})); return; }
+  if(hasDiscount && desc.descTipo === 'precio' && desc.precioEspecial == null){ showToast(gl({es:'Escribe el precio final.', ca:'Escriu el preu final.', en:'Enter the final price.'})); return; }
+  if(esRango && !hasta){ showToast(gl({es:'Para varios días seguidos, indica el último día.', ca:'Per a diversos dies seguits, indica l\'últim dia.', en:'For several days in a row, set the last day.'})); return; }
   if(hasDiscount && (!!horaInicio !== !!horaFin)){ showToast(t('msg.promoHorarioIncompleto')); return; }
   // Una promo que termina antes de empezar no se vería nunca y nadie sabría por qué.
   if(hasta && hasta < fecha){ showToast(gl({es:'La fecha de fin no puede ser anterior al día de inicio.', ca:'La data de fi no pot ser anterior al dia d\'inici.', en:'The end date cannot be before the start day.'})); return; }
@@ -5240,10 +5389,11 @@ async function savePromo(id){
   // fechas (incluye recurrencia semanal) en vez de solo la fecha exacta.
   if(hasDiscount){
     const sameDish = p2 => menuItemPlatoId != null ? p2.menuItemPlatoId === menuItemPlatoId : p2.menuItemName === menuItemName;
+    const nueva = {fecha, recurrence, hasta, dias};
     const dayOverlaps = p2 => (recurrence==='weekly' && p2.recurrence==='weekly')
       ? new Date(fecha+'T00:00:00').getDay() === promoWeekday(p2)
-      : (promoOccursOn(p2, fecha) || promoOccursOn({fecha, recurrence, hasta}, p2.fecha));
-    const conflict = DB.promos.find(p2 => p2.id!==id && p2.discountPct && sameDish(p2) && dayOverlaps(p2)
+      : (promoOccursOn(p2, fecha) || promoOccursOn(nueva, p2.fecha) || (recurrence === 'range' && fechasDeRango(nueva).some(d => promoOccursOn(p2, d))) || (p2.recurrence === 'range' && fechasDeRango(p2).some(d => promoOccursOn(nueva, d))));
+    const conflict = DB.promos.find(p2 => p2.id!==id && promoTieneDescuento(p2) && sameDish(p2) && dayOverlaps(p2)
       && promoTimeRangesOverlap({horaInicio, horaFin}, p2));
     if(conflict && !(await confirmModal(t('promo.confirmDishDiscountConflict').replace('${dish}', menuItemName).replace('${title}', conflict.titulo)))){
       openPromoModal(conflict.id);
@@ -5254,9 +5404,9 @@ async function savePromo(id){
   if(id){
     const promo = DB.promos.find(x=>x.id===id);
     if(!promo){ showToast(t('msg.promoNotFound')); return; }
-    Object.assign(promo, {fecha, titulo, descripcion, responsableId, recurrence, hasta, menuItemName, menuItemPlatoId, discountPct, horaInicio, horaFin, maxUses});
+    Object.assign(promo, {fecha, titulo, descripcion, responsableId, recurrence, hasta, dias, menuItemName, menuItemPlatoId, discountPct, descTipo: desc.descTipo, descImporte: desc.descImporte, precioEspecial: desc.precioEspecial, horaInicio, horaFin, maxUses});
   }else{
-    DB.promos.push({id: genId(), fecha, titulo, descripcion, responsableId, recurrence, hasta, menuItemName, menuItemPlatoId, discountPct, horaInicio, horaFin, maxUses, usedDates:{}, done:false, doneAt:null, doneDates:{}, zona:'sala', ideaRef: pendingPromoIdeaRef});
+    DB.promos.push({id: genId(), fecha, titulo, descripcion, responsableId, recurrence, hasta, dias, menuItemName, menuItemPlatoId, discountPct, descTipo: desc.descTipo, descImporte: desc.descImporte, precioEspecial: desc.precioEspecial, horaInicio, horaFin, maxUses, usedDates:{}, done:false, doneAt:null, doneDates:{}, zona:'sala', ideaRef: pendingPromoIdeaRef});
   }
   pendingPromoIdeaRef = null;
   saveDB();
