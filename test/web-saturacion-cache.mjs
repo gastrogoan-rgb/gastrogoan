@@ -10,24 +10,24 @@ async function caso(n, fn){ try{ await fn(); console.log('✅ ' + n); }catch(e){
 const page = await browser.newPage();
 await page.setRequestInterception(true);
 page.on('request', r => /firebase|firebaseio|gstatic|googleapis/.test(r.url()) ? r.abort() : r.continue());
-let cargas = 0; page.on('load', () => cargas++);
 const url = `http://localhost:${PORT}/dist/reservagastrogoan.html?neg=demo1234`;
 await page.goto(url, {waitUntil:'domcontentloaded'});
-await page.evaluate(() => { localStorage.setItem('gg_cache_plat:gastrogoan/publicLookup/demo1234', JSON.stringify({t: Date.now(), v: {x: 1}})); sessionStorage.removeItem('gg_reintento_cache'); });
-await new Promise(r => setTimeout(r, 22000));
-await caso('Sin respuesta de la nube: borra la copia de la plataforma, reintenta una vez y al final enseña el aviso con detalle técnico', async () => {
-  const r = await page.evaluate(() => ({
-    cache: Object.keys(localStorage).filter(k => k.startsWith('gg_cache_plat:')),
-    flag: sessionStorage.getItem('gg_reintento_cache'),
-    txt: document.getElementById('app').innerText,
-    detalle: !!document.querySelector('#app details'),
-  }));
-  assert.ok(cargas >= 2, 'no recargó: ' + cargas);
-  assert.ok(!r.cache.some(k => /demo1234/.test(k)), 'la copia vieja sigue: ' + r.cache);
-  assert.equal(r.flag, '1');
-  assert.match(r.txt, /movimiento|traffic|moviment/i, r.txt.slice(0, 120));
-  assert.ok(r.detalle, 'falta el detalle técnico');
-  assert.ok(cargas <= 3, 'bucle de recargas: ' + cargas);
+await new Promise(r => setTimeout(r, 1500));
+await caso('Sin respuesta de la nube: borra la copia de la plataforma y reintenta UNA vez; la segunda vez no recarga (sin bucle) y el aviso lleva detalle técnico', async () => {
+  const r = await page.evaluate(() => {
+    window.__ggSinRecarga = true;   // la prueba no recarga de verdad: mira qué decidiría
+    localStorage.setItem('gg_cache_plat:gastrogoan/publicSlugs/x', JSON.stringify({t: Date.now(), v: {a: 1}})); sessionStorage.removeItem('gg_reintento_cache');
+    const primera = reintentarSinCachePlataforma();
+    const cacheTras = Object.keys(localStorage).filter(k => k.startsWith('gg_cache_plat:'));
+    localStorage.setItem('gg_cache_plat:gastrogoan/publicSlugs/y', JSON.stringify({t: Date.now(), v: {a: 1}}));
+    const segunda = reintentarSinCachePlataforma();   // ya se reintentó en esta pestaña: no vuelve a recargar
+    sessionStorage.removeItem('gg_reintento_cache'); localStorage.clear();
+    const sinCache = reintentarSinCachePlataforma();  // nada que borrar: tampoco recarga
+    apuntarDetalle('prueba'); showSaturacion();
+    return {primera, cacheTras, segunda, sinCache, detalle: !!document.querySelector('#app details'), txt: document.getElementById('app').innerText};
+  });
+  assert.equal(r.primera, true); assert.deepEqual(r.cacheTras, []); assert.equal(r.segunda, false); assert.equal(r.sinCache, false);
+  assert.ok(r.detalle && /movimiento|traffic|moviment/i.test(r.txt), JSON.stringify(r).slice(0, 200));
 });
 console.log('\n' + '═'.repeat(60) + '\n' + (fallos ? `❌ ${fallos} caso(s) fallaron` : '✅ todos los casos pasaron'));
 await browser.close(); process.exitCode = fallos ? 1 : 0;

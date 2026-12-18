@@ -130,7 +130,7 @@ No hagas de golpe lo que el dueño pidió de uno en uno: cada bloque es una tand
 
 ### 5.1 Promoción
 - [x] Una promo no es solo un día: **desde un día hasta otro** (rango), además de días de la semana.
-- [~] El descuento no es solo %: **cantidad fija**, **bebida gratis**, **2×1**, otros tipos. Pensar qué más aporta (combos, horarios «happy hour», primer pedido, código…). Que el TPV y la web los apliquen. _(hecho: %, € fijo, precio fijo, gratis y happy hour; SIN 2×1 ni combos (el TPV fija el precio al añadir): decisión pendiente del dueño)_
+- [~] El descuento no es solo %: **cantidad fija**, **bebida gratis**, **2×1**, otros tipos. Pensar qué más aporta (combos, horarios «happy hour», primer pedido, código…). Que el TPV y la web los apliquen. _(hecho: %, € fijo, precio fijo, gratis, happy hour y 2×1/3×2 solo en el TPV; faltan combos)_
 - [~] Revisión general y propuestas de mejora. _(revisión con propuestas: hecho lo de arriba)_
 
 ### 5.2 Clientes

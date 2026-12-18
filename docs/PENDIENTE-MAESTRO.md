@@ -12,7 +12,7 @@ Los demás pendientes antiguos siguen en `docs/PENDIENTES.md`, `docs/PENDIENTE.m
 
 **Lo que hace Claude (Yo), abierto:**
 - [ ] **Yo** · Publicar lo de la rama (batería + `deploy/actualizar.sh` + merge) y verificar la web de pedidos con una demo.
-- [ ] **Yo** · **Promociones 2×1 y combos** (decidido el 18/12): sin romper TPV, web pública ni contabilidad.
+- [x] **Yo** · **Promoción 2×1 / 3×2 («Lleva N, paga M»)** hecha el 18/12, solo en el TPV (la web pública no la recibe), con prueba de cobro real (`test/promo-nxm.mjs`). Pendiente: combos y descuento por primer pedido, y llevarla a la web si se quiere.
 - [ ] **Yo** · Control Center (`cc.mjs`): comprobar si hay que registrar las tandas hechas.
 - [ ] **Yo** · `plan360.mjs` (caso Mantenimiento) falló dos veces de madrugada y pasa de día: dependencia de la hora por localizar.
 - [ ] **Yo** · Ideas de fichajes no hechas: firma mensual del empleado (geolocalización DESCARTADA por LOPDGDD art. 90).

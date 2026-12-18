@@ -1385,17 +1385,20 @@ function promoTieneDescuento(p){
   if(!p || !(p.menuItemName || p.menuItemPlatoId != null)) return false;
   if(p.descTipo === 'fijo') return p.descImporte > 0;
   if(p.descTipo === 'precio') return p.precioEspecial >= 0 && p.precioEspecial != null && p.precioEspecial !== '';
+  if(p.descTipo === 'nxm') return Number(p.nxmM) >= 1 && Number(p.nxmN) > Number(p.nxmM);   // «lleva N, paga M» (2×1 = N 2, M 1): solo en el TPV, ver tpvNxM*
   return p.discountPct > 0;
 }
 function promoPrecioAplicado(p, precio){
   const r2 = x => Math.round((x + Number.EPSILON) * 100) / 100;
   if(p.descTipo === 'fijo') return r2(Math.max(0, precio - (p.descImporte || 0)));
   if(p.descTipo === 'precio') return r2(Math.min(precio, Math.max(0, p.precioEspecial || 0)));
+  if(p.descTipo === 'nxm') return precio;   // el precio de la unidad no cambia: lo que se regala son unidades enteras al cobrar
   return r2(precio * (1 - (p.discountPct || 0) / 100));
 }
 function promoEtiquetaDescuento(p){
   if(p.descTipo === 'fijo') return '−' + fmtMoney(p.descImporte || 0);
   if(p.descTipo === 'precio') return gl({es:'a ', ca:'a ', en:'at '}) + fmtMoney(p.precioEspecial || 0);
+  if(p.descTipo === 'nxm') return (p.nxmN || 2) + '×' + (p.nxmM || 1);
   return (p.discountPct >= 100 ? gl({es:'gratis', ca:'gratis', en:'free'}) : '−' + p.discountPct + '%');
 }
 function getPromosForDate(ds){
@@ -5175,6 +5178,7 @@ function promoPrecioPrev(){
   const precio = nombre ? promoPrecioDePlato(nombre) : null;
   const d = promoLeerDescuento();
   if(!precio || !promoTieneDescuento({...d, menuItemName: nombre})){ out.textContent = ''; return; }
+  if(d.descTipo === 'nxm'){ out.innerHTML = `<i class="ti ti-tag"></i> ${escapeHtml(gl({es:'Al cobrar, de cada ' + d.nxmN + ' unidades se regalan ' + (d.nxmN - d.nxmM) + ' (las más baratas).', ca:'En cobrar, de cada ' + d.nxmN + ' unitats se\'n regalen ' + (d.nxmN - d.nxmM) + ' (les més barates).', en:'At checkout, of every ' + d.nxmN + ' units ' + (d.nxmN - d.nxmM) + ' are free (the cheapest).'}))}`; return; }
   const nuevo = promoPrecioAplicado(d, precio);
   out.innerHTML = `<i class="ti ti-tag"></i> ${escapeHtml(gl({es:'En carta', ca:'A la carta', en:'On the menu'}))}: <s>${fmtMoney(precio)}</s> → <b>${fmtMoney(nuevo)}</b>${d.descTipo === 'precio' && d.precioEspecial > precio ? ` <span style="color:var(--amber,#8A7440)">${escapeHtml(gl({es:'(más caro que el normal: no se aplica)', ca:'(més car que el normal: no s\'aplica)', en:'(dearer than normal: not applied)'}))}</span>` : ''}`;
 }
@@ -5268,6 +5272,7 @@ function openPromoModal(id, fecha, prefill){
               <option value="pct" ${(!p.descTipo || p.descTipo==='pct') && !(p.discountPct>=100) ? 'selected' : ''}>${escapeHtml(gl({es:'Porcentaje (−N %)', ca:'Percentatge (−N %)', en:'Percentage (−N %)'}))}</option>
               <option value="fijo" ${p.descTipo==='fijo'?'selected':''}>${escapeHtml(gl({es:'Cantidad fija (−N €)', ca:'Quantitat fixa (−N €)', en:'Fixed amount (−N €)'}))}</option>
               <option value="precio" ${p.descTipo==='precio'?'selected':''}>${escapeHtml(gl({es:'Precio especial (a N €)', ca:'Preu especial (a N €)', en:'Special price (at N €)'}))}</option>
+              <option value="nxm" ${p.descTipo==='nxm'?'selected':''}>${escapeHtml(gl({es:'Lleva N, paga M (2×1, 3×2…)', ca:'Emporta N, paga M (2×1, 3×2…)', en:'Buy N, pay M (2-for-1, 3-for-2…)'}))}</option>
               <option value="gratis" ${(!p.descTipo || p.descTipo==='pct') && p.discountPct>=100 ? 'selected' : ''}>${escapeHtml(gl({es:'Gratis', ca:'Gratis', en:'Free'}))}</option>
             </select>
           </div>
@@ -5280,6 +5285,14 @@ function openPromoModal(id, fecha, prefill){
           <div class="field" id="promo-f-fijo" hidden>
             <label for="promo-desc-importe">${escapeHtml(gl({es:'Cuánto se descuenta (€, IVA incluido)', ca:'Quant es descompta (€, IVA inclòs)', en:'Amount off (€, VAT included)'}))}</label>
             <input type="number" id="promo-desc-importe" min="0.01" step="0.01" inputmode="decimal" value="${p.descImporte || ''}" ${dis} oninput="promoPrecioPrev()">
+          </div>
+          <div class="field" id="promo-f-nxm" hidden>
+            <label for="promo-nxm-n">${escapeHtml(gl({es:'Se llevan (N) y se pagan (M) · solo en el TPV', ca:'S\'emporten (N) i es paguen (M) · només al TPV', en:'Taken (N) and paid (M) · POS only'}))}</label>
+            <div style="display:flex;gap:8px;align-items:center">
+              <input type="number" id="promo-nxm-n" min="2" max="10" step="1" inputmode="numeric" value="${p.nxmN || 2}" ${dis} oninput="promoPrecioPrev()" style="max-width:90px">
+              <span aria-hidden="true">×</span>
+              <input type="number" id="promo-nxm-m" min="1" max="9" step="1" inputmode="numeric" value="${p.nxmM || 1}" ${dis} oninput="promoPrecioPrev()" style="max-width:90px">
+            </div>
           </div>
           <div class="field" id="promo-f-precio" hidden>
             <label for="promo-precio-especial">${escapeHtml(gl({es:'Precio final (€, IVA incluido)', ca:'Preu final (€, IVA inclòs)', en:'Final price (€, VAT included)'}))}</label>
@@ -5328,7 +5341,7 @@ function promoRepetirCambia(cual, el){
 }
 function promoTipoCambia(){
   const tipo = (document.getElementById('promo-desc-tipo') || {}).value || 'pct';
-  const m = {'promo-f-pct': tipo === 'pct', 'promo-f-fijo': tipo === 'fijo', 'promo-f-precio': tipo === 'precio'};
+  const m = {'promo-f-pct': tipo === 'pct', 'promo-f-fijo': tipo === 'fijo', 'promo-f-precio': tipo === 'precio', 'promo-f-nxm': tipo === 'nxm'};
   Object.keys(m).forEach(id => { const e = document.getElementById(id); if(e) e.hidden = !m[id]; });
   if(typeof promoPrecioPrev === 'function') promoPrecioPrev();
 }
@@ -5337,6 +5350,7 @@ function promoLeerDescuento(){
   if(tipo === 'fijo') return {descTipo:'fijo', descImporte: Math.round((parseFloat(String(document.getElementById('promo-desc-importe').value).replace(',', '.')) || 0) * 100) / 100, precioEspecial: null, discountPct: null};
   if(tipo === 'precio'){ const v = parseFloat(String(document.getElementById('promo-precio-especial').value).replace(',', '.')); return {descTipo:'precio', precioEspecial: isNaN(v) ? null : Math.round(v * 100) / 100, descImporte: null, discountPct: null}; }
   if(tipo === 'gratis') return {descTipo:'pct', discountPct: 100, descImporte: null, precioEspecial: null};
+  if(tipo === 'nxm') return {descTipo:'nxm', nxmN: parseInt(document.getElementById('promo-nxm-n').value) || 2, nxmM: parseInt(document.getElementById('promo-nxm-m').value) || 1, discountPct: null, descImporte: null, precioEspecial: null};
   return {descTipo:'pct', discountPct: Math.max(1, Math.min(99, parseInt(document.getElementById('promo-discount-pct').value) || 10)), descImporte: null, precioEspecial: null};
 }
 function togglePromoDiscountFields(){
@@ -5368,6 +5382,7 @@ async function savePromo(id){
   if(!titulo){ showToast(t('msg.indicateTitle')); return; }
   if(hasDiscount && !menuItemName){ showToast(t('msg.selectDish')); return; }
   if(hasDiscount && desc.descTipo === 'fijo' && !(desc.descImporte > 0)){ showToast(gl({es:'Escribe cuánto se descuenta.', ca:'Escriu quant es descompta.', en:'Enter the amount off.'})); return; }
+  if(hasDiscount && desc.descTipo === 'nxm' && !promoTieneDescuento({...desc, menuItemName: 'x'})){ showToast(gl({es:'En «Lleva N, paga M», N debe ser mayor que M y M al menos 1.', ca:'A «Emporta N, paga M», N ha de ser més gran que M i M com a mínim 1.', en:'In «Buy N, pay M», N must be greater than M and M at least 1.'})); return; }
   if(hasDiscount && desc.descTipo === 'precio' && desc.precioEspecial == null){ showToast(gl({es:'Escribe el precio final.', ca:'Escriu el preu final.', en:'Enter the final price.'})); return; }
   if(esRango && !hasta){ showToast(gl({es:'Para varios días seguidos, indica el último día.', ca:'Per a diversos dies seguits, indica l\'últim dia.', en:'For several days in a row, set the last day.'})); return; }
   if(hasDiscount && (!!horaInicio !== !!horaFin)){ showToast(t('msg.promoHorarioIncompleto')); return; }
@@ -5404,9 +5419,9 @@ async function savePromo(id){
   if(id){
     const promo = DB.promos.find(x=>x.id===id);
     if(!promo){ showToast(t('msg.promoNotFound')); return; }
-    Object.assign(promo, {fecha, titulo, descripcion, responsableId, recurrence, hasta, dias, menuItemName, menuItemPlatoId, discountPct, descTipo: desc.descTipo, descImporte: desc.descImporte, precioEspecial: desc.precioEspecial, horaInicio, horaFin, maxUses});
+    Object.assign(promo, {fecha, titulo, descripcion, responsableId, recurrence, hasta, dias, menuItemName, menuItemPlatoId, discountPct, descTipo: desc.descTipo, descImporte: desc.descImporte, precioEspecial: desc.precioEspecial, nxmN: desc.nxmN || null, nxmM: desc.nxmM || null, horaInicio, horaFin, maxUses});
   }else{
-    DB.promos.push({id: genId(), fecha, titulo, descripcion, responsableId, recurrence, hasta, dias, menuItemName, menuItemPlatoId, discountPct, descTipo: desc.descTipo, descImporte: desc.descImporte, precioEspecial: desc.precioEspecial, horaInicio, horaFin, maxUses, usedDates:{}, done:false, doneAt:null, doneDates:{}, zona:'sala', ideaRef: pendingPromoIdeaRef});
+    DB.promos.push({id: genId(), fecha, titulo, descripcion, responsableId, recurrence, hasta, dias, menuItemName, menuItemPlatoId, discountPct, descTipo: desc.descTipo, descImporte: desc.descImporte, precioEspecial: desc.precioEspecial, nxmN: desc.nxmN || null, nxmM: desc.nxmM || null, horaInicio, horaFin, maxUses, usedDates:{}, done:false, doneAt:null, doneDates:{}, zona:'sala', ideaRef: pendingPromoIdeaRef});
   }
   pendingPromoIdeaRef = null;
   saveDB();

@@ -10322,7 +10322,7 @@ function getPublicAllergensForSync(){
 function getActivePromosForSync(){
   const today = todayStr();
   return (DB.promos||[])
-    .filter(p => promoTieneDescuento(p) && p.menuItemPlatoId && promoOccursOn(p, today) && !(p.maxUses && promoUsesToday(p) >= p.maxUses))
+    .filter(p => promoTieneDescuento(p) && p.descTipo !== 'nxm' && p.menuItemPlatoId && promoOccursOn(p, today) && !(p.maxUses && promoUsesToday(p) >= p.maxUses))
     .map(p => ({menuItemPlatoId: p.menuItemPlatoId, discountPct: p.discountPct || 0, descTipo: p.descTipo || 'pct', descImporte: p.descImporte || null, precioEspecial: p.precioEspecial != null ? p.precioEspecial : null, horaInicio: p.horaInicio||null, horaFin: p.horaFin||null}));
 }
 

@@ -608,7 +608,9 @@ function renderOrderComandaPanel(order){
   }
   // 18/11 (dueño): TODA la carta arriba y TODOS los menús debajo, aunque se hayan pedido intercalados («no puede ser carta, menú, carta…»).
   // Ya no hay bloques «Pedido 1 / Añadido ahora»: cada tanda lleva su propio «Marchar» y las líneas ya marchadas se ven apagadas.
-  return cab + gr + renderComandaItemsHtml(order, (order.items || []).map((line, idx) => ({line, idx})));
+  const nxm = tpvNxMAhorro(order);
+  const nota = nxm > 0 ? `<div class="tp-nxm" role="status"><i class="ti ti-gift" aria-hidden="true"></i> ${escapeHtml(gl({es: 'Promoción 2×1 / lleva N paga M: te regalan unidades', ca: 'Promoció 2×1 / emporta N paga M: et regalen unitats', en: 'Buy N pay M deal: free units'}))} · <b>−${fmtMoney(nxm)}</b></div>` : '';
+  return cab + gr + renderComandaItemsHtml(order, (order.items || []).map((line, idx) => ({line, idx}))) + nota;
 }
 
 
@@ -648,6 +650,8 @@ function renderTableOrderModal(orderId){
   // La comanda puede haber desaparecido entre que se abrió el modal y que se vuelve a pintar (otro dispositivo la
   // cobró o la canceló mientras este camarero la tenía abierta): cerrar en vez de romper con un error.
   if(!order){ closeModal(); renderTPV(); return; }
+  // 2×1: al volver a la comanda se deshace lo materializado para cobrar (no si ya hay partes de una cuenta dividida pagadas)
+  if(!(order.splitPayments || []).some(p => p.paid) && order.status !== 'pagada') tpvNxMDesmaterializar(order);
   const table = order.tableId ? DB.tables.find(t => t.id === order.tableId) : null;
   const nombre = table ? orderTableDisplayName(order, table) : togoOrderLabel(order);
   const subtitulo = [table && order.pax ? `${order.pax} ${t('common.persAbbr')}` : '', order.clienteNombre || ''].filter(Boolean).join(' · ');

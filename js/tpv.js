@@ -1209,7 +1209,68 @@ function parseRepartidorFieldValue(raw){
 }
 
 function orderTotal(order){
-  return (order.items||[]).reduce((sum, line) => sum + line.price * line.qty, 0) + (order.costeEnvio || 0);
+  const bruto = (order.items||[]).reduce((sum, line) => sum + line.price * line.qty, 0), ahorro = tpvNxMAhorro(order);
+  return (ahorro > 0 ? roundMoney(bruto - ahorro) : bruto) + (order.costeEnvio || 0);
+}
+
+/* ───────── PROMOCIÓN «LLEVA N, PAGA M» (2×1, 3×2…), 18/12 — SOLO en el TPV (no se publica a la web) ─────────
+   Las líneas de un plato con esa promo llevan `line.nxm = {id, n, m}` y su precio NORMAL. De cada n unidades de ese plato en la cuenta se
+   regalan n − m, las MÁS BARATAS. Tres tiempos, para no tocar ninguna ruta de edición de la comanda:
+   1) mientras se toma nota: `orderTotal` resta `tpvNxMAhorro` (el total ya sale bien) y la línea queda como está;
+   2) al cobrar (`tpvNxMMaterializar`, en openPaymentModal / finalizeCharge / finalizeSplitOrder): las unidades regaladas pasan a una línea
+      aparte de precio 0 (`nxmGratis`), así el ticket, el IVA, el stock y la venta ven lo que de verdad se cobra;
+   3) al volver a la comanda (`tpvNxMDesmaterializar`, al pintarla) se deshace: se vuelve a poder editar con normalidad.
+   Sin ninguna línea `nxm` todo esto no hace nada. */
+function tpvNxMGrupos(order){
+  const g = {};
+  (order.items || []).forEach(l => { if(l && l.nxm) (g[l.nxm.id + '|' + (l.platoId != null ? l.platoId : l.name)] = g[l.nxm.id + '|' + (l.platoId != null ? l.platoId : l.name)] || []).push(l); });
+  return Object.values(g);
+}
+function tpvNxMGratisEsperadas(lineas){
+  const { n, m } = lineas[0].nxm;
+  const T = lineas.reduce((s, l) => s + l.qty, 0);
+  return Math.floor(T / n) * (n - m);
+}
+function tpvNxMAhorro(order){
+  let ahorro = 0;
+  tpvNxMGrupos(order).forEach(lineas => {
+    const yaGratis = lineas.filter(l => l.nxmGratis).reduce((s, l) => s + l.qty, 0);
+    let faltan = tpvNxMGratisEsperadas(lineas) - yaGratis;
+    if(faltan <= 0) return;
+    // las unidades de pago, de la más barata a la más cara
+    lineas.filter(l => !l.nxmGratis).slice().sort((a, b) => a.price - b.price).forEach(l => {
+      const k = Math.min(faltan, l.qty); ahorro += k * l.price; faltan -= k;
+    });
+  });
+  return roundMoney(ahorro);
+}
+function tpvNxMMaterializar(order){
+  if(!order || !(order.items || []).some(l => l && l.nxm)) return;
+  tpvNxMGrupos(order).forEach(lineas => {
+    const yaGratis = lineas.filter(l => l.nxmGratis).reduce((s, l) => s + l.qty, 0);
+    let faltan = tpvNxMGratisEsperadas(lineas) - yaGratis;
+    if(faltan <= 0) return;
+    lineas.filter(l => !l.nxmGratis).slice().sort((a, b) => a.price - b.price).forEach(l => {
+      if(faltan <= 0) return;
+      const k = Math.min(faltan, l.qty); faltan -= k;
+      const marchadas = Math.min(k, l.marchada || 0);
+      const libre = Object.assign({}, l, {lineId: genId(), qty: k, price: 0, originalPrice: l.price, nxmGratis: true, marchada: marchadas || undefined, promoTxt: l.promoTxt});
+      if(!libre.marchada) delete libre.marchada;
+      if(l.modificadores) libre.modificadores = l.modificadores.map(x => Object.assign({}, x));
+      l.qty -= k; if(l.marchada) l.marchada = Math.max(0, l.marchada - marchadas);
+      order.items.splice(order.items.indexOf(l) + 1, 0, libre);
+      if(l.qty <= 0) order.items.splice(order.items.indexOf(l), 1);
+    });
+  });
+}
+function tpvNxMDesmaterializar(order){
+  if(!order || !(order.items || []).some(l => l && l.nxmGratis)) return;
+  order.items.filter(l => l.nxmGratis).forEach(libre => {
+    const pago = order.items.find(l => !l.nxmGratis && l.nxm && libre.nxm && l.nxm.id === libre.nxm.id && l.platoId === libre.platoId && l.price === libre.originalPrice && (l.tanda || '') === (libre.tanda || '') && (l.vale || 1) === (libre.vale || 1));
+    if(pago){ pago.qty += libre.qty; if(libre.marchada) pago.marchada = (pago.marchada || 0) + libre.marchada; }
+    else { libre.price = libre.originalPrice; delete libre.nxmGratis; return; }
+    order.items.splice(order.items.indexOf(libre), 1);
+  });
 }
 
 // Cuánto de esta comanda ya se cobró aparte, por móvil, antes de llegar a
@@ -4378,6 +4439,7 @@ function confirmLineNotes(orderId, idx){
 function openPaymentModal(orderId){
   const order = DB.tpvOrders.find(o => o.id === orderId);
   if(!order || !order.items.length) return;
+  tpvNxMMaterializar(order);   // 2×1: las unidades regaladas pasan a su línea de precio 0 antes de cobrar
   paymentTab = order.splitMode || 'full';
   renderPaymentModal(orderId);
 }
@@ -4470,6 +4532,13 @@ function applyActivePromoToLine(line, dishName){
   line.originalPrice = line.price;
   line.price = promoPrecioAplicado(promo, line.price);
   line.promoId = promo.id;
+  if(promo.descTipo === 'nxm'){
+    // 2×1 / 3×2: el precio de la unidad NO cambia; las unidades regaladas se calculan sobre toda la cuenta (tpvNxM*).
+    line.nxm = {id: promo.id, n: Number(promo.nxmN) || 2, m: Number(promo.nxmM) || 1};
+    line.promoPct = 0; line.promoTxt = promoEtiquetaDescuento(promo);
+    registerPromoUse(promo.id);
+    return;
+  }
   // promoPct: lo que de verdad se rebaja, en %, para las pantallas que ya lo leen (badge de la comanda); equivale al −N % de siempre.
   line.promoPct = (promo.descTipo === 'fijo' || promo.descTipo === 'precio') ? (line.originalPrice > 0 ? Math.round((1 - line.price / line.originalPrice) * 1000) / 10 : 0) : promo.discountPct;
   if(promo.descTipo === 'fijo' || promo.descTipo === 'precio') line.promoTxt = promoEtiquetaDescuento(promo);
@@ -4877,6 +4946,7 @@ function ventaComplementoPosible(order, s1, c){
 function ventaRehechaId(order){ const n = Number(order.id); return Number.isFinite(n) ? n * 10 + 3 : String(order.id) + 'c3'; }
 function ventaComplementoId(order){ const n = Number(order.id); return Number.isFinite(n) ? n * 10 + 2 : String(order.id) + 'c2'; }
 function finalizeCharge(orderId, opts){
+  { const _o = DB.tpvOrders.find(o => o.id === orderId); if(_o) tpvNxMMaterializar(_o); }   // 2×1 (idempotente)
   const auto = !!(opts && opts.auto);
   const order = DB.tpvOrders.find(o => o.id === orderId);
   if(!order || !order.items.length) return;
@@ -5429,6 +5499,7 @@ function confirmSplitPartPayment(orderId, partId){
 }
 
 function finalizeSplitOrder(orderId){
+  { const _o = DB.tpvOrders.find(o => o.id === orderId); if(_o) tpvNxMMaterializar(_o); }   // 2×1 (idempotente)
   const order = DB.tpvOrders.find(o => o.id === orderId);
   if(!order || !order.items.length || !order.splitPayments || !order.splitPayments.every(p=>p.paid)) return;
   // Misma guarda de re-entrada que finalizeCharge: un doble tap en "Finalizar

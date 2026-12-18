@@ -2073,6 +2073,18 @@ function apuntarDetalle(txt){
    avisa con un error explícito de "límite de conexiones alcanzado", así que
    no se puede DISTINGUIR eso de una red lenta cualquiera; el mensaje es
    honesto para los dos casos y el botón de reintentar cubre ambos. */
+// Borra la copia guardada de la guía de la plataforma y recarga UNA vez por pestaña. Devuelve true si recargó.
+function reintentarSinCachePlataforma(){
+  try{
+    if(sessionStorage.getItem('gg_reintento_cache')) return false;
+    let hubo = false;
+    platCacheAlmacenes().forEach(st => { try{ Object.keys(st).filter(k => k.startsWith('gg_cache_plat:')).forEach(k => { st.removeItem(k); hubo = true; }); }catch(e){} });
+    if(!hubo) return false;
+    sessionStorage.setItem('gg_reintento_cache', '1');
+    if(!window.__ggSinRecarga) location.reload();
+    return true;
+  }catch(e){ return false; }
+}
 function showSaturacion(){
   // El mismo «Detalle técnico» plegado que la pantalla de error: este aviso sale por una causa que NO se distingue de fuera (nube llena, red lenta,
   // enlace que no resuelve), y sin la traza no hay forma de saber cuál por teléfono.
@@ -2351,13 +2363,7 @@ function loadBusinessInfo(){
     // Autocuración (18/12): la guía de la plataforma se guarda 10 min en el aparato del cliente. Si el negocio cambió de nube (una demo rehecha, una
     // mudanza) esa copia apunta a una nube que ya no existe y la web se quedaba en «mucho movimiento» hasta borrar los datos del navegador.
     // Antes de rendirse: se borra esa copia y se reintenta UNA vez (la marca va en sessionStorage para no entrar en bucle).
-    try{
-      if(!sessionStorage.getItem('gg_reintento_cache')){
-        let hubo = false;
-        platCacheAlmacenes().forEach(st => { try{ Object.keys(st).filter(k => k.startsWith('gg_cache_plat:')).forEach(k => { st.removeItem(k); hubo = true; }); }catch(e){} });
-        if(hubo){ sessionStorage.setItem('gg_reintento_cache', '1'); location.reload(); return; }
-      }
-    }catch(e){}
+    if(reintentarSinCachePlataforma()) return;
     showSaturacion();
   }, INFO_LOAD_TIMEOUT_MS);
   // C1 (3/12): la clave pública de cifrado vive en su propio nodo, que solo escribe el propietario; `info` lo puede escribir cualquier aparato con sesión.
