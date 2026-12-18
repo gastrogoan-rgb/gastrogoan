@@ -511,7 +511,8 @@ const GE = (function(){
       // 20 % del acumulado − dedTrim×(q+1) − lo realmente pagado equivale a la
       // letra de la norma (probado a mano en test/fiscal-pendientes.mjs).
       const rnAnt = baseMesesAño(año-1).reduce((s,v)=>s+v,0);
-      const dedTrim = rnAnt <= 0 ? 0 : rnAnt <= 9000 ? 100 : rnAnt <= 10000 ? 75 : rnAnt <= 11000 ? 50 : rnAnt <= 12000 ? 25 : 0;
+      // Pérdidas del año anterior (rnAnt < 0) = «igual o inferior a 9.000 €» → 100 € (BOE, RIRPF art. 110.3.c). Exactamente 0 = sin dato: no se supone nada.
+      const dedTrim = rnAnt === 0 ? 0 : rnAnt <= 9000 ? 100 : rnAnt <= 10000 ? 75 : rnAnt <= 11000 ? 50 : rnAnt <= 12000 ? 25 : 0;
       let pagado = 0;
       for(let k=0;k<q;k++){
         const acum = meses.slice(0, k*3+3).reduce((s,v)=>s+v,0);

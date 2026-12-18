@@ -1031,6 +1031,9 @@ function irpfActividadDetalle(rendimiento, opts={}){
     if(otrasR <= 6500 && neto < 19747.5){ const r = Math.min(neto, reduccionActividadesEconomicas(neto)); neto = Math.max(0, neto - r); if(r > 0) paso(gl({es:'Reducción por rendimientos de actividades económicas (6.498 €)', ca:'Reducció per rendiments d\'activitats econòmiques (6.498 €)', en:'Reduction for business income (6,498 €)'}), -r, 'IRPF-RED-6498'); }
     else { const r = Math.min(neto, reduccionRendimientosBajos(neto + otrasR)); neto = Math.max(0, neto - r); if(r > 0) paso(gl({es:'Reducción por rentas bajas (1.620 €)', ca:'Reducció per rendes baixes (1.620 €)', en:'Reduction for low income (1,620 €)'}), -r, 'IRPF-RED-1620'); }
   }
+  // Módulos (estimación objetiva): la reducción de 1.620 € por rentas inferiores a 12.000 € (art. 32.2.3.º) NO exige estimación directa (solo el 2.º.a, que es el de los 2.000 € y
+  // los 6.498 €): BOE texto consolidado de la LIRPF y AEAT, folleto de actividades económicas 3.6.2 (Fase 5). Antes de esto la app la negaba en módulos.
+  if(opts.sinDificilJustificacion){ const r = Math.min(neto, reduccionRendimientosBajos(neto + otrasR)); neto = Math.max(0, neto - r); if(r > 0) paso(gl({es:'Reducción por rentas bajas (1.620 €)', ca:'Reducció per rendes baixes (1.620 €)', en:'Reduction for low income (1,620 €)'}), -r, 'IRPF-RED-1620'); }
   // Inicio de actividad (art. 32.3 LIRPF): -20 % del rendimiento neto positivo (hasta 100.000 €) el primer año con beneficio y el
   // siguiente. Solo si el dueño lo marca: la app no sabe si antes ya ejerció otra actividad.
   if(!opts.sinDificilJustificacion && (DB.business||{}).inicioActividad20){ const r = Math.min(neto, 100000) * 0.20; neto -= r; paso(gl({es:'Reducción por inicio de actividad (20 %)', ca:'Reducció per inici d\'activitat (20 %)', en:'Start-up reduction (20 %)'}), -r, 'IRPF-INICIO-20'); }
