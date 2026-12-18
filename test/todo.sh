@@ -6,6 +6,8 @@ set -uo pipefail
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$RAIZ"
 SALIDA="${TMPDIR:-/tmp}/gg_bateria"
+# 18/12: pruebas con fechas de 2026 escritas a mano (IS, serie de facturas, bajas, copias…): se FIJA su reloj (página y Node) para que den lo mismo en cualquier año. Sin esto ~25 fallarían el 1/1/2027.
+PIN="env GG_FECHA=2026-12-18T12:00 GG_FECHA_NODE=1 NODE_OPTIONS=--import=./test/_reloj.mjs"
 
 # Cuántas pruebas a la vez. Cada una levanta un Chromium con la app entera
 # dentro, así que pasarse no acelera nada: hace que se peleen por la memoria y
@@ -115,7 +117,7 @@ lanzar; node test/ge-export-gestor-global.mjs > "$SALIDA/geexportglobal.txt" 2>&
 lanzar; node test/escandallo-pvp-delivery.mjs > "$SALIDA/escpvpdelivery.txt" 2>&1 & P75=$!
 lanzar; node test/tabs-scroll-fade.mjs > "$SALIDA/tabsscrollfade.txt" 2>&1 & P76=$!
 lanzar; node test/auditoria-general-11-09.mjs > "$SALIDA/auditoriageneral.txt" 2>&1 & P77=$!
-lanzar; node test/revision-12-09.mjs > "$SALIDA/revision1209.txt" 2>&1 & P78=$!
+lanzar; $PIN node test/revision-12-09.mjs > "$SALIDA/revision1209.txt" 2>&1 & P78=$!
 lanzar; node test/inmutabilidad-registros.mjs > "$SALIDA/inmutable.txt" 2>&1 & P79=$!
 lanzar; node test/repaso-video-12-09.mjs > "$SALIDA/repasovideo.txt" 2>&1 & P80=$!
 lanzar; node test/cancelaciones-permiso.mjs > "$SALIDA/cancelperm.txt" 2>&1 & P81=$!
@@ -145,7 +147,7 @@ lanzar; node test/aviso-nube.mjs > "$SALIDA/aviso-nube.txt" 2>&1 & PAVNUB=$!
 lanzar; node test/cierre-dia-anterior.mjs > "$SALIDA/cierre-dia-anterior.txt" 2>&1 & PCDIA=$!
 lanzar; node test/cierre-cuenta-dividida.mjs > "$SALIDA/cierre-cuenta-dividida.txt" 2>&1 & PCSPL=$!
 lanzar; node test/dinero-tanda2.mjs > "$SALIDA/dinero-tanda2.txt" 2>&1 & PDT2=$!
-lanzar; node test/empleado-baja.mjs > "$SALIDA/empleado-baja.txt" 2>&1 & PCBAJA=$!
+lanzar; $PIN node test/empleado-baja.mjs > "$SALIDA/empleado-baja.txt" 2>&1 & PCBAJA=$!
 lanzar; node test/negocios-sin-duplicar.mjs > "$SALIDA/negocios-sin-duplicar.txt" 2>&1 & PCDUP=$!
 lanzar; node test/pedidos-verifactu-robustez.mjs > "$SALIDA/pedidos-verifactu-robustez.txt" 2>&1 & PCROB=$!
 lanzar; node test/acceso-fase1.mjs > "$SALIDA/acceso-fase1.txt" 2>&1 & PCAF1=$!
@@ -153,7 +155,7 @@ lanzar; node test/medir-listas.mjs > "$SALIDA/medir-listas.txt" 2>&1 & PCML=$!
 lanzar; node test/nodos-sin-regla.mjs > "$SALIDA/nodos-sin-regla.txt" 2>&1 & PCNSR=$!
 lanzar; node test/pago-mixto-exacto.mjs > "$SALIDA/pago-mixto-exacto.txt" 2>&1 & PCPMX=$!
 lanzar; node test/iva-por-ticket.mjs > "$SALIDA/iva-por-ticket.txt" 2>&1 & PCIVT=$!
-lanzar; node test/copia-nube-diaria.mjs > "$SALIDA/copia-nube-diaria.txt" 2>&1 & PCCND=$!
+lanzar; $PIN node test/copia-nube-diaria.mjs > "$SALIDA/copia-nube-diaria.txt" 2>&1 & PCCND=$!
 lanzar; node test/ticket-complemento.mjs > "$SALIDA/ticket-complemento.txt" 2>&1 & PCTCO=$!
 lanzar; node test/plataforma-admin.mjs > "$SALIDA/plataforma-admin.txt" 2>&1 & PCPLA=$!
 lanzar; node test/plataforma-limpieza.mjs > "$SALIDA/plataforma-limpieza.txt" 2>&1 & PCLIMP=$!
@@ -203,8 +205,8 @@ lanzar; node test/limpieza.mjs > "$SALIDA/limpieza-nueva.txt" 2>&1 & P138=$!
 lanzar; node test/idr-sala.mjs > "$SALIDA/idr-sala.txt" 2>&1 & P139=$!
 lanzar; node test/sala-adaptada.mjs > "$SALIDA/sala-adaptada.txt" 2>&1 & P140=$!
 lanzar; node test/promocion.mjs > "$SALIDA/promocion.txt" 2>&1 & P141=$!
-lanzar; node test/novedades.mjs > "$SALIDA/novedades.txt" 2>&1 & P142=$!
-lanzar; node test/clientes.mjs > "$SALIDA/clientes.txt" 2>&1 & P143=$!
+lanzar; $PIN node test/novedades.mjs > "$SALIDA/novedades.txt" 2>&1 & P142=$!
+lanzar; $PIN node test/clientes.mjs > "$SALIDA/clientes.txt" 2>&1 & P143=$!
 lanzar; node test/reservas.mjs > "$SALIDA/reservas.txt" 2>&1 & P144=$!
 lanzar; node test/tpv.mjs > "$SALIDA/tpv.txt" 2>&1 & P145=$!
 lanzar; node test/manual.mjs > "$SALIDA/manual.txt" 2>&1 & P146=$!
@@ -216,8 +218,8 @@ lanzar; node test/economia-variables.mjs > "$SALIDA/economiavariables.txt" 2>&1 
 lanzar; node test/economia-tesoreria.mjs > "$SALIDA/economiatesoreria.txt" 2>&1 & P152=$!
 lanzar; node test/economia-equilibrio.mjs > "$SALIDA/economiaequilibrio.txt" 2>&1 & P153=$!
 lanzar; node test/economia-inversiones.mjs > "$SALIDA/economiainversiones.txt" 2>&1 & P154=$!
-lanzar; node test/economia-resultados.mjs > "$SALIDA/economiaresultados.txt" 2>&1 & P155=$!
-lanzar; node test/fiscal-independiente.mjs > "$SALIDA/fiscalindependiente.txt" 2>&1 & P156=$!
+lanzar; $PIN node test/economia-resultados.mjs > "$SALIDA/economiaresultados.txt" 2>&1 & P155=$!
+lanzar; $PIN node test/fiscal-independiente.mjs > "$SALIDA/fiscalindependiente.txt" 2>&1 & P156=$!
 lanzar; node test/fiscal-fijado.mjs > "$SALIDA/fiscalfijado.txt" 2>&1 & P157=$!
 lanzar; node test/fiscal-motor.mjs > "$SALIDA/fiscalmotor.txt" 2>&1 & P158=$!
 lanzar; node test/beneficio-caja.mjs > "$SALIDA/beneficiocaja.txt" 2>&1 & P159=$!
@@ -235,7 +237,7 @@ lanzar; node test/tpv-delivery.mjs > "$SALIDA/tpvdelivery.txt" 2>&1 & P170=$!
 lanzar; node test/tpv-impresion.mjs > "$SALIDA/tpvimpresion.txt" 2>&1 & P171=$!
 lanzar; node test/tpv-vale.mjs > "$SALIDA/tpvvale.txt" 2>&1 & P172=$!
 lanzar; node test/reservas-ajustes.mjs > "$SALIDA/reservasajustes.txt" 2>&1 & P173=$!
-lanzar; node test/clientes-filtros.mjs > "$SALIDA/clientesfiltros.txt" 2>&1 & P174=$!
+lanzar; $PIN node test/clientes-filtros.mjs > "$SALIDA/clientesfiltros.txt" 2>&1 & P174=$!
 lanzar; node test/mi-negocio-ronda.mjs > "$SALIDA/minegociorona.txt" 2>&1 & P175=$!
 lanzar; node test/atras.mjs > "$SALIDA/atras.txt" 2>&1 & P176=$!
 lanzar; node test/atras-hojas.mjs > "$SALIDA/atrashojas.txt" 2>&1 & PATRH=$!
@@ -247,7 +249,7 @@ lanzar; node test/frases-dia.mjs > "$SALIDA/frasesdia.txt" 2>&1 & PFRDIA=$!
 lanzar; node test/panel-v2.mjs > "$SALIDA/panelv2.txt" 2>&1 & P177=$!
 lanzar; node test/chat-ayuda.mjs > "$SALIDA/chatayuda.txt" 2>&1 & P178=$!
 lanzar; node test/gestion-scroll.mjs > "$SALIDA/gestionscroll.txt" 2>&1 & P179=$!
-lanzar; node test/ge-prevision-caja.mjs > "$SALIDA/previsioncaja.txt" 2>&1 & P180=$!
+lanzar; $PIN node test/ge-prevision-caja.mjs > "$SALIDA/previsioncaja.txt" 2>&1 & P180=$!
 lanzar; node test/chat-avisos.mjs > "$SALIDA/chatavisos.txt" 2>&1 & P181=$!
 lanzar; node test/avisos-campana.mjs > "$SALIDA/avisoscampana.txt" 2>&1 & P182=$!
 lanzar; node test/avisos-destinos.mjs > "$SALIDA/avisosdestinos.txt" 2>&1 & PAVDES=$!
@@ -297,7 +299,7 @@ lanzar; node test/plan360-servicio.mjs > "$SALIDA/p360sv.txt" 2>&1 & P360S=$!
 lanzar; node test/plan360-cobros.mjs > "$SALIDA/p360co.txt" 2>&1 & P360O=$!
 lanzar; node test/plan360-plantilla.mjs > "$SALIDA/p360pl.txt" 2>&1 & P360L=$!
 lanzar; node test/plan360-plantilla-base.mjs > "$SALIDA/p360pb.txt" 2>&1 & P360PB=$!
-lanzar; node test/plan360-panel-coach.mjs > "$SALIDA/p360pco.txt" 2>&1 & P360PCO=$!
+lanzar; $PIN node test/plan360-panel-coach.mjs > "$SALIDA/p360pco.txt" 2>&1 & P360PCO=$!
 lanzar; node test/plan360-informe-coach.mjs > "$SALIDA/p360ic.txt" 2>&1 & P360IC=$!
 lanzar; node test/fotos-platos.mjs > "$SALIDA/fotopl.txt" 2>&1 & PFOTOPL=$!
 lanzar; node test/tpv-nota-movil.mjs > "$SALIDA/tpvnm.txt" 2>&1 & PTPVNM=$!
@@ -307,7 +309,7 @@ lanzar; node test/fiscal-pendientes.mjs > "$SALIDA/fiscalpend.txt" 2>&1 & PFISPE
 lanzar; node test/fiscal-nomina-extras.mjs > "$SALIDA/fiscal-nomina-extras.txt" 2>&1 & PFNEX=$!
 lanzar; node test/fiscal-111-14pagas.mjs > "$SALIDA/fiscal-111-14pagas.txt" 2>&1 & PF111=$!
 lanzar; node test/premios-dos-aparatos.mjs > "$SALIDA/premios-dos-aparatos.txt" 2>&1 & PPREM=$!
-lanzar; node test/fiscal-tanda4.mjs > "$SALIDA/fiscal-tanda4.txt" 2>&1 & PFT4=$!
+lanzar; $PIN node test/fiscal-tanda4.mjs > "$SALIDA/fiscal-tanda4.txt" 2>&1 & PFT4=$!
 lanzar; node test/fiscal-349-347.mjs > "$SALIDA/fiscal-349-347.txt" 2>&1 & PF349=$!
 lanzar; node test/movil-oferta-cocina.mjs > "$SALIDA/movilofco.txt" 2>&1 & PMOFC=$!
 lanzar; node test/cambio-contrasena.mjs > "$SALIDA/cambiocontra.txt" 2>&1 & PCAMPIN=$!
@@ -377,9 +379,9 @@ lanzar; node test/reservas-mesas.mjs > "$SALIDA/reservas-mesas.txt" 2>&1 & P93=$
 lanzar; node test/modulos.mjs > "$SALIDA/modulos.txt" 2>&1 & P94=$!
 lanzar; node test/facturas.mjs > "$SALIDA/facturas.txt" 2>&1 & P95=$!
 lanzar; node test/dispositivo-nuevo.mjs > "$SALIDA/dispositivo-nuevo.txt" 2>&1 & P96=$!
-lanzar; node test/auditoria-contable.mjs > "$SALIDA/auditoria-contable.txt" 2>&1 & P97=$!
+lanzar; $PIN node test/auditoria-contable.mjs > "$SALIDA/auditoria-contable.txt" 2>&1 & P97=$!
 lanzar; node test/paquete-gestor.mjs > "$SALIDA/paquete-gestor.txt" 2>&1 & P98=$!
-lanzar; node test/kpis-coach.mjs > "$SALIDA/kpis-coach.txt" 2>&1 & P99=$!
+lanzar; $PIN node test/kpis-coach.mjs > "$SALIDA/kpis-coach.txt" 2>&1 & P99=$!
 lanzar; node test/plan360-fases.mjs > "$SALIDA/plan360-fases.txt" 2>&1 & P100=$!
 lanzar; node test/plan360-contrato-mant.mjs > "$SALIDA/p360contratomant.txt" 2>&1 & P360CM=$!
 lanzar; node test/plan360-ciclo-app.mjs > "$SALIDA/p360cicloapp.txt" 2>&1 & P360CA=$!
