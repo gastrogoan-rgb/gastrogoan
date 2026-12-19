@@ -8057,7 +8057,7 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
 .grid-kds.kds-masonry>.kds-col>*{margin:0}
 @media (max-width:1100px){.grid-kds.kds-masonry,.grid-kds.kds-masonry>.kds-col{gap:12px}}
 /* TPV: con «Avisar a cocina» la botonera pasa a 7-8 botones; en pantallas anchas van en 4 columnas (2 filas) para que la primera mesa se siga viendo sin bajar. */
-@media (min-width:701px){.tp-acciones.tp-botonera{grid-template-columns:repeat(4,minmax(0,1fr));flex:1 1 0;min-width:0}.tp-botonera .btn{padding-left:8px !important;padding-right:8px !important;font-size:12px !important}}
+@media (min-width:701px){.tp-acciones.tp-botonera{grid-template-columns:repeat(4,minmax(0,1fr));flex:1 1 680px;min-width:min(680px,100%)}   /* 19/12: en pantallas anchas se quedaba en ~510 px junto a las cifras y los rótulos se pisaban; con 8 botones necesita unos 680 px o pasa debajo */.tp-botonera .btn{padding-left:8px !important;padding-right:8px !important;font-size:12px !important}}
 
 
 /* ═══ Food cost objetivo por carta y menú (17/12) ═══ */
