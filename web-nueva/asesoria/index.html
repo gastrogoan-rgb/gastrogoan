@@ -36,16 +36,22 @@ h1 .l2{display:flex;align-items:baseline;white-space:nowrap}
 .listo .l2 .sube{transition-delay:.12s}
 
 /* artículo y palabra que cambian: ranura con altura de una línea; las letras ruedan */
-.ranura{position:relative;display:inline-block;height:1.04em;clip-path:inset(0 -.4em 0 -.1em);vertical-align:bottom;transition:width .75s cubic-bezier(.65,0,.35,1)}
+.ranura{position:relative;display:inline-block;height:1.04em;clip-path:inset(0 -.4em 0 -.1em);vertical-align:bottom;transition:width .5s cubic-bezier(.65,0,.35,1)}
 .ranura .w{position:absolute;left:0;bottom:0;white-space:nowrap}
 .ranura .c{display:inline-block;will-change:transform;transform:translateY(110%)}
 .ranura .w.dentro .c{transform:none;transition:transform .8s cubic-bezier(.16,1,.3,1)}
-.ranura .w.fuera .c{transform:translateY(-110%);transition:transform .55s cubic-bezier(.7,0,.84,0)}
+.ranura .w.fuera .c{transform:translateY(-55%);opacity:0;transition:transform .5s cubic-bezier(.7,0,.84,0),opacity .32s ease}
 .art{margin-right:.24em}
-.pal{color:var(--oliva)}
+.pal{isolation:isolate}
 .punto{color:var(--oliva)}
+/* el rotulador: trazo irregular de marcador, detrás de las letras, que se pinta de izquierda a derecha */
+.rotu{position:absolute;left:-.07em;right:-.09em;bottom:.07em;height:.6em;z-index:-1;pointer-events:none;clip-path:inset(0 100% 0 0)}
+.rotu svg{display:block;width:100%;height:100%;overflow:visible}
+.rotu path{fill:var(--oliva);fill-opacity:.3}
+.rotu.on{clip-path:inset(0 0 0 0);transition:clip-path .7s cubic-bezier(.65,0,.35,1)}
+.rotu.sale{clip-path:inset(0 0 0 100%);transition:clip-path .42s cubic-bezier(.7,0,.84,0)}
 /* marcas de las palabras: debajo, en mono, la que toca se marca */
-.lista{position:fixed;left:50%;bottom:clamp(26px,6vh,64px);transform:translateX(-50%);display:flex;gap:clamp(14px,2.4vw,34px);margin:0;padding:0;list-style:none;opacity:0;transition:opacity 1s ease .9s}
+.lista{position:fixed;left:50%;bottom:clamp(26px,6vh,64px);transform:translateX(-50%);display:flex;white-space:nowrap;gap:clamp(12px,1.6vw,26px);margin:0;padding:0;list-style:none;opacity:0;transition:opacity 1s ease .9s}
 .listo .lista{opacity:1}
 .lista li{font:400 13px/1 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#a8a29a;transition:color .5s}
 .lista li.on{color:var(--tinta)}
@@ -56,8 +62,9 @@ h1 .l2{display:flex;align-items:baseline;white-space:nowrap}
 /* llegada desde la portada: la página aparece desde el crema */
 .cortina{position:fixed;inset:0;background:var(--crema);z-index:5;pointer-events:none;transition:opacity .7s ease}
 .listo .cortina{opacity:0}
-@media (max-width:700px){.marca{display:none}h1{font-size:clamp(40px,13.5vw,76px)}.lista{gap:12px}.lista li{font-size:11px;letter-spacing:.08em}}
-@media (prefers-reduced-motion:reduce){.sube,.ranura,.ranura .c{transition:none!important}.sube{transform:none}}
+@media (max-width:900px){.lista{display:none}}
+@media (max-width:700px){.marca{display:none}h1{font-size:clamp(40px,13.5vw,76px)}}
+@media (prefers-reduced-motion:reduce){.sube,.ranura,.ranura .c,.rotu{transition:none!important}.sube{transform:none}}
 </style>
 </head>
 <body>
@@ -68,9 +75,9 @@ h1 .l2{display:flex;align-items:baseline;white-space:nowrap}
 </header>
 
 <main class="escena">
- <h1 aria-label="Tú tienes un bar, un restaurante, una cafetería o un hotel.">
-  <span class="l1"><span class="mask"><span class="sube">Tú tienes</span></span></span>
-  <span class="l2" aria-hidden="true"><span class="mask"><span class="sube"><span class="ranura art" id="art"></span><span class="ranura pal" id="pal"></span><span class="punto">.</span></span></span></span>
+ <h1 aria-label="Tienes un bar, un restaurante, una cafetería, un hotel, un catering, un gastrobar, un chiringuito o un food truck.">
+  <span class="l1"><span class="mask"><span class="sube">Tienes</span></span></span>
+  <span class="l2" aria-hidden="true"><span class="mask"><span class="sube"><span class="ranura art" id="art"></span><span class="ranura pal" id="pal"><span class="rotu" id="rotu"><svg viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><path d="M3 9 C 30 5 70 7 110 5 S 175 3 197 6 L 199 11 L 196 18 L 199 26 L 197 34 C 160 37 110 35 70 37 S 22 36 4 37 L 1 30 L 4 22 L 1 14 Z"/></svg></span></span><span class="punto">.</span></span></span></span>
  </h1>
 </main>
 <ul class="lista" id="lista" aria-hidden="true"></ul>
@@ -79,10 +86,10 @@ h1 .l2{display:flex;align-items:baseline;white-space:nowrap}
 <script>
 {
 /* palabra y su artículo: siempre juntos, para que nunca salga «un cafetería» */
-const NEGOCIOS = [['un', 'bar'], ['un', 'restaurante'], ['una', 'cafetería'], ['un', 'hotel']];
-const PAUSA = 2100;                                   // tiempo que se queda cada palabra
+const NEGOCIOS = [['un', 'bar'], ['un', 'restaurante'], ['una', 'cafetería'], ['un', 'hotel'], ['un', 'catering'], ['un', 'gastrobar'], ['un', 'chiringuito'], ['un', 'food truck']];
+const PAUSA = 2300;                                   // tiempo que se queda cada palabra
 const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const art = document.getElementById('art'), pal = document.getElementById('pal'), lista = document.getElementById('lista');
+const art = document.getElementById('art'), pal = document.getElementById('pal'), lista = document.getElementById('lista'), rotu = document.getElementById('rotu');
 lista.innerHTML = NEGOCIOS.map(([, p]) => `<li>${p}</li>`).join('');
 const marcas = [...lista.children];
 
@@ -109,18 +116,25 @@ function cambiar(ranura, clave, texto) {
   if (viejo) { viejo.classList.remove('dentro'); viejo.classList.add('fuera'); setTimeout(() => viejo.remove(), 900); }
   actuales[clave] = nuevo;
 }
-function siguiente() {
+function pintar() {                     // el rotulador vuelve a empezar desde la izquierda y se pinta
+  rotu.classList.remove('sale', 'on'); void rotu.offsetWidth;
+  requestAnimationFrame(() => rotu.classList.add('on'));
+}
+function siguiente(primera) {
   i = (i + 1) % NEGOCIOS.length;
   const [a, p] = NEGOCIOS[i];
-  cambiar(art, 'art', a); cambiar(pal, 'pal', p);
   marcas.forEach((m, k) => m.classList.toggle('on', k === i));
+  if (primera || reducido) { cambiar(art, 'art', a); cambiar(pal, 'pal', p); if (primera) setTimeout(pintar, 900); else rotu.classList.add('on'); return; }
+  rotu.classList.remove('on'); rotu.classList.add('sale');           // 1) se retira hacia la derecha
+  setTimeout(() => { cambiar(art, 'art', a); cambiar(pal, 'pal', p); }, 380);   // 2) las letras ruedan
+  setTimeout(pintar, 380 + 520);                                       // 3) se vuelve a pintar
 }
 function tam() {
   if (actuales.art) art.style.width = (ancho(actuales.art.textContent) + 3) + 'px';
   if (actuales.pal) pal.style.width = (ancho(actuales.pal.textContent) + 3) + 'px';
   // 2) el titular no se mueve: su ancho es el de la frase más larga, y el texto va alineado a la izquierda
   const esp = parseFloat(getComputedStyle(art).marginRight) || 0, punto = ancho('.');
-  const mayor = Math.max(...NEGOCIOS.map(([a, p]) => ancho(a) + esp + ancho(p) + punto + 6), ancho('Tú tienes'));
+  const mayor = Math.max(...NEGOCIOS.map(([a, p]) => ancho(a) + esp + ancho(p) + punto + 6), ancho('Tienes'));
   document.querySelector('h1').style.width = Math.ceil(mayor) + 'px';
 }
 addEventListener('resize', tam);
@@ -128,7 +142,7 @@ addEventListener('resize', tam);
 document.fonts.ready.then(() => {
   // misma letra y tamaño que el titular para medir
   const cs = getComputedStyle(pal); medidor.style.font = cs.font; medidor.style.letterSpacing = cs.letterSpacing;
-  siguiente(); tam();
+  siguiente(true); tam();
   requestAnimationFrame(() => document.body.classList.add('listo'));
   if (!reducido) setInterval(() => { if (!document.hidden) siguiente(); }, PAUSA);
   else setInterval(siguiente, PAUSA + 1200);
