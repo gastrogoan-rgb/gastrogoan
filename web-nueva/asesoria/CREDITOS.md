@@ -21,3 +21,5 @@ Fotos de Pexels (licencia Pexels: uso comercial permitido, sin atribución oblig
 Paso 2: la ronda de negocios se ve una sola vez y enlaza con la secuencia de responsabilidades
 («Detrás de cada negocio…» → 22 responsabilidades en 4 áreas → «Un solo método para tenerlo todo bajo control»).
 Todo con Web Animations del navegador (sin librerías), en un solo reloj que se pausa si la pestaña no está visible.
+Paso 2b: un solo gesto (subir por máscara), un compás por área, filas que llenan la pantalla,
+más responsabilidades reales en pantallas grandes y final sobre papel crema.
