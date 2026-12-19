@@ -60,10 +60,7 @@ html,body{margin:0;height:100%;background:var(--cream);overflow:hidden}
 .sec-obj{position:absolute;right:clamp(16px,6vw,110px);bottom:6vh;width:min(30vw,300px);opacity:.9}
 @media (max-width:768px){.sec-obj{width:46vw;right:16px;bottom:5vh}}
 
-/* ── Estela de aceite ──
-   Sin cursor: por donde pasa el ratón queda un trazo verde de aceite que se va difuminando y adelgazando. Canvas a
-   pantalla completa, sin interacción (no tapa nada). Solo en ratón fino; con «reducir movimiento» no aparece. */
-@media (hover:hover) and (pointer:fine){ html.gg-cursor,html.gg-cursor *{cursor:none!important} }
+/* Aro fino sobre el icono de fondo que se señala (canvas sin interacción). El cursor es el normal del sistema (19/12, decisión del dueño: fuera la estela verde). */
 .estela{position:fixed;left:0;top:0;pointer-events:none;z-index:9998}
 /* ── Glosario de los iconos de fondo ── */
 .glo{position:fixed;inset:0;z-index:45;display:none;flex-direction:column;background:var(--cream,#ebe6d8)}
@@ -259,68 +256,28 @@ function volver(){if(!abierto||document.body.classList.contains('viajando'))retu
 objs.forEach(b=>b.addEventListener('click',()=>abrir(b)));
 secV.addEventListener('click',volver);addEventListener('keydown',e=>{if(e.key==='Escape')volver()});
 
-/* Aceite verde perejil (ver CSS): trazo que nace del ratón y deja manchas que se extienden y se apagan despacio.
-   Cada mancha es un gradiente radial que crece un poco mientras se desvanece. Solo en ratón fino. */
+/* Aro fino sobre el icono de fondo bajo el ratón. Solo en ratón fino. (La estela verde se quitó el 19/12.) */
 (function(){
  if(!matchMedia('(hover:hover) and (pointer:fine)').matches||reducido)return;
- const root=document.documentElement;root.classList.add('gg-cursor');
+ const root=document.documentElement;
  const c=document.createElement('canvas');c.className='estela';c.setAttribute('aria-hidden','true');document.body.appendChild(c);
  const x=c.getContext('2d');let W=0,H=0,D=1;
  function tam(){D=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D;c.style.width=W+'px';c.style.height=H+'px'}
  tam();addEventListener('resize',tam);
- let px=-200,py=-200,sx=-200,sy=-200,activo=false,sobre=0,sob=0,aroA=0,aroQ=null;
- const pts=[],manchas=[];let limpio=true;
- const CLARO={h:'104,128,96',c:'74,93,78',b:'240,246,190',m0:'88,110,90',m1:'74,93,78'},OSC={h:'235,230,216',c:'235,230,216',b:'255,255,255',m0:'235,230,216',m1:'200,194,178'};const VIDA=2800,VIDA_MANCHA=3600,MAX_MANCHAS=140;
- addEventListener('pointermove',e=>{px=e.clientX;py=e.clientY;activo=true;if(sx<-100){sx=px;sy=py}},{passive:true});
+ let px=-200,py=-200,activo=false,aroA=0,aroQ=null;
+ let limpio=true;
+ addEventListener('pointermove',e=>{px=e.clientX;py=e.clientY;activo=true},{passive:true});
  root.addEventListener('mouseleave',()=>{activo=false});
- document.addEventListener('pointerover',e=>{const t=e.target;sobre=(t.closest&&t.closest('button,a,[role=button],input,select,textarea,label,.obj,.glo-item,.glo-x'))?1:0});
  function paso(t){
-  sx+=(px-sx)*.4;sy+=(py-sy)*.4;sob+=(sobre-sob)*.12;
-  const ult=pts[pts.length-1];
-  if(activo&&(!ult||Math.hypot(sx-ult.x,sy-ult.y)>0.8)){
-   pts.push({x:sx,y:sy,t});
-   // manchas: a veces, al pasar, cae una gota de aceite cerca del trazo
-   if(Math.random()<0.22&&manchas.length<MAX_MANCHAS){
-    const ang=Math.random()*6.283,d=Math.random()*7;
-    manchas.push({x:sx+Math.cos(ang)*d,y:sy+Math.sin(ang)*d,r0:2.5+Math.random()*5.5,t,vida:VIDA_MANCHA*(0.7+Math.random()*0.6)});
-   }
-  }
-  while(pts.length&&t-pts[0].t>VIDA)pts.shift();
-  while(manchas.length&&t-manchas[0].t>VIDA_MANCHA*1.4)manchas.shift();
   // aro fino sobre el icono de fondo que hay bajo el ratón (se abre y se cierra con suavidad)
   let hit=null;if(activo&&!abierto){for(const q of piezas){if(Math.hypot(px-q.x,py-q.y)<q.tam/2+8){hit=q;break}}}
   if(hit)aroQ=hit;
   aroA+=((hit?1:0)-aroA)*.18;
   // nada vivo y el lienzo ya limpio: no se repinta (ahorra batería con el ratón quieto)
-  if(!pts.length&&!manchas.length&&aroA<0.01&&limpio){requestAnimationFrame(paso);return}
-  limpio=!pts.length&&!manchas.length&&aroA<0.01;
-  /* sobre la sección (fondo de tinta) el verde oscuro no se veía y el ratón desaparecía: allí la estela va en crema */
-  const P=abierto&&sec.classList.contains('abierta')?OSC:CLARO;
+  if(aroA<0.01&&limpio){requestAnimationFrame(paso);return}
+  limpio=aroA<0.01;
   x.setTransform(D,0,0,D,0,0);x.clearRect(0,0,W,H);
-  x.lineCap='round';x.lineJoin='round';
-  // manchas: se extienden y se apagan despacio
-  for(const m of manchas){
-   const e=(t-m.t)/m.vida;if(e>=1)continue;
-   const k=1-e,r=m.r0*(1+e*1.4)*(1+sob*.3);
-   const g=x.createRadialGradient(m.x,m.y,0,m.x,m.y,r);
-   g.addColorStop(0,'rgba('+P.m0+','+(0.6*k*k).toFixed(3)+')');
-   g.addColorStop(0.6,'rgba('+P.m1+','+(0.38*k*k).toFixed(3)+')');
-   g.addColorStop(1,'rgba('+P.m1+',0)');
-   x.fillStyle=g;x.beginPath();x.arc(m.x,m.y,r,0,6.283);x.fill();
-  }
   if(aroQ&&aroA>0.01){const r=aroQ.tam/2+9+(1-aroA)*6;x.beginPath();x.arc(aroQ.x,aroQ.y,r,0,6.283);x.strokeStyle='rgba(74,93,78,'+(aroA*0.9).toFixed(3)+')';x.lineWidth=1;x.stroke()}
-  // trazo: capa ancha suave, cuerpo verde perejil y brillo fino
-  const ensan=1+sob*.35;
-  for(let i=1;i<pts.length;i++){
-   const a=pts[i-1],b=pts[i],k=Math.max(0,1-(t-b.t)/VIDA);
-   if(k<=0)continue;
-   x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);
-   x.strokeStyle='rgba('+P.h+','+(0.26*k*k).toFixed(3)+')';x.lineWidth=(20*k+3)*ensan;x.stroke();
-   x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);
-   x.strokeStyle='rgba('+P.c+','+(0.82*k*k).toFixed(3)+')';x.lineWidth=(6.5*k+0.8)*ensan;x.stroke();
-   x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);
-   x.strokeStyle='rgba('+P.b+','+(0.55*k*k).toFixed(3)+')';x.lineWidth=(1.6*k+0.3)*ensan;x.stroke();
-  }
   requestAnimationFrame(paso);
  }
  requestAnimationFrame(paso);
