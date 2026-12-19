@@ -15,6 +15,8 @@ async function arrancar(ancho){
   const d = await page.evaluate(async () => (await fetch('/dist/ggburger.json')).json());
   d.vacationRequests = []; d.turnoSwapRequests = []; d.reservations = []; d.tpvOrders = []; d.purchaseOrders = []; d.clients = [];
   d.preciosHistorial = []; d.unmatchedOnlinePayments = [];
+  // Sin turnos ni fichajes del seed: «Fichajes por revisar» (sin fichar o sin salida en los últimos 3 días) salía pasada la medianoche, cuando el día anterior ya estaba entero cerrado, y rompía la línea base (19/12).
+  d.turnos = []; d.fichajes = [];
   await page.evaluate(async d => {
     localStorage.clear();
     localStorage.setItem('gastrogoan_owner_login','1'); localStorage.setItem('gastrogoan_owner_pass_prompted','1');
