@@ -6355,6 +6355,10 @@ function reglasRender(){
    dispositivos y activar las reservas/pedidos online. Bloquea el acceso
    a la app hasta que se configure (o, en dispositivos de empleados, hasta
    que se peguen los mismos datos que configuró el dueño/a). */
+// Plan de Firebase que el dueño dice preferir en el alta (solo una anotación para saber a quién hay que acompañar; la app no cambia nada en Firebase).
+function firebasePlanElegir(plan){
+  try{ if(plan !== 'gratis' && plan !== 'pago') return; DB.business.firebasePlanElegido = plan; saveDB(); }catch(e){}
+}
 const FIREBASE_GATE_STEPS = [
   {title:{es:'Crea un proyecto gratis en Firebase', ca:'Crea un projecte gratuït a Firebase', en:'Create a free Firebase project'},
    body:{
@@ -6364,6 +6368,21 @@ const FIREBASE_GATE_STEPS = [
         Prem <strong>"Crear un projecte"</strong> (o "Afegir projecte"), escriu un nom (per exemple, el nom del teu restaurant) i prem "Continuar". Quan et pregunti per Google Analytics, pots <strong>desactivar-lo</strong> i prémer "Crear projecte". Espera uns segons fins que acabi.`,
      en:`Open <code>console.firebase.google.com</code> in another tab (you can come back here after) and sign in with a Google account (any one, it can be a new one just for this).<br><br>
         Click <strong>"Create a project"</strong> (or "Add project"), type a name (e.g. your restaurant's name) and click "Continue". When asked about Google Analytics, you can <strong>disable it</strong> and click "Create project". Wait a few seconds until it finishes.`}},
+  {title:{es:'Elige tu plan de Firebase: gratis o pago por uso', ca:'Tria el teu pla de Firebase: gratuït o pagament per ús', en:'Choose your Firebase plan: free or pay-as-you-go'},
+   body:{
+     es:`Firebase empieza siempre en el <strong>plan gratuito (Spark)</strong>, sin tarjeta. Aquí solo eliges <strong>cuál te conviene</strong>; la decisión es tuya y se puede cambiar después.<br><br>
+        <label style="display:block;margin-bottom:10px"><input type="radio" name="fb-plan" onchange="firebasePlanElegir('gratis')"> <strong>Gratis (recomendado para casi todos).</strong> 0 €, sin tarjeta. Límites: <strong>100 conexiones a la vez</strong> (cada aparato o móvil con la app o la web abierta), 10 GB de descarga al mes y 1 GB guardado. Basta para un restaurante normal. Si te pasaras, el servicio se limita, <strong>no te cobran nada</strong>.</label>
+        <label style="display:block;margin-bottom:10px"><input type="radio" name="fb-plan" onchange="firebasePlanElegir('pago')"> <strong>Pago por uso (para locales grandes).</strong> Pide tarjeta. Hasta los mismos límites sigue siendo gratis; por encima se paga lo que uses (precio de Google: 1 $ por GB descargado y 5 $ por GB guardado) y las conexiones suben a 200.000. <strong>Orientativo, y es una estimación, no una medida:</strong> de 0 a unos 10-15 € al mes en un local muy activo. Piénsalo si tienes más de unas 40 mesas con pedido por QR, o varias sucursales sobre la misma nube.</label>
+        Si eliges pago por uso, al activarlo en Firebase (Configuración → Uso y facturación) <strong>pon una alerta de presupuesto</strong> (por ejemplo 10 €): te avisa por email, pero no corta el gasto solo.`,
+     ca:`Firebase comença sempre al <strong>pla gratuït (Spark)</strong>, sense targeta. Aquí només tries <strong>quin et convé</strong>; la decisió és teva i es pot canviar després.<br><br>
+        <label style="display:block;margin-bottom:10px"><input type="radio" name="fb-plan" onchange="firebasePlanElegir('gratis')"> <strong>Gratuït (recomanat per a quasi tothom).</strong> 0 €, sense targeta. Límits: <strong>100 connexions alhora</strong> (cada aparell o mòbil amb l'app o la web oberta), 10 GB de descàrrega al mes i 1 GB guardat. N'hi ha prou per a un restaurant normal. Si te'n passessis, el servei es limita, <strong>no et cobren res</strong>.</label>
+        <label style="display:block;margin-bottom:10px"><input type="radio" name="fb-plan" onchange="firebasePlanElegir('pago')"> <strong>Pagament per ús (per a locals grans).</strong> Demana targeta. Fins als mateixos límits continua sent gratuït; per sobre es paga el que facis servir (preu de Google: 1 $ per GB descarregat i 5 $ per GB guardat) i les connexions pugen a 200.000. <strong>Orientatiu, i és una estimació, no una mesura:</strong> de 0 a uns 10-15 € al mes en un local molt actiu. Pensa-hi si tens més d'unes 40 taules amb comanda per QR, o diverses sucursals sobre el mateix núvol.</label>
+        Si tries pagament per ús, en activar-lo a Firebase (Configuració → Ús i facturació) <strong>posa una alerta de pressupost</strong> (per exemple 10 €): t'avisa per email, però no talla la despesa sol.`,
+     en:`Firebase always starts on the <strong>free plan (Spark)</strong>, no card needed. Here you only choose <strong>which suits you</strong>; it is your decision and can be changed later.<br><br>
+        <label style="display:block;margin-bottom:10px"><input type="radio" name="fb-plan" onchange="firebasePlanElegir('gratis')"> <strong>Free (recommended for almost everyone).</strong> €0, no card. Limits: <strong>100 simultaneous connections</strong> (each device or phone with the app or the web open), 10 GB of downloads a month and 1 GB stored. Enough for a normal restaurant. If you went over, the service is limited and <strong>you are not charged</strong>.</label>
+        <label style="display:block;margin-bottom:10px"><input type="radio" name="fb-plan" onchange="firebasePlanElegir('pago')"> <strong>Pay as you go (for large venues).</strong> Needs a card. Up to the same limits it is still free; above them you pay for what you use (Google's price: $1 per GB downloaded and $5 per GB stored) and connections rise to 200,000. <strong>A rough estimate, not a measurement:</strong> from €0 to about €10-15 a month in a very busy venue. Consider it if you have more than about 40 tables ordering by QR, or several branches on the same cloud.</label>
+        If you choose pay-as-you-go, when you enable it in Firebase (Settings → Usage and billing) <strong>set a budget alert</strong> (for example €10): it emails you but does not stop the spending by itself.`},
+   },
   {title:{es:'Activa "Realtime Database"', ca:'Activa "Realtime Database"', en:'Enable "Realtime Database"'},
    body:{
      es:`En el menú de la izquierda, busca el apartado <strong>"Base de datos y almacenamiento"</strong> y dentro pulsa <strong>"Realtime Database"</strong>.<br><br>
