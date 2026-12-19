@@ -75,3 +75,11 @@ La ruta-capacidad derivada de usuario+PIN ya está probada (`test/emulador/run-c
 
 ### GG-019 (puente de pedidos externos)
 Verificado en el código: sin `PUENTE_CLAVE` (≥16 caracteres) el Worker contesta 503 y no acepta nada, y compara con tiempo constante. Sigue siendo UNA clave para todos los negocios (es el diseño de un integrador único) y el Worker no está desplegado. No se toca; si se despliega, derivar una clave por negocio (HMAC de `publicId` con la clave maestra) para que un negocio no pueda inyectar pedidos en otro.
+
+
+## Plataforma: propuesta «candada» para cerrar la creación de `public/$id/info` (19/12) — PREPARADA, NO APLICADA
+**Por qué:** la exportación de la plataforma del 19/12 tenía 89,6 MB, de los que 88,7 MB eran 43.849 fichas `public/*` sin guía (pruebas automáticas anteriores al arreglo del 10/12). Las reglas vigentes dejan a cualquier sesión anónima crear `public/<id>/info` de cualquier id de 4 a 30 letras y sin tope de tamaño; la dirección y la clave de la plataforma están en el código de la app (repositorio público). Un ataque deliberado solo agotaría el plan gratuito (límite de servicio, no de dinero), pero la puerta está abierta.
+- **Propuesta:** `reglas/propuesta-plataforma-candada.json` (la genera `node tools/generar-propuesta-candada.mjs` a partir de las vigentes): `info.write` pide además «ya existe esa ficha, o existe su guía `publicLookup/$id`, o es el administrador». Es la regla `MODO=candada` de `bash test/emulador/run-limpieza-plataforma.sh`.
+- **Qué corta:** a un negocio con reglas ANTIGUAS en su propia nube que aún publica su primer espejo en la plataforma (aún no tiene guía). El 19/12 el dueño confirma que hoy no hay ninguno. Antes de pegarla en otro momento, comprobarlo (`comprobarEspejoEnNubePropia` lo sabe por negocio).
+- **Cómo aplicarla (lo hace el dueño):** Firebase → `plataforma-gastrogoan` → Realtime Database → Reglas → pegar ENTERO el contenido del fichero → Publicar. Después, probar una reserva desde la web pública. Marcha atrás: pegar de nuevo `reglas/reglas-de-la-plataforma.json`.
+- **Orden recomendado:** primero limpiar `public/` (Plataforma → «Limpiar espejos de prueba» del generador) y luego pegar la candada.

@@ -58,7 +58,7 @@ async function abrir(w, h){
   return {page, errs};
 }
 
-const ANCHOS = [[1280,800],[820,1180],[430,932],[412,915],[390,844],[360,740],[320,700]];
+const ANCHOS = [[1876,900],[1280,800],[820,1180],[430,932],[412,915],[390,844],[360,740],[320,700]];
 
 await caso('Arriba solo hay una franja corta: cifras + Cartas + Lista de espera + Cerrar caja + botones pequeños. Las dos cajas de cartas y menús ya no existen', async () => {
   const {page} = await abrir(1280, 800);
@@ -309,6 +309,10 @@ await caso('Nada se desborda ni se corta en los siete anchos (320 a 1280): ni la
         if(q.right > innerWidth + 1 || q.left < -1) mal.push(`«${e.textContent.trim().replace(/\s+/g, ' ').slice(0, 24)}» sale de la pantalla`);
         e.querySelectorAll('*').forEach(h => { if(h.scrollWidth > h.clientWidth + 2 && h.clientWidth > 0 && getComputedStyle(h).overflowX !== 'visible' ) mal.push(`texto cortado en «${h.textContent.trim().slice(0, 20)}»`); });
       });
+      // Botonera de arriba (19/12): ningún rótulo se sale de su botón ni un botón pisa a otro (a 1876 px se quedaba en ~510 px y los rótulos se montaban).
+      const bts = [...document.querySelectorAll('.tp-botonera .btn')].filter(b => b.getBoundingClientRect().width);
+      bts.forEach(b => { if(b.scrollWidth > b.clientWidth + 1) mal.push(`el rótulo no cabe en «${b.textContent.trim().replace(/\s+/g, ' ').slice(0, 24)}»`); });
+      bts.forEach((x, i) => bts.slice(i + 1).forEach(y => { const a = x.getBoundingClientRect(), c = y.getBoundingClientRect(); if(a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1) mal.push(`«${x.textContent.trim().slice(0, 14)}» pisa a «${y.textContent.trim().slice(0, 14)}»`); }));
       document.querySelectorAll('.tp-mesa-nombre,.tp-ped-nom').forEach(e => { const rg = document.createRange(); rg.selectNodeContents(e); const f = [...rg.getClientRects()].length; if(e.textContent.trim().split(/\s+/).length === 1 && f > 1) mal.push(`palabra partida: ${e.textContent}`); });
       document.querySelectorAll('.tp-mesa *,.tp-ped *,.tp-cifra *').forEach(e => { const fs = parseFloat(getComputedStyle(e).fontSize); if(e.children.length === 0 && e.textContent.trim() && fs < 11) mal.push(`letra de ${fs}px en «${e.textContent.trim().slice(0, 16)}»`); });
       return mal;

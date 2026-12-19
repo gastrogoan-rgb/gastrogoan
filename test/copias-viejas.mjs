@@ -81,6 +81,21 @@ await caso('Nube distinta a la publicada del negocio: aviso rojo en la campana s
   });
   assert.deepEqual({distinta: r.distinta, igual: r.igual}, {distinta: 1, igual: 0}, JSON.stringify(r));
 });
+await caso('Mi Negocio se repinta muchas veces: el estado del pago con tarjeta se pregunta al Worker una vez cada 2 min (también un error 403); los botones preguntan de verdad', async () => {
+  const r = await app.evaluate(async () => {
+    DB.license = {...(DB.license || {}), code: 'COPVIEJ01', tenantId: ggBizTenantId('COPVIEJ01')}; localStorage.setItem(LICENSE_LS, JSON.stringify(DB.license));
+    document.body.insertAdjacentHTML('beforeend', '<div id="pago-online-status"></div><div id="pago-online-acciones"></div>');
+    let n = 0; window.pagoOnlineLlamar = async () => { n++; return {res: {ok: false}, data: {error: 'No se ha podido comprobar que eres el propietario', code: 'no_dueno'}}; };
+    _pagoEstadoCache = null;
+    await loadPagoOnlineStatus({auto: true}); await loadPagoOnlineStatus({auto: true}); await loadPagoOnlineStatus({auto: true});
+    const tras3 = n;
+    await loadPagoOnlineStatus();   // botón «Reintentar»: pregunta de verdad
+    const trasBoton = n;
+    _pagoEstadoCache.ts -= 130000; await loadPagoOnlineStatus({auto: true});   // pasados 2 min vuelve a preguntar
+    return {tras3, trasBoton, trasCaducar: n, pinta: document.getElementById('pago-online-status').innerText.length > 0};
+  });
+  assert.deepEqual(r, {tras3: 1, trasBoton: 2, trasCaducar: 3, pinta: true}, JSON.stringify(r));
+});
 await caso('App: sin errores de JavaScript', async () => assert.deepEqual(errsApp, [], errsApp.join(' | ')));
 console.log('\n' + '═'.repeat(60) + '\n' + (fallos ? `❌ ${fallos} caso(s) fallaron` : '✅ todos los casos pasaron'));
 await browser.close(); process.exitCode = fallos ? 1 : 0;

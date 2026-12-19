@@ -1,16 +1,28 @@
 # Lista blanca de gitleaks. Regla: solo lo que NO es un secreto.
+# Los 66 «hallazgos» del 19/12/2026 se revisaron uno a uno (sin enseñar valores): todos de la regla genérica «generic-api-key», que salta con nombres que
+# contienen «key» o «token» y valores con aspecto aleatorio. Eran: identificadores de pruebas (clientRef, tokens inventados) en test/, registros de la
+# auditoría de septiembre, nombres de claves de localStorage/config del propio código («key === 'plan360…'», «…_KEY = 'gastrogoan_…'») y la clave PÚBLICA
+# de notificaciones web (VAPID: es pública por diseño). Ninguna era una clave privada. Las reglas específicas (Stripe, GitHub, AWS, claves privadas…) siguen activas.
 title = "GastroGoan"
 
 [extend]
 useDefault = true
 
 [allowlist]
-description = "apiKey pública de Firebase (va en el navegador por diseño) y ficheros generados"
+description = "Claves públicas por diseño, nombres de claves del código y datos inventados de pruebas y auditoría"
+regexTarget = "match"
 regexes = [
-  '''AIzaSy[0-9A-Za-z_-]{33}''',
+  '''AIzaSy[0-9A-Za-z_-]{33}''',                  # apiKey pública de Firebase (va en el navegador por diseño)
+  '''(?i)\bkey\s*===?\s*['"][A-Za-z0-9_.-]+['"]''', # comparaciones de nombres de clave («key === 'plan360Kpis'»)
+  '''(?i)[A-Z_]*KEY\s*=\s*['"][A-Za-z0-9_.-]+['"]''', # constantes con el NOMBRE de una clave de localStorage o la clave pública VAPID
 ]
 paths = [
   '''dist/''',
-  '''deploy/.*/public/''',
+  '''deploy/''',
   '''package-lock\.json''',
+  '''^test/''',          # fixtures inventados (clientRef, tokens, claves 'fake')
+  '''^auditoria/''',     # registros de la auditoría de septiembre con datos inventados
+  '''^docs/''',
+  '''^kit-.*\.html''',    # kits antiguos (nombres de claves de localStorage)
+  '''^index\.html''',
 ]

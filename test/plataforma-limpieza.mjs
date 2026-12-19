@@ -171,6 +171,12 @@ await casoP('La lista descargada lleva los ids y los nombres de lo que se borrar
   assert.equal(j.borrables.length, BORRABLES.length); assert.ok(j.borrables.some(b => b.id === ID('a') && b.nombre === 'Restaurante de Prueba'));
   assert.ok(!j.borrables.some(b => REALES.includes(b.id)));
 });
+await casoP('Nombres de prueba de la exportación del 19/12 («Bar», «Casa Manolo…») son borrables; una demo tuya («Bar de Pruebas», «Burger House…») o con solicitudes, no', async () => {
+  const v = await page.evaluate(() => { const base = {id: 'a'.repeat(22), derivados: {}, slugs: {}, guias: {}, hijos: ['info']};
+    const n = nombre => platPruebaVeredicto({...base, nombre}).borrable;
+    return {bar: n('Bar'), manolo: n('Restaurante Casa Manolo y Hermanos — Cocina de Mercado desde 1974'), demo: n('Bar de Pruebas'), burger: n('Burger House Vilafranca'), conSolicitudes: platPruebaVeredicto({...base, nombre: 'Bar', hijos: ['info', 'requests']}).borrable}; });
+  assert.deepEqual(v, {bar: true, manolo: true, demo: false, burger: false, conSolicitudes: false}, JSON.stringify(v));
+});
 await browser.close();
 if(!fallos) console.log('\n✅ la limpieza de espejos de prueba solo borra lo que está fuera de toda duda');
 process.exit(fallos ? 1 : 0);

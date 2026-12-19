@@ -19,7 +19,7 @@ Los demás pendientes antiguos siguen en `docs/PENDIENTES.md`, `docs/PENDIENTE.m
 - [x] Firma mensual del fichaje por el empleado (hecha 18/12, en batería; geolocalización DESCARTADA: LOPDGDD art. 90). Combos con 2×1 en el mismo plato: hoy no se combinan.
 - [ ] **Pruebas independientes del año, ANTES del 1/1/2027** (≈25 pruebas con fechas fijas de 2026 fallarían ese día y pondrían rojo el CI de GitHub; no son fallos de la app). Lista en `docs/PLAN-DE-TRABAJO-APP.md` (registro del 18/12 noche).
 - [x] Producción → stock (18/12): suma solo si la unidad de la tarea coincide con la de la elaboración; si no, no toca nada.
-- [~] Repaso con ojos nuevos: hecho Cobros, Take away y Reservas (revisión independiente 18/12). **Falta** módulos de Sala y Gestión Económica (auditoría contable independiente).
+- [x] Repaso con ojos nuevos (18/12 noche, sello 23:49): Cobros, Take away, Reservas, Sala (6 arreglos) y Gestión Económica (3 arreglos; 4 decisiones de criterio apuntadas arriba para ti).
 - [~] Herramientas automáticas de seguridad (18/12): **hecho** búsqueda de claves en todo lo versionado (solo sale la `apiKey` pública de Firebase de la plataforma, que no es un secreto; ninguna clave privada, de Stripe, de GitHub ni de AWS), cabeceras de los 4 dominios correctas (HSTS, CSP, nosniff; `app` y `admin` con X-Frame-Options; `reservas` embebible a propósito) y `npm audit`: 5 avisos altos, TODOS en herramientas de pruebas (puppeteer, ws, zod), que no viajan al cliente. **Hecho el 18/12 (noche)**: `.github/workflows/seguridad.yml` + `.gitleaks.toml` (gitleaks sobre todo el historial, rojo si hay algo; Semgrep solo informa; en cada subida a main y cada lunes; aún sin ver su primera ejecución en GitHub). **Falta** el repasado global de fallos de copias viejas (sección 3).
 - [ ] Importar liquidaciones de Glovo/Uber/Just Eat cuando haya ficheros reales; combos y promociones: llevar el cupo diario (`maxUses`) también a combos.
 
@@ -37,7 +37,10 @@ Los demás pendientes antiguos siguen en `docs/PENDIENTES.md`, `docs/PENDIENTE.m
 - [ ] **LaLiga y servidor** (ver análisis siguiente): decidir cuándo mover app y web comercial; activar el vigilante; segundo servidor.
 - [ ] Prueba de alta completa de un cliente nuevo en el dominio real; cobro automático del Plan 360 con Stripe; Glovo/Uber/Just Eat; ventas una a una en la nube (encender por negocio); cobro que se cuelga (sin causa confirmada).
 
-### Auditoría contable independiente (18/12 noche): decisiones de CRITERIO para el dueño (no se tocaron sus cifras)
+### Auditoría contable independiente: decisiones de criterio RESUELTAS por el dueño (18/12 noche)
+1A Tesorería queda como CAJA y se llama «Lo que queda en caja» · 2A la señal con anulación se deja como está (caso raro; hablarlo con el gestor) · 3A «Ventas» del Panel sin propina (`salesTotalForRange`); «Facturación bruta» de Tesorería sigue siendo caja con propina · 4A el food cost real solo cuenta MATERIA PRIMA, BEBIDAS y CAFÉ/INFUSIONES · 5A el día de inicio de un rango obedece los días marcados (`promoOccursOn`; `fechasDeRango` no cambia: lista los días del rango entero). Prueba: `test/promo-tipos-rango.mjs`.
+
+### Auditoría contable independiente (18/12 noche): lo que se había apuntado (histórico)
 Arreglados con prueba (`test/revision-gestion.mjs`): reserva de IVA de Tesorería con compensación de trimestres a favor, fecha local de los vales univalentes y mes/año de los gastos automáticos. **Quedan por decidir contigo** (la cifra depende de qué quieres que signifique):
 - **Tesorería «Beneficio/Ahorro» ≠ Resultado neto de la Cuenta de Resultados**: Tesorería es de caja (incluye el sueldo del titular de un autónomo y la cuota entera del préstamo); la Cuenta de Resultados usa amortización + intereses. ¿Se deja de caja y se cambia la etiqueta/comentario, o se iguala? El Punto de equilibrio manual también suma el titular y la cuota.
 - **Venta anulada que llevaba señal**: el paquete del gestor y el 303 difieren en 20 € de base / 2 € de IVA por periodo si la rectificativa cae en otro trimestre. Caso raro; hay que decidirlo con el gestor.

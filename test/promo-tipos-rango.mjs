@@ -43,11 +43,11 @@ await caso('Etiquetas: −10 % · −2,00 € · a 9,00 € · gratis', async ()
   const r = await page.evaluate(() => [promoEtiquetaDescuento({discountPct:10}), promoEtiquetaDescuento({descTipo:'fijo', descImporte:2}), promoEtiquetaDescuento({descTipo:'precio', precioEspecial:9}), promoEtiquetaDescuento({discountPct:100})].map(x => x.replace(/\s/g, ' ')));
   assert.match(r[0], /−10%/); assert.match(r[1], /−2,00/); assert.match(r[2], /a 9,00/); assert.equal(r[3], 'gratis');
 });
-await caso('Rango del 15 al 19 de agosto: todos los días; con «lunes y miércoles»: el día de inicio, el 17 y el 19; nunca fuera del rango', async () => {
+await caso('Rango del 15 al 19 de agosto: todos los días; con «lunes y miércoles»: solo el 17 y el 19 (el día de inicio, sábado 15, también obedece los días); nunca fuera del rango', async () => {
   const r = await page.evaluate(() => { const a = {fecha:'2026-08-15', recurrence:'range', hasta:'2026-08-19', dias:[]}, b = {...a, dias:[1, 3]};
     const f = (p, ds) => ds.map(d => promoOccursOn(p, '2026-08-' + d));
     return {a: f(a, ['14', '15', '16', '17', '18', '19', '20']), b: f(b, ['15', '16', '17', '18', '19', '20']), dias: fechasDeRango(a).length}; });
-  assert.deepEqual(r.a, [false, true, true, true, true, true, false]); assert.deepEqual(r.b, [true, false, true, false, true, false]); assert.equal(r.dias, 5);
+  assert.deepEqual(r.a, [false, true, true, true, true, true, false]); assert.deepEqual(r.b, [false, false, true, false, true, false]); assert.equal(r.dias, 5);
 });
 await caso('Desde el formulario: un rango sin último día NO se guarda; un descuento fijo sin importe NO se guarda; completos sí, con su rango y su tipo', async () => {
   const llenar = async campos => page.evaluate(async campos => {

@@ -1186,6 +1186,17 @@ let resToken = null;
 let avisoPagoHecho = null;   // se enseña una vez, arriba del seguimiento, al volver del banco
 let resListenerAttached = false;
 let db = null;
+/* Conexión de la web con la nube del NEGOCIO, solo mientras se usa (19/12). Firebase gratuito da 100 conexiones a la vez por base de datos y cada cliente con esta página abierta
+   ocupa una aunque deje el móvil sobre la mesa (en un local grande con QR en las mesas, o varias sucursales sobre la misma nube, eso se acerca al tope). Con la pestaña oculta
+   se suelta a los 2 min, y con la pantalla encendida pero sin tocar nada, a los 10; al volver a tocar o a mirar se recupera sola y los datos en directo se vuelven a sincronizar. */
+const OCIO_OCULTA_MS = 120000, OCIO_QUIETA_MS = 600000;
+let _ocioTimer = null, _ocioFuera = false;
+function ocioSoltar(){ try{ if(window.__sinOcio) return; if(db && typeof db.goOffline === 'function'){ db.goOffline(); _ocioFuera = true; } }catch(e){} }
+function ocioRecuperar(){ if(!_ocioFuera) return; _ocioFuera = false; try{ if(db && typeof db.goOnline === 'function') db.goOnline(); }catch(e){} }
+function ocioProgramar(ms){ clearTimeout(_ocioTimer); _ocioTimer = setTimeout(ocioSoltar, ms); }
+document.addEventListener('visibilitychange', () => { if(document.hidden) ocioProgramar(OCIO_OCULTA_MS); else { ocioRecuperar(); ocioProgramar(OCIO_QUIETA_MS); } });
+['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach(ev => document.addEventListener(ev, () => { ocioRecuperar(); ocioProgramar(OCIO_QUIETA_MS); }, {passive: true, capture: true}));
+ocioProgramar(OCIO_QUIETA_MS);
 let DB = null; // { business, cartas, activeCartaId }
 let currentTab = null; // 'reserva' | 'takeaway' | 'delivery' | 'mesa'
 let cart = []; // [{key, recipeId(=platoId), sectionId, name, price, qty, modificadores:[{id,nombre,precio}]}]
@@ -5626,6 +5637,7 @@ setInterval(() => { try{ if(trackListenerAttached && lastTrackStatusData && docu
 let listosAttached = false, listosDatos = {}, listosTimer = null;
 function renderListosBoard(){
   if(listosAttached) return; listosAttached = true;
+  window.__sinOcio = true;   // la pantalla del local se queda encendida sin que nadie la toque: nunca se suelta
   document.getElementById('app').innerHTML = '<div class="empty"><div class="spinner"></div></div>';
   db.ref('gastrogoan/public/' + publicId + '/orderStatus').on('value', snap => { listosDatos = snap.val() || {}; pintarListos(); }, () => { listosDatos = {}; pintarListos(); });
   listosTimer = setInterval(pintarListos, 15000);
