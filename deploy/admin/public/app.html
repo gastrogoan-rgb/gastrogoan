@@ -503,6 +503,9 @@ function doLogout(){
    (sin red) para poder probarla: test/plataforma-limpieza.mjs.
    ⚠️ Borrar exige que el administrador tenga `.write` en `public` (reglas de la plataforma del 10/12): con las antiguas, la nube contesta «permiso denegado». */
 const PLAT_PRUEBA_NOMBRE = 'Restaurante de Prueba';
+// Nombres inventados por las pruebas automáticas (miles de fichas idénticas en la exportación del 19/12: «Bar» 2.356 y la «Casa Manolo» 1.310). Siguen valiendo
+// TODAS las demás condiciones (sin solicitudes, sin guía, sin nombre corto, id que no deriva de una licencia). Un nombre de demo tuya («Bar de Pruebas», «Burger House…») NO está aquí.
+const PLAT_PRUEBA_NOMBRES = [PLAT_PRUEBA_NOMBRE, 'Bar', 'Restaurante Casa Manolo y Hermanos — Cocina de Mercado desde 1974'];
 const PLAT_PRUEBA_HIJOS_OK = {info: 1, cifrado: 1};
 const PLAT_LOTE_BORRADO = 500;
 const PLAT_TOPE_PETICION_MS = 15000;
@@ -525,7 +528,7 @@ function platPruebaVeredicto(x){
   if(x.hijos.indexOf('info') < 0) return {borrable: false, motivo: 'sin espejo (no se puede identificar)'};
   if(x.nombre === undefined) return {borrable: false, motivo: 'no se pudo leer el nombre'};
   if(x.nombre !== null && typeof x.nombre !== 'string') return {borrable: false, motivo: 'nombre con formato raro'};
-  if(x.nombre !== null && x.nombre !== '' && x.nombre !== PLAT_PRUEBA_NOMBRE) return {borrable: false, motivo: 'negocio con nombre propio'};
+  if(x.nombre !== null && x.nombre !== '' && PLAT_PRUEBA_NOMBRES.indexOf(x.nombre) < 0) return {borrable: false, motivo: 'negocio con nombre propio'};
   return {borrable: true, motivo: x.nombre ? 'de prueba' : 'espejo sin nombre'};
 }
 // Qué lecturas fallaron y por qué (HTTP 401 = faltan reglas de lectura para el administrador): sin esto solo decía «no se pudo comprobar» y no se sabía qué arreglar (19/12).

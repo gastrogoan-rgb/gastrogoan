@@ -363,6 +363,7 @@ body:not(.owner-session) .owner-strict{display:none !important}
    abajo), con margen para que el dedo no toque el texto de al lado sin
    querer. accent-color solo cambia el color de relleno, no el tamaño real
    del control — por eso hace falta width/height explícitos. */
+input[type="radio"][name="fb-plan"]{width:26px !important;height:26px !important;min-width:26px;min-height:26px}   /* plan de Firebase del alta (19/12): la casilla general de 22 px queda por debajo del mínimo en tablet */
 input[type="checkbox"],input[type="radio"]{
   /* !important porque hay ~20 sitios con style="width:auto" en línea (para
      escapar de la regla general de los inputs de texto, que sí deben ir a
