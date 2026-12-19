@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Asesoría · GastroGoan</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Asesoría para hostelería de Marcos González (GastroGoan): una película sobre tu negocio, del problema a la solución.">
+<style>
+@font-face{font-family:'Schibsted Grotesk';src:url(fonts/schibsted-grotesk-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Schibsted Grotesk';src:url(fonts/schibsted-grotesk-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:'IBM Plex Mono';src:url(fonts/ibm-plex-mono-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Caveat';src:url(fonts/caveat-600.woff2) format('woff2');font-weight:600;font-display:block}
+:root{--tinta:#1C1A17;--oliva:#4A5D4E;--crema:#FAF8F4;--papel:#F3EFE6}
+*{box-sizing:border-box}
+html{background:var(--tinta)}
+body{margin:0;background:var(--tinta);color:var(--crema);font:400 17px/1.5 'Schibsted Grotesk',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+#gl{position:fixed;inset:0;width:100vw;height:100vh;height:100lvh;display:block;z-index:0}
+#pista{position:relative;z-index:1;pointer-events:none}
+/* capas de texto: fijas, la película decide su opacidad */
+.cap{position:fixed;z-index:3;pointer-events:none;opacity:0;will-change:opacity,transform}
+.cap{transform:translateY(var(--dy,0px))}
+.frase{left:50%;top:50%;transform:translate(-50%,calc(-50% + var(--dy,0px)));width:min(92vw,980px);text-align:center;font-weight:600;font-size:clamp(30px,5.2vw,68px);line-height:1.04;letter-spacing:-.03em;text-wrap:balance}
+.frase .p,.gancho .p{color:#8FA594}
+.gancho .rot{white-space:nowrap}
+.gancho{font-size:clamp(26px,3.5vw,50px);top:50%;bottom:auto;left:max(6vw,20px);transform:translateY(calc(-50% + var(--dy,0px)));max-width:min(48vw,620px)}
+@media (max-width:820px){.gancho{top:auto;bottom:max(12vh,80px);max-width:88vw;transform:translateY(var(--dy,0px))}}
+.baja{left:max(6vw,20px);bottom:max(14vh,90px);max-width:min(88vw,620px);font-weight:600;font-size:clamp(28px,4.4vw,56px);line-height:1.03;letter-spacing:-.03em}
+.baja small{display:block;font:400 clamp(15px,1.4vw,18px)/1.45 'Schibsted Grotesk',sans-serif;letter-spacing:0;color:#C9C2B6;margin-top:14px;max-width:46ch}
+.palabra{left:50%;top:50%;transform:translate(-50%,calc(-50% + var(--dy,0px)));font-weight:600;font-size:clamp(40px,8vw,120px);letter-spacing:-.04em;line-height:1;white-space:nowrap;text-shadow:0 2px 30px rgba(0,0,0,.35)}
+/* rotulador de la marca, igual que en la portada */
+.rot{position:relative;display:inline-block;isolation:isolate}
+.rot svg{position:absolute;left:-.12em;right:-.06em;bottom:.16em;width:calc(100% + .18em);height:.42em;z-index:-1;overflow:visible}
+.rot path{fill:none;stroke:var(--oliva);stroke-linecap:round;stroke-dasharray:1 2;stroke-width:7;stroke-opacity:.85}
+/* interfaz de película */
+#barra{position:fixed;left:0;top:0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:var(--oliva);z-index:6}
+#volver{position:fixed;left:clamp(14px,3vw,36px);top:clamp(12px,2.4vw,28px);z-index:6;font:400 13px/1 'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--crema);text-decoration:none;padding:14px 6px;opacity:.8}
+#volver:hover,#volver:focus-visible{opacity:1;outline:none;text-decoration:underline;text-underline-offset:5px}
+#marca{position:fixed;left:50%;top:clamp(14px,2.6vw,30px);transform:translateX(-50%);z-index:6;font-weight:600;font-size:22px;letter-spacing:-.05em;color:var(--crema);opacity:.9}
+#marca i{display:inline-block;width:.24em;height:.24em;border-radius:50%;background:#8FA594;margin-left:.06em}
+#capitulo{position:fixed;left:clamp(14px,3vw,36px);bottom:clamp(14px,2.4vw,28px);z-index:6;font:400 13px/1 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:#C9C2B6;transition:opacity .4s}
+#baja-ind{position:fixed;left:50%;bottom:clamp(16px,3vh,34px);transform:translateX(-50%);z-index:6;font:400 13px/1 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#C9C2B6;text-align:center;transition:opacity .6s}
+#baja-ind span{display:block;width:1px;height:34px;margin:10px auto 0;background:linear-gradient(#C9C2B6,transparent)}
+/* carga: el fogón */
+#carga{position:fixed;inset:0;z-index:10;background:var(--tinta);display:grid;place-items:center;transition:opacity .9s ease .2s}
+#carga.fuera{opacity:0;pointer-events:none}
+#carga svg{width:min(46vw,260px);height:auto;overflow:visible}
+#carga .ll{fill:#5C8BD8;opacity:.12;transform-box:fill-box;transform-origin:50% 100%;transition:opacity .25s,transform .25s}
+#carga .ll.on{opacity:.95;fill:#7FA8F0}
+#carga .ll.on.c{fill:#F2A541}
+#carga .num{font:400 15px/1 'IBM Plex Mono',monospace;fill:var(--crema);letter-spacing:.08em}
+#carga p{position:absolute;bottom:12vh;left:0;right:0;text-align:center;font:400 13px/1.4 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#8a847a}
+#carga.fuf svg{transform:scale(1.35);opacity:0;transition:transform .7s cubic-bezier(.2,.7,.2,1),opacity .7s}
+#fin{position:fixed;inset:0;z-index:4;display:grid;place-items:center;text-align:center;opacity:0;pointer-events:none}
+#fin.on{pointer-events:auto}
+#fin h2{font-weight:600;font-size:clamp(28px,4vw,52px);letter-spacing:-.03em;line-height:1.05;margin:0 0 14px}
+#fin p{color:#C9C2B6;margin:0 0 26px}
+#fin a{display:inline-block;font:400 13px/1 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--tinta);background:var(--crema);padding:16px 22px;text-decoration:none;border-radius:3px}
+#fin a:hover,#fin a:focus-visible{background:#8FA594;color:var(--tinta);outline:none}
+#sinwebgl{display:none;position:fixed;inset:0;z-index:11;background:var(--tinta);place-items:center;text-align:center;padding:24px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:700px){.baja{bottom:max(16vh,96px)}#marca{display:none}}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
+</head>
+<body>
+<div id="carga" role="status" aria-live="polite">
+ <svg viewBox="-130 -130 260 260" aria-hidden="true"><g id="llamas"></g><circle r="62" fill="none" stroke="#3a352d" stroke-width="10"/><circle r="38" fill="#2a2621"/><text class="num" id="pct" text-anchor="middle" y="5">0 %</text></svg>
+ <p>Encendiendo los fuegos</p>
+</div>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="barra"></div>
+<a id="volver" href="/">← Volver a la mesa</a>
+<div id="marca">gastrogoan<i></i></div>
+<div id="capitulo"></div>
+<div id="baja-ind">Baja para empezar<span></span></div>
+
+<!-- Textos de la película (también para lectores de pantalla y buscadores) -->
+<div class="cap baja gancho" data-c="gancho"><span class="sr">Escena 1. </span>Esta noche has llenado el local.<br>Y aun así<br><span class="rot">no llegas a fin de mes<svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M1 6.6C14 5.6 30 6.9 47 6.1S80 5.4 99 4.6"/></svg></span><span class="p">.</span></div>
+<div class="cap palabra" data-c="k1">Fuegos a tope.</div>
+<div class="cap palabra" data-c="k2">Comandas sin parar.</div>
+<div class="cap palabra" data-c="k3">El local lleno.</div>
+<div class="cap baja" data-c="puerta">Pero lo que de verdad pasa en tu negocio<br>no pasa en la cocina.<small>Pasa detrás de esa puerta.</small></div>
+<div class="cap baja" data-c="oficina">Cuadras la caja.<br>Las cuentas, no.<small>Y no son solo los números: cada día te llega un problema nuevo.</small></div>
+<div id="fin" aria-live="polite"><div><h2>Continuará<span style="color:#8FA594">.</span></h2><p>Vista previa: escenas 0 a 3 de la película de la Asesoría.</p><a href="/">Volver a la mesa</a></div></div>
+<div id="sinwebgl"><div><h2>Tu navegador no puede mostrar esta película.</h2><p><a href="/" style="color:#FAF8F4">Volver a la mesa</a></p></div></div>
+
+<div id="pista"></div>
+<script type="module" src="js/pelicula.js"></script>
+</body>
+</html>

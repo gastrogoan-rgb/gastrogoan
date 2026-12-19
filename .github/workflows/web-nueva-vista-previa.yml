@@ -6,7 +6,7 @@ name: Web nueva (vista previa)
 on:
   push:
     branches: ['claude/web-nueva-**']
-    paths: ['web-nueva/limpio/**', 'fonts/**', '.github/workflows/web-nueva-vista-previa.yml']
+    paths: ['web-nueva/limpio/**', 'web-nueva/asesoria/**', 'fonts/**', '.github/workflows/web-nueva-vista-previa.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,6 +27,7 @@ jobs:
           node web-nueva/limpio/build.cjs
           mkdir -p salida
           cp web-nueva/limpio/index.html salida/
+          cp -r web-nueva/asesoria salida/asesoria
           printf '/*\n  X-Robots-Tag: noindex\n' > salida/_headers
       - name: Publicar en gastrogoan-nueva.pages.dev
         env:

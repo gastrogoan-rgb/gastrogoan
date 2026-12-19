@@ -137,8 +137,7 @@ function colocaCon(F){const W=innerWidth,H=innerHeight,cab=cabecera(),m=cab.m,ar
  Object.values(rots).forEach(r=>{r.style.top=(filas[r._fila]+(m?12:18))+'px'})}
 /* NORMA de aire (19/12): ningún objeto puede tocar un título, ni en reposo ni al pasar el ratón (crece un 8 % hacia
    arriba desde su base). Si en esta pantalla no cabe, todos los objetos se encogen un poco a la vez hasta que quepan. */
-const HOVER=1.08,AIRE=22;
-function choca(){/* con las medidas finales (style), no con getBoundingClientRect: durante la entrada los objetos aún están a escala 0 */
+function choca(){const HOVER=1.08,AIRE=22;/* con las medidas finales (style), no con getBoundingClientRect: durante la entrada los objetos aún están a escala 0 */
  const rs=Object.values(rots).map(r=>{const x=parseFloat(r.style.left),t=parseFloat(r.style.top);return {left:x-r.offsetWidth/2,right:x+r.offsetWidth/2,top:t,bottom:t+r.offsetHeight}});
  for(const b of objs){const k=b.dataset.k;if(k==='contacto')continue;const L=parseFloat(b.style.left),T=parseFloat(b.style.top),Wd=parseFloat(b.style.width),Hd=parseFloat(b.style.height);
   const ab=T+Hd*(pie[k]||.93),ar=T+Hd*(tope[k]||.07),arH=ab-(ab-ar)*HOVER,l=L+Wd*.2,r=L+Wd*.8;
@@ -236,10 +235,13 @@ window.ggFondoPiezas=()=>piezas.map(p=>({k:p.k,x:p.x,y:p.y,tam:p.tam}));
 const sec=document.getElementById('seccion'),secT=document.getElementById('sec-titulo'),secK=document.getElementById('sec-kicker'),secO=document.getElementById('sec-obj'),secV=document.getElementById('sec-volver');
 let abierto=null,salida=[];
 const IN='cubic-bezier(.55,0,.9,.4)',OUT='cubic-bezier(.16,1,.3,1)';
+const PELICULAS={asesoria:'asesoria/'};
+/* al volver con «atrás» desde una película, el navegador puede restaurar la portada a medio viaje: se recarga limpia */
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 function abrir(b){if(abierto||document.body.classList.contains('viajando'))return;const k=b.dataset.k;abierto=b;document.body.classList.add('viajando');
  const R=b.getBoundingClientRect(),cx=R.left+R.width/2,cy=R.top+R.height/2;salida=[];
  const anim=(el,k2,o)=>{const a=el.animate(k2,Object.assign({fill:'forwards'},o));salida.push(a);return a};
- if(reducido){mostrarSeccion(k,cx,cy,true);return}
+ if(reducido){if(PELICULAS[k]){location.href=PELICULAS[k];return}mostrarSeccion(k,cx,cy,true);return}
  // 1) todo lo demás cae hacia el objeto: se acerca a su centro, gira un poco, se encoge y se desenfoca (lo más cercano, primero)
  const resto=[...objs.filter(o=>o!==b),...Object.values(rots),marca,raya];
  resto.forEach(el=>{const r=el.getBoundingClientRect(),ex=r.left+r.width/2,ey=r.top+r.height/2,dx=cx-ex,dy=cy-ey,dist=Math.hypot(dx,dy);
@@ -251,7 +253,8 @@ function abrir(b){if(abierto||document.body.classList.contains('viajando'))retur
  const zoom=Math.max(innerWidth,innerHeight)/Math.min(R.width,R.height)*3.2;
  anim(b,[{transform:'scale(1)',filter:'blur(0)'},{transform:'scale(.92)',filter:'blur(0)',offset:.18},{transform:'scale('+zoom+')',filter:'blur(14px)'}],{duration:1150,delay:120,easing:IN});
  // 3) a mitad de la entrada se abre la sección desde ese mismo punto
- setTimeout(()=>mostrarSeccion(k,cx,cy,false),820);
+ /* Asesoría ya tiene su película: al terminar de entrar en el objeto se abre su página */
+ setTimeout(()=>{if(PELICULAS[k]){location.href=PELICULAS[k];return}mostrarSeccion(k,cx,cy,false)},PELICULAS[k]?1000:820);
 }
 function mostrarSeccion(k,cx,cy,rapido){secT.innerHTML=[...ROT[k][0]].map(c=>'<span>'+(c===' '?'&nbsp;':c)+'</span>').join('')+'<i class="p"></i>';secK.textContent=ROT[k][1];secO.src=TES[k];
  sec.classList.add('abierta');sec.setAttribute('aria-hidden','false');
