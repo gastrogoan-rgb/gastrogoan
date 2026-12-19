@@ -199,7 +199,7 @@ addEventListener('resize',()=>{const eraMovil=FW<=768;fondoTam();if((FW<=768)!==
 Promise.all(imgsF.map(im=>im.decode().catch(()=>{}))).then(()=>{fondoSembrar();requestAnimationFrame(fondoPintar)});
 
 /* Iconos de fondo: nombre de cada uno (orden de la hoja). Al tocar uno se abre el glosario con todos explicados y lleva al suyo, subrayado */
-const NOMBRES_ICONOS=['Avioneta','Gorro de chef','Hamburguesa','Brújula','Food truck','Bombilla','Pinzas','Cuchillo de afilar','Pluma estilográfica','Chef alien','Interrogación','Platillo volante','Libro con lupa','Carpetas','Moneda sonriente','Llave inglesa','Ticket de caja','GG','Sartén','Porcentaje','Impresora térmica','Cuchillo','Tenedor','Cuchara','Copa de cava','Brocheta','Tosta'];
+const NOMBRES_ICONOS=['Avioneta','Gorro de chef','Hamburguesa','Food truck','Bombilla','Pinzas','Cuchillo de afilar','Pluma estilográfica','Chef alien','Interrogación','Platillo volante','Libro con lupa','Carpetas','Moneda sonriente','Llave inglesa','Ticket de caja','GG','Sartén','Porcentaje','Impresora térmica','Cuchillo','Tenedor','Cuchara','Copa de cava','Brocheta','Tosta'];
 const glo=document.getElementById('glo'),gloGrid=document.getElementById('glo-grid');let gloListo=false;
 function gloConstruir(){gloGrid.innerHTML=ICF.map((o,k)=>'<article class="glo-item" data-k="'+k+'"><div class="glo-ico"><img src="'+o.url+'" alt=""></div><h3><span>'+NOMBRES_ICONOS[k]+'</span></h3><p>Texto pendiente.</p><p>Texto pendiente.</p><p>Texto pendiente.</p></article>').join('');gloListo=true}
 let gloVuelta=null;
