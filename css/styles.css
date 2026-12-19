@@ -8061,7 +8061,7 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
 @media (min-width:701px){.tp-acciones.tp-botonera{grid-template-columns:repeat(4,minmax(0,1fr));flex:1 1 0;min-width:0}.tp-botonera .btn{padding-left:8px !important;padding-right:8px !important;font-size:12px !important}}
 /* 19/12: la botonera del TPV (8 botones en 4 columnas) con rótulos largos necesita unos 760 px. Entre 1181 y 1499 px comparte fila con las cifras y no llega: ahí van los rótulos CORTOS
    («Arqueos», «Espera»…); desde 1500 px va al lado con 760 px mínimos (si no cabe, pasa debajo) y hasta 1180 ya va debajo a todo el ancho. Antes los rótulos largos se montaban unos sobre otros. */
-@media (min-width:1181px) and (max-width:1499px){.tp-botonera .tp-largo{display:none}.tp-botonera .tp-corto{display:inline}.tp-botonera .btn .ti{display:none}}
+@media (min-width:1181px) and (max-width:1499px){.tp-botonera .tp-largo{display:none}.tp-botonera .tp-corto{display:inline}.tp-botonera .btn .ti{display:none}.tp-acciones.tp-botonera{flex:1 1 430px;min-width:min(430px,100%)}}   /* rótulos cortos y sin icono: «Anulaciones» necesita ~95 px por columna, y las cifras se quedan con el resto */
 @media (min-width:1500px){.tp-acciones.tp-botonera{flex:1 1 760px;min-width:min(760px,100%)}}
 
 
