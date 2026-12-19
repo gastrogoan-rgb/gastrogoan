@@ -18,7 +18,7 @@ html,body{margin:0;height:100%;background:var(--cream);overflow:hidden}
 .obj{pointer-events:auto}
 .obj{position:absolute;display:block;padding:0;border:0;background:none;cursor:pointer;opacity:0;transform:scale(0);-webkit-tap-highlight-color:transparent}
 .obj img{width:100%;height:100%;display:block;pointer-events:none;transition:transform 1s cubic-bezier(.16,1,.3,1)}
-.obj:hover img{transform:scale(1.2);transition-duration:1s}
+.obj:hover img{transform:scale(1.08);transition-duration:1s}
 .obj:not(:hover) img{transition-duration:.6s}
 .obj:focus-visible{outline:2px solid var(--oliva);outline-offset:-12%}
 
@@ -36,15 +36,23 @@ html,body{margin:0;height:100%;background:var(--cream);overflow:hidden}
    y una raya fina se dibuja debajo desde el centro. */
 .rot{position:absolute;z-index:3;transform:translateX(-50%);white-space:nowrap;pointer-events:none;opacity:0;text-align:center;color:var(--tinta)}
 .rot .k{display:block;font:400 11px/1 'Schibsted Grotesk',system-ui,sans-serif;letter-spacing:.32em;text-transform:uppercase;opacity:.5;margin:0 0 8px .32em}
-.rot .n{display:inline-flex;align-items:baseline;font:400 21px/1.1 'Schibsted Grotesk',system-ui,sans-serif;letter-spacing:-.02em}
+.rot .n{position:relative;isolation:isolate;display:inline-flex;align-items:baseline;font:400 21px/1.1 'Schibsted Grotesk',system-ui,sans-serif;letter-spacing:-.02em}
 .rot .ch{display:inline-block;position:relative;overflow:hidden;vertical-align:bottom;height:1.15em}
 .rot .ch b{display:block;font-weight:400;transition:transform .55s cubic-bezier(.76,0,.24,1);transition-delay:calc(var(--i)*22ms)}
 .rot .ch b+b{position:absolute;left:0;top:100%}
-.rot.vivo .ch b{transform:translateY(-100%)}
 .rot .n i{display:inline-block;width:.24em;height:.24em;border-radius:50%;background:var(--oliva);margin-left:.08em;transition:transform .5s cubic-bezier(.34,1.56,.64,1) .15s}
-.rot.vivo .n i{transform:scale(1.45)}
+/* Subrayado de apuntes (19/12, pedido del dueño): al pasar el ratón por un objeto, su título se subraya como con un
+   rotulador fluorescente: trazo oliva semitransparente, algo torcido e irregular, que se dibuja de izquierda a derecha.
+   Dos pasadas (ida y vuelta corta) para que se note la tinta acumulada en el solape, como un rotulador de verdad. */
+.rot .sub{position:absolute;left:-.16em;right:-.06em;bottom:.27em;height:.44em;width:calc(100% + .22em);z-index:-1;overflow:visible;pointer-events:none}
+.rot .sub path{fill:none;stroke:var(--oliva);stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-dasharray:1 1;stroke-dashoffset:1}
+.rot .sub .p1{stroke-width:.5em;stroke-opacity:.34;transition:stroke-dashoffset .5s cubic-bezier(.55,0,.25,1)}
+.rot .sub .p2{stroke-width:.34em;stroke-opacity:.22;transition:stroke-dashoffset .28s cubic-bezier(.4,0,.2,1)}
+.rot.vivo .sub .p1{stroke-dashoffset:0}
+.rot.vivo .sub .p2{stroke-dashoffset:0;transition-delay:.42s}
+.rot:not(.vivo) .sub path{transition-duration:.25s;transition-delay:0s}
+@media (prefers-reduced-motion:reduce){.rot .sub path{transition:none!important}}
 .rot::after{content:'';display:block;width:34px;height:1px;margin:10px auto 0;background:var(--tinta);opacity:.3;transform:scaleX(.35);transition:transform .7s cubic-bezier(.16,1,.3,1),opacity .7s}
-.rot.vivo::after{transform:scaleX(1);opacity:.55}
 @media (max-width:768px){.rot .n{font-size:16px}.rot .k{font-size:11px;letter-spacing:.24em;margin-bottom:6px}.rot::after{display:none}}
 /* la sección: se abre como un círculo desde el objeto (la tinta de la casa por dentro) */
 .seccion{position:fixed;inset:0;z-index:30;background:var(--tinta);color:var(--cream);display:none;clip-path:circle(0 at 50% 50%)}
@@ -108,25 +116,35 @@ function cabecera(){const W=innerWidth,m=W<=768;if(!m)return {m,alto:62,wC:150,i
  const wC=Math.round(Math.max(60,Math.min(84,W*.2)));const libre=W-16-(wC*.92)-6-20;
  const r=logo.getBoundingClientRect();const alto=Math.max(24,Math.min(31,libre/(r.width/r.height)));return {m,alto,wC,izq:16}}
 const ROT={marco:['Trayectoria','Quién soy'],mentalidad:['Mentalidad','Cómo pienso'],libro:['El libro','Lo que escribo'],asesoria:['Asesoría','Servicio'],app:['La app','Servicio'],catering:['Catering','Servicio'],contacto:['Contacto','Hablamos']};
-const rots={};objs.forEach(b=>{const k=b.dataset.k;if(k==='contacto')return;const d=document.createElement('div');d.className='rot';d.innerHTML='<span class="k">'+ROT[k][1]+'</span><span class="n">'+[...ROT[k][0]].map((c,i)=>{const t=c===' '?'&nbsp;':c;return '<span class="ch" style="--i:'+i+'"><b>'+t+'</b><b>'+t+'</b></span>'}).join('')+'<i></i></span>';mesa.appendChild(d);rots[k]=d;
+const rots={};objs.forEach(b=>{const k=b.dataset.k;if(k==='contacto')return;const d=document.createElement('div');d.className='rot';d.innerHTML='<span class="k">'+ROT[k][1]+'</span><span class="n">'+[...ROT[k][0]].map((c,i)=>{const t=c===' '?'&nbsp;':c;return '<span class="ch" style="--i:'+i+'"><b>'+t+'</b><b>'+t+'</b></span>'}).join('')+'<i></i><svg class="sub" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path class="p1" pathLength="1" d="M1 6.6C14 5.6 30 6.9 47 6.1S80 5.4 99 4.6"/><path class="p2" pathLength="1" d="M97 6.9C84 7.4 72 6.6 61 7.3"/></svg></span>';mesa.appendChild(d);rots[k]=d;
  b.setAttribute('aria-label',ROT[k][0]);b.addEventListener('mouseenter',()=>d.classList.add('vivo'));b.addEventListener('mouseleave',()=>d.classList.remove('vivo'));b.addEventListener('focus',()=>d.classList.add('vivo'));b.addEventListener('blur',()=>d.classList.remove('vivo'))});
 /* dónde acaba de verdad cada objeto dentro de su tesela (para poner el título justo debajo, no al pie de la tesela) */
-const pie={};objs.forEach(b=>{const im=b.querySelector('img');const medir=()=>{try{const c=document.createElement('canvas');c.width=100;c.height=125;const x=c.getContext('2d');x.drawImage(im,0,0,100,125);const a=x.getImageData(0,0,100,125).data;let f=125;for(let y=124;y>=0;y--){let hay=false;for(let xx=0;xx<100;xx++)if(a[(y*100+xx)*4+3]>110){hay=true;break}if(hay){f=y+1;break}}pie[b.dataset.k]=f/125}catch(e){pie[b.dataset.k]=.93}coloca()};if(im.complete)medir();else im.onload=medir});
-function coloca(){const W=innerWidth,H=innerHeight,cab=cabecera(),m=cab.m,arriba=cab.alto+38,alto=H-arriba,filas={};
+const pie={},tope={};objs.forEach(b=>{const im=b.querySelector('img');const medir=()=>{try{const c=document.createElement('canvas');c.width=100;c.height=125;const x=c.getContext('2d');x.drawImage(im,0,0,100,125);const a=x.getImageData(0,0,100,125).data;let f=125;for(let y=124;y>=0;y--){let hay=false;for(let xx=0;xx<100;xx++)if(a[(y*100+xx)*4+3]>110){hay=true;break}if(hay){f=y+1;break}}pie[b.dataset.k]=f/125;let t0=0;for(let y=0;y<125;y++){let hay=false;for(let xx=0;xx<100;xx++)if(a[(y*100+xx)*4+3]>110){hay=true;break}if(hay){t0=y;break}}tope[b.dataset.k]=t0/125}catch(e){pie[b.dataset.k]=.93;tope[b.dataset.k]=.07}im.style.transformOrigin='50% '+(pie[b.dataset.k]*100).toFixed(1)+'%';coloca()};if(im.complete)medir();else im.onload=medir});
+function colocaCon(F){const W=innerWidth,H=innerHeight,cab=cabecera(),m=cab.m,arriba=cab.alto+38,alto=H-arriba,filas={};
  objs.forEach(b=>{let w,x,y;const k=b.dataset.k;
   if(k==='contacto'){/* contacto: a la derecha del título, centrado con él */w=cab.wC;const h=w*1.25;x=W-w-(m?6:Math.max(16,W*.025));y=18+cab.alto/2-h/2+2;}
   else{const [f,c]=SITIOS[k];
-   if(m){const col=2,i=f*3+c,/* alto que queda: tres filas, dos huecos de 48, el título de la última (~34) y aire al final (~40) */ww=Math.min(W*.42,(alto-2*48-34-40)/3/1.25);w=ww;x=(i%col)*(W/2)+(W/2-ww)/2;y=arriba+2+Math.floor(i/col)*(ww*1.25+48)}
-   else{const paso=W/3;w=Math.min(paso*.62,alto*.5*0.68);const cx=paso*(c+.5);let cy=arriba+alto*(f===0?.235:.69);
+   if(m){const col=2,i=f*3+c,/* alto que queda: tres filas, dos huecos de 48, el título de la última (~34) y aire al final (~40) */ww=Math.min(W*.42,(alto-2*48-34-40)/3/1.25)*F;w=ww;x=(i%col)*(W/2)+(W/2-ww)/2;y=arriba+2+Math.floor(i/col)*(ww*1.25+48)}
+   else{const paso=W/3;w=Math.min(paso*.62,alto*.5*0.68)*F;const cx=paso*(c+.5);let cy=arriba+alto*(f===0?.235:.69);
     /* pantallas bajas (móvil apaisado): las dos filas con sus títulos no cabían y la de abajo se montaba y se cortaba.
        Se encogen las piezas lo justo y las filas se reparten a partes iguales. En PC no cambia nada. */
-    if(H<560){const tit=58,maxw=(alto-2*tit-24)/2/1.25;w=Math.min(w,maxw);const bloque=w*1.25+tit,hueco=(alto-2*bloque)/3;cy=arriba+hueco+(f===0?0:bloque+hueco)+w*1.25/2}
+    if(H<560){const tit=58,maxw=(alto-2*tit-24)/2/1.25;w=Math.min(w,maxw*F);const bloque=w*1.25+tit,hueco=(alto-2*bloque)/3;cy=arriba+hueco+(f===0?0:bloque+hueco)+w*1.25/2}
     x=cx-w/2;y=cy-w*1.25/2}}
   b.style.width=w+'px';b.style.height=(w*1.25)+'px';b.style.left=x+'px';b.style.top=y+'px';
   if(k==='contacto'){const ib=document.getElementById('info-btn');if(ib){const d=m?28:44;ib.style.width=d+'px';ib.style.height=d+'px';ib.style.fontSize=(m?13:17)+'px';ib.style.left=(x-d-10)+'px';ib.style.top=(y+w*1.25/2-d/2)+'px'}}
   const r=rots[k];if(r){r.style.left=(x+w/2)+'px';const fila=m?Math.floor((SITIOS[k][0]*3+SITIOS[k][1])/2):SITIOS[k][0];const pieY=y+w*1.25*(pie[k]||.93);filas[fila]=Math.max(filas[fila]||0,pieY);r._fila=fila}});
  /* los títulos de una misma fila, todos a la misma altura (bajo el objeto que más baja) */
- Object.values(rots).forEach(r=>{r.style.top=(filas[r._fila]+(m?6:14))+'px'})}
+ Object.values(rots).forEach(r=>{r.style.top=(filas[r._fila]+(m?12:18))+'px'})}
+/* NORMA de aire (19/12): ningún objeto puede tocar un título, ni en reposo ni al pasar el ratón (crece un 8 % hacia
+   arriba desde su base). Si en esta pantalla no cabe, todos los objetos se encogen un poco a la vez hasta que quepan. */
+const HOVER=1.08,AIRE=22;
+function choca(){/* con las medidas finales (style), no con getBoundingClientRect: durante la entrada los objetos aún están a escala 0 */
+ const rs=Object.values(rots).map(r=>{const x=parseFloat(r.style.left),t=parseFloat(r.style.top);return {left:x-r.offsetWidth/2,right:x+r.offsetWidth/2,top:t,bottom:t+r.offsetHeight}});
+ for(const b of objs){const k=b.dataset.k;if(k==='contacto')continue;const L=parseFloat(b.style.left),T=parseFloat(b.style.top),Wd=parseFloat(b.style.width),Hd=parseFloat(b.style.height);
+  const ab=T+Hd*(pie[k]||.93),ar=T+Hd*(tope[k]||.07),arH=ab-(ab-ar)*HOVER,l=L+Wd*.2,r=L+Wd*.8;
+  for(const q of rs){if(q.right<l||q.left>r)continue;if(q.bottom<=ab&&q.bottom>arH-AIRE)return true}}
+ return false}
+function coloca(){let F=1;for(let i=0;i<10;i++){colocaCon(F);if(!choca())break;F-=.05}}
 coloca();addEventListener('resize',coloca);
 const letras=[...'gastrogoan'].map((c,i)=>{const s=document.createElement(i>=6?'b':'span');s.className='l';s.textContent=c;txt.appendChild(s);return s});
 const E='cubic-bezier(.83,0,.17,1)',SUAVE='cubic-bezier(.2,.75,.2,1)',REBOTE='cubic-bezier(.34,1.56,.64,1)';
@@ -199,7 +217,7 @@ addEventListener('resize',()=>{const eraMovil=FW<=768;fondoTam();if((FW<=768)!==
 Promise.all(imgsF.map(im=>im.decode().catch(()=>{}))).then(()=>{fondoSembrar();requestAnimationFrame(fondoPintar)});
 
 /* Iconos de fondo: nombre de cada uno (orden de la hoja). Al tocar uno se abre el glosario con todos explicados y lleva al suyo, subrayado */
-const NOMBRES_ICONOS=['Avioneta','Gorro de chef','Hamburguesa','Food truck','Bombilla','Pinzas','Cuchillo de afilar','Pluma estilográfica','Chef alien','Interrogación','Platillo volante','Libro con lupa','Carpetas','Moneda sonriente','Llave inglesa','Ticket de caja','GG','Sartén','Porcentaje','Impresora térmica','Cuchillo','Tenedor','Cuchara','Copa de cava','Brocheta','Tosta'];
+const NOMBRES_ICONOS=['Avioneta','Gorro de chef','Hamburguesa','Brújula','Food truck','Bombilla','Pinzas','Cuchillo de afilar','Pluma estilográfica','Chef alien','Interrogación','Platillo volante','Libro con lupa','Carpetas','Moneda sonriente','Llave inglesa','Ticket de caja','GG','Sartén','Porcentaje','Impresora térmica','Cuchillo','Tenedor','Cuchara','Copa de cava','Brocheta','Tosta'];
 const glo=document.getElementById('glo'),gloGrid=document.getElementById('glo-grid');let gloListo=false;
 function gloConstruir(){gloGrid.innerHTML=ICF.map((o,k)=>'<article class="glo-item" data-k="'+k+'"><div class="glo-ico"><img src="'+o.url+'" alt=""></div><h3><span>'+NOMBRES_ICONOS[k]+'</span></h3><p>Texto pendiente.</p><p>Texto pendiente.</p><p>Texto pendiente.</p></article>').join('');gloListo=true}
 let gloVuelta=null;
