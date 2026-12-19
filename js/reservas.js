@@ -189,7 +189,7 @@ function rvFilaHtml(r){
   const sueltas = `<span class="rv-acc-sueltas">${acciones.map(a => `<button type="button" class="btn btn-fino mn-btn${a.peligro ? ' is-off' : ''}${a.owner ? ' owner-only' : ''}" data-tip="${escapeHtml(a.texto)}" aria-label="${escapeHtml(a.texto)}" onclick="${a.fn}"><i class="ti ${a.icono}"></i></button>`).join('')}</span>`;
   const chips = [
     `<span class="pm-et"><i class="ti ti-users"></i> ${escapeHtml(String(r.people))}</span>`,
-    table ? `<span class="pm-et"><i class="ti ti-armchair"></i> ${escapeHtml(table.name)}</span>` : (!inactiva ? `<span class="pm-et cl-et-alergia"><i class="ti ti-armchair-off"></i> ${escapeHtml(t('label.notAssigned'))}</span>` : ''),
+    table ? `<span class="pm-et"><i class="ti ti-armchair"></i> ${escapeHtml(reservaMesaNombre(r))}</span>` : (!inactiva ? `<span class="pm-et cl-et-alergia"><i class="ti ti-armchair-off"></i> ${escapeHtml(t('label.notAssigned'))}</span>` : ''),
     r.publicToken ? `<span class="pm-et" title="${escapeHtml(t('label.publicCode'))}"><i class="ti ti-hash"></i> ${escapeHtml(codigoCortoPublico(r.publicToken))}</span>` : '',
     r.depositRequired ? (r.depositConfirmed ? `<span class="pm-et is-ok"><i class="ti ti-cash"></i> ${r.depositAmount}€</span>` : `<span class="pm-et cl-et-alergia"><i class="ti ti-cash-banknote"></i> ${escapeHtml(t('deposit.pending'))}</span>`) : '',
     r.clientId && (DB.clients.find(c => c.id === r.clientId) || {}).allergies ? `<span class="pm-et cl-et-alergia"><i class="ti ti-alert-triangle"></i> ${escapeHtml((DB.clients.find(c => c.id === r.clientId) || {}).allergies)}</span>` : '',
@@ -271,7 +271,7 @@ function rvImprimirDia(date){
   const body = `
     ${printReportHeaderHtml(titulo, `${items.length} ${gl({es:'reservas', ca:'reserves', en:'bookings'})} · ${total} ${t('common.people')}`)}
     <table><thead><tr><th>${t('th.time')}</th><th>${t('th.client')}</th><th>${t('label.numberOfPeople')}</th><th>${t('th.table')}</th><th>${t('common.phone')}</th><th>${t('th.notes')}</th><th>${t('th.arrival')}</th></tr></thead>
-    <tbody>${items.map(r => { const mesa = DB.tables.find(x => x.id === r.tableId); return `<tr><td>${escapeHtml(r.time || '')}</td><td>${escapeHtml(rvNombre(r))}</td><td>${escapeHtml(String(r.people))}</td><td>${mesa ? escapeHtml(mesa.name) : '—'}</td><td>${escapeHtml(rvTelefono(r))}</td><td>${escapeHtml(r.notes || '')}</td><td>☐</td></tr>`; }).join('') || `<tr><td colspan="7" class="pr-empty">${escapeHtml(t('empty.noReservationsDay'))}</td></tr>`}</tbody></table>`;
+    <tbody>${items.map(r => { const mesa = DB.tables.find(x => x.id === r.tableId); return `<tr><td>${escapeHtml(r.time || '')}</td><td>${escapeHtml(rvNombre(r))}</td><td>${escapeHtml(String(r.people))}</td><td>${mesa ? escapeHtml(reservaMesaNombre(r)) : '—'}</td><td>${escapeHtml(rvTelefono(r))}</td><td>${escapeHtml(r.notes || '')}</td><td>☐</td></tr>`; }).join('') || `<tr><td colspan="7" class="pr-empty">${escapeHtml(t('empty.noReservationsDay'))}</td></tr>`}</tbody></table>`;
   printReportWindow(titulo, body, {winSize: 'width=900,height=1000'});
 }
 
