@@ -3232,6 +3232,7 @@ const MANUAL_CHAPTERS = [
 
 <h4>Aforo por turno</h4>
 <p>Si pones el <strong>Aforo</strong> en <strong>Mi Negocio → Operativa</strong> (máximo de comensales por servicio), el día muestra una barra por turno (<strong>Turno 1</strong>, <strong>Turno 2</strong>…, según tu horario) con cuántas personas llevas frente al máximo. La barra cambia de color cuando el turno está casi lleno (80 %) y cuando se completa.</p>
+<p><strong>Mesas juntas:</strong> si en el local no hay ninguna mesa del tamaño que pide el grupo (por ejemplo, 4 personas y solo mesas de 2), la web ofrece <strong>juntar dos mesas libres de la misma zona</strong>. La reserva ocupa las dos a la vez y verás «Mesa 1 + Mesa 2». Nunca se juntan mesas si existe una mesa sola del tamaño, ni mesas de zonas distintas o sin zona.</p>
 <p>Si una reserva haría pasarte, sale <strong>Turno completo</strong> con los números exactos y tres opciones: <strong>Cancelar</strong>, <strong>Poner en lista de espera</strong> (no cuenta para el aforo hasta que la confirmes) o <strong>Confirmar igualmente</strong> (por si puedes habilitar mesas extra).</p>
 
 <h4>Reservas que llegan desde tu web</h4>
@@ -3311,6 +3312,7 @@ const MANUAL_CHAPTERS = [
 
 <h4>Aforament per torn</h4>
 <p>Si poses l'<strong>Aforament</strong> a <strong>El Meu Negoci → Operativa</strong> (màxim de comensals per servei), el dia mostra una barra per torn (<strong>Torn 1</strong>, <strong>Torn 2</strong>…, segons el teu horari) amb quantes persones portes enfront del màxim. La barra canvia de color quan el torn és gairebé ple (80 %) i quan es completa.</p>
+<p><strong>Taules juntes:</strong> si al local no hi ha cap taula de la mida que demana el grup (per exemple, 4 persones i només taules de 2), la web ofereix <strong>ajuntar dues taules lliures de la mateixa zona</strong>. La reserva ocupa les dues alhora i veuràs «Taula 1 + Taula 2». Mai s'ajunten taules si n'hi ha una de sola de la mida, ni taules de zones diferents o sense zona.</p>
 <p>Si una reserva et faria passar, surt <strong>Torn complet</strong> amb els números exactes i tres opcions: <strong>Cancel·lar</strong>, <strong>Posar en llista d'espera</strong> (no compta per a l'aforament fins que la confirmis) o <strong>Confirmar igualment</strong> (per si pots habilitar taules extra).</p>
 
 <h4>Reserves que arriben des de la teva web</h4>
@@ -3387,6 +3389,7 @@ const MANUAL_CHAPTERS = [
 <div class="manual-step"><div class="sn">5</div><div class="st">Add <strong>notes</strong> (allergies, birthday, high chair…) and <strong>Save</strong>. If there's already an almost identical booking for that customer, it asks before duplicating it.</div></div>
 <p>A table <strong>can't be booked twice</strong> within its table duration (90 minutes by default). Change it in <strong>My Business → Operations → Table duration (min)</strong>.</p>
 <p>Times are offered <strong>every quarter of an hour</strong> (20:00, 20:15, 20:30…). The last booking is accepted <strong>30 minutes before closing</strong>; for another margin (0 = up to the exact closing time), change <strong>My Business → Operations → Last booking before closing (min)</strong>. It also applies to the booking website.</p>
+<p><strong>Joined tables:</strong> if the venue has no table of the size the party needs (e.g. 4 guests and only 2-seat tables), the website offers to <strong>join two free tables in the same zone</strong>. The booking takes both at once and you will see “Table 1 + Table 2”. Tables are never joined when a single table of that size exists, or across zones or without a zone.</p>
 
 <h4>Capacity per shift</h4>
 <p>If you set the <strong>Capacity</strong> in <strong>My Business → Operations</strong> (maximum guests per service), the day shows a bar per shift (<strong>Shift 1</strong>, <strong>Shift 2</strong>…, following your hours) with how many people you have against the maximum. The bar changes colour when the shift is nearly full (80%) and when it's complete.</p>
