@@ -81,11 +81,53 @@ body::after{content:'';position:fixed;inset:0;z-index:4;pointer-events:none;opac
 /* llegada desde la portada: la página aparece desde el crema */
 .cortina{position:fixed;inset:0;background:var(--crema);z-index:5;pointer-events:none;transition:opacity .7s ease}
 .listo .cortina{opacity:0}
+
+/* ── Secuencia: «Detrás de cada negocio…» → responsabilidades → mensaje final ───────── */
+.kin{position:fixed;inset:0;z-index:2;pointer-events:none}
+.kin[hidden]{display:none}
+.intro{position:absolute;left:clamp(18px,5vw,96px);right:clamp(18px,5vw,96px);top:50%;transform:translateY(-50%);margin:0;font-weight:600;font-size:clamp(34px,5vw,96px);line-height:1;letter-spacing:-.042em;max-width:13.5em}
+.intro .p{display:inline-block;opacity:0;margin-right:.22em;will-change:transform,opacity,filter}
+.escenario{position:absolute;left:50%;top:calc(50% - 8px);width:min(100vw - 2 * clamp(18px,5vw,96px),(100vh - 200px) * 1.75);aspect-ratio:1.75;transform:translate(-50%,-50%);container-type:inline-size}
+.pz{position:absolute;left:var(--x);top:var(--y);white-space:nowrap;opacity:0;will-change:transform,opacity,filter}
+.pz.d{left:auto;right:calc(100% - var(--x))}
+.pz.h{font-weight:600;font-size:7.6cqw;line-height:.86;letter-spacing:-.045em;text-transform:uppercase}
+.pz.m{font-weight:400;font-size:2.9cqw;line-height:1;letter-spacing:-.025em;color:rgba(250,248,244,.88)}
+.pz.s{font:400 max(11px,1.02cqw)/1.2 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:rgba(250,248,244,.62)}
+.pz i{font:400 max(10px,.78cqw)/1 'IBM Plex Mono',monospace;font-style:normal;letter-spacing:.06em;color:#9DB39F;vertical-align:top;margin-left:.5em;position:relative;top:.15em;text-transform:none}
+.pz.h i{top:.9em}
+.pz.s i{margin-left:.7em;top:.1em}
+.pie2{position:absolute;bottom:clamp(28px,5vh,48px);margin:0;font:400 12px/1.4 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:rgba(250,248,244,.6);opacity:0}
+.titulo2{left:clamp(18px,5vw,96px);max-width:34em}
+.leyenda{right:clamp(16px,3vw,40px);display:flex;gap:18px;padding:0;list-style:none}
+.leyenda b{font-weight:400;color:#9DB39F;margin-right:6px}
+.final{position:absolute;left:clamp(18px,5vw,96px);right:clamp(18px,5vw,96px);top:50%;transform:translateY(-50%);margin:0}
+.final .f1{display:block;font-weight:400;font-size:clamp(20px,2.3vw,40px);letter-spacing:-.02em;color:rgba(250,248,244,.66);margin-bottom:.7em}
+.final .f2{display:block;font-weight:600;font-size:clamp(40px,6.4vw,124px);line-height:.98;letter-spacing:-.045em;max-width:11.5em}
+.fm{display:block;overflow:hidden;padding-bottom:.1em;margin-bottom:-.1em}
+.fs{display:inline-block;transform:translateY(110%)}
+.bc{position:relative;display:inline-block;isolation:isolate}
+.bc .rotu{bottom:.04em}
+@media (max-width:900px),(max-aspect-ratio:1/1){
+ .intro{top:auto;bottom:clamp(90px,16vh,150px);transform:none;font-size:clamp(32px,9vw,64px)}
+ .escenario{left:16px;right:16px;top:78px;bottom:96px;width:auto;aspect-ratio:auto;transform:none;container-type:normal;display:flex;flex-wrap:wrap;align-content:center;align-items:baseline;column-gap:.85em;row-gap:.5em}
+ .pz,.pz.d{position:relative;left:auto;right:auto;top:auto;order:var(--o)}
+ .pz.h{flex-basis:100%;font-size:min(11.4vw,9vh);margin:.12em 0 .02em}
+ .pz.h.d{text-align:right}
+ .pz.m{font-size:min(5.2vw,3.6vh)}
+ .pz.s{font-size:max(10px,min(2.7vw,1.8vh))}
+ .pz i{font-size:10px}
+ .pz.h i{top:.5em}
+ .titulo2{display:none}
+ .leyenda{left:16px;right:16px;flex-wrap:wrap;gap:6px 14px;font-size:10px}
+ .final{top:auto;bottom:clamp(90px,16vh,150px);transform:none}
+ .final .f2{font-size:clamp(36px,10.4vw,72px)}
+}
 @media (max-width:900px){.lista{display:none}
  .escena{align-items:flex-end;padding:74px 16px clamp(70px,12vh,110px)}
  .fondo::after{background:linear-gradient(0deg,rgba(18,16,13,.92) 0%,rgba(18,16,13,.78) 30%,rgba(18,16,13,.4) 60%,rgba(18,16,13,.3) 100%)}}
 @media (max-width:700px){.marca{display:none}h1{font-size:clamp(40px,12.4vw,76px)}}
-@media (prefers-reduced-motion:reduce){.sube,.ranura,.ranura .c,.rotu,.capa,.capa img{transition:none!important}.sube{transform:none}}
+.rotu-tpl{display:none}
+@media (prefers-reduced-motion:reduce){.fs{transform:none!important}.bc .rotu{clip-path:none!important}.sube,.ranura,.ranura .c,.rotu,.capa,.capa img{transition:none!important}.sube{transform:none}}
 </style>
 </head>
 <body>
@@ -106,13 +148,21 @@ body::after{content:'';position:fixed;inset:0;z-index:4;pointer-events:none;opac
 </main>
 <ul class="lista" id="lista" aria-hidden="true"></ul>
 <p class="pie" aria-hidden="true"><span id="num">01 / 08</span><b id="nom">bar</b></p>
+<section class="kin" id="kin" hidden aria-live="polite">
+ <p class="intro" id="intro">Detrás de cada negocio gastronómico, hay mucho que gestionar.</p>
+ <div class="escenario" id="escenario" aria-hidden="true"></div>
+ <ul class="sr" id="lectura"></ul>
+ <p class="pie2 titulo2" id="titulo2" aria-hidden="true">Detrás de cada negocio gastronómico, hay mucho que gestionar.</p>
+ <ul class="pie2 leyenda" id="leyenda" aria-hidden="true"></ul>
+ <p class="final" id="final" hidden><span class="f1"><span class="fm"><span class="fs">Demasiadas cosas que gestionar.</span></span></span><span class="f2"><span class="fm"><span class="fs">Un solo método</span></span><span class="fm"><span class="fs">para tenerlo todo</span></span><span class="fm"><span class="fs"><span class="bc">bajo control<span class="rotu" id="rotu2"></span></span>.</span></span></span></p>
+</section>
 <div class="cortina"></div>
 
 <script>
 {
 /* palabra y su artículo: siempre juntos, para que nunca salga «un cafetería» */
 const NEGOCIOS = [['un', 'bar', 'bar'], ['un', 'restaurante', 'restaurante'], ['una', 'cafetería', 'cafeteria'], ['un', 'hotel', 'hotel'], ['un', 'catering', 'catering'], ['un', 'gastrobar', 'gastrobar'], ['un', 'chiringuito', 'chiringuito'], ['un', 'food truck', 'foodtruck']];
-const PAUSA = 1500;                                   // tiempo que se queda cada palabra
+const PAUSA = 1400;                                   // tiempo que se queda cada palabra (una sola ronda)
 const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const art = document.getElementById('art'), pal = document.getElementById('pal'), lista = document.getElementById('lista'), rotu = document.getElementById('rotu');
 lista.innerHTML = NEGOCIOS.map(([, p]) => `<li>${p}</li>`).join('');
@@ -184,9 +234,124 @@ document.fonts.ready.then(() => {
   const cs = getComputedStyle(pal); medidor.style.font = cs.font; medidor.style.letterSpacing = cs.letterSpacing;
   siguiente(true); tam();
   requestAnimationFrame(() => document.body.classList.add('listo'));
-  if (!reducido) setInterval(() => { if (!document.hidden) siguiente(); }, PAUSA);
-  else setInterval(siguiente, PAUSA + 1200);
+  ronda();
 });
+/* una sola ronda de negocios; al terminar, la secuencia sigue con las responsabilidades */
+let reloj = null;
+function ronda() {
+  const paso = reducido ? PAUSA + 1200 : PAUSA;
+  reloj = setTimeout(function tic() {
+    if (document.hidden) { reloj = setTimeout(tic, 300); return; }
+    if (i === NEGOCIOS.length - 1) { window.cinematica(); return; }
+    siguiente(); reloj = setTimeout(tic, paso);
+  }, paso);
+}
+window.reiniciarRonda = () => { clearTimeout(reloj); i = -1; siguiente(); ronda(); };
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+}
+</script>
+
+<script>
+/* ── Secuencia de responsabilidades ─────────────────────────────────────────────
+   Un único reloj: todo son animaciones del navegador (Web Animations) con retrasos
+   desde el mismo instante, así que pausar o cancelar afecta a toda la pieza a la vez. */
+{
+const AREAS = ['Equipo', 'Control del negocio', 'Operativa', 'Clientes'];
+/* [texto, área, nivel (h protagonista · m media · s pequeña), fase, x %, y %, alineada a la derecha, entra desde (dx, dy en vw), orden en móvil] */
+const PIEZAS = [
+  ['Personal',                1, 'h', 2,   0,   2, 0, -10,  0,  1],
+  ['Contabilidad',            2, 'h', 2, 100,  21, 1,  10,  0,  6],
+  ['Stock',                   3, 'h', 2,  13,  41, 0,   0,  8, 10],
+  ['Clientes',                4, 'h', 2,  99,  60, 1,  10,  0, 17],
+  ['Pedidos',                 3, 'm', 2,  52,  41, 0,   0, -6, 11],
+  ['Recetas',                 3, 'm', 2,  52,  50, 0,  -6,  0, 12],
+  ['Contrataciones',          1, 'm', 3,  58,   3, 0,   4,  0,  2],
+  ['Facturación',             2, 'm', 3,   2,  22, 0,  -4,  0,  7],
+  ['Inventario',              3, 'm', 3,  66,  50, 0,   4,  0, 14],
+  ['Rentabilidad',            2, 'h', 3,   0,  80, 0,   0,  6, 22],
+  ['Compras y proveedores',   3, 's', 3,  66,  41.5, 0,  3,  0, 15],
+  ['Reseñas',                 4, 'm', 3,  36,  66, 0,   0,  4, 18],
+  ['Nóminas',                 1, 'm', 3,  58,  10, 0,   4,  0,  3],
+  ['Reservas',                3, 'm', 3,   4,  61, 0,  -4,  0, 16],
+  ['Marketing',               4, 'm', 3,  17,  70, 0,   0,  4, 19],
+  ['Turnos y horarios',       1, 's', 3,  80,  11.2, 0,  3,  0,  4],
+  ['Fidelización',            4, 's', 3,  66,  84, 0,   3,  0, 21],
+  ['Escandallos',             3, 'm', 3,  84,  50, 0,  4,  0, 13],
+  ['Ingresos y gastos',       2, 's', 3,   2,  31, 0,  -3,  0,  8],
+  ['Control de costes',       2, 's', 3,  20,  31, 0,  -3,  0,  9],
+  ['Reputación online',       4, 's', 3,  66,  90, 0,   3,  0, 20],
+  ['Comunicación del equipo', 1, 's', 3,  80,  4.2, 0,  3,  0,  5],
+];
+const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SALIDA = 'cubic-bezier(.16,1,.3,1)';      // frena largo al llegar: las cosas «se posan»
+const MARCHA = 'cubic-bezier(.7,0,.84,0)';      // arranca despacio y se va: salidas
+const kin = document.getElementById('kin'), intro = document.getElementById('intro'), esc = document.getElementById('escenario');
+const titulo2 = document.getElementById('titulo2'), leyenda = document.getElementById('leyenda'), final = document.getElementById('final');
+const vivas = [];                                   // todas las animaciones de la pieza
+const A = (el, kf, o) => { const a = el.animate(reducido ? kf.map(k => ({ opacity: k.opacity ?? 1 })) : kf, { fill: 'both', ...o }); vivas.push(a); return a; };
+document.addEventListener('visibilitychange', () => vivas.forEach(a => document.hidden ? a.pause() : a.playState === 'paused' && a.play()));
+
+leyenda.innerHTML = AREAS.map((a, k) => `<li><b>0${k + 1}</b>${a}</li>`).join('');
+document.getElementById('lectura').innerHTML = AREAS.map((a, k) => `<li>${a}: ${PIEZAS.filter(p => p[1] === k + 1).map(p => p[0]).join(', ')}.</li>`).join('');
+intro.innerHTML = intro.textContent.split(' ').map(w => `<span class="p">${w}</span>`).join('');
+const els = PIEZAS.map(([t, area, n, , x, y, d, , , o]) => {
+  const e = document.createElement('span'); e.className = 'pz ' + n + (d ? ' d' : '');
+  e.style.cssText = `--x:${x}%;--y:${y}%;--o:${o}`; e.innerHTML = `${t}<i>0${area}</i>`; esc.appendChild(e); return e;
+});
+// el rotulador del final es el mismo trazo que el del titular
+document.getElementById('rotu2').innerHTML = document.getElementById('rotu').innerHTML;
+
+window.cinematica = () => {
+  const movil = matchMedia('(max-width:900px),(max-aspect-ratio:1/1)').matches;
+  kin.hidden = false;
+  let t = 0;
+  /* 0 · el titular se va hacia arriba por su máscara; la foto se apaga hasta quedar como fondo */
+  document.querySelectorAll('h1 .sube').forEach((e, k) => A(e, [{ transform: 'translateY(0)' }, { transform: 'translateY(-110%)' }], { duration: 700, delay: k * 70, easing: MARCHA }));
+  ['lista', 'num'].forEach(id => { const e = document.getElementById(id); A(e.closest('ul,p'), [{ opacity: 1 }, { opacity: 0 }], { duration: 500, easing: 'ease' }); });
+  A(document.getElementById('marco'), [{ opacity: 1, transform: 'scale(1)' }, { opacity: .2, transform: 'scale(1.06)' }], { duration: 1800, easing: 'cubic-bezier(.65,0,.35,1)' });
+
+  /* 1 · «Detrás de cada negocio gastronómico, hay mucho que gestionar.» palabra a palabra */
+  t = 650;
+  const ps = [...intro.children];
+  ps.forEach((e, k) => A(e, [{ opacity: 0, transform: 'translateY(.45em) scale(.94)', filter: 'blur(12px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 1100, delay: t + k * 75, easing: SALIDA }));
+  t += ps.length * 75 + 2300;                       // tiempo de lectura
+  ps.forEach((e, k) => A(e, [{ opacity: 1, transform: 'none', filter: 'blur(0)' }, { opacity: 0, transform: 'translateY(-.35em)', filter: 'blur(8px)' }], { duration: 550, delay: t + k * 28, easing: MARCHA, fill: 'forwards' }));
+  t += 420;
+  A(titulo2, [{ opacity: 0 }, { opacity: 1 }], { duration: 900, delay: t + 300, easing: 'ease' });
+  A(leyenda, [{ opacity: 0 }, { opacity: 1 }], { duration: 900, delay: t + 500, easing: 'ease' });
+
+  /* 2 y 3 · las responsabilidades entran cada una desde su lado; el ritmo se acelera al acumularse */
+  A(esc, [{ transform: movil ? 'none' : 'translate(-50%,-50%) scale(1)' }, { transform: movil ? 'scale(1.025)' : 'translate(-50%,-50%) scale(1.03)' }], { duration: 7200, delay: t, easing: 'linear' });
+  let hueco = 240;
+  PIEZAS.forEach((p, k) => {
+    const [, , n, fase, , , , dx, dy] = p, e = els[k];
+    if (fase === 3 && PIEZAS[k - 1][3] === 2) t += 260;      // respiro corto entre fase 2 y 3
+    const h = n === 'h';
+    const desde = { opacity: 0, transform: `translate(${dx}vw,${dy}vh) scale(${h ? .9 : .96})`, filter: `blur(${h ? 14 : 8}px)` };
+    const hasta = { opacity: 1, transform: 'none', filter: 'blur(0)' };
+    if (h) { desde.letterSpacing = '.06em'; hasta.letterSpacing = '-.045em'; }
+    A(e, [desde, hasta], { duration: h ? 1250 : 900, delay: t, easing: SALIDA });
+    t += hueco; hueco = Math.max(85, hueco * (fase === 3 ? .9 : 1));
+  });
+  t += 900 + 1300;                                  // la composición completa se mantiene un momento
+
+  /* 4 · salida escalonada: primero lo pequeño, al final las protagonistas; todo se abre hacia fuera */
+  const orden = PIEZAS.map((p, k) => k).sort((a, b) => 'smh'.indexOf(PIEZAS[a][2]) - 'smh'.indexOf(PIEZAS[b][2]));
+  orden.forEach((k, j) => {
+    const [, , , , x, y] = PIEZAS[k];
+    const ox = movil ? 0 : (x - 50) / 14, oy = movil ? -2 : (y - 50) / 16 - 1.5;
+    A(els[k], [{ opacity: 1, transform: 'none', filter: 'blur(0)' }, { opacity: 0, transform: `translate(${ox}vw,${oy}vh) scale(.9)`, filter: 'blur(10px)' }], { duration: 700, delay: t + j * 34, easing: MARCHA, fill: 'forwards' });
+  });
+  [titulo2, leyenda].forEach(e => A(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 500, delay: t + 200, easing: 'ease', fill: 'forwards' }));
+  A(document.getElementById('marco'), [{ opacity: .2 }, { opacity: .12 }], { duration: 1400, delay: t, easing: 'ease', fill: 'forwards' });
+  t += orden.length * 34 + 520;
+
+  /* 5 · mensaje final: sube por líneas, como el titular, y el rotulador marca «bajo control» */
+  final.hidden = false;
+  A(final.querySelector('.f1'), [{ opacity: 0 }, { opacity: 1 }], { duration: 900, delay: t, easing: 'ease' });
+  final.querySelectorAll('.fs').forEach((e, k) => A(e, [{ transform: 'translateY(110%)' }, { transform: 'translateY(0)' }], { duration: 1150, delay: t + (k ? 450 : 0) + k * 120, easing: SALIDA }));
+  A(document.getElementById('rotu2'), [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 650, delay: t + 1700, easing: 'cubic-bezier(.3,1.2,.4,1)' });
+};
 }
 </script>
 </body>

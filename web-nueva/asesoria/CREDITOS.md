@@ -17,3 +17,7 @@ Fotos de Pexels (licencia Pexels: uso comercial permitido, sin atribución oblig
 - gastrobar: pexels.com/photo/36877722
 - chiringuito: pexels.com/photo/13356976
 - foodtruck: pexels.com/photo/35498997
+
+Paso 2: la ronda de negocios se ve una sola vez y enlaza con la secuencia de responsabilidades
+(«Detrás de cada negocio…» → 22 responsabilidades en 4 áreas → «Un solo método para tenerlo todo bajo control»).
+Todo con Web Animations del navegador (sin librerías), en un solo reloj que se pausa si la pestaña no está visible.
