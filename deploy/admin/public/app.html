@@ -503,6 +503,9 @@ function doLogout(){
    (sin red) para poder probarla: test/plataforma-limpieza.mjs.
    ⚠️ Borrar exige que el administrador tenga `.write` en `public` (reglas de la plataforma del 10/12): con las antiguas, la nube contesta «permiso denegado». */
 const PLAT_PRUEBA_NOMBRE = 'Restaurante de Prueba';
+// Nombres inventados por las pruebas automáticas (miles de fichas idénticas en la exportación del 19/12: «Bar» 2.356 y la «Casa Manolo» 1.310). Siguen valiendo
+// TODAS las demás condiciones (sin solicitudes, sin guía, sin nombre corto, id que no deriva de una licencia). Un nombre de demo tuya («Bar de Pruebas», «Burger House…») NO está aquí.
+const PLAT_PRUEBA_NOMBRES = [PLAT_PRUEBA_NOMBRE, 'Bar', 'Restaurante Casa Manolo y Hermanos — Cocina de Mercado desde 1974'];
 const PLAT_PRUEBA_HIJOS_OK = {info: 1, cifrado: 1};
 const PLAT_LOTE_BORRADO = 500;
 const PLAT_TOPE_PETICION_MS = 15000;
@@ -525,12 +528,16 @@ function platPruebaVeredicto(x){
   if(x.hijos.indexOf('info') < 0) return {borrable: false, motivo: 'sin espejo (no se puede identificar)'};
   if(x.nombre === undefined) return {borrable: false, motivo: 'no se pudo leer el nombre'};
   if(x.nombre !== null && typeof x.nombre !== 'string') return {borrable: false, motivo: 'nombre con formato raro'};
-  if(x.nombre !== null && x.nombre !== '' && x.nombre !== PLAT_PRUEBA_NOMBRE) return {borrable: false, motivo: 'negocio con nombre propio'};
+  if(x.nombre !== null && x.nombre !== '' && PLAT_PRUEBA_NOMBRES.indexOf(x.nombre) < 0) return {borrable: false, motivo: 'negocio con nombre propio'};
   return {borrable: true, motivo: x.nombre ? 'de prueba' : 'espejo sin nombre'};
 }
+// Qué lecturas fallaron y por qué (HTTP 401 = faltan reglas de lectura para el administrador): sin esto solo decía «no se pudo comprobar» y no se sabía qué arreglar (19/12).
+let platErrLecturas = {};
 async function platLeerTope(ruta, shallow){
   const r = await platConTope(platRest(ruta, shallow).then(v => ({v}), e => ({err: String((e && e.message) || e)})), PLAT_TOPE_PETICION_MS);
-  return r || {err: 'tiempo agotado'};
+  const res = r || {err: 'tiempo agotado'};
+  if(res.err) platErrLecturas[ruta] = res.err;
+  return res;
 }
 // Ids de publicId que se DEDUCEN de licencias reales. null = no se pudo leer algo: entonces nada es borrable.
 async function platPruebaDerivados(){
@@ -567,7 +574,7 @@ async function platPruebaLeerUno(id, ctx){
 async function platPruebaClasificar(){
   const est = document.getElementById('plat-estado'), tabla = document.getElementById('plat-tabla');
   ['plat-prueba-copia-btn', 'plat-prueba-borrar-btn'].forEach(i => { const b = document.getElementById(i); if(b) b.disabled = true; });
-  tabla.innerHTML = ''; est.textContent = 'Clasificando… (solo lectura)';
+  tabla.innerHTML = ''; est.textContent = 'Clasificando… (solo lectura)'; platErrLecturas = {};
   const p = platPrueba = {total: 0, clasificados: 0, borrables: [], noTocar: {}, muestra: [], copiaHecha: false, parar: false, hecho: false};
   try{
     const ids = Object.keys((await platRest('gastrogoan/public', true)) || {}); p.total = ids.length;
@@ -591,7 +598,7 @@ function platPruebaPintar(){
   const est = document.getElementById('plat-estado'), tabla = document.getElementById('plat-tabla'), p = platPrueba;
   const motivos = Object.keys(p.noTocar).sort((a, b) => p.noTocar[b] - p.noTocar[a]);
   const noN = motivos.reduce((s, m) => s + p.noTocar[m], 0);
-  est.textContent = (p.hecho ? '' : '⏹ Parada a medias: ') + `${p.clasificados}/${p.total} nodos mirados · ${p.borrables.length} espejos de prueba BORRABLES · ${noN} que NO se tocan. ` + (p.hecho && p.borrables.length ? 'Descarga la lista y luego podrás borrar.' : '');
+  est.textContent = (p.hecho ? '' : '⏹ Parada a medias: ') + `${p.clasificados}/${p.total} nodos mirados · ${p.borrables.length} espejos de prueba BORRABLES · ${noN} que NO se tocan. ` + (p.hecho && p.borrables.length ? 'Descarga la lista y luego podrás borrar.' : '') + (Object.keys(platErrLecturas).length ? ' ⚠️ No se pudo leer: ' + Object.keys(platErrLecturas).map(k => k.replace('gastrogoan/', '') + ' (' + platErrLecturas[k] + ')').join(' · ') + '. Con HTTP 401 faltan las reglas de lectura del administrador en la plataforma (reglas/propuesta-plataforma-candada.json).' : '');
   tabla.innerHTML = '<table><thead><tr><th>No se toca, por…</th><th>Nodos</th></tr></thead><tbody>' + (motivos.map(m => `<tr><td>${esc(m)}</td><td>${p.noTocar[m]}</td></tr>`).join('') || '<tr><td colspan="2">—</td></tr>') + '</tbody></table>' +
     '<p class="muted" style="margin-top:8px">Muestra de ' + p.muestra.length + ' borrables:</p><table><thead><tr><th>publicId</th><th>Nombre</th><th>Motivo</th></tr></thead><tbody>' + p.muestra.map(b => `<tr><td>${esc(b.id)}</td><td>${esc(b.nombre)}</td><td>${esc(b.motivo)}</td></tr>`).join('') + '</tbody></table>';
   const cb = document.getElementById('plat-prueba-copia-btn'); if(cb) cb.disabled = !p.hecho || !p.borrables.length;

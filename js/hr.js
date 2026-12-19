@@ -511,7 +511,8 @@ const GE = (function(){
       // 20 % del acumulado − dedTrim×(q+1) − lo realmente pagado equivale a la
       // letra de la norma (probado a mano en test/fiscal-pendientes.mjs).
       const rnAnt = baseMesesAño(año-1).reduce((s,v)=>s+v,0);
-      const dedTrim = rnAnt <= 0 ? 0 : rnAnt <= 9000 ? 100 : rnAnt <= 10000 ? 75 : rnAnt <= 11000 ? 50 : rnAnt <= 12000 ? 25 : 0;
+      // Pérdidas del año anterior (rnAnt < 0) = «igual o inferior a 9.000 €» → 100 € (BOE, RIRPF art. 110.3.c). Exactamente 0 = sin dato: no se supone nada.
+      const dedTrim = rnAnt === 0 ? 0 : rnAnt <= 9000 ? 100 : rnAnt <= 10000 ? 75 : rnAnt <= 11000 ? 50 : rnAnt <= 12000 ? 25 : 0;
       let pagado = 0;
       for(let k=0;k<q;k++){
         const acum = meses.slice(0, k*3+3).reduce((s,v)=>s+v,0);
@@ -2880,7 +2881,10 @@ const GE = (function(){
     document.getElementById('pe-otros').value = config().peOtrosPct || '';
     // Food cost REAL del mes en curso, para compararlo con el objetivo sin ir a otra pantalla.
     const hoy = new Date(), fn = facturacionNetaMes(hoy.getMonth(), hoy.getFullYear());
-    const real = fn > 0 ? totalVariablesNetoMes(hoy.getMonth(), hoy.getFullYear()) / fn * 100 : null;
+    // Food cost = lo que gastas en PRODUCTO (materia prima, bebidas, café); no cuenta comisiones, envíos, limpieza ni packaging (decisión del dueño, 18/12): «Usarlo» fija el objetivo y
+    // las comisiones ya van en «otros costes variables», así no se cuentan dos veces.
+    const enProducto = v => ['MATERIA PRIMA', 'BEBIDAS', 'CAFÉ/INFUSIONES'].includes(v.categoria);
+    const real = fn > 0 ? variablesMes(hoy.getMonth(), hoy.getFullYear()).filter(enProducto).reduce((s, v) => s + (parseFloat(v.importe) || 0), 0) / fn * 100 : null;
     document.getElementById('pe-fc-real').innerHTML = real == null ? '' : `${gl({es:'Tu food cost real este mes: ', ca:'El teu food cost real aquest mes: ', en:'Your actual food cost this month: '})}<b>${pct1(real)} %</b> <button type="button" class="btn btn-sm" onclick="GE.peUsarFoodCostReal(${Math.round(real)})">${gl({es:'Usarlo', ca:'Fer-lo servir', en:'Use it'})}</button>`;
     calcPE();
   }
@@ -3790,8 +3794,8 @@ const GE = (function(){
     const realOG = capexCuotaMes(activeMonth, teYear) + capexContado + realComisiones;
     const impMes = impuestoMes(activeMonth, teYear);
     const realBenPreTax = facNeta - realPer - realGF - realMP - realOG;
-    // Igual que resultadoMes(): el "Beneficio/Ahorro" descuenta también el impuesto sobre
-    // beneficios para que coincida con el "Resultado Neto" de la Cuenta de Resultados.
+    // «Lo que queda en caja» (antes «Beneficio/Ahorro»): es una cifra de CAJA, no el Resultado neto de la Cuenta de Resultados. Resta el sueldo del titular y la cuota entera
+    // del préstamo (que la contabilidad sustituye por amortización + intereses), y por eso no tiene por qué coincidir con ella (decisión del dueño, 18/12). Descuenta el impuesto.
     const realBen = realBenPreTax - impMes;
 
     // IVA: Modelo 303 se liquida trimestralmente, no cada mes — se muestra el acumulado

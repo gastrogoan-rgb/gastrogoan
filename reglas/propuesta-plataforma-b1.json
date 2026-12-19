@@ -10,6 +10,7 @@
         }
       },
       "publicLookup": {
+        ".read": "auth != null && auth.token.email === 'gastrogoan@gmail.com'",
         "$publicId": {
           ".read": true,
           ".write": "auth != null && $publicId.length >= 4 && $publicId.length <= 30 && (!data.exists() || (data.child('apiKey').val() === newData.child('apiKey').val() && data.child('databaseURL').val() === newData.child('databaseURL').val()) || auth.token.email === 'gastrogoan@gmail.com')",
@@ -140,6 +141,7 @@
         }
       },
       "publicSlugs": {
+        ".read": "auth != null && auth.token.email === 'gastrogoan@gmail.com'",
         "$slug": {
           ".read": true,
           ".write": "auth != null && $slug.length >= 2 && $slug.length <= 40 && (!data.exists() || data.val() === newData.val() || auth.token.email === 'gastrogoan@gmail.com')",
@@ -147,6 +149,7 @@
         }
       },
       "tenantLookup": {
+        ".read": "auth != null && auth.token.email === 'gastrogoan@gmail.com'",
         "$tenantId": {
           ".read": "auth != null && $tenantId.length >= 4 && $tenantId.length <= 60",
           ".write": "auth != null && $tenantId.length >= 4 && $tenantId.length <= 60 && (!data.exists() || (newData.exists() && data.child('databaseURL').val() === newData.child('databaseURL').val()) || auth.token.email === 'gastrogoan@gmail.com')",
@@ -161,6 +164,7 @@
         }
       },
       "issuedCodes": {
+        ".read": "auth != null && auth.token.email === 'gastrogoan@gmail.com'",
         "$code": {
           ".read": "auth != null",
           ".write": "auth != null && auth.token.email === 'gastrogoan@gmail.com' && $code.length == 8"
