@@ -98,7 +98,7 @@ Se rompe **por negocio, no por número de clientes**, y lo paga el negocio, pero
 
 - CLAUDE.md mide (con 20.000 ventas): cada cobro subía las 20.000 ventas (12,7 MB) y cada otro aparato las recibía enteras.
 - **Estimación mía** con esas cifras: un negocio con 3 aparatos y 100 cobros al día, con 20.000 ventas en la lista, descargaría unos 2,5 GB al día en los otros dos aparatos; la cuota gratuita (10 GB/mes) se agotaría en unos 4 días. 20.000 ventas son unos 7 meses a 100 tickets/día. Con menos ventas guardadas el consumo es proporcionalmente menor (con 2.000 ventas, unos 0,25 GB/día).
-- La corrección existe: «Guardar las ventas una a una» (`ventasPorMes`, js/ventas-nube.js), que baja el cobro a unos 0,5 KB. **Está apagada en todo negocio existente** y la enciende el propietario en Mi Negocio → Datos; solo se enciende sola en negocios nuevos.
+- La corrección existe y **desde el 3/12 se activa sola** («Guardar las ventas una a una», `vnAutoActivar`, js/ventas-nube.js: ~9 s tras abrir, sesión de propietario y nube conectada). Cada cobro sube ~0,5 KB. La nota anterior de que estaba apagada en negocios existentes quedó obsoleta.
 - Qué se haría: (a) medir con un negocio real el consumo en la consola de Firebase del propio negocio (no verificado: no hay medición real, solo la estimación); (b) decidir si se enciende por defecto para todos los negocios con la versión nueva; (c) recordar el archivado anual de ventas (la app ya avisa).
 
 ### 2. Las 100 conexiones de la plataforma, si hay negocios con reglas antiguas (entre decenas y unos cientos de negocios)
@@ -144,3 +144,10 @@ Se rompe **por negocio, no por número de clientes**, y lo paga el negocio, pero
 - **Coste de infraestructura de GastroGoan, a cualquier escala hoy previsible:** ~5,5 € + IVA al mes (Hetzner) más el dominio (no verificado) más la comisión de Stripe sobre sus propias ventas.
 - **Riesgos de coste:** (a) la regla de comisiones de Stripe Connect, a confirmar por escrito; (b) que se pase a Blaze por una de las salidas de emergencia.
 - **Riesgos de servicio antes que de coste:** la descarga del Firebase de un negocio con muchas ventas (con la solución ya hecha pero apagada), las conexiones de la plataforma con negocios antiguos, y el servidor único.
+
+
+## Medición real de la plataforma (19/12/2026)
+
+- **Firebase `plataforma-gastrogoan`**: 9 de 100 conexiones, 91 MB de almacenamiento (88,7 MB eran 43.894 espejos de prueba creados por tests antes del 10/12; el dueño borró 40.169 con la herramienta del generador; quedan ~3.700 por una segunda pasada), 1,87 GB de descargas en 18 días (casi todo lecturas del Worker a `ownerAuth/{authKey}`). Sin tarjeta en el plan Spark no puede haber cargos por sorpresa.
+- **Worker de pagos (Cloudflare)**: 13,1k invocaciones/día (8,4k eran 403 de `POST /stripe/estado`), CPU P50 0,6 ms, P99 5,8-7 ms (límite 10 ms), 0 % de excepciones. `Access-Control-Max-Age: 86400` baja los preflights.
+- La web pública de reservas se desconecta de Firebase tras 2 min oculta o 10 min quieta, para no consumir las 100 conexiones de la nube de cada negocio.

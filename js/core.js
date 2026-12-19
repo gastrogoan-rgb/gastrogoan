@@ -8348,7 +8348,8 @@ function getMesasOcupadasForSync(){
     const [h, m] = r.time.split(':').map(Number);
     if(isNaN(h) || isNaN(m)) return;
     if(!ocupadas[r.date]) ocupadas[r.date] = {};
-    if(!ocupadas[r.date][r.tableId]) ocupadas[r.date][r.tableId] = {};
+    const idsMesa = reservaMesaIds(r); // mesas juntadas: cada una queda ocupada
+    idsMesa.forEach(id => { if(!ocupadas[r.date][id]) ocupadas[r.date][id] = {}; });
     const start = h * 60 + m;
     const end = start + duracionMin;
     // Misma corrección que slotsForReservation() en reservagastrogoan.html:
@@ -8358,7 +8359,7 @@ function getMesasOcupadasForSync(){
     let cur = start - (start % 15);
     while(cur < end){
       const slot = String(Math.floor(cur / 60)).padStart(2, '0') + ':' + String(cur % 60).padStart(2, '0');
-      ocupadas[r.date][r.tableId][slot] = true;
+      idsMesa.forEach(id => { ocupadas[r.date][id][slot] = true; });
       cur += 15;
     }
   });
@@ -9682,7 +9683,7 @@ function cerrarMesaPagadaQr(order){
    notas (alergias) a la vista. Ahora la web cifra esos campos con la clave PÚBLICA del negocio (RSA-OAEP + AES-GCM, WebCrypto) y
    solo la app, que guarda la privada, puede abrirlos. No cambia ninguna regla de Firebase, así que sirve también a los negocios
    que aún tienen las reglas viejas. Sin clave publicada (app antigua) o sin WebCrypto, la web envía en claro como siempre. */
-const CAMPOS_PRIVADOS_SOLICITUD = ['clientName', 'clientPhone', 'clientEmail', 'notes', 'clienteNombre', 'clienteTelefono', 'clienteEmail', 'clienteDireccion', 'notas', 'date', 'time', 'people', 'items', 'total', 'costeEnvio', 'propina', 'codigoPostal', 'instrucciones', 'referral', 'tableId', 'tipo', 'resToken', 'clientRef', 'token', 'mesaToken'];
+const CAMPOS_PRIVADOS_SOLICITUD = ['clientName', 'clientPhone', 'clientEmail', 'notes', 'clienteNombre', 'clienteTelefono', 'clienteEmail', 'clienteDireccion', 'notas', 'date', 'time', 'people', 'items', 'total', 'costeEnvio', 'propina', 'codigoPostal', 'instrucciones', 'referral', 'tableId', 'mesasExtra', 'tipo', 'resToken', 'clientRef', 'token', 'mesaToken'];
 /* 25/11 (auditoría, hallazgo 3): se cifra también lo que revelaba qué vende y cuándo (líneas del pedido, fecha, hora, personas, importes) y los TOKENS que dan
    acceso a una reserva o pedido ajenos (resToken, clientRef, token, mesaToken). Siguen en claro `type` y `createdAt` (las reglas los exigen) y lo que genera
    el Worker de pagos. La app abre SIEMPRE la lista ampliada; la web solo la usa si el negocio publica `reqPubV >= 2` (una app anterior no conoce los campos
@@ -9863,12 +9864,20 @@ function initPublicRequestsListener(){
         // que SÍ cumplen el ajuste estricto, igual que si se buscara de cero.
         const candidatas = mesasMasAjustadas((getAvailableTablesForReservation(req.date, req.time, null, req.people || 1) || [])
           .filter(tb => mesaEncajaGrupo(tb, req.people || 1)));
-        let confirmedTableId = null;
+        let confirmedTableId = null, confirmedExtra = [];
         if(req.tableId != null && candidatas.some(tb => tb.id === req.tableId)){
           confirmedTableId = req.tableId;
         } else {
           const autoTable = candidatas.slice().sort((a, b) => (a.plazas || 0) - (b.plazas || 0))[0] || null;
           confirmedTableId = autoTable ? autoTable.id : null;
+        }
+        // Sin mesa del tamaño pedido en todo el local: se intenta juntar dos libres de la misma zona (se revalida aquí, no se confía en la web).
+        if(confirmedTableId == null && !hayMesaSolaDeEseTamano(req.people || 1)){
+          const libresAhora = getAvailableTablesForReservation(req.date, req.time, null, req.people || 1) || [];
+          // Se respeta la pareja que la web reservó de forma atómica si sigue siendo válida; si no, la mejor que haya ahora.
+          const pedida = (Array.isArray(req.mesasExtra) && req.mesasExtra.length === 1) ? mesasJuntablesLibres(libresAhora.filter(tb => tb.id === req.tableId || tb.id === req.mesasExtra[0]), req.people || 1) : null;
+          const par = (pedida && pedida.some(tb => tb.id === req.tableId)) ? pedida : mesasJuntablesLibres(libresAhora, req.people || 1);
+          if(par){ confirmedTableId = par[0].id; confirmedExtra = [par[1].id]; }
         }
         // El aforo del turno ya se comprobó de forma atómica al enviar la
         // solicitud (reserveAforoAtomic, en la web pública) — aquí se
@@ -9914,7 +9923,7 @@ function initPublicRequestsListener(){
           // se queda "pendiente" hasta que llegue el evento pago_confirmado real del
           // banco (más abajo en esta función). Si no, un cliente que abandona el pago
           // a mitad se quedaría con la mesa/aforo bloqueados como si hubiera pagado.
-          tableId: confirmedTableId, notes: req.notes || '', status: ((confirmedTableId || cabeSinMesas) && !req.depositRequired && !exigeConfirmacionManual) ? 'confirmada' : 'pendiente',
+          tableId: confirmedTableId, mesasExtra: confirmedExtra.length ? confirmedExtra : undefined, notes: req.notes || '', status: ((confirmedTableId || cabeSinMesas) && !req.depositRequired && !exigeConfirmacionManual) ? 'confirmada' : 'pendiente',
           referral: req.referral || '',
           depositRequired: req.depositRequired || false, depositAmount: req.depositRequired ? (senalPropia ? senalPropia.toFixed(2) : (req.depositAmount || '')) : '', depositConfirmed: false,
           senalSaltada: senalSaltada || undefined,
@@ -9969,9 +9978,14 @@ function initPublicRequestsListener(){
           // mesa de 2 ya no vale y hay que rebuscar una que sí quepa).
           const candidatas = mesasMasAjustadas(available.filter(tb => mesaEncajaGrupo(tb, newPeople)));
           let matchedTableId = candidatas.some(tb => tb.id === target.tableId) ? target.tableId : null;
+          let matchedExtra = [];
           if(matchedTableId == null){
             const autoTable = candidatas.slice().sort((a, b) => (a.plazas || 0) - (b.plazas || 0))[0] || null;
             matchedTableId = autoTable ? autoTable.id : null;
+          }
+          if(matchedTableId == null && !hayMesaSolaDeEseTamano(newPeople)){
+            const par = mesasJuntablesLibres(available, newPeople);
+            if(par){ matchedTableId = par[0].id; matchedExtra = [par[1].id]; }
           }
           if(matchedTableId != null){
             const turnoIdx = getTurnoIndexForTime(newDate, newTime);
@@ -9992,6 +10006,7 @@ function initPublicRequestsListener(){
           if(faltaSenal){ target.senalPendienteRevisar = senalNueva; logAudit('edit', t('audit.reservationModifiedByClient').replace('${name}', target.clientName||'?') + ' · ' + fmtMoney(senalNueva), 'critical'); }
           target.date = newDate; target.time = newTime; target.people = newPeople;
           target.tableId = matchedTableId;
+          if(matchedExtra.length) target.mesasExtra = matchedExtra; else delete target.mesasExtra;
           // Igual que al crear la reserva nueva (más arriba en esta misma
           // función): si exige señal y todavía no se ha pagado, NUNCA se
           // autoconfirma solo por tener mesa/aforo disponible — si no, un
@@ -10473,6 +10488,41 @@ function mesasMasAjustadas(lista){
   if(!l.length) return l;
   const menor = Math.min(...l.map(tb => parseInt(tb && tb.plazas) || 0));
   return l.filter(tb => (parseInt(tb && tb.plazas) || 0) === menor);
+}
+
+/* ── Juntar mesas solas (19/12) ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+   Si en el local NO existe ninguna mesa del tamaño que pide el grupo (p. ej. 4 personas y solo hay mesas de 2), la web ofrece juntar DOS mesas
+   libres de la MISMA zona cuya suma encaje (mismo margen que una mesa sola). La segunda va en `mesasExtra` de la reserva y ocupa su hueco igual
+   que la primera. Solo se junta cuando no hay mesa de ese tamaño: nunca le quita a nadie una mesa que sirve sola. La web aplica la MISMA regla
+   (reservagastrogoan.html, `mesasJuntablesLibres`): si no coincidieran, la web ofrecería algo que la app luego deja pendiente. */
+function reservaMesaIds(r){
+  if(!r || r.tableId == null) return [];
+  const ex = Array.isArray(r.mesasExtra) ? r.mesasExtra : [];
+  return [r.tableId].concat(ex.filter(x => x != null && x !== r.tableId));
+}
+// «Mesa 3 + Mesa 4» si la reserva tiene mesas juntadas; el nombre de la única si no; '' si no hay ninguna.
+function reservaMesaNombre(r){
+  return reservaMesaIds(r).map(id => { const tb = (DB.tables || []).find(x => x.id === id); return tb ? (tb.name || '') : ''; }).filter(Boolean).join(' + ');
+}
+function hayMesaSolaDeEseTamano(people){
+  return (DB.tables || []).some(tb => mesaEncajaGrupo(tb, people));
+}
+// De las mesas LIBRES dadas, el mejor par de la misma zona: la suma más ajustada a lo que se pide. null si no hay.
+function mesasJuntablesLibres(libres, people){
+  const n = parseInt(people) || 1;
+  const l = (Array.isArray(libres) ? libres : []).filter(tb => tb && (parseInt(tb.plazas) || 0) > 0);
+  let mejor = null, mejorSuma = Infinity;
+  for(let i = 0; i < l.length; i++){
+    for(let j = i + 1; j < l.length; j++){
+      const a = l[i], b = l[j];
+      // Sin zona no hay forma de saber si están cerca: solo se juntan mesas de la MISMA zona (con nombre).
+      if(!a.zona || String(a.zona) !== String(b.zona || '')) continue;
+      const suma = (parseInt(a.plazas) || 0) + (parseInt(b.plazas) || 0);
+      if(suma < n || suma > n + MESA_MARGEN_PLAZAS) continue;
+      if(suma < mejorSuma){ mejor = [a, b]; mejorSuma = suma; }
+    }
+  }
+  return mejor;
 }
 /* ── Colores de marca (2/11) ─────────────────────────────────────────────────────────────────────
    Principal (brandColor: botones y acentos de la web de reservas, tickets y correos) y secundario (brandColor2: títulos,

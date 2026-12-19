@@ -230,10 +230,10 @@ await caso('La venta de un pedido pagado se apunta al llegar el pago, en el día
   return 'apuntada al pagar · 1 de octubre (no el 30) · cerrar no duplica';
 });
 
-await caso('Reservas: mesa de N a N+2 plazas; 3 p van a la de 5, no a la de 6; 15 p sin mesa, pendiente', async () => {
+await caso('Reservas: mesa de N a N+2 plazas; 3 p van a la de 5, no a la de 6; 15 p sin mesa (ni juntando dos de la misma zona), pendiente', async () => {
   const r = await page.evaluate(async () => {
     Object.assign(DB.business, {requireDeposit: false, reservaConfirmManualDesde: 0});
-    DB.tables = [{id: 501, name: 'M6', plazas: 6, zona: 'Sala'}, {id: 502, name: 'M10', plazas: 10, zona: 'Sala'}, {id: 503, name: 'M5', plazas: 5, zona: 'Sala'}];
+    DB.tables = [{id: 501, name: 'M6', plazas: 6, zona: 'Terraza'}, {id: 502, name: 'M10', plazas: 10, zona: 'Sala'}, {id: 503, name: 'M5', plazas: 5, zona: 'Terraza'}];
     const dia = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
     await __empujar({type: 'reserva', clientName: 'Tres', clientPhone: '611111111', date: dia, time: '21:00', people: 3, resToken: 'RESauto00003', createdAt: new Date().toISOString()});
     await __empujar({type: 'reserva', clientName: 'Quince', clientPhone: '622222222', date: dia, time: '21:00', people: 15, resToken: 'RESauto00015', createdAt: new Date().toISOString()});
