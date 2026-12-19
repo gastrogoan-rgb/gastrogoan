@@ -3682,7 +3682,7 @@ function getUpcomingReservationForTable(tableId){
   const nowMin = now.getHours()*60 + now.getMinutes();
   let soonest = null, soonestMin = null;
   DB.reservations.forEach(r => {
-    if(r.tableId !== tableId || r.date !== today || r.status !== 'confirmada' || r.llegada) return;
+    if(!reservaMesaIds(r).includes(tableId) || r.date !== today || r.status !== 'confirmada' || r.llegada) return;
     const mins = reservaTimeToMinutes(r.time);
     if(mins == null) return;
     const until = mins - nowMin;
@@ -3711,7 +3711,7 @@ function getAvailableTablesForReservation(dateStr, time, excludeId, people){
         const ventana = reservaVentanaMin();
         return Math.abs(rMin - reqMin) < ventana;
       })
-      .map(r => r.tableId)
+      .flatMap(r => reservaMesaIds(r))
       .filter(Boolean)
   );
   // Si la reserva es para hoy y a una hora cercana a la actual, también se
@@ -4000,6 +4000,8 @@ function finalizeSaveReservation(data){
   // mesa o las notas internas no le afecta a él para nada).
   const cambioFechaHora = existing && (existing.date !== date || existing.time !== time);
   if(existing){
+    // Si el personal cambia de mesa, deja de estar juntada con la otra.
+    if(existing.tableId !== tableId) delete existing.mesasExtra;
     Object.assign(existing, {clientId, clientName, date, time, people, tableId, notes, status});
   }else{
     DB.reservations.push({id: genId(), clientId, clientName, date, time, people, tableId, notes, status});
@@ -4032,7 +4034,7 @@ function setReservationArrival(id, arrived, tableId){
   if(r.status !== 'confirmada' && r.status !== 'completada') return;
   r.llegada = arrived;
   r.status = arrived ? 'completada' : 'confirmada';
-  if(arrived && tableId) r.tableId = tableId;
+  if(arrived && tableId){ if(r.tableId !== tableId) delete r.mesasExtra; r.tableId = tableId; }
   saveDB();
   // Sin esto, el enlace público de gestión de la reserva se quedaba
   // mostrando "confirmada" para siempre (nunca se enteraba de la llegada),
@@ -9310,7 +9312,11 @@ async function deleteZonaCompleta(zona){
 // para que luego no se intente usar un id de mesa inexistente.
 function clearDanglingTableRefs(tableIds){
   const idSet = new Set(tableIds);
-  DB.reservations.forEach(r => { if(r.tableId && idSet.has(r.tableId)) r.tableId = null; });
+  DB.reservations.forEach(r => {
+    if(r.tableId && idSet.has(r.tableId)) r.tableId = null;
+    // Si se borra cualquiera de las mesas juntadas, la reserva deja de estar juntada (la otra mesa se libera).
+    if(Array.isArray(r.mesasExtra) && (!r.tableId || r.mesasExtra.some(x => idSet.has(x)))) delete r.mesasExtra;
+  });
 }
 
 // Crea de golpe N mesas nuevas en una zona/rango con el nombre que indique el

@@ -267,6 +267,7 @@ lanzar; node test/web-saturacion-cache.mjs > "$SALIDA/websatcache.txt" 2>&1 & PW
 lanzar; node test/parpadeo.mjs > "$SALIDA/parpadeo.txt" 2>&1 & PPARP=$!
 lanzar; node test/instalar.mjs > "$SALIDA/instalar.txt" 2>&1 & PINST=$!
 lanzar; node test/mesa-ajustada.mjs > "$SALIDA/mesaajustada.txt" 2>&1 & PMAJ=$!
+lanzar; node test/juntar-mesas.mjs > "$SALIDA/juntarmesas.txt" 2>&1 & PJMS=$!
 lanzar; node test/avisos-empleado.mjs > "$SALIDA/avisosempleado.txt" 2>&1 & P183=$!
 lanzar; node test/acceso-empleado-codigo.mjs > "$SALIDA/accempcodigo.txt" 2>&1 & P184=$!
 lanzar; node test/sync-negocios.mjs > "$SALIDA/syncnegocios.txt" 2>&1 & P185=$!
@@ -628,6 +629,7 @@ espera $PWSC "Web de pedidos: si la nube no responde borra la copia de la plataf
 espera $PPARP "Parpadeo: una ráfaga de cambios remotos se funde en un repintado y no vuelve a animar las cifras" "$SALIDA/parpadeo.txt" "todos los casos pasaron"
 espera $PINST "Anclar a la pantalla de inicio: app y web de reservas, Android e iPhone, nunca en un ordenador, «Ahora no» lo calla" "$SALIDA/instalar.txt" "todos los casos pasaron"
 espera $PMAJ "Mesa más ajustada: entre las libres solo se ofrece el tamaño menor que encaje (web y app); las grandes se guardan para grupos grandes" "$SALIDA/mesaajustada.txt" "todos los casos pasaron"
+espera $PJMS "juntar mesas solas (misma zona, nunca si hay mesa sola del tamaño)" "$SALIDA/juntarmesas.txt" "todos los casos pasaron"
 espera $P183 "Avisos al empleado (respuesta a vacaciones y cambios de turno, mensajes directos) y mesas a cargo: selector por zona/mesa, Mis mesas del TPV y ayuda en mesas de compañeros sin bloqueo" "$SALIDA/avisosempleado.txt" "todos los casos pasaron"
 espera $P184 "Acceso de empleados: el código de negocio se recuerda y se ve (relleno + botones con el nombre, Otro negocio, móvil)" "$SALIDA/accempcodigo.txt" "todos los casos pasaron"
 espera $P185 "Sync de negocios entre aparatos: un negocio ya configurado no pide asistentes en un aparato nuevo, sin conexión no pregunta nada, los borrados llegan a todos (lápida + cola de reintentos) y el PIN ya cambiado no se vuelve a ofrecer" "$SALIDA/syncnegocios.txt" "todos los casos pasaron"
