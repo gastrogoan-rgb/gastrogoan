@@ -1,0 +1,35 @@
+# Web nueva: cada cambio en web-nueva/limpio/ de una rama claude/web-nueva-* se publica en la
+# vista previa https://gastrogoan-nueva.pages.dev (proyecto aparte de Cloudflare Pages, con noindex).
+# NO toca gastrogoan.com ni la app: solo el proyecto gastrogoan-nueva.
+# Necesita el secreto CLOUDFLARE_API_TOKEN (token con permiso Cloudflare Pages: Edit).
+name: Web nueva (vista previa)
+on:
+  push:
+    branches: ['claude/web-nueva-**']
+    paths: ['web-nueva/limpio/**', 'fonts/**', '.github/workflows/web-nueva-vista-previa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: web-nueva-vista-previa
+  cancel-in-progress: true
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Montar la página
+        run: |
+          node web-nueva/limpio/build.cjs
+          mkdir -p salida
+          cp web-nueva/limpio/index.html salida/
+          printf '/*\n  X-Robots-Tag: noindex\n' > salida/_headers
+      - name: Publicar en gastrogoan-nueva.pages.dev
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: c433e053ca13cd2e0ee0b538c3268c6c
+        run: npx -y wrangler@4 pages deploy salida --project-name gastrogoan-nueva --branch main --commit-dirty=true
