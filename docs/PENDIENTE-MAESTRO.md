@@ -190,3 +190,10 @@ VeriFactu como funcional · pedidos de Glovo/Uber/Just Eat dentro de la app · B
 ## C1/B del Control Center (11/12): preparado, a la espera de ti
 - [ ] **Tú** · Cuando quieras cerrar la suplantación de propietarios (GG-015): publicar la app (lleva `movedFrom`), esperar ~7 días y pegar `reglas/propuesta-plataforma-b1.json` en la plataforma. Pasos exactos y cómo deshacerlo en `reglas/NOTAS.md` (sección «C1/B»). **No pegues nada antes de publicar la app.**
 - [ ] **Tú** · Tras actualizar, en cada negocio copiar el enlace/QR NUEVO de Mi Negocio (lleva la huella `k`, GG-076) y reimprimir el QR. Los antiguos siguen funcionando, sin esa protección.
+
+
+## Estado a 19/12/2026 (sello 19/12/2026 02:54)
+
+- **Hecho**: revisión de cobros/reservas/sala/gestión, reglas de plataforma con lectura de admin y versión «candada», paso «Elige tu plan de Firebase» en el alta, desconexión por inactividad de la web pública, botonera del TPV, herramienta de limpieza de espejos (borrados 40.169), seguridad en GitHub (gitleaks + semgrep verdes), `docs/SEGUIMIENTO-NUEVOS-CLIENTES.md`.
+- **Dueño**: confirmar con el gestor la reducción de 6.498 € (no se ha tocado); en 2-3 días mirar `403 no_dueno` en Cloudflare y el uso de Firebase; pedido web con 2×1/combo pagando con tarjeta de prueba y devolución; impresora/cajón/I+D con clave real; decidir segundo servidor de LaLiga (a ~20 clientes); emojis del generador y `plan360.html`.
+- **Claude**: segunda pasada de limpieza de los «Bar»/«Casa Manolo…» (primero «Clasificar»); fiscal abierto (Bizkaia, ejercicios ≤ 2022, tope de módulos 2026); «Pruebas» de GitHub falla en 2 casos que necesitan emulador/Caddy (en local pasan).
