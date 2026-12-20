@@ -261,6 +261,8 @@ body.libre{height:auto;overflow:auto}
 .ctx-p{position:absolute;left:59vw;top:50vh;width:min(32vw,560px);margin:0;font-size:clamp(17px,1.38vw,25px);line-height:1.55;letter-spacing:-.005em}
 .ctx-p .w{color:rgba(28,26,23,.14);transition:color .35s ease}
 .ctx-p .w.on{color:var(--tinta)}
+.baja{position:fixed;left:50%;bottom:clamp(14px,2.6vh,26px);z-index:20;width:14px;height:14px;margin-left:-7px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg);color:var(--gris);opacity:0;transition:opacity .6s ease;pointer-events:none}
+.baja.on{opacity:.8}
 .capitulo{position:fixed;left:clamp(16px,3vw,40px);bottom:clamp(16px,3vh,28px);z-index:20;display:flex;align-items:center;gap:10px;margin:0;font:400 11px/1 'IBM Plex Mono',monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--gris);opacity:0;transition:opacity .6s ease,color .6s ease}
 .capitulo.on{opacity:1}
 .capitulo i{width:7px;height:7px;border:1px solid currentColor;border-radius:50%}
@@ -338,6 +340,7 @@ body.libre{height:auto;overflow:auto}
   <div class="tarjeta" id="tarjeta"><p class="final" id="finalP"><span class="f1"><span class="fm"><span class="fs">Demasiadas cosas que gestionar.</span></span></span><span class="f2"><span class="fm"><span class="fs" style="--d:380ms">Un solo método</span></span><span class="fm"><span class="fs" style="--d:490ms">para tenerlo todo</span></span><span class="fm"><span class="fs" style="--d:600ms"><span class="bc">bajo control<span class="rotu" id="rotu2"></span></span><span class="punto2">.</span></span></span></span></p></div>
  </section>
 </div>
+<i class="baja" id="baja" aria-hidden="true"></i>
 <p class="capitulo" id="capitulo" aria-hidden="true"><i></i><span>01 &nbsp;Contexto</span></p>
 <script src="lib/lenis.min.js"></script>
 <div class="cortina"></div>
@@ -631,7 +634,8 @@ window.contexto = () => {
   const canvas = $('tri'), tri = reducido ? null : triangulos(canvas), l1 = document.querySelector('.ctx-h .l1'), l2 = document.querySelector('.ctx-h .l2');
   const terminar = () => {
     $('ctx').classList.add('firme'); canvas.style.display = 'none'; document.body.classList.add('libre', 'papel');
-    $('capitulo').classList.add('on');
+    $('capitulo').classList.add('on'); $('baja').classList.add('on');
+    addEventListener('scroll', () => $('baja').classList.toggle('on', scrollY < 60), { passive: true });
     if (!reducido) { lenis = new Lenis({ lerp: .09 }); const raf = t => { lenis.raf(t); requestAnimationFrame(raf); }; requestAnimationFrame(raf); }
     addEventListener('scroll', scrollLoop, { passive: true }); scrollLoop();
   };
