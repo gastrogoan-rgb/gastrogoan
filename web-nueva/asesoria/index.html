@@ -152,7 +152,7 @@ body.papel .marca i{background:var(--oliva)}
 .fund-foto .caja{position:absolute;inset:0;background:#0B0A09;opacity:0;transition:opacity .8s ease}
 .fund-foto.hecha .caja{opacity:1}
 .fund-foto canvas,.fund-foto img{position:absolute;inset:0;width:100%;height:100%}
-.fund-foto img{object-fit:contain;object-position:50% 0;padding:13% 19% 0;opacity:0;filter:contrast(1.14) brightness(.84);-webkit-mask-image:linear-gradient(#000 60%,transparent 90%);mask-image:linear-gradient(#000 60%,transparent 90%)}
+.fund-foto img{object-fit:contain;object-position:50% 0;padding:13% 19% 0;opacity:0;filter:contrast(1.14) brightness(.84);-webkit-mask-image:linear-gradient(#000 40%,transparent 64%);mask-image:linear-gradient(#000 40%,transparent 64%)}
 .fund-foto::after{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(11,10,9,0) 70%,rgba(11,10,9,.65));pointer-events:none}
 .fund-foto.hecha img{opacity:1}
 .fund-foto.hecha canvas{opacity:0;transition:opacity .4s ease .1s}
@@ -681,7 +681,7 @@ function componer() {
   g.filter = 'contrast(1.14) brightness(.84)';
   const k = Math.min(aw / img.naturalWidth, ah / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
   g.drawImage(img, (ps + (aw - w) / 2) * d, pt * d, w * d, h * d);
-  const gr = g.createLinearGradient(0, 0, 0, H * d); gr.addColorStop(.6, '#000'); gr.addColorStop(.9, 'rgba(0,0,0,0)');
+  const gr = g.createLinearGradient(0, 0, 0, H * d); gr.addColorStop(.4, '#000'); gr.addColorStop(.64, 'rgba(0,0,0,0)');
   g.globalCompositeOperation = 'destination-in'; g.fillStyle = gr; g.fillRect(0, 0, W * d, H * d);
   return c;
 }
