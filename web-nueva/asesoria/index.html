@@ -141,6 +141,49 @@ body.papel .marca i{background:var(--oliva)}
 @media (max-width:700px){.marca{display:none}h1{font-size:clamp(40px,12.4vw,76px)}}
 .rotu-tpl{display:none}
 
+/* ── La película: cada escena es un plano a pantalla completa; el director las encadena con desplazamientos
+   horizontales de cámara (el texto viaja más que el fondo: profundidad) y transiciones propias. Sin scroll. ── */
+.pelicula{position:fixed;inset:0;z-index:5;pointer-events:none}
+.esc{position:absolute;inset:0;overflow:hidden;visibility:hidden;will-change:transform}
+.esc.on{visibility:visible}
+.esc .plano{position:absolute;inset:0;will-change:transform}
+.esc.papel{color:var(--tinta);background:linear-gradient(112deg,rgba(28,26,23,.045) 0%,rgba(28,26,23,0) 26%,rgba(255,255,255,.75) 41%,rgba(28,26,23,0) 55%,rgba(28,26,23,.035) 78%,rgba(255,255,255,.5) 92%),var(--crema)}
+.esc.oscuro{color:var(--papel);background:linear-gradient(112deg,rgba(255,255,255,0) 14%,rgba(255,255,255,.045) 30%,rgba(255,255,255,0) 44%,rgba(255,255,255,0) 60%,rgba(255,255,255,.03) 78%,rgba(255,255,255,0) 90%),#14120F}
+#tri{position:fixed;inset:0;width:100%;height:100%;z-index:6;pointer-events:none;display:none}
+/* plano 3 */
+#e3 .final .bc{position:relative;display:inline-block;isolation:isolate}
+/* plano 6 */
+.esc .fund-bio{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);background:none;padding:0 var(--m)}
+/* plano 7: dos columnas que caben en una pantalla */
+.tray-film{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(30px,5vw,100px);align-items:center;padding:clamp(80px,12vh,120px) var(--m) clamp(70px,10vh,110px)}
+.tray-film .tray-h{font-size:clamp(34px,3.9vw,76px)}
+.tray-film .tray-h .ln>span{white-space:nowrap}
+.tray-film .tray-num{position:static;margin-top:clamp(30px,6vh,70px)}
+.tray-film .tray-num .cifra{font-size:clamp(80px,9vw,170px)}
+.tray-film .tray-list>li{padding:clamp(14px,2.2vh,24px) 0 clamp(18px,3vh,32px)}
+/* plano 8 */
+.esc .lio-h{position:absolute;left:var(--m);right:var(--m);top:50%;transform:translateY(-50%)}
+/* barra de la película: capítulo, escena y progreso */
+.hud{position:fixed;left:0;right:0;bottom:0;z-index:20;height:56px;pointer-events:none;opacity:0;transition:opacity .8s ease}
+.hud.on{opacity:1}
+.hud .capitulo{position:absolute;left:clamp(16px,3vw,40px);bottom:clamp(16px,3vh,26px);opacity:1}
+.hud-n{position:absolute;right:clamp(16px,3vw,40px);bottom:clamp(16px,3vh,26px);font:400 11px/1 'IBM Plex Mono',monospace;letter-spacing:.18em;color:var(--gris);transition:color .6s ease}
+.hud-l{position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--oliva);transform-origin:0 50%;transform:scaleX(0)}
+body.oscuro .hud-n,body.oscuro .capitulo{color:rgba(250,248,244,.55)}
+@media (max-width:760px){
+ .tray-film{grid-template-columns:1fr;align-content:center;gap:24px}
+ .tray-film .tray-num{display:none}
+ .tray-film .tray-h{font-size:clamp(30px,8.6vw,46px)}
+ .tray-film .tray-list h3{font-size:19px}
+}
+/* lo que entra subiendo empieza abajo (el director lo sube) */
+#e3 .final .fs,#e7 .tray-h .ln>span,#e8 .lio-h .ln>span{transform:translateY(110%)}
+#e4 .ctx-h span{opacity:0}
+#e8 .lio-h .bc{transition:color .5s ease}
+#e8 .lio-h .bc.pintado{color:var(--tinta)}
+#e8 .lio-h .bc .rotu{clip-path:inset(0 100% 0 0)}
+.tray-film .tray-list>li:not(.on) .det{grid-template-rows:0fr}
+
 /* ── Trozo 2 · Marcos. Formato copiado del «The founder» de apekon.com: el retrato se construye en triángulos
    desde abajo (el mismo shader del trozo 1, ahora con la foto) y se asienta en un rectángulo negro; el nombre en
    dos líneas, la segunda desplazada, sube por delante de la foto y luego corre más que ella; después, un párrafo
@@ -268,7 +311,7 @@ body.libre{height:auto;overflow:auto}
 .capitulo i{width:7px;height:7px;border:1px solid currentColor;border-radius:50%}
 .siguiente{position:relative;height:100vh;background:#14120F}
 @media (max-width:760px){
- .ctx-h{top:20vh;font-size:clamp(30px,8.4vw,52px)}
+ .ctx-h{top:18vh;right:var(--m);font-size:clamp(28px,7.6vw,48px)}
  .ctx-h span{white-space:normal}
  .ctx-h .l2{margin-left:12vw}
  .ctx-p{left:var(--m);right:var(--m);top:auto;bottom:14vh;width:auto;font-size:16px}
@@ -304,29 +347,31 @@ body.libre{height:auto;overflow:auto}
 </section>
 
 <canvas id="tri" aria-hidden="true"></canvas>
-<div class="historia" id="historia">
- <section class="ctx" id="ctx" aria-label="Te pongo en contexto">
-  <div class="ctx-pin">
+<div class="pelicula" id="pelicula">
+ <section class="esc papel" id="e3" aria-label="Un solo método">
+  <div class="plano"><p class="final" id="e3f"><span class="f1"><span class="fm"><span class="fs">Demasiadas cosas que gestionar.</span></span></span><span class="f2"><span class="fm"><span class="fs">Un solo método</span></span><span class="fm"><span class="fs">para tenerlo todo</span></span><span class="fm"><span class="fs"><span class="bc">bajo control<span class="rotu" id="rotu2"></span></span><span class="punto2">.</span></span></span></span></p></div>
+ </section>
+ <section class="esc papel" id="e4" aria-label="Te pongo en contexto">
+  <div class="plano">
    <h2 class="ctx-h"><span class="l1">Antes de explicarte cómo,</span> <span class="l2">te pongo en contexto.</span></h2>
    <p class="ctx-p" id="ctxP">Soy Marcos. Llevo más de 15 años en la hostelería, formado en escuelas de referencia y con experiencia en restaurantes y hoteles de alto prestigio. Y he aprendido algo: un negocio gastronómico no funciona solo por lo que pasa en la cocina, sino por todo lo que hay detrás.</p>
   </div>
  </section>
- <section class="fund" id="fund" aria-label="Marcos González">
-  <div class="fund-pin">
+ <section class="esc oscuro" id="e5" aria-label="Marcos González">
+  <div class="plano">
    <figure class="fund-foto" id="fundFoto" style="margin:0"><div class="caja"></div><canvas aria-hidden="true"></canvas><img src="img/marcos.webp" alt="Marcos González" decoding="async"></figure>
    <h2 class="fund-nombre" id="fundNombre" aria-label="Marcos González"><span class="n1">Marcos</span><span class="n2">González</span></h2>
   </div>
  </section>
- <section class="fund-bio" aria-label="Quién es Marcos">
-  <p id="fundBio"><span class="et">(Detrás de GastroGoan)</span>GastroGoan lo dirige Marcos González, especialista en gestión integral de negocios gastronómicos, con más de 15 años de experiencia en el sector de la hostelería. Su especialidad abarca la dirección del negocio, el control económico, los equipos y la operativa diaria.</p>
+ <section class="esc oscuro" id="e6" aria-label="Quién es Marcos">
+  <div class="plano"><div class="fund-bio"><p id="fundBio"><span class="et">(Detrás de GastroGoan)</span>GastroGoan lo dirige Marcos González, especialista en gestión integral de negocios gastronómicos, con más de 15 años de experiencia en el sector de la hostelería. Su especialidad abarca la dirección del negocio, el control económico, los equipos y la operativa diaria.</p></div></div>
  </section>
- <section class="tray" id="tray" aria-label="Experiencia, formación y forma de pensar">
-  <div class="tray-top">
-   <h2 class="tray-h" id="trayH"><span class="ln"><span>La experiencia.</span></span><span class="ln"><span>La formación.</span></span><span class="ln"><span>La forma de pensar.</span></span></h2>
-   <p class="tray-p">Lo que hay detrás de cada cosa que te voy a proponer.</p>
-  </div>
-  <div class="tray-grid">
-   <div class="tray-num" aria-hidden="true"><span class="cifra"><span class="rueda"><span id="trayRueda">01<br>02<br>03<br>04</span></span><sup>/04</sup></span><div class="rayas" id="trayRayas"><i class="on"></i><i></i><i></i><i></i></div></div>
+ <section class="esc oscuro" id="e7" aria-label="Experiencia, formación y forma de pensar">
+  <div class="plano tray-film">
+   <div class="tray-izq">
+    <h2 class="tray-h" id="trayH"><span class="ln"><span>La experiencia.</span></span><span class="ln"><span>La formación.</span></span><span class="ln"><span>La forma de pensar.</span></span></h2>
+    <div class="tray-num" aria-hidden="true"><span class="cifra"><span class="rueda"><span id="trayRueda">01<br>02<br>03<br>04</span></span><sup>/04</sup></span><div class="rayas" id="trayRayas"><i class="on"></i><i></i><i></i><i></i></div></div>
+   </div>
    <ol class="tray-list" id="trayList">
     <li class="on"><span class="k">01</span><h3>Más de 15 años en la hostelería</h3><div class="det"><div><p>En el sector de la hostelería, especializado en la gestión integral de negocios gastronómicos.</p><ul><li>Hostelería</li><li>Gestión integral</li><li>Negocios gastronómicos</li></ul></div></div></li>
     <li><span class="k">02</span><h3>Formación en escuelas de referencia</h3><div class="det"><div><p>Una formación construida para entender el negocio desde dentro.</p><ul><li>2 titulaciones de grado medio</li><li>1 titulación de grado superior</li><li>1 máster</li><li>Especialización en gestión</li></ul></div></div></li>
@@ -335,14 +380,12 @@ body.libre{height:auto;overflow:auto}
    </ol>
   </div>
  </section>
- <section class="lio-wrap" id="lio" aria-label="Vamos al lío">
-  <div class="lio"><h2 class="lio-h" id="lioH"><span class="ln"><span>Ahora que ya sabes quién soy,</span></span><span class="ln"><span><span class="bc">vamos al lío<span class="rotu" id="rotu3"></span></span>.</span></span></h2></div>
-  <div class="tarjeta" id="tarjeta"><p class="final" id="finalP"><span class="f1"><span class="fm"><span class="fs">Demasiadas cosas que gestionar.</span></span></span><span class="f2"><span class="fm"><span class="fs" style="--d:380ms">Un solo método</span></span><span class="fm"><span class="fs" style="--d:490ms">para tenerlo todo</span></span><span class="fm"><span class="fs" style="--d:600ms"><span class="bc">bajo control<span class="rotu" id="rotu2"></span></span><span class="punto2">.</span></span></span></span></p></div>
+ <section class="esc oscuro" id="e8" aria-label="Vamos al lío">
+  <div class="plano"><h2 class="lio-h" id="lioH"><span class="ln"><span>Ahora que ya sabes quién soy,</span></span><span class="ln"><span><span class="bc">vamos al lío<span class="rotu" id="rotu3"></span></span>.</span></span></h2></div>
  </section>
 </div>
-<i class="baja" id="baja" aria-hidden="true"></i>
-<p class="capitulo" id="capitulo" aria-hidden="true"><i></i><span>01 &nbsp;Contexto</span></p>
-<script src="lib/lenis.min.js"></script>
+<div class="hud" aria-hidden="true"><p class="capitulo" id="capitulo"><i></i><span></span></p><span class="hud-n" id="hudN"></span><i class="hud-l" id="hudL"></i></div>
+
 <div class="cortina"></div>
 
 <script>
@@ -535,13 +578,16 @@ window.cinematica = () => {
 }
 </script>
 <script>
-/* ── Trozo 1 · motor ── */
+/* ── El director: encadena los planos 3→8 como una película, sin que el cliente haga nada.
+   Cambio de plano: desplazamiento horizontal de cámara (ease-in-out quart) con profundidad (el contenido viaja un
+   poco más que el fondo); del papel al oscuro, el papel se rompe en triángulos (shader de Apekon, al revés que al
+   llegar). Dentro de cada plano, el mismo gesto de toda la web: subir por máscara, rotulador, palabras que se encienden. */
 (() => {
 const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = id => document.getElementById(id);
+const IO = 'cubic-bezier(.77,0,.175,1)', OUT = 'cubic-bezier(.16,1,.3,1)';
+const PAN = reducido ? 1 : 1700;
 
-/* El shader de apekon.com (awkTriangle + su relleno), en WebGL puro: cada triángulo de la rejilla aparece cuando el
-   frente (uReveal) pasa su umbral (distancia al centro + ruido), crece desde su centro y deja una línea gris. */
 const FRAG = `precision highp float;
 uniform float uReveal,uDpr,uUseTex;uniform vec2 uCentre,uHalf,uSize;uniform vec3 uColor;uniform sampler2D uTex;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -611,69 +657,59 @@ function triangulos(canvas, img) {
     }
   };
 }
-window.triangulosGG = triangulos;
-const easeIO = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;   /* la curva de Apekon (SP) */
-const CREMA = [250 / 255, 248 / 255, 244 / 255];
 
-// el párrafo, palabra a palabra
-const P = $('ctxP');
-P.innerHTML = P.textContent.trim().split(/\s+/).map(w => `<span class="w">${w}</span>`).join(' ');
-const palabras = [...P.querySelectorAll('.w')];
 
-let lenis = null;
-function scrollLoop() {
-  const r = $('ctx').getBoundingClientRect(), recorrido = r.height - innerHeight;
-  const k = Math.max(0, Math.min(1, (-r.top + innerHeight * .1) / (recorrido * .8)));
-  const n = Math.round(k * palabras.length);
-  palabras.forEach((w, i) => w.classList.toggle('on', reducido || i < n));
-  document.body.classList.toggle('papel', r.bottom > 60);
+/* espera que se para si la pestaña no se ve */
+const espera = ms => new Promise(r => { let q = reducido ? ms * 1.4 : ms, t = performance.now(); (function tic() { const n = performance.now(); if (!document.hidden) q -= n - t; t = n; q <= 0 ? r() : setTimeout(tic, 40); })(); });
+const anima = (el, kf, o) => el.animate(reducido ? [kf[kf.length - 1], kf[kf.length - 1]] : kf, { fill: 'both', ...o });
+
+/* barra: capítulo, número de escena y progreso */
+const ESC = [
+  { id: 'e3', cap: 'Un solo método', dur: 6.5 },
+  { id: 'e4', cap: 'Contexto', dur: 6.4 },
+  { id: 'e5', cap: 'Quién soy', dur: 7.5 },
+  { id: 'e6', cap: 'Quién soy', dur: 7.5 },
+  { id: 'e7', cap: 'Trayectoria', dur: 15 },
+  { id: 'e8', cap: 'Vamos al lío', dur: 5 },
+];
+const TOTAL = ESC.reduce((a, e) => a + e.dur, 0);
+let hecho = 0;
+function capitulo(i) {
+  const e = ESC[i], c = document.querySelector('#capitulo span');
+  c.innerHTML = String(i + 1).padStart(2, '0') + ' &nbsp;' + e.cap;
+  $('hudN').textContent = String(i + 1).padStart(2, '0') + ' / ' + String(ESC.length).padStart(2, '0');
+  $('hudL').animate([{ transform: `scaleX(${hecho / TOTAL})` }, { transform: `scaleX(${(hecho + e.dur) / TOTAL})` }], { duration: e.dur * 1000, easing: 'linear', fill: 'forwards' });
+  hecho += e.dur;
+  document.body.classList.toggle('papel', $(e.id).classList.contains('papel'));
+  document.body.classList.toggle('oscuro', $(e.id).classList.contains('oscuro'));
 }
 
-window.contexto = () => {
-  if (window._ctx) return; window._ctx = true;
-  const canvas = $('tri'), tri = reducido ? null : triangulos(canvas), l1 = document.querySelector('.ctx-h .l1'), l2 = document.querySelector('.ctx-h .l2');
-  const terminar = () => {
-    $('ctx').classList.add('firme'); canvas.style.display = 'none'; document.body.classList.add('libre', 'papel');
-    $('capitulo').classList.add('on'); $('baja').classList.add('on');
-    addEventListener('scroll', () => $('baja').classList.toggle('on', scrollY < 60), { passive: true });
-    if (!reducido) { lenis = new Lenis({ lerp: .09 }); const raf = t => { lenis.raf(t); requestAnimationFrame(raf); }; requestAnimationFrame(raf); }
-    addEventListener('scroll', scrollLoop, { passive: true }); scrollLoop();
-  };
-  if (!tri) { l1.style.opacity = l2.style.opacity = 1; terminar(); return; }
-  // el titular entra deslizando desde la derecha con el color desdoblado, mientras se abre el papel (Apekon)
-  const RGB = d => `${d}px 0 rgba(255,40,90,.55), ${-d}px 0 rgba(20,190,255,.55)`;
-  [l1, l2].forEach((el, i) => el.animate([
-    { opacity: 0, transform: 'translateX(9vw)', textShadow: RGB(22), filter: 'blur(3px)' },
-    { opacity: 1, transform: 'translateX(0)', textShadow: RGB(0), filter: 'blur(0)' }
-  ], { duration: 2400, delay: 900 + i * 180, easing: 'cubic-bezier(.19,1,.22,1)', fill: 'both' }));
-  const D = 3000, t0 = performance.now(), W = innerWidth, H = innerHeight;
-  (function paso(t) {
-    const e = Math.min(1, (t - t0) / D);
-    const R = Math.min(W, H) * .62;
-    const rev = .12 + .7 * (.5 - .5 * Math.cos(Math.PI * e));   /* avance continuo hasta cubrir la pantalla (medido en vídeo) */
-    tri.draw(rev, [W / 2, H / 2], [R, R], CREMA);
-    if (e < 1) requestAnimationFrame(paso); else terminar();
-  })(t0);
-};
-})();
-</script>
+/* cambio de plano: el nuevo entra por encima desde la derecha, con sombra en su borde; el anterior retrocede
+   (se aleja hacia la izquierda, se encoge un poco y se oscurece). El contenido del nuevo llega con profundidad. */
+let capaZ = 10;
+async function pan(fuera, dentro) {
+  dentro.classList.add('on'); dentro.style.zIndex = ++capaZ;
+  anima(dentro, [{ transform: 'translateX(100vw)', boxShadow: '-60px 0 120px rgba(0,0,0,.45)' }, { transform: 'translateX(0)', boxShadow: '0 0 0 rgba(0,0,0,0)' }], { duration: PAN, easing: IO });
+  const c = dentro.querySelector('.plano'); if (c) anima(c, [{ transform: 'translateX(22vw)' }, { transform: 'translateX(0)' }], { duration: PAN + 600, easing: OUT });
+  fuera.forEach(f => anima(f, [{ transform: 'translateX(0) scale(1)', filter: 'brightness(1)' }, { transform: 'translateX(-22vw) scale(.92)', filter: 'brightness(.45)' }], { duration: PAN, easing: IO }));
+  await espera(PAN);
+  fuera.forEach(f => { if (f.classList && f.classList.contains('esc')) f.classList.remove('on'); else f.style.visibility = 'hidden'; });
+}
 
-<script>
-/* ── Trozo 2 · motor: todo ligado al scroll, como en Apekon ── */
-(() => {
-const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const $ = id => document.getElementById(id);
-const fund = $('fund'), foto = $('fundFoto'), nombre = $('fundNombre'), n1 = nombre.querySelector('.n1'), n2 = nombre.querySelector('.n2');
-const canvas = foto.querySelector('canvas'), img = foto.querySelector('img');
-const bio = $('fundBio');
-// el párrafo, palabra a palabra (la etiqueta se queda aparte)
-const et = bio.querySelector('.et'); et.remove();
-bio.innerHTML = bio.textContent.trim().split(/\s+/).map(w => `<span class="w">${w}</span>`).join(' '); bio.prepend(et);
-const palabras = [...bio.querySelectorAll('.w')];
-const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), map = (v, a, b) => clamp((v - a) / (b - a));
-const outE = t => 1 - Math.pow(1 - t, 4), inOut = t => .5 - .5 * Math.cos(Math.PI * t);
-let tri = null;
-/* la foto tal y como queda al final (encajada abajo, con aire), para que los triángulos la muestren igual */
+/* palabras que se encienden solas, a ritmo de lectura: se parten al empezar el plano (en gris) y se encienden después */
+function partir(p) {
+  const et = p.querySelector('.et'); if (et) et.remove();
+  p.innerHTML = p.textContent.trim().split(/\s+/).map(w => `<span class="w">${w}</span>`).join(' '); if (et) p.prepend(et);
+  return [...p.querySelectorAll('.w')];
+}
+const ctxW = partir($('ctxP')), bioW = partir($('fundBio'));
+function palabras(ws, ms) { ws.forEach((w, i) => setTimeout(() => w.classList.add('on'), reducido ? 0 : i * ms / ws.length)); }
+const sube = (els, d0 = 0, paso = 110) => els.forEach((e, i) => anima(e, [{ transform: 'translateY(110%)' }, { transform: 'translateY(0)' }], { duration: 1150, delay: d0 + i * paso, easing: OUT }));
+const rotulador = (r, d) => anima(r, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 650, delay: d, easing: 'cubic-bezier(.25,.46,.45,.94)' });
+['rotu2', 'rotu3'].forEach(id => $(id).innerHTML = $('rotu').innerHTML);
+
+/* el retrato: compuesto igual que la foto final, para que los triángulos la muestren igual */
+const foto = $('fundFoto'), img = foto.querySelector('img');
 function componer() {
   const W = foto.clientWidth, H = foto.clientHeight, c = document.createElement('canvas'), d = 2;
   c.width = W * d; c.height = H * d; const g = c.getContext('2d');
@@ -685,83 +721,84 @@ function componer() {
   g.globalCompositeOperation = 'destination-in'; g.fillStyle = gr; g.fillRect(0, 0, W * d, H * d);
   return c;
 }
-img.addEventListener('load', () => requestAnimationFrame(pinta));
-function pinta() {
-  const r = fund.getBoundingClientRect(), vh = innerHeight, rec = r.height - vh;
-  const p = clamp(-r.top / rec);                       /* 0 al entrar la sección arriba, 1 al soltarse */
-  const entra = clamp((vh - r.top) / vh);              /* 0→1 mientras sube desde abajo */
-  // el retrato se construye en triángulos desde abajo (centro inferior de la caja)
-  if (!tri && window.triangulosGG && img.complete && img.naturalWidth) tri = window.triangulosGG(canvas, componer());
-  const rev = reducido ? 1 : .05 + .65 * inOut(map(entra, .35, 1) * .55 + map(p, 0, .3) * .45);
-  if (tri) { const W = canvas.clientWidth, H = canvas.clientHeight; tri.draw(rev, [W / 2, 0], [W * .62, H * .62], [11 / 255, 10 / 255, 9 / 255]); }
-  foto.classList.toggle('hecha', rev > .69);
-  // el nombre sube desde abajo por delante de la foto; la segunda línea, algo después
-  const a1 = outE(map(entra, .45, 1)), a2 = outE(map(entra, .55, 1) * .7 + map(p, 0, .15) * .3);
-  // y al soltarse, el nombre corre más que la foto (paralaje)
-  const sale = map(p, .55, 1);
-  n1.style.transform = `translate3d(0,${(1 - a1) * 60}vh,0)`;
-  n2.style.transform = `translate3d(0,${(1 - a2) * 70}vh,0)`;
-  nombre.style.transform = `translate3d(0,${-sale * 55}vh,0)`;
-  foto.style.transform = `translate3d(-50%,${-sale * 22}vh,0)`;
-  // el párrafo pasa a blanco al leerlo
-  const rb = bio.getBoundingClientRect(), k = clamp((vh * .85 - rb.top) / (rb.height + vh * .35));
-  const n = Math.round(k * palabras.length); palabras.forEach((w, i) => w.classList.toggle('on', reducido || i < n));
-  // el capítulo de abajo a la izquierda
-  const enFund = r.top < vh * .5 && rb.bottom > vh * .5;
-  document.body.classList.toggle('oscuro', enFund);
-  const cap = document.querySelector('#capitulo span');
-  const txt = enFund ? '02 &nbsp;Quién soy' : (r.top > vh * .5 ? '01 &nbsp;Contexto' : null);
-  if (txt && cap.innerHTML !== txt) cap.innerHTML = txt;
+/* corre un efecto de triángulos durante ms, de r0 a r1 */
+function triangulosEn(canvas, src, ms, r0, r1, centro, mitad, color) {
+  const t = reducido ? null : triangulos(canvas, src);
+  return new Promise(res => {
+    if (!t) { res(); return; }
+    const t0 = performance.now();
+    (function paso(n) { const e = Math.min(1, (n - t0) / ms), q = .5 - .5 * Math.cos(Math.PI * e);
+      t.draw(r0 + (r1 - r0) * q, centro(), mitad(), color); e < 1 ? requestAnimationFrame(paso) : res(); })(t0);
+  });
 }
-let pend = false;
-addEventListener('scroll', () => { if (!pend) { pend = true; requestAnimationFrame(() => { pend = false; pinta(); }); } }, { passive: true });
-addEventListener('resize', pinta);
-pinta();
-})();
-</script>
 
-<script>
-/* ── Trozo 3 · motor: el punto activo es el último que ha pasado la mitad de la pantalla (Apekon) ── */
-(() => {
-const lis = [...document.querySelectorAll('#trayList > li')], rueda = document.getElementById('trayRueda'), rayas = [...document.querySelectorAll('#trayRayas i')];
-const h = document.getElementById('trayH');
-new IntersectionObserver((es, o) => es.forEach(e => { if (e.isIntersecting) { h.classList.add('vis'); o.disconnect(); } }), { threshold: .3 }).observe(h);
-let actual = 0;
-rueda.style.transform = 'translateY(0)';
-function pinta() {
-  const mitad = innerHeight * .5; let k = 0;
-  lis.forEach((li, i) => { if (li.getBoundingClientRect().top < mitad) k = i; });
-  if (k !== actual) {
-    actual = k;
+async function pelicula() {
+  document.querySelector('.hud').classList.add('on');
+  /* 3 · «Demasiadas cosas que gestionar. Un solo método…»: la cámara deja atrás el oscuro */
+  const viejos = [$('kin'), document.querySelector('main.escena'), $('marco'), $('lista'), document.querySelector('.pie')].filter(Boolean);
+  capitulo(0);
+  const e3 = $('e3');
+  sube([...e3.querySelectorAll('.fs')], 650, 130);
+  rotulador($('rotu2'), 650 + 1700);
+  await pan(viejos, e3);
+  await espera(ESC[0].dur * 1000 - PAN);
+
+  /* 4 · «Antes de explicarte cómo, te pongo en contexto.»: desplazamiento sobre el mismo papel */
+  capitulo(1);
+  const e4 = $('e4'), RGB = d => `${d}px 0 rgba(255,40,90,.55), ${-d}px 0 rgba(20,190,255,.55)`;
+  e4.querySelectorAll('.ctx-h span').forEach((el, i) => anima(el, [
+    { opacity: 0, transform: 'translateX(9vw)', textShadow: RGB(22), filter: 'blur(3px)' },
+    { opacity: 1, transform: 'translateX(0)', textShadow: RGB(0), filter: 'blur(0)' }], { duration: 2200, delay: 500 + i * 180, easing: 'cubic-bezier(.19,1,.22,1)' }));
+  setTimeout(() => palabras(ctxW, 4000), 1900);
+  await pan([e3], e4);
+  await espera(ESC[1].dur * 1000 - PAN);
+
+  /* 5 · el papel se rompe en triángulos oscuros y aparece Marcos */
+  capitulo(2);
+  const e5 = $('e5'), tri = $('tri');
+  tri.style.display = 'block';
+  const W = innerWidth, H = innerHeight, R = Math.min(W, H) * .62;
+  await triangulosEn(tri, null, 2400, .1, .84, () => [W / 2, H / 2], () => [R, R], [20 / 255, 18 / 255, 15 / 255]);
+  e5.classList.add('on'); e4.classList.remove('on'); tri.style.display = 'none';
+  const n1 = e5.querySelector('.n1'), n2 = e5.querySelector('.n2');
+  anima(n1, [{ transform: 'translateY(60vh)' }, { transform: 'translateY(0)' }], { duration: 1600, delay: 500, easing: OUT });
+  anima(n2, [{ transform: 'translateY(70vh)' }, { transform: 'translateY(0)' }], { duration: 1600, delay: 680, easing: OUT });
+  const cv = foto.querySelector('canvas');
+  if (!img.complete || !img.naturalWidth) await new Promise(r => img.addEventListener('load', r, { once: true }));
+  await triangulosEn(cv, componer(), 2600, .05, .74, () => [cv.clientWidth / 2, 0], () => [cv.clientWidth * .62, cv.clientHeight * .62], [11 / 255, 10 / 255, 9 / 255]);
+  foto.classList.add('hecha');
+  await espera(ESC[2].dur * 1000 - 2600);
+
+  /* 6 · «(Detrás de GastroGoan)…»: el nombre se va corriendo más que la foto y llega el párrafo */
+  capitulo(3);
+  setTimeout(() => palabras(bioW, 5000), 1200);
+  await pan([e5], $('e6'));
+  await espera(ESC[3].dur * 1000 - PAN);
+
+  /* 7 · la trayectoria: el titular sube y la lista se recorre sola, con la cifra rodando */
+  capitulo(4);
+  const e7 = $('e7');
+  sube([...e7.querySelectorAll('.tray-h .ln>span')], 700, 110);
+  await pan([$('e6')], e7);
+  const lis = [...e7.querySelectorAll('.tray-list>li')], rueda = $('trayRueda'), rayas = [...e7.querySelectorAll('.rayas i')];
+  for (let k = 0; k < lis.length; k++) {
     lis.forEach((li, i) => li.classList.toggle('on', i === k));
     rueda.style.transform = `translateY(${-k * .9}em)`;
     rayas.forEach((r, i) => r.classList.toggle('on', i <= k));
+    await espera((ESC[4].dur * 1000 - PAN) / lis.length);
   }
-  const tr = document.getElementById('tray').getBoundingClientRect();
-  if (tr.top < innerHeight * .5 && tr.bottom > innerHeight * .5) { const c = document.querySelector('#capitulo span'); if (!c.innerHTML.startsWith('03')) c.innerHTML = '03 &nbsp;Trayectoria'; }
+
+  /* 8 · «Ahora que ya sabes quién soy, vamos al lío.» */
+  capitulo(5);
+  const e8 = $('e8');
+  sube([...e8.querySelectorAll('.ln>span')], 650, 130);
+  setTimeout(() => e8.querySelector('.bc').classList.add('pintado'), 1900);
+  rotulador($('rotu3'), 1900);
+  await pan([e7], e8);
 }
-let pend = false;
-addEventListener('scroll', () => { if (!pend) { pend = true; requestAnimationFrame(() => { pend = false; pinta(); }); } }, { passive: true });
+window.contexto = () => { if (window._peli) return; window._peli = true; pelicula(); };
 })();
 </script>
 
-<script>
-/* ── Trozo 4 · motor: el titular sube al verse, la tarjeta sube algo más rápida que el scroll (Apekon) ── */
-(() => {
-const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
-['rotu2', 'rotu3'].forEach(id => document.getElementById(id).innerHTML = document.getElementById('rotu').innerHTML);
-const ver = (el, t) => new IntersectionObserver((es, o) => es.forEach(e => { if (e.isIntersecting) { el.classList.add('vis'); o.disconnect(); } }), { threshold: t }).observe(el);
-ver(document.getElementById('lioH'), .4); ver(document.getElementById('finalP'), .4);
-const tar = document.getElementById('tarjeta');
-function pinta() {
-  const r = tar.getBoundingClientRect(), vh = innerHeight;
-  const k = Math.min(1, Math.max(0, (vh - r.top) / vh));
-  if (!reducido) tar.style.transform = `translate3d(0,${(1 - k) * 12}vh,0)`;
-  if (r.top < 60) document.body.classList.add('papel'); else if (r.top < vh) document.body.classList.remove('papel');
-  if (r.top < vh * .5) { const c = document.querySelector('#capitulo span'); if (!c.innerHTML.startsWith('04')) c.innerHTML = '04 &nbsp;Vamos al lío'; }
-}
-addEventListener('scroll', () => requestAnimationFrame(pinta), { passive: true });
-})();
-</script>
 </body>
 </html>
