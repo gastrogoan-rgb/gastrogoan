@@ -17,7 +17,7 @@ html,body{height:100%}
 body{margin:0;background:var(--crema);color:var(--tinta);font:400 17px/1.5 'Schibsted Grotesk',system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
 
 /* cabecera mínima, como la portada */
-.cab{position:fixed;inset:0 0 auto 0;display:flex;align-items:center;justify-content:space-between;padding:clamp(16px,2.6vw,30px) clamp(16px,3vw,40px);z-index:3}
+.cab{position:fixed;inset:0 0 auto 0;display:flex;align-items:center;justify-content:space-between;padding:clamp(16px,2.6vw,30px) clamp(16px,3vw,40px);z-index:20}
 .volver{font:400 13px/1 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--papel);text-decoration:none;padding:14px 4px;opacity:.75;transition:opacity .3s}
 .volver:hover,.volver:focus-visible{opacity:1;outline:none;text-decoration:underline;text-underline-offset:5px}
 .marca{font-weight:600;font-size:clamp(20px,1.8vw,24px);letter-spacing:-.05em;position:absolute;left:50%;transform:translateX(-50%)}
@@ -140,6 +140,35 @@ body.papel .marca i{background:var(--oliva)}
  .fondo::after{background:linear-gradient(0deg,rgba(18,16,13,.92) 0%,rgba(18,16,13,.78) 30%,rgba(18,16,13,.4) 60%,rgba(18,16,13,.3) 100%)}}
 @media (max-width:700px){.marca{display:none}h1{font-size:clamp(40px,12.4vw,76px)}}
 .rotu-tpl{display:none}
+/* ── Trozo 1 · «Te pongo en contexto». Formato copiado de apekon.com («We see the business / behind the technology»):
+   el oscuro se rompe en triángulos que crecen desde el centro (su shader awkTriangle: rejilla de 30px, umbral por
+   distancia + ruido, línea gris en el frente), el titular en dos líneas con la segunda desplazada y en gris entra
+   deslizando con desdoble de color, y el párrafo pasa de gris a tinta palabra a palabra con el scroll. */
+:root{--m:clamp(18px,5vw,96px)}
+body.libre{height:auto;overflow:auto}
+#tri{position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
+.historia{position:relative;z-index:5}
+.ctx{position:relative;height:230vh;color:var(--tinta)}
+.ctx.firme{background:linear-gradient(112deg,rgba(28,26,23,.045) 0%,rgba(28,26,23,0) 26%,rgba(255,255,255,.75) 41%,rgba(28,26,23,0) 55%,rgba(28,26,23,.035) 78%,rgba(255,255,255,.5) 92%),var(--crema)}
+.ctx-pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.ctx-h{position:absolute;left:var(--m);top:27vh;margin:0;font-weight:400;font-size:clamp(40px,5.6vw,108px);line-height:1.02;letter-spacing:-.035em}
+.ctx-h span{display:block;white-space:nowrap;opacity:0}
+.ctx-h .l2{margin-left:clamp(40px,21vw,400px);color:var(--gris)}
+.ctx-p{position:absolute;left:59vw;top:50vh;width:min(32vw,560px);margin:0;font-size:clamp(17px,1.38vw,25px);line-height:1.55;letter-spacing:-.005em}
+.ctx-p .w{color:rgba(28,26,23,.14);transition:color .35s ease}
+.ctx-p .w.on{color:var(--tinta)}
+.capitulo{position:fixed;left:clamp(16px,3vw,40px);bottom:clamp(16px,3vh,28px);z-index:20;display:flex;align-items:center;gap:10px;margin:0;font:400 11px/1 'IBM Plex Mono',monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--gris);opacity:0;transition:opacity .6s ease,color .6s ease}
+.capitulo.on{opacity:1}
+.capitulo i{width:7px;height:7px;border:1px solid currentColor;border-radius:50%}
+.siguiente{position:relative;height:100vh;background:#14120F}
+@media (max-width:760px){
+ .ctx-h{top:20vh;font-size:clamp(30px,8.4vw,52px)}
+ .ctx-h span{white-space:normal}
+ .ctx-h .l2{margin-left:12vw}
+ .ctx-p{left:var(--m);right:var(--m);top:auto;bottom:14vh;width:auto;font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){.ctx-h span{opacity:1}.ctx-p .w{color:var(--tinta)}}
+
 @media (prefers-reduced-motion:reduce){.mk>.in{transform:none!important}.fs{transform:none!important}.bc .rotu{clip-path:none!important}.sube,.ranura,.ranura .c,.rotu,.capa,.capa img{transition:none!important}.sube{transform:none}}
 </style>
 </head>
@@ -166,9 +195,20 @@ body.papel .marca i{background:var(--oliva)}
  <div class="escenario" id="escenario" aria-hidden="true"></div>
  <ul class="sr" id="lectura"></ul>
  <ul class="leyenda" id="leyenda" aria-hidden="true"></ul>
- <div class="claro" id="claro"></div>
- <p class="final" id="final" hidden><span class="f1"><span class="fm"><span class="fs">Demasiadas cosas que gestionar.</span></span></span><span class="f2"><span class="fm"><span class="fs">Un solo método</span></span><span class="fm"><span class="fs">para tenerlo todo</span></span><span class="fm"><span class="fs"><span class="bc">bajo control<span class="rotu" id="rotu2"></span></span><span class="punto2">.</span></span></span></span></p>
 </section>
+
+<canvas id="tri" aria-hidden="true"></canvas>
+<div class="historia" id="historia">
+ <section class="ctx" id="ctx" aria-label="Te pongo en contexto">
+  <div class="ctx-pin">
+   <h2 class="ctx-h"><span class="l1">Antes de explicarte cómo,</span> <span class="l2">te pongo en contexto.</span></h2>
+   <p class="ctx-p" id="ctxP">Soy Marcos. Llevo más de 15 años en la hostelería, formado en escuelas de referencia y con experiencia en restaurantes y hoteles de alto prestigio. Y he aprendido algo: un negocio gastronómico no funciona solo por lo que pasa en la cocina, sino por todo lo que hay detrás.</p>
+  </div>
+ </section>
+ <section class="siguiente" id="siguiente" aria-hidden="true"></section>
+</div>
+<p class="capitulo" id="capitulo" aria-hidden="true"><i></i><span>01 &nbsp;Contexto</span></p>
+<script src="lib/lenis.min.js"></script>
 <div class="cortina"></div>
 
 <script>
@@ -289,7 +329,7 @@ const ENTRA = 'cubic-bezier(.19,1,.22,1)';      // ease-out expo: arranca ya y s
 const MUEVE = 'cubic-bezier(.77,0,.175,1)';     // ease-in-out quart: lo que ya está en pantalla
 const DUR = { h: 1000, f: 1200, m: 800, s: 700 };  // lo grande tarda más que lo pequeño
 const kin = document.getElementById('kin'), intro = document.getElementById('intro'), esc = document.getElementById('escenario');
-const leyenda = document.getElementById('leyenda'), final = document.getElementById('final'), claro = document.getElementById('claro');
+const leyenda = document.getElementById('leyenda');
 const vivas = [];
 const A = (el, kf, o) => { const a = el.animate(reducido ? kf.map(k => ({ opacity: k.opacity ?? 1 })) : kf, { fill: 'both', ...o }); vivas.push(a); return a; };
 document.addEventListener('visibilitychange', () => vivas.forEach(a => document.hidden ? a.pause() : a.playState === 'paused' && a.play()));
@@ -305,7 +345,6 @@ const filas = FILAS.map(f => {
   r.innerHTML = f.p.map(([t, n, x]) => `<span class="pz ${n}${x ? ' x' : ''}"><span class="mk"><span class="in">${t}<i>0${f.a}</i></span></span></span>`).join('');
   esc.appendChild(r); return r;
 });
-document.getElementById('rotu2').innerHTML = document.getElementById('rotu').innerHTML;
 // «Rentabilidad» ocupa todo el ancho: su tamaño se calcula para llenar la fila
 const rent = esc.querySelector('.pz.f');
 function ajusta() {
@@ -356,16 +395,119 @@ window.cinematica = () => {
   A(leyenda, [{ opacity: 1 }, { opacity: 0 }], { duration: 400, delay: t + 200, easing: 'ease', fill: 'forwards' });
   t += filas.length * 55 + 250;
 
-  /* 5 · el papel sube desde abajo y sobre él, el mensaje final con el rotulador */
-  if (reducido) claro.animate([{ opacity: 0, clipPath: 'inset(0)' }, { opacity: 1, clipPath: 'inset(0)' }], { duration: 1, delay: t, fill: 'both' });
-  else A(claro, [{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 900, delay: t, easing: MUEVE });
-  A(claro, [{ opacity: 1 }, { opacity: 1 }], { duration: 1, delay: t + 450 }).onfinish = () => document.body.classList.add('papel');
-  t += 650;
-  final.hidden = false;
-  final.querySelectorAll('.fs').forEach((e, k) => A(e, SUBE, { duration: 1100, delay: t + (k ? 380 : 0) + k * 110, easing: ENTRA }));
-  A(document.getElementById('rotu2'), [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 600, delay: t + 1650, easing: 'cubic-bezier(.25,.46,.45,.94)' });
+  /* 5 · el oscuro se rompe en triángulos y llega «Te pongo en contexto» (trozo 1) */
+  A(leyenda, [{ opacity: 0 }, { opacity: 0 }], { duration: 1, delay: t + 150 }).onfinish = () => window.contexto();
 };
 }
+</script>
+<script>
+/* ── Trozo 1 · motor ── */
+(() => {
+const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+
+/* El shader de apekon.com (awkTriangle + su relleno), en WebGL puro: cada triángulo de la rejilla aparece cuando el
+   frente (uReveal) pasa su umbral (distancia al centro + ruido), crece desde su centro y deja una línea gris. */
+const FRAG = `precision highp float;
+uniform float uReveal,uDpr;uniform vec2 uCentre,uHalf;uniform vec3 uColor;
+float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float nz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
+/* awkTriangle de Apekon + su relleno: devuelve el color y la opacidad de este punto */
+vec4 forma(vec2 cp){
+  const float H=30.*.8660254;
+  vec3 k=vec3(cp.y,dot(cp,vec2(.8660254,.5)),dot(cp,vec2(-.8660254,.5)))/H;
+  vec3 ki=floor(k);
+  vec2 cell=vec2(2.*ki.y+(ki.x-ki.y-ki.z),ki.z);
+  vec2 cc;cc.y=H*(ki.x+.5);cc.x=.5*((H*(ki.y+.5)-.5*cc.y)+(.5*cc.y-H*(ki.z+.5)))/.8660254;
+  vec3 kd=abs(fract(k)-.5);
+  float edge=.5-max(kd.x,max(kd.y,kd.z));
+  float grid=1.-smoothstep(0.,1.1,edge*H*uDpr);
+  float n=length((cc-uCentre)/uHalf)/1.4142*.82+(nz(cell*.3)*.7+h(cell)*.3)*.18;
+  float a=uReveal*1.55-.05;
+  if(a<n){float far=grid*.11*smoothstep(-.02,.25,a);return vec4(vec3(.75),far);}
+  float front=1.-smoothstep(n,n+.06,a);
+  float s=smoothstep(n,n+.3,a);
+  float inTri=step((1.-s)/3.,edge);
+  float fill=smoothstep(n+.24,n+.32,a);
+  float body=max(inTri*step(.001,s),fill);
+  float lines=grid*((1.-fill)*.3+front*.5);
+  vec3 tri=vec3(.5+.5*h(cell+9.1));
+  vec3 col=mix(tri,uColor,fill)*body+vec3(.75)*lines*(1.-body);
+  return vec4(col,max(body,lines));
+}
+void main(){
+  vec2 cp=gl_FragCoord.xy/uDpr;
+  /* el desdoble de color de Apekon: cada canal se calcula un poco desplazado, más en el borde y a mitad del paso */
+  vec2 dir=normalize(cp-uCentre+.001);
+  float amt=12.*smoothstep(.22,.42,uReveal)*(1.-smoothstep(.7,.95,uReveal));
+  vec4 r=forma(cp+dir*amt),g=forma(cp),b=forma(cp-dir*amt);
+  gl_FragColor=vec4(r.r,g.g,b.b,max(r.a,max(g.a,b.a)));
+}`;
+function triangulos(canvas) {
+  const gl = canvas.getContext('webgl', { premultipliedAlpha: false, alpha: true });
+  if (!gl) return null;
+  const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  const pr = gl.createProgram();
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'));
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(pr); gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const ap = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 2, gl.FLOAT, false, 0, 0);
+  const U = n => gl.getUniformLocation(pr, n);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  return {
+    draw(rev, centre, half, color) {
+      const d = Math.min(devicePixelRatio || 1, 2), W = innerWidth, Hh = innerHeight;
+      if (canvas.width !== Math.round(W * d)) { canvas.width = Math.round(W * d); canvas.height = Math.round(Hh * d); }
+      gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform1f(U('uReveal'), rev); gl.uniform1f(U('uDpr'), d); gl.uniform2f(U('uCentre'), centre[0], centre[1]);
+      gl.uniform2f(U('uHalf'), half[0], half[1]); gl.uniform3f(U('uColor'), color[0], color[1], color[2]);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+  };
+}
+const easeIO = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;   /* la curva de Apekon (SP) */
+const CREMA = [250 / 255, 248 / 255, 244 / 255];
+
+// el párrafo, palabra a palabra
+const P = $('ctxP');
+P.innerHTML = P.textContent.trim().split(/\s+/).map(w => `<span class="w">${w}</span>`).join(' ');
+const palabras = [...P.querySelectorAll('.w')];
+
+let lenis = null;
+function scrollLoop() {
+  const r = $('ctx').getBoundingClientRect(), recorrido = r.height - innerHeight;
+  const k = Math.max(0, Math.min(1, (-r.top + innerHeight * .1) / (recorrido * .8)));
+  const n = Math.round(k * palabras.length);
+  palabras.forEach((w, i) => w.classList.toggle('on', reducido || i < n));
+  document.body.classList.toggle('papel', r.bottom > 60);
+}
+
+window.contexto = () => {
+  if (window._ctx) return; window._ctx = true;
+  const canvas = $('tri'), tri = reducido ? null : triangulos(canvas), l1 = document.querySelector('.ctx-h .l1'), l2 = document.querySelector('.ctx-h .l2');
+  const terminar = () => {
+    $('ctx').classList.add('firme'); canvas.style.display = 'none'; document.body.classList.add('libre', 'papel');
+    $('capitulo').classList.add('on');
+    if (!reducido) { lenis = new Lenis({ lerp: .09 }); const raf = t => { lenis.raf(t); requestAnimationFrame(raf); }; requestAnimationFrame(raf); }
+    addEventListener('scroll', scrollLoop, { passive: true }); scrollLoop();
+  };
+  if (!tri) { l1.style.opacity = l2.style.opacity = 1; terminar(); return; }
+  // el titular entra deslizando desde la derecha con el color desdoblado, mientras se abre el papel (Apekon)
+  const RGB = d => `${d}px 0 rgba(255,40,90,.55), ${-d}px 0 rgba(20,190,255,.55)`;
+  [l1, l2].forEach((el, i) => el.animate([
+    { opacity: 0, transform: 'translateX(9vw)', textShadow: RGB(22), filter: 'blur(3px)' },
+    { opacity: 1, transform: 'translateX(0)', textShadow: RGB(0), filter: 'blur(0)' }
+  ], { duration: 2400, delay: 900 + i * 180, easing: 'cubic-bezier(.19,1,.22,1)', fill: 'both' }));
+  const D = 3000, t0 = performance.now(), W = innerWidth, H = innerHeight;
+  (function paso(t) {
+    const e = Math.min(1, (t - t0) / D);
+    const R = Math.min(W, H) * .62;
+    const rev = .12 + .7 * (.5 - .5 * Math.cos(Math.PI * e));   /* avance continuo hasta cubrir la pantalla (medido en vídeo) */
+    tri.draw(rev, [W / 2, H / 2], [R, R], CREMA);
+    if (e < 1) requestAnimationFrame(paso); else terminar();
+  })(t0);
+};
+})();
 </script>
 </body>
 </html>
