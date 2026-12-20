@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<script>window.REVISTA=true</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Asesoría · GastroGoan</title>
@@ -320,70 +319,6 @@ body.oscuro .hud-l i{background:var(--salvia,#9DB39F)}
  .mp-it b{margin-bottom:6px}
 }
 
-/* ── La revista (copia del formato de kwokyinmak.com): tira horizontal en columnas con filetes finos, serif
-   Bodoni de alto contraste, texto vertical, títulos y números gigantes cortados, fotos en B/N que pasan a color
-   según su sitio en pantalla; textos con ease-out cubic 600 ms; desplazamientos Power4 ease-in-out. ── */
-@font-face{font-family:'Bodoni Moda';src:url(fonts/bodoni-moda-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:block}
-@font-face{font-family:'Bodoni Moda';src:url(fonts/bodoni-moda-latin-400-italic.woff2) format('woff2');font-weight:400;font-style:italic;font-display:block}
-@font-face{font-family:'Bodoni Moda';src:url(fonts/bodoni-moda-latin-500-normal.woff2) format('woff2');font-weight:500;font-display:block}
-:root{--bod:'Bodoni Moda',Didot,'Times New Roman',serif;--k:.0111vh}
-.fondo,main.escena,#lista,.pie,#kin,.cortina{display:none!important}
-body{background:var(--crema)}
-.esc.revista{background:var(--crema);color:var(--tinta)}
-.tira{position:absolute;left:0;top:0;height:100%;display:flex;will-change:transform}
-.kc{position:relative;flex:0 0 auto;height:100%;border-right:1px solid rgba(28,26,23,.12)}
-.kc em{font-style:italic}
-.kc .an{opacity:0;transform:translateY(30px)}
-.kc.vis .an{opacity:1;transform:none;transition:opacity 600ms cubic-bezier(.215,.61,.355,1),transform 600ms cubic-bezier(.215,.61,.355,1);transition-delay:var(--d,0ms)}
-/* columna estrecha de entrada (su «Archive») */
-.kc-arch{width:41.2vh}
-.kc-sq{position:absolute;left:5.9vh;top:8vh;width:6.4vh;height:6.4vh;margin:0;overflow:hidden}
-.kc-sq img{width:100%;height:100%;object-fit:cover;filter:grayscale(1)}
-.kc-vert{position:absolute;left:5.6vh;top:18vh;margin:0;writing-mode:vertical-rl;font-family:var(--bod);font-weight:500;font-size:14.8vh;line-height:1;letter-spacing:-.01em}
-.kc-rot{position:absolute;left:23.5vh;top:8vh;margin:0;writing-mode:vertical-rl;font-family:var(--bod);font-size:2.6vh;letter-spacing:.01em}
-.kc-pie{position:absolute;left:5.9vh;right:4vh;bottom:9vh;margin:0;padding-top:2.4vh;border-top:1px solid rgba(28,26,23,.2);text-align:center;font-family:var(--bod);font-size:2vh;line-height:1.35}
-.kc-pie em{font-size:3.1vh}
-/* columnas de trabajo (su «Work»): foto grande arriba, cliente gigante abajo, pie fino */
-.kc-work{width:103.2vh}
-.kc-media{position:absolute;left:20.6vh;top:1.9vh;width:80.7vh;height:64.9vh;margin:0;overflow:hidden;background:#ddd}
-.kc-media img{width:100%;height:100%;object-fit:cover;display:block;will-change:filter,transform;transform:scale(1.08);transition:transform 2000ms cubic-bezier(.215,.61,.355,1)}
-.kc-work.vis .kc-media img{transform:scale(1)}
-.kc-cli{position:absolute;left:20.6vh;top:68.2vh;margin:0;white-space:nowrap;font-family:var(--bod);font-weight:400;font-size:12.6vh;line-height:.94;letter-spacing:-.012em}
-.kc-cli em{display:block;font-size:4.2vh;line-height:1;margin:0 0 .6vh .4vh}
-.kc-cli span{display:block}
-.kc-tipo{position:absolute;left:20.6vh;top:88.6vh;margin:0;display:flex;align-items:center;gap:1.2vh;font-family:var(--bod);font-size:1.75vh}
-.kc-tipo i{display:inline-block;width:6vh;height:1px;background:currentColor}
-/* «Detrás de cada negocio» con el formato de su fecha gigante */
-.kc-about{width:72vh}
-.kc-fecha{position:absolute;left:3vh;top:44vh;margin:0;font-family:var(--bod);font-size:15vh;line-height:.98;letter-spacing:-.035em;white-space:nowrap}
-.kc-fecha span{display:block}
-.kc-fecha-pie{position:absolute;left:3vh;bottom:5vh;margin:0;font-family:var(--bod);font-size:3.4vh;line-height:1.25}
-.kc-fecha-pie em{font-size:4.2vh}
-/* áreas: título gigante en vertical (su «Campbell—Rey») + lista centrada numerada (sus premios) */
-.kc-area{width:86vh}
-.kc-gig{position:absolute;left:4vh;bottom:4vh;margin:0;writing-mode:vertical-rl;transform:rotate(180deg);font-family:var(--bod);font-weight:400;font-size:17vh;line-height:.9;letter-spacing:-.02em;white-space:nowrap}
-.kc-lista{position:absolute;left:30vh;right:6vh;top:14vh;bottom:8vh;text-align:center}
-.kc-et{margin:0 0 5vh;font:400 1.55vh/1.3 'IBM Plex Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--gris)}
-.kc-lista ul{list-style:none;margin:0;padding:0;display:grid;gap:2.2vh;font-family:var(--bod);font-size:2.7vh;line-height:1.1}
-.kc-lista li span{font-size:1.7vh;color:var(--gris);vertical-align:.4em}
-/* «Rentabilidad.» gigante, cortada en el borde */
-.kc-final{width:max(100vw,170vh);border-right:0}
-.kc-final .kc-et{position:absolute;left:4vh;top:14vh;margin:0}
-.kc-rent{position:absolute;left:3vh;top:34vh;margin:0;white-space:nowrap;font-family:var(--bod);font-weight:400;font-size:min(25vh,15.2vw);line-height:.9;letter-spacing:-.045em}
-/* cargador: porcentaje y telón que sube */
-.cargador{position:fixed;inset:0;z-index:40;background:var(--crema);display:grid;place-items:center}
-.cg-t{text-align:center;font-family:var(--bod);font-size:16px;line-height:1.3}
-.cg-t span{display:block;font-weight:500;font-size:18px}
-.cg-t b{display:block;font-weight:400;font-size:14px}
-@media (max-width:760px){
- .kc-work{width:100vw}.kc-media{left:6vw;width:88vw;top:12vh;height:46vh}.kc-cli{left:6vw;top:62vh;right:6vw}.kc-tipo{left:6vw;top:auto;bottom:16vh}
- .kc-arch{width:60vw}.kc-about{width:100vw}.kc-fecha{font-size:15vw;top:40vh}
- .kc-area{width:100vw}.kc-gig{font-size:10vh;bottom:14vh;left:3vw}.kc-lista{left:30vw;right:4vw;top:14vh}.kc-lista ul{font-size:2.1vh;gap:1.4vh}
- .kc-fecha-pie{bottom:15vh;right:6vw}
- .kc-final{width:100vw}.kc-rent{font-size:15vw;top:40vh}
- .kc-cli{font-size:11vw}.kc-cli em{font-size:5vw}
-}
-
 /* ── Trozo 2 · Marcos. Formato copiado del «The founder» de apekon.com: el retrato se construye en triángulos
    desde abajo (el mismo shader del trozo 1, ahora con la foto) y se asienta en un rectángulo negro; el nombre en
    dos líneas, la segunda desplazada, sube por delante de la foto y luego corre más que ella; después, un párrafo
@@ -548,25 +483,6 @@ body.libre{height:auto;overflow:auto}
 
 <canvas id="tri" aria-hidden="true"></canvas>
 <div class="pelicula" id="pelicula">
-<section class="esc revista papel" id="e1" aria-label="Tienes un negocio gastronómico. Detrás, hay mucho que gestionar.">
-<div class="tira" id="tira">
-<div class="kc kc-arch" data-alto="2600"><figure class="kc-sq"><img src="img/movil/gastrobar.webp" alt="" decoding="async"></figure><p class="kc-vert">Tienes</p><p class="kc-rot">Asesoría GastroGoan —— 01</p><p class="kc-pie">Para quien tiene<br><em>un negocio gastronómico</em></p></div>
-<article class="kc kc-work" data-alto="1100"><figure class="kc-media"><img src="img/bar.webp" alt="Bar" decoding="async"></figure><h2 class="kc-cli"><em>Un</em><span>bar.</span></h2><p class="kc-tipo">Tienes <i></i> 01 / 08</p></article>
-<article class="kc kc-work" data-alto="1100"><figure class="kc-media"><img src="img/restaurante.webp" alt="Restaurante" decoding="async"></figure><h2 class="kc-cli"><em>Un</em><span>restaurante.</span></h2><p class="kc-tipo">Tienes <i></i> 02 / 08</p></article>
-<article class="kc kc-work" data-alto="1100"><figure class="kc-media"><img src="img/cafeteria.webp" alt="Cafetería" decoding="async"></figure><h2 class="kc-cli"><em>Una</em><span>cafetería.</span></h2><p class="kc-tipo">Tienes <i></i> 03 / 08</p></article>
-<article class="kc kc-work" data-alto="1100"><figure class="kc-media"><img src="img/hotel.webp" alt="Hotel" decoding="async"></figure><h2 class="kc-cli"><em>Un</em><span>hotel.</span></h2><p class="kc-tipo">Tienes <i></i> 04 / 08</p></article>
-<article class="kc kc-work" data-alto="1100"><figure class="kc-media"><img src="img/catering.webp" alt="Catering" decoding="async"></figure><h2 class="kc-cli"><em>Un</em><span>catering.</span></h2><p class="kc-tipo">Tienes <i></i> 05 / 08</p></article>
-<article class="kc kc-work" data-alto="1100"><figure class="kc-media"><img src="img/gastrobar.webp" alt="Gastrobar" decoding="async"></figure><h2 class="kc-cli"><em>Un</em><span>gastrobar.</span></h2><p class="kc-tipo">Tienes <i></i> 06 / 08</p></article>
-<article class="kc kc-work" data-alto="1100"><figure class="kc-media"><img src="img/chiringuito.webp" alt="Chiringuito" decoding="async"></figure><h2 class="kc-cli"><em>Un</em><span>chiringuito.</span></h2><p class="kc-tipo">Tienes <i></i> 07 / 08</p></article>
-<article class="kc kc-work" data-alto="1100"><figure class="kc-media"><img src="img/foodtruck.webp" alt="Food truck" decoding="async"></figure><h2 class="kc-cli"><em>Un</em><span>food truck.</span></h2><p class="kc-tipo">Tienes <i></i> 08 / 08</p></article>
-<div class="kc kc-about" data-alto="3600"><p class="kc-fecha"><span>Detrás</span><span>de cada</span><span>negocio,</span></p><p class="kc-fecha-pie"><em>gastronómico, hay mucho</em><br>que gestionar.</p></div>
-<div class="kc kc-area" data-alto="2600"><h3 class="kc-gig">Personal</h3><div class="kc-lista"><p class="kc-et">01 —— Equipo</p><ul><li>Contrataciones <span>(01)</span></li><li>Nóminas <span>(02)</span></li><li>Turnos y horarios <span>(03)</span></li><li>Comunicación del equipo <span>(04)</span></li><li>Formación <span>(05)</span></li><li>Vacaciones y bajas <span>(06)</span></li><li>Prevención de riesgos <span>(07)</span></li></ul></div></div>
-<div class="kc kc-area" data-alto="2600"><h3 class="kc-gig">Contabilidad</h3><div class="kc-lista"><p class="kc-et">02 —— Control del negocio</p><ul><li>Facturación <span>(01)</span></li><li>Impuestos <span>(02)</span></li><li>Ingresos y gastos <span>(03)</span></li><li>Control de costes <span>(04)</span></li><li>Cierre de caja <span>(05)</span></li><li>Tesorería <span>(06)</span></li><li>Licencias y permisos <span>(07)</span></li></ul></div></div>
-<div class="kc kc-area" data-alto="2600"><h3 class="kc-gig">Stock</h3><div class="kc-lista"><p class="kc-et">03 —— Operativa</p><ul><li>Pedidos <span>(01)</span></li><li>Recetas <span>(02)</span></li><li>Escandallos <span>(03)</span></li><li>Inventario <span>(04)</span></li><li>Mermas <span>(05)</span></li><li>Compras y proveedores <span>(06)</span></li><li>Reservas <span>(07)</span></li><li>APPCC y sanidad <span>(08)</span></li><li>Alérgenos <span>(09)</span></li><li>Mantenimiento <span>(10)</span></li><li>Carta y precios <span>(11)</span></li></ul></div></div>
-<div class="kc kc-area" data-alto="2600"><h3 class="kc-gig">Clientes</h3><div class="kc-lista"><p class="kc-et">04 —— Clientes</p><ul><li>Reseñas <span>(01)</span></li><li>Marketing <span>(02)</span></li><li>Redes sociales <span>(03)</span></li><li>Reputación online <span>(04)</span></li><li>Fidelización <span>(05)</span></li><li>Eventos <span>(06)</span></li><li>Experiencia en sala <span>(07)</span></li></ul></div></div>
-<div class="kc kc-final" data-alto="3200"><p class="kc-et">El resultado de todo lo anterior</p><h3 class="kc-rent">Rentabilidad.</h3></div>
-</div></section>
-<div class="cargador" id="cargador" aria-hidden="true"><div class="cg-t"><span id="cgT">Cargando</span><b id="cgP">0%</b></div></div>
  <section class="esc papel" id="e3" aria-label="Un solo método">
   <div class="plano">
    <p class="final" id="e3f"><span class="f1"><span class="fm"><span class="fs">Demasiadas cosas que gestionar.</span></span></span><span class="f2"><span class="fm"><span class="fs">Un solo método</span></span><span class="fm"><span class="fs">para tenerlo todo</span></span><span class="fm"><span class="fs"><span class="bc">bajo control<span class="rotu" id="rotu2"></span></span><span class="punto2">.</span></span></span></span></p>
@@ -715,7 +631,6 @@ function tam() {
 addEventListener('resize', tam);
 
 document.fonts.ready.then(() => {
-  if (window.REVISTA) return;
   // misma letra y tamaño que el titular para medir
   const cs = getComputedStyle(pal); medidor.style.font = cs.font; medidor.style.letterSpacing = cs.letterSpacing;
   siguiente(true); tam();
@@ -1011,19 +926,6 @@ function curva(g, ms) {
   });
 }
 
-/* ── 0 · la revista (formato kwokyinmak.com): la cámara recorre la tira columna a columna ── */
-const tira = $('tira'), cols = [...tira.children];
-const KWOK = 'cubic-bezier(.86,0,.07,1)';   /* Power4.easeInOut, el de sus desplazamientos */
-cols.forEach(c => c.querySelectorAll('.kc-cli,.kc-tipo,.kc-vert,.kc-rot,.kc-pie,.kc-sq,.kc-fecha span,.kc-fecha-pie,.kc-et,.kc-lista li,.kc-rent').forEach((e, i) => { e.classList.add('an'); e.style.setProperty('--d', (i * 70) + 'ms'); }));
-let grisVivo = false;
-function grises() {     /* sus fotos: blanco y negro lejos del centro, color en el centro (como su grayscale según posición) */
-  if (!grisVivo) return;
-  const W = innerWidth;
-  tira.querySelectorAll('.kc-media img').forEach(im => { const r = im.getBoundingClientRect(), c = r.left + r.width / 2; im.style.filter = `grayscale(${Math.min(1, Math.abs(c - W / 2) / (W * .55)).toFixed(3)})`; });
-  requestAnimationFrame(grises);
-}
-const posicion = c => { const W = innerWidth, x = -(c.offsetLeft + c.offsetWidth / 2 - W / 2); return Math.max(-(tira.scrollWidth - W), Math.min(0, x)); };
-function viajar(x, ms) { return anima(tira, [{ transform: getComputedStyle(tira).transform === 'none' ? 'translateX(0)' : getComputedStyle(tira).transform }, { transform: `translateX(${x}px)` }], { duration: ms, easing: KWOK }); }
 /* ── lo que pasa dentro de cada plano ── */
 const PLANO = {
   1: async (modo, g) => {           /* «Demasiadas cosas que gestionar. Un solo método…» + el esquema de las cuatro áreas */
@@ -1035,7 +937,7 @@ const PLANO = {
     d.querySelectorAll('.pts circle').forEach((c, i) => anima(c, [{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 1300 + i * 120 }));
     d.querySelectorAll('.lin path').forEach((p, i) => { p.setAttribute('pathLength', '1'); anima(p, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 1300, delay: 1700 + i * 120, easing: IO }); });
     d.querySelectorAll('.nodo circle').forEach((c, i) => anima(c, [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { duration: 900, delay: 2900 + i * 150, easing: 'cubic-bezier(.34,1.3,.64,1)' }));
-    if (modo === 'pan') await pan(viejosRevista(), e3, g); else corte(e3);
+    if (modo === 'pan') await pan(viejos(), e3, g); else corte(e3);
   },
   2: async (modo, g) => {           /* «Antes de explicarte cómo te puedo ayudar, te pongo en contexto.» */
     const e4 = $('e4'), RGB = d => `${d}px 0 rgba(255,40,90,.55), ${-d}px 0 rgba(20,190,255,.55)`;
@@ -1120,44 +1022,6 @@ const PLANO = {
     if (modo === 'pan') await pan([$('e8')], e9, g); else corte(e9);
   },
 };
-ESC[0].id = 'e1';
-ESC[0].dur = cols.reduce((a, c) => a + 1.3 + (+c.dataset.alto) / 1000, 0) - 1.3;
-PLANO[0] = async (modo, g) => {
-  const e1 = $('e1');
-  corte(e1);
-  cols.forEach(c => c.classList.remove('vis'));
-  tira.style.transform = `translateX(${posicion(cols[0])}px)`;
-  grisVivo = true; requestAnimationFrame(grises);
-  try {
-    for (let i = 0; i < cols.length; i++) {
-      if (i) { viajar(posicion(cols[i]), 1300); await espera(1050, g); }
-      cols[i].classList.add('vis');
-      if (i + 1 < cols.length && cols[i + 1].getBoundingClientRect().left < innerWidth) cols[i + 1].classList.add('vis');
-      const gig = cols[i].querySelector('.kc-gig');
-      if (gig) anima(gig, [{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 1200, easing: KWOK });
-      await espera((+cols[i].dataset.alto) + (i ? 250 : 0), g);
-    }
-  } finally { if (g !== gen) grisVivo = false; }
-};
-const viejosRevista = () => [$('e1')];
-
-/* el cargador: porcentaje y telón que sube (como el suyo) */
-async function cargar() {
-  const imgs = [...document.querySelectorAll('#e1 img')].slice(0, 6), cg = $('cargador'), P = $('cgP'), T = $('cgT');
-  let hechas = 0; const total = imgs.length;
-  const listas = imgs.map(im => (im.complete ? Promise.resolve() : new Promise(r => { im.onload = im.onerror = r; })).then(() => hechas++));
-  const t0 = performance.now();
-  await new Promise(ok => (function paso() {
-    const t = Math.min(1, (performance.now() - t0) / 900), real = total ? hechas / total : 1, v = Math.round(Math.min(t, real * .98 + (real === 1 ? .02 : 0)) * 100);
-    P.textContent = v + '%';
-    if (v >= 100 || performance.now() - t0 > 6000) ok(); else requestAnimationFrame(paso);
-  })());
-  T.textContent = '¡Listo!'; P.textContent = '100%';
-  await new Promise(r => setTimeout(r, 380));
-  await cg.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], { duration: 1000, easing: KWOK, fill: 'forwards' }).finished;
-  cg.remove();
-}
-
 /* vuelve un plano a su estado de partida (para repetirlo o saltar a él) */
 function reiniciar() {
   document.getAnimations().forEach(a => { const t = a.effect && a.effect.target; if (t && (peli.contains(t) || t.classList?.contains('tapa-rotu'))) a.cancel(); });
@@ -1184,6 +1048,12 @@ async function correr(desde, modo) {
 function saltar(i) {
   if (i < 0) i = 0;
   if (i >= ESC.length) return;
+  if (i === 0) { location.reload(); return; }       /* el primer plano se repite desde el principio */
+  if (!window._peli) {                               /* aún en los negocios: se cortan y se pasa a la película */
+    window._peli = true; window.PELI_SALTADA = true;
+    document.getAnimations().forEach(a => { const t = a.effect && a.effect.target; if (t && !peli.contains(t) && t !== $('hudL')) a.finish?.(); });
+    viejos().forEach(v => v.style.visibility = 'hidden');
+  }
   gen++; reiniciar(); correr(i, 'corte');
 }
 function alternar() {
@@ -1202,7 +1072,8 @@ addEventListener('keydown', e => {
   else if (e.key === 'ArrowLeft') saltar(performance.now() - t0Plano > 2500 ? idx : idx - 1);
 });
 
-document.fonts.ready.then(async () => { await cargar(); document.querySelector('.hud').classList.add('on'); correr(0, 'corte'); });
+document.fonts.ready.then(() => { document.querySelector('.hud').classList.add('on'); hud(0); });
+window.contexto = () => { if (window._peli) return; window._peli = true; correr(1, 'pan'); };
 })();
 </script>
 
