@@ -319,6 +319,22 @@ body.oscuro .hud-l i{background:var(--salvia,#9DB39F)}
  .mp-it b{margin-bottom:6px}
 }
 
+/* ── Plano «Contexto» · formato de la portada de Walton (opportunity.waltonfamilyfoundation.org): palabras enormes
+   apiladas y centradas con fotos que se abren dentro de la frase; con el gesto de la casa (subir por máscara) y el rotulador ── */
+.wt-h{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);margin:0;text-align:center;font-weight:600;font-size:clamp(44px,7.1vw,140px);line-height:.98;letter-spacing:-.045em}
+.wt-l{display:block;overflow:hidden;padding:.04em 0 .1em;margin-bottom:-.06em}
+.wt-in{display:inline-block;white-space:nowrap;transform:translateY(110%)}
+.wt-f{display:inline-block;position:relative;width:0;height:.8em;margin:0 0;border-radius:.09em;overflow:hidden;vertical-align:-.1em;background:#d9d3c8;box-shadow:0 .12em .3em rgba(28,26,23,.16)}
+.wt-f img{position:absolute;left:50%;top:50%;width:2.1em;height:100%;object-fit:cover;transform:translate(-50%,-50%) scale(1.35)}
+.wt-yo{background:#20261f}
+.wt-yo img{width:1em!important;object-fit:cover;object-position:50% 30%;filter:contrast(1.08) brightness(.95)}
+#e4 .bc{position:relative;display:inline-block;isolation:isolate}
+#e4 .bc .rotu{bottom:.02em}
+#e4 .bc .rotu path{fill-opacity:.32}
+#e4 .punto2{color:var(--oliva)}
+@media (max-width:760px){.wt-h{font-size:11.5vw;line-height:1.02;padding:0 5vw}.wt-in{white-space:normal}}
+@media (prefers-reduced-motion:reduce){.wt-in{transform:none}.wt-f{width:2.1em;margin:0 .04em}}
+
 /* ── Trozo 2 · Marcos. Formato copiado del «The founder» de apekon.com: el retrato se construye en triángulos
    desde abajo (el mismo shader del trozo 1, ahora con la foto) y se asienta en un rectángulo negro; el nombre en
    dos líneas, la segunda desplazada, sube por delante de la foto y luego corre más que ella; después, un párrafo
@@ -496,7 +512,12 @@ body.libre{height:auto;overflow:auto}
  </section>
  <section class="esc papel" id="e4" aria-label="Te pongo en contexto">
   <div class="plano">
-   <h2 class="ctx-h ctx-grande"><span class="l1">Antes de explicarte</span> <span class="l1">cómo te puedo ayudar,</span> <span class="l2">déjame ponerte en <span class="bc">contexto<span class="rotu" id="rotu4"></span></span>.</span></h2>
+   <h2 class="wt-h" aria-label="Antes de explicarte cómo te puedo ayudar, déjame ponerte en contexto.">
+    <span class="wt-l"><span class="wt-in">Antes de <span class="wt-f"><img src="img/movil/restaurante.webp" alt="" decoding="async"></span> explicarte</span></span>
+    <span class="wt-l"><span class="wt-in">cómo te puedo <span class="wt-f"><img src="img/movil/hotel.webp" alt="" decoding="async"></span> ayudar,</span></span>
+    <span class="wt-l"><span class="wt-in">déjame <span class="wt-f wt-yo"><img src="img/marcos.webp" alt="" decoding="async"></span> ponerte</span></span>
+    <span class="wt-l"><span class="wt-in">en <span class="bc">contexto<span class="rotu" id="rotu4"></span></span><span class="punto2">.</span></span></span>
+   </h2>
   </div>
  </section>
  <section class="esc oliva" id="e5" aria-label="Soy Marcos González Anguiano">
@@ -849,7 +870,7 @@ const peli = $('pelicula');
 const ESC = [
   { id: null, cap: 'Tu negocio', dur: 23 },
   { id: 'e3', cap: 'Un solo método', dur: 7.5 },
-  { id: 'e4', cap: 'Contexto', dur: 5.5 },
+  { id: 'e4', cap: 'Contexto', dur: 6.5 },
   { id: 'e5', cap: 'Quién soy', dur: 7.5 },
   { id: 'e6', cap: 'Mi formación', dur: 10.5 },
   { id: 'e7', cap: 'Mi experiencia', dur: 10.5 },
@@ -943,12 +964,15 @@ const PLANO = {
     d.querySelectorAll('.nodo circle').forEach((c, i) => anima(c, [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { duration: 900, delay: 2900 + i * 150, easing: 'cubic-bezier(.34,1.3,.64,1)' }));
     if (modo === 'pan') await pan(viejos(), e3, g); else corte(e3);
   },
-  2: async (modo, g) => {           /* «Antes de explicarte cómo te puedo ayudar, te pongo en contexto.» */
-    const e4 = $('e4'), RGB = d => `${d}px 0 rgba(255,40,90,.55), ${-d}px 0 rgba(20,190,255,.55)`;
-    e4.querySelectorAll('.ctx-h > span').forEach((el, i) => anima(el, [
-      { opacity: 0, transform: 'translateX(9vw)', textShadow: RGB(22), filter: 'blur(3px)' },
-      { opacity: 1, transform: 'translateX(0)', textShadow: RGB(0), filter: 'blur(0)' }], { duration: 2200, delay: 500 + i * 180, easing: 'cubic-bezier(.19,1,.22,1)' }));
-    rotulador($('rotu4'), 2400);
+  2: async (modo, g) => {           /* «Antes de [foto] explicarte / cómo te puedo [foto] ayudar, / déjame [Marcos] ponerte / en contexto.» */
+    const e4 = $('e4');
+    const lineas = [...e4.querySelectorAll('.wt-in')], fotos = [...e4.querySelectorAll('.wt-f')];
+    sube(lineas, 550, 150);
+    fotos.forEach((f, i) => {
+      anima(f, [{ width: '0em', margin: '0 -.12em' }, { width: f.classList.contains('wt-yo') ? '1em' : '2.1em', margin: '0 .04em' }], { duration: 1300, delay: 1500 + i * 260, easing: IO });
+      anima(f.querySelector('img'), [{ transform: 'translate(-50%,-50%) scale(1.35)' }, { transform: 'translate(-50%,-50%) scale(1)' }], { duration: 2200, delay: 1500 + i * 260, easing: OUT });
+    });
+    rotulador($('rotu4'), 2900);
     if (modo === 'pan') await pan([$('e3')], e4, g); else corte(e4);
   },
   3: async (modo, g) => {           /* el rotulador de «contexto» crece hasta llenar la pantalla y es el fondo de «Soy Marcos…» */
