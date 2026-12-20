@@ -175,6 +175,75 @@ body.oscuro .capitulo{color:rgba(250,248,244,.55)}
 }
 @media (prefers-reduced-motion:reduce){.fund-foto .caja,.fund-foto img{opacity:1}.fund-foto canvas{display:none}.fund-bio .w{color:var(--papel)}}
 
+
+/* ── Trozo 3 · formación, años, trayectoria y forma de pensar. Formato copiado del «What we offer» de apekon.com:
+   titular de tres líneas (la última en gris) con un texto pequeño a la derecha; a la izquierda, la cifra grande
+   anclada que rueda y una fila de rayas que se enciende; a la derecha, la lista: el punto activo se abre con su
+   texto y sus etiquetas, los demás se quedan en gris. */
+.tray{position:relative;background:linear-gradient(112deg,rgba(255,255,255,0) 14%,rgba(255,255,255,.04) 30%,rgba(255,255,255,0) 44%,rgba(255,255,255,0) 60%,rgba(255,255,255,.03) 78%,rgba(255,255,255,0) 90%),#14120F;color:var(--papel);padding:clamp(110px,18vh,200px) var(--m) 30vh}
+.tray-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.42fr);align-items:end;gap:40px}
+.tray-h{margin:0;font-weight:400;font-size:clamp(44px,6.1vw,118px);line-height:1;letter-spacing:-.04em}
+.tray-h .ln{display:block;overflow:hidden;padding-bottom:.06em}
+.tray-h .ln>span{display:block;transform:translateY(105%);transition:transform 1.1s cubic-bezier(.19,1,.22,1)}
+.tray-h .ln:nth-child(2)>span{transition-delay:.08s}.tray-h .ln:nth-child(3)>span{transition-delay:.16s;color:rgba(250,248,244,.5)}
+.tray-h.vis .ln>span{transform:none}
+.tray-p{margin:0 0 .6em;font-size:clamp(14px,1.05vw,18px);line-height:1.55;color:rgba(250,248,244,.66);max-width:24em}
+.tray-grid{display:grid;grid-template-columns:minmax(0,.37fr) minmax(0,.63fr);margin-top:clamp(50px,9vh,110px)}
+.tray-num{position:sticky;top:30vh;align-self:start;height:max-content}
+.tray-num .cifra{position:relative;display:inline-block;font-weight:400;font-size:clamp(90px,12.5vw,240px);line-height:.9;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.tray-num .rueda{display:block;height:.9em;overflow:hidden}
+.tray-num .rueda span{display:block;transition:transform .8s cubic-bezier(.77,0,.175,1)}
+.tray-num sup{position:absolute;right:-2.6em;top:.2em;font:400 11px/1 'IBM Plex Mono',monospace;letter-spacing:.1em;color:rgba(250,248,244,.5)}
+.tray-num .rayas{display:flex;gap:7px;margin-top:18px}
+.tray-num .rayas i{width:clamp(18px,1.8vw,30px);height:1.5px;background:rgba(250,248,244,.22);transition:background .5s ease}
+.tray-num .rayas i.on{background:var(--papel)}
+.tray-list{list-style:none;margin:0;padding:0}
+.tray-list>li{position:relative;padding:clamp(18px,2.6vh,28px) 0 clamp(40px,6vh,70px);border-top:1px solid rgba(250,248,244,.16);transition:border-color .5s ease}
+.tray-list>li.on{border-top-color:var(--papel)}
+.tray-list .k{display:block;font:400 10px/1 'IBM Plex Mono',monospace;letter-spacing:.12em;color:rgba(250,248,244,.45);margin-bottom:12px}
+.tray-list h3{margin:0;padding-left:clamp(14px,1.2vw,22px);font-weight:400;font-size:clamp(22px,2.15vw,40px);line-height:1.1;letter-spacing:-.025em;color:rgba(250,248,244,.32);transition:color .5s ease}
+.tray-list>li.on h3{color:var(--papel)}
+.tray-list .det{display:grid;grid-template-rows:0fr;transition:grid-template-rows .7s cubic-bezier(.77,0,.175,1)}
+.tray-list>li.on .det{grid-template-rows:1fr}
+.tray-list .det>div{overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:30px}
+.tray-list .det p{margin:18px 0 0;max-width:26em;font-size:clamp(15px,1.2vw,20px);line-height:1.6;color:rgba(250,248,244,.72)}
+.tray-list .det ul{list-style:none;margin:18px 0 0;padding:0;text-align:right;white-space:nowrap;font-size:clamp(13px,.95vw,16px);line-height:1.75;color:rgba(250,248,244,.72)}
+@media (max-width:760px){
+ .tray-top,.tray-grid{grid-template-columns:1fr}
+ .tray-num{display:none}
+ .tray-list .det>div{grid-template-columns:1fr;gap:0}
+ .tray-list .det ul{text-align:left}
+}
+@media (prefers-reduced-motion:reduce){.tray-h .ln>span{transform:none}.tray-list .det{grid-template-rows:1fr}.tray-list h3{color:var(--papel)}}
+
+
+/* ── Trozo 4 · «Ahora que ya sabes quién soy, vamos al lío». Formato copiado del final de «What we offer» de
+   apekon.com («Ideas, put to work.»: la segunda parte en gris) y su tarjeta clara de esquinas redondas que sube
+   desde abajo; aquí la tarjeta es el papel de GastroGoan con el mensaje y el rotulador de la casa. */
+.lio{position:relative;background:#14120F;color:var(--papel);padding:0 var(--m) clamp(60px,10vh,120px)}
+.lio-h{margin:0;font-weight:400;font-size:clamp(40px,5.6vw,108px);line-height:1.02;letter-spacing:-.04em}
+.lio-h .ln{display:block;overflow:hidden;padding:0 .1em .22em 0;margin-bottom:-.14em}
+.lio-h .ln>span{display:block;transform:translateY(105%);transition:transform 1.1s cubic-bezier(.19,1,.22,1)}
+.lio-h .ln:nth-child(2)>span{transition-delay:.1s;color:rgba(250,248,244,.5)}
+.lio-h.vis .ln>span{transform:none}
+.lio-h .bc{position:relative;display:inline-block;isolation:isolate;transition:color .5s ease .9s}
+.lio-h .bc .rotu{bottom:-.04em;height:1.02em;left:-.12em;right:-.14em;transition:clip-path .6s cubic-bezier(.25,.46,.45,.94) .9s}
+.lio-h.vis .bc{color:var(--tinta)}
+.lio-h.vis .bc .rotu{clip-path:inset(0)}
+.lio-h .bc .rotu path{fill:var(--salvia2,#C9D6C9);fill-opacity:1}
+.tarjeta{position:relative;margin:0 clamp(10px,2.2vw,32px);border-radius:16px 16px 0 0;background:linear-gradient(112deg,rgba(28,26,23,.04) 0%,rgba(28,26,23,0) 24%,rgba(255,255,255,.7) 40%,rgba(28,26,23,0) 56%,rgba(28,26,23,.03) 80%),var(--crema);color:var(--tinta);min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:clamp(80px,14vh,160px) clamp(18px,4vw,80px);will-change:transform}
+.lio-wrap{background:linear-gradient(112deg,rgba(255,255,255,0) 14%,rgba(255,255,255,.04) 30%,rgba(255,255,255,0) 44%,rgba(255,255,255,0) 60%,rgba(255,255,255,.03) 78%,rgba(255,255,255,0) 90%),#14120F}
+.lio{background:transparent!important}
+.tarjeta .final{position:static;transform:none;margin:0}
+.tarjeta .final .fs{transition:transform 1.1s cubic-bezier(.19,1,.22,1);transition-delay:var(--d,0ms)}
+.tarjeta .final.vis .fs{transform:none}
+.tarjeta .final .bc{position:relative;display:inline-block;isolation:isolate}
+.tarjeta .final .bc .rotu{transition:clip-path .6s cubic-bezier(.25,.46,.45,.94) 1.5s}
+.tarjeta .final.vis .bc .rotu{clip-path:inset(0)}
+.tarjeta .final .bc .rotu path{fill-opacity:.3}
+@media (max-width:760px){.tarjeta{margin:0 8px;border-radius:12px 12px 0 0;padding:90px 18px}.lio-h{font-size:clamp(38px,11vw,60px)}}
+@media (prefers-reduced-motion:reduce){.lio-h .ln>span,.tarjeta .final .fs{transform:none}}
+
 /* ── Trozo 1 · «Te pongo en contexto». Formato copiado de apekon.com («We see the business / behind the technology»):
    el oscuro se rompe en triángulos que crecen desde el centro (su shader awkTriangle: rejilla de 30px, umbral por
    distancia + ruido, línea gris en el frente), el titular en dos líneas con la segunda desplazada y en gris entra
@@ -248,6 +317,25 @@ body.libre{height:auto;overflow:auto}
  </section>
  <section class="fund-bio" aria-label="Quién es Marcos">
   <p id="fundBio"><span class="et">(Detrás de GastroGoan)</span>GastroGoan lo dirige Marcos González, especialista en gestión integral de negocios gastronómicos, con más de 15 años de experiencia en el sector de la hostelería. Su especialidad abarca la dirección del negocio, el control económico, los equipos y la operativa diaria.</p>
+ </section>
+ <section class="tray" id="tray" aria-label="Experiencia, formación y forma de pensar">
+  <div class="tray-top">
+   <h2 class="tray-h" id="trayH"><span class="ln"><span>La experiencia.</span></span><span class="ln"><span>La formación.</span></span><span class="ln"><span>La forma de pensar.</span></span></h2>
+   <p class="tray-p">Lo que hay detrás de cada cosa que te voy a proponer.</p>
+  </div>
+  <div class="tray-grid">
+   <div class="tray-num" aria-hidden="true"><span class="cifra"><span class="rueda"><span id="trayRueda">01<br>02<br>03<br>04</span></span><sup>/04</sup></span><div class="rayas" id="trayRayas"><i class="on"></i><i></i><i></i><i></i></div></div>
+   <ol class="tray-list" id="trayList">
+    <li class="on"><span class="k">01</span><h3>Más de 15 años en la hostelería</h3><div class="det"><div><p>En el sector de la hostelería, especializado en la gestión integral de negocios gastronómicos.</p><ul><li>Hostelería</li><li>Gestión integral</li><li>Negocios gastronómicos</li></ul></div></div></li>
+    <li><span class="k">02</span><h3>Formación en escuelas de referencia</h3><div class="det"><div><p>Una formación construida para entender el negocio desde dentro.</p><ul><li>2 titulaciones de grado medio</li><li>1 titulación de grado superior</li><li>1 máster</li><li>Especialización en gestión</li></ul></div></div></li>
+    <li><span class="k">03</span><h3>Restaurantes y hoteles de alto nivel</h3><div class="det"><div><p>Experiencia profesional en restaurantes y establecimientos hoteleros de alto prestigio y exigencia.</p><ul><li>Restaurantes</li><li>Establecimientos hoteleros</li><li>Alto prestigio y exigencia</li></ul></div></div></li>
+    <li><span class="k">04</span><h3>Una visión global del negocio</h3><div class="det"><div><p>Un buen negocio no depende únicamente de lo que sucede en la cocina, sino de cómo funciona todo lo que hay detrás.</p><ul><li>Dirección y gestión</li><li>Control económico y rentabilidad</li><li>Organización de equipos</li><li>Planificación y operativa diaria</li><li>Optimización de recursos</li><li>Mejora de procesos</li></ul></div></div></li>
+   </ol>
+  </div>
+ </section>
+ <section class="lio-wrap" id="lio" aria-label="Vamos al lío">
+  <div class="lio"><h2 class="lio-h" id="lioH"><span class="ln"><span>Ahora que ya sabes quién soy,</span></span><span class="ln"><span><span class="bc">vamos al lío<span class="rotu" id="rotu3"></span></span>.</span></span></h2></div>
+  <div class="tarjeta" id="tarjeta"><p class="final" id="finalP"><span class="f1"><span class="fm"><span class="fs">Demasiadas cosas que gestionar.</span></span></span><span class="f2"><span class="fm"><span class="fs" style="--d:380ms">Un solo método</span></span><span class="fm"><span class="fs" style="--d:490ms">para tenerlo todo</span></span><span class="fm"><span class="fs" style="--d:600ms"><span class="bc">bajo control<span class="rotu" id="rotu2"></span></span><span class="punto2">.</span></span></span></span></p></div>
  </section>
 </div>
 <p class="capitulo" id="capitulo" aria-hidden="true"><i></i><span>01 &nbsp;Contexto</span></p>
@@ -618,13 +706,57 @@ function pinta() {
   const enFund = r.top < vh * .5 && rb.bottom > vh * .5;
   document.body.classList.toggle('oscuro', enFund);
   const cap = document.querySelector('#capitulo span');
-  const txt = enFund ? '02 &nbsp;Quién soy' : '01 &nbsp;Contexto';
-  if (cap.innerHTML !== txt) cap.innerHTML = txt;
+  const txt = enFund ? '02 &nbsp;Quién soy' : (r.top > vh * .5 ? '01 &nbsp;Contexto' : null);
+  if (txt && cap.innerHTML !== txt) cap.innerHTML = txt;
 }
 let pend = false;
 addEventListener('scroll', () => { if (!pend) { pend = true; requestAnimationFrame(() => { pend = false; pinta(); }); } }, { passive: true });
 addEventListener('resize', pinta);
 pinta();
+})();
+</script>
+
+<script>
+/* ── Trozo 3 · motor: el punto activo es el último que ha pasado la mitad de la pantalla (Apekon) ── */
+(() => {
+const lis = [...document.querySelectorAll('#trayList > li')], rueda = document.getElementById('trayRueda'), rayas = [...document.querySelectorAll('#trayRayas i')];
+const h = document.getElementById('trayH');
+new IntersectionObserver((es, o) => es.forEach(e => { if (e.isIntersecting) { h.classList.add('vis'); o.disconnect(); } }), { threshold: .3 }).observe(h);
+let actual = 0;
+rueda.style.transform = 'translateY(0)';
+function pinta() {
+  const mitad = innerHeight * .5; let k = 0;
+  lis.forEach((li, i) => { if (li.getBoundingClientRect().top < mitad) k = i; });
+  if (k !== actual) {
+    actual = k;
+    lis.forEach((li, i) => li.classList.toggle('on', i === k));
+    rueda.style.transform = `translateY(${-k * .9}em)`;
+    rayas.forEach((r, i) => r.classList.toggle('on', i <= k));
+  }
+  const tr = document.getElementById('tray').getBoundingClientRect();
+  if (tr.top < innerHeight * .5 && tr.bottom > innerHeight * .5) { const c = document.querySelector('#capitulo span'); if (!c.innerHTML.startsWith('03')) c.innerHTML = '03 &nbsp;Trayectoria'; }
+}
+let pend = false;
+addEventListener('scroll', () => { if (!pend) { pend = true; requestAnimationFrame(() => { pend = false; pinta(); }); } }, { passive: true });
+})();
+</script>
+
+<script>
+/* ── Trozo 4 · motor: el titular sube al verse, la tarjeta sube algo más rápida que el scroll (Apekon) ── */
+(() => {
+const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
+['rotu2', 'rotu3'].forEach(id => document.getElementById(id).innerHTML = document.getElementById('rotu').innerHTML);
+const ver = (el, t) => new IntersectionObserver((es, o) => es.forEach(e => { if (e.isIntersecting) { el.classList.add('vis'); o.disconnect(); } }), { threshold: t }).observe(el);
+ver(document.getElementById('lioH'), .4); ver(document.getElementById('finalP'), .4);
+const tar = document.getElementById('tarjeta');
+function pinta() {
+  const r = tar.getBoundingClientRect(), vh = innerHeight;
+  const k = Math.min(1, Math.max(0, (vh - r.top) / vh));
+  if (!reducido) tar.style.transform = `translate3d(0,${(1 - k) * 12}vh,0)`;
+  if (r.top < 60) document.body.classList.add('papel'); else if (r.top < vh) document.body.classList.remove('papel');
+  if (r.top < vh * .5) { const c = document.querySelector('#capitulo span'); if (!c.innerHTML.startsWith('04')) c.innerHTML = '04 &nbsp;Vamos al lío'; }
+}
+addEventListener('scroll', () => requestAnimationFrame(pinta), { passive: true });
 })();
 </script>
 </body>
