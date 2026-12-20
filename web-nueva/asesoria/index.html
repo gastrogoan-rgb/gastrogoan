@@ -140,6 +140,41 @@ body.papel .marca i{background:var(--oliva)}
  .fondo::after{background:linear-gradient(0deg,rgba(18,16,13,.92) 0%,rgba(18,16,13,.78) 30%,rgba(18,16,13,.4) 60%,rgba(18,16,13,.3) 100%)}}
 @media (max-width:700px){.marca{display:none}h1{font-size:clamp(40px,12.4vw,76px)}}
 .rotu-tpl{display:none}
+
+/* ── Trozo 2 · Marcos. Formato copiado del «The founder» de apekon.com: el retrato se construye en triángulos
+   desde abajo (el mismo shader del trozo 1, ahora con la foto) y se asienta en un rectángulo negro; el nombre en
+   dos líneas, la segunda desplazada, sube por delante de la foto y luego corre más que ella; después, un párrafo
+   grande con su etiqueta entre paréntesis que pasa a blanco palabra a palabra. */
+.fund{position:relative;height:250vh;background:linear-gradient(112deg,rgba(255,255,255,0) 18%,rgba(255,255,255,.045) 33%,rgba(255,255,255,0) 46%,rgba(255,255,255,0) 64%,rgba(255,255,255,.03) 80%,rgba(255,255,255,0) 92%),#14120F;color:var(--papel)}
+.fund-pin{background:inherit}
+.fund-pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.fund-foto{position:absolute;z-index:1;left:50%;top:10vh;width:min(37vw,57vh,600px);aspect-ratio:5/7;transform:translateX(-50%);will-change:transform}
+.fund-foto .caja{position:absolute;inset:0;background:#0B0A09;opacity:0;transition:opacity .8s ease}
+.fund-foto.hecha .caja{opacity:1}
+.fund-foto canvas,.fund-foto img{position:absolute;inset:0;width:100%;height:100%}
+.fund-foto img{object-fit:contain;object-position:50% 0;padding:13% 19% 0;opacity:0;filter:contrast(1.14) brightness(.84);-webkit-mask-image:linear-gradient(#000 60%,transparent 90%);mask-image:linear-gradient(#000 60%,transparent 90%)}
+.fund-foto::after{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(11,10,9,0) 70%,rgba(11,10,9,.65));pointer-events:none}
+.fund-foto.hecha img{opacity:1}
+.fund-foto.hecha canvas{opacity:0;transition:opacity .4s ease .1s}
+.fund-nombre{position:absolute;z-index:2;left:var(--m);right:var(--m);top:55vh;margin:0;font-weight:400;font-size:clamp(64px,11.5vw,220px);line-height:.92;letter-spacing:-.045em;pointer-events:none;will-change:transform}
+.fund-nombre span{display:block;width:max-content;will-change:transform}
+.fund-nombre .n2{margin-left:clamp(60px,27vw,520px)}
+.fund-bio{position:relative;background:#14120F;color:var(--papel);padding:clamp(40px,8vh,90px) var(--m) clamp(120px,22vh,240px)}
+.fund-bio p{margin:0;max-width:24em;font-size:clamp(24px,2.6vw,50px);line-height:1.22;letter-spacing:-.025em;text-indent:clamp(120px,13vw,240px);position:relative}
+.fund-bio .et{position:absolute;left:0;top:.75em;text-indent:0;font:400 11px/1 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(250,248,244,.45)}
+.fund-bio .w{color:rgba(250,248,244,.18);transition:color .35s ease}
+.fund-bio .w.on{color:var(--papel)}
+body.oscuro .capitulo{color:rgba(250,248,244,.55)}
+@media (max-width:760px){
+ .fund{height:200vh}
+ .fund-foto{top:12vh;width:min(66vw,46vh)}
+ .fund-nombre{top:auto;bottom:10vh;font-size:clamp(52px,17vw,90px)}
+ .fund-nombre .n2{margin-left:14vw}
+ .fund-bio p{font-size:clamp(22px,6.4vw,30px);text-indent:0}
+ .fund-bio .et{position:static;display:block;margin-bottom:16px}
+}
+@media (prefers-reduced-motion:reduce){.fund-foto .caja,.fund-foto img{opacity:1}.fund-foto canvas{display:none}.fund-bio .w{color:var(--papel)}}
+
 /* ── Trozo 1 · «Te pongo en contexto». Formato copiado de apekon.com («We see the business / behind the technology»):
    el oscuro se rompe en triángulos que crecen desde el centro (su shader awkTriangle: rejilla de 30px, umbral por
    distancia + ruido, línea gris en el frente), el titular en dos líneas con la segunda desplazada y en gris entra
@@ -205,7 +240,15 @@ body.libre{height:auto;overflow:auto}
    <p class="ctx-p" id="ctxP">Soy Marcos. Llevo más de 15 años en la hostelería, formado en escuelas de referencia y con experiencia en restaurantes y hoteles de alto prestigio. Y he aprendido algo: un negocio gastronómico no funciona solo por lo que pasa en la cocina, sino por todo lo que hay detrás.</p>
   </div>
  </section>
- <section class="siguiente" id="siguiente" aria-hidden="true"></section>
+ <section class="fund" id="fund" aria-label="Marcos González">
+  <div class="fund-pin">
+   <figure class="fund-foto" id="fundFoto" style="margin:0"><div class="caja"></div><canvas aria-hidden="true"></canvas><img src="img/marcos.webp" alt="Marcos González" decoding="async"></figure>
+   <h2 class="fund-nombre" id="fundNombre" aria-label="Marcos González"><span class="n1">Marcos</span><span class="n2">González</span></h2>
+  </div>
+ </section>
+ <section class="fund-bio" aria-label="Quién es Marcos">
+  <p id="fundBio"><span class="et">(Detrás de GastroGoan)</span>GastroGoan lo dirige Marcos González, especialista en gestión integral de negocios gastronómicos, con más de 15 años de experiencia en el sector de la hostelería. Su especialidad abarca la dirección del negocio, el control económico, los equipos y la operativa diaria.</p>
+ </section>
 </div>
 <p class="capitulo" id="capitulo" aria-hidden="true"><i></i><span>01 &nbsp;Contexto</span></p>
 <script src="lib/lenis.min.js"></script>
@@ -409,7 +452,7 @@ const $ = id => document.getElementById(id);
 /* El shader de apekon.com (awkTriangle + su relleno), en WebGL puro: cada triángulo de la rejilla aparece cuando el
    frente (uReveal) pasa su umbral (distancia al centro + ruido), crece desde su centro y deja una línea gris. */
 const FRAG = `precision highp float;
-uniform float uReveal,uDpr;uniform vec2 uCentre,uHalf;uniform vec3 uColor;
+uniform float uReveal,uDpr,uUseTex;uniform vec2 uCentre,uHalf,uSize;uniform vec3 uColor;uniform sampler2D uTex;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float nz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
 /* awkTriangle de Apekon + su relleno: devuelve el color y la opacidad de este punto */
@@ -431,8 +474,10 @@ vec4 forma(vec2 cp){
   float fill=smoothstep(n+.24,n+.32,a);
   float body=max(inTri*step(.001,s),fill);
   float lines=grid*((1.-fill)*.3+front*.5);
-  vec3 tri=vec3(.5+.5*h(cell+9.1));
-  vec3 col=mix(tri,uColor,fill)*body+vec3(.75)*lines*(1.-body);
+  vec3 base=uColor;
+  if(uUseTex>.5){vec4 t=texture2D(uTex,clamp(cp/uSize,0.,1.));base=mix(uColor,t.rgb,t.a);}
+  vec3 tri=uUseTex>.5?mix(vec3(.5+.5*h(cell+9.1)),base*1.25,.55):vec3(.5+.5*h(cell+9.1));
+  vec3 col=mix(tri,base,fill)*body+vec3(.75)*lines*(1.-body);
   return vec4(col,max(body,lines));
 }
 void main(){
@@ -443,7 +488,7 @@ void main(){
   vec4 r=forma(cp+dir*amt),g=forma(cp),b=forma(cp-dir*amt);
   gl_FragColor=vec4(r.r,g.g,b.b,max(r.a,max(g.a,b.a)));
 }`;
-function triangulos(canvas) {
+function triangulos(canvas, img) {
   const gl = canvas.getContext('webgl', { premultipliedAlpha: false, alpha: true });
   if (!gl) return null;
   const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return s; };
@@ -454,17 +499,28 @@ function triangulos(canvas) {
   const ap = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 2, gl.FLOAT, false, 0, 0);
   const U = n => gl.getUniformLocation(pr, n);
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  let conTex = 0;
+  if (img) {
+    const tx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    const sube = () => { gl.bindTexture(gl.TEXTURE_2D, tx); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); conTex = 1; };
+    (img instanceof HTMLCanvasElement || (img.complete && img.naturalWidth)) ? sube() : img.addEventListener('load', sube);
+  }
   return {
     draw(rev, centre, half, color) {
-      const d = Math.min(devicePixelRatio || 1, 2), W = innerWidth, Hh = innerHeight;
-      if (canvas.width !== Math.round(W * d)) { canvas.width = Math.round(W * d); canvas.height = Math.round(Hh * d); }
+      const d = Math.min(devicePixelRatio || 1, 2), W = canvas.clientWidth || innerWidth, Hh = canvas.clientHeight || innerHeight;
+      if (canvas.width !== Math.round(W * d) || canvas.height !== Math.round(Hh * d)) { canvas.width = Math.round(W * d); canvas.height = Math.round(Hh * d); }
       gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform1f(U('uReveal'), rev); gl.uniform1f(U('uDpr'), d); gl.uniform2f(U('uCentre'), centre[0], centre[1]);
       gl.uniform2f(U('uHalf'), half[0], half[1]); gl.uniform3f(U('uColor'), color[0], color[1], color[2]);
+      gl.uniform2f(U('uSize'), W, Hh); gl.uniform1f(U('uUseTex'), conTex); gl.uniform1i(U('uTex'), 0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
   };
 }
+window.triangulosGG = triangulos;
 const easeIO = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;   /* la curva de Apekon (SP) */
 const CREMA = [250 / 255, 248 / 255, 244 / 255];
 
@@ -507,6 +563,68 @@ window.contexto = () => {
     if (e < 1) requestAnimationFrame(paso); else terminar();
   })(t0);
 };
+})();
+</script>
+
+<script>
+/* ── Trozo 2 · motor: todo ligado al scroll, como en Apekon ── */
+(() => {
+const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+const fund = $('fund'), foto = $('fundFoto'), nombre = $('fundNombre'), n1 = nombre.querySelector('.n1'), n2 = nombre.querySelector('.n2');
+const canvas = foto.querySelector('canvas'), img = foto.querySelector('img');
+const bio = $('fundBio');
+// el párrafo, palabra a palabra (la etiqueta se queda aparte)
+const et = bio.querySelector('.et'); et.remove();
+bio.innerHTML = bio.textContent.trim().split(/\s+/).map(w => `<span class="w">${w}</span>`).join(' '); bio.prepend(et);
+const palabras = [...bio.querySelectorAll('.w')];
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), map = (v, a, b) => clamp((v - a) / (b - a));
+const outE = t => 1 - Math.pow(1 - t, 4), inOut = t => .5 - .5 * Math.cos(Math.PI * t);
+let tri = null;
+/* la foto tal y como queda al final (encajada abajo, con aire), para que los triángulos la muestren igual */
+function componer() {
+  const W = foto.clientWidth, H = foto.clientHeight, c = document.createElement('canvas'), d = 2;
+  c.width = W * d; c.height = H * d; const g = c.getContext('2d');
+  const pt = W * .13, ps = W * .19, aw = W - 2 * ps, ah = H - pt;
+  g.filter = 'contrast(1.14) brightness(.84)';
+  const k = Math.min(aw / img.naturalWidth, ah / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
+  g.drawImage(img, (ps + (aw - w) / 2) * d, pt * d, w * d, h * d);
+  const gr = g.createLinearGradient(0, 0, 0, H * d); gr.addColorStop(.6, '#000'); gr.addColorStop(.9, 'rgba(0,0,0,0)');
+  g.globalCompositeOperation = 'destination-in'; g.fillStyle = gr; g.fillRect(0, 0, W * d, H * d);
+  return c;
+}
+img.addEventListener('load', () => requestAnimationFrame(pinta));
+function pinta() {
+  const r = fund.getBoundingClientRect(), vh = innerHeight, rec = r.height - vh;
+  const p = clamp(-r.top / rec);                       /* 0 al entrar la sección arriba, 1 al soltarse */
+  const entra = clamp((vh - r.top) / vh);              /* 0→1 mientras sube desde abajo */
+  // el retrato se construye en triángulos desde abajo (centro inferior de la caja)
+  if (!tri && window.triangulosGG && img.complete && img.naturalWidth) tri = window.triangulosGG(canvas, componer());
+  const rev = reducido ? 1 : .05 + .65 * inOut(map(entra, .35, 1) * .55 + map(p, 0, .3) * .45);
+  if (tri) { const W = canvas.clientWidth, H = canvas.clientHeight; tri.draw(rev, [W / 2, 0], [W * .62, H * .62], [11 / 255, 10 / 255, 9 / 255]); }
+  foto.classList.toggle('hecha', rev > .69);
+  // el nombre sube desde abajo por delante de la foto; la segunda línea, algo después
+  const a1 = outE(map(entra, .45, 1)), a2 = outE(map(entra, .55, 1) * .7 + map(p, 0, .15) * .3);
+  // y al soltarse, el nombre corre más que la foto (paralaje)
+  const sale = map(p, .55, 1);
+  n1.style.transform = `translate3d(0,${(1 - a1) * 60}vh,0)`;
+  n2.style.transform = `translate3d(0,${(1 - a2) * 70}vh,0)`;
+  nombre.style.transform = `translate3d(0,${-sale * 55}vh,0)`;
+  foto.style.transform = `translate3d(-50%,${-sale * 22}vh,0)`;
+  // el párrafo pasa a blanco al leerlo
+  const rb = bio.getBoundingClientRect(), k = clamp((vh * .85 - rb.top) / (rb.height + vh * .35));
+  const n = Math.round(k * palabras.length); palabras.forEach((w, i) => w.classList.toggle('on', reducido || i < n));
+  // el capítulo de abajo a la izquierda
+  const enFund = r.top < vh * .5 && rb.bottom > vh * .5;
+  document.body.classList.toggle('oscuro', enFund);
+  const cap = document.querySelector('#capitulo span');
+  const txt = enFund ? '02 &nbsp;Quién soy' : '01 &nbsp;Contexto';
+  if (cap.innerHTML !== txt) cap.innerHTML = txt;
+}
+let pend = false;
+addEventListener('scroll', () => { if (!pend) { pend = true; requestAnimationFrame(() => { pend = false; pinta(); }); } }, { passive: true });
+addEventListener('resize', pinta);
+pinta();
 })();
 </script>
 </body>
