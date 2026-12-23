@@ -4,10 +4,10 @@
 
 **Qué se entrega ahora:** entrada + primera pantalla. Nada más.
 1. Entrada con la coreografía de onioncreative.studio (aprobada): letras que suben, cuadrado que se abre, tres imágenes, pantalla llena.
-2. Enlace: la foto se corta en seis y cada trozo sube a su hueco mientras el nombre crece abajo.
-3. Pantalla fija, sin scroll, al estilo de dirtyhands.space: seis huecos arriba, una línea con lo justo, y `gastrogoan.` a todo lo ancho.
+2. Enlace: la salsa se corta en seis y cada trozo sube a su hueco mientras el nombre crece abajo.
+3. Pantalla fija, sin scroll, al estilo de dirtyhands.space: seis huecos arriba, los dos corchetes, y `gastrogoan.` a todo lo ancho.
 
-**Orden fijado por el dueño (23/12):** la entrada empieza con «gastrogoan.» solo → asesoría → app → le petit comité → otra foto distinta que llena la pantalla y se corta. Huecos: Sobre mí · Mentalidad · El libro · [ Asesoría · App · Le Petit Comité ] con el corchete «Servicios».
+**Orden fijado por el dueño (23/12):** «gastrogoan.» solo → asesoría → app → le petit comité → la salsa cae sobre la foto y llena la pantalla (NUNCA una foto en la transición) → corte en seis → huecos iguales de alto, sin vacío debajo. Dos grupos con un corchete debajo y el nombre en el hueco del medio: Sobre mí (Trayectoria · Mentalidad · El libro) y Servicios (Asesoría · App · Le Petit Comité).
 
 **Reglas que ya me ha corregido (no repetir)**
 - La referencia se replica igual. Solo cambian la letra y el contenido.
