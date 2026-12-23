@@ -248,7 +248,7 @@ const giroT=c=>{const t=tramo(c,.04,R.gira);return E(t)*.8+t*t*(3-2*t)*.2};
 function rueda3(c){const act=c>0,i0=sec,cie=E(tramo(c,R.cierra,R.dCi)),ab=tramo(c,R.abre,R.dA),fin=c>=R.fin,ft0=FOTOS[i0],PI=Math.PI;
  tela.style.visibility=act&&!(fin&&ft0)?'visible':'hidden';secf.style.visibility=fin&&ft0?'visible':'hidden';secc.classList.toggle('ya',c>R.texto-.3);
  HU.forEach((h,i)=>{const e=E(tramo(c,Math.abs(i-i0)*.03,.4));h.firstChild.style.visibility=act?'hidden':'visible';h.lastChild.style.opacity=1-e;h.lastChild.style.transform=e?`translateY(${e*-8}px)`:'';h.style.pointerEvents=act?'none':'auto'});
- COR.forEach((k,i)=>{const e=1-E(tramo(c,i*.06,.6));k.e.style.setProperty('--y',E(lim(e*3-2)));k.e.style.setProperty('--x',lim(e*1.5));k.t.style.transform=e===1?'':`translateY(${(1-e)*125}%)`});
+ COR.forEach((k,i)=>{const e=1-E(tramo(c,i*.06,.6));k.e.style.setProperty('--y',E(lim(e*3-2)));k.e.style.setProperty('--x',lim(e*1.5));k.t.style.transform=e===1?'':`translateY(${(1-e)*125}%)`;k.e.style.visibility=e<=0?'hidden':'visible'});
  wa.style.opacity=1-tramo(c,0,.25);wa.style.pointerEvents=act?'none':'auto';
  /* el nombre: en negativo mientras las cartas le pasan por debajo; luego las letras se sueltan y caen por su peso */
  logo.style.mixBlendMode=act?'difference':'';logo.style.color=act?'#fff':'#000';PT.style.background=act?'rgb(181,156,173)':'rgb(74,99,82)';logo.style.pointerEvents=act?'none':'auto';logo.classList.toggle('suelta',c>R.cae);
