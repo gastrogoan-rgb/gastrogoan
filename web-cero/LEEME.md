@@ -44,3 +44,10 @@
 - Miradas y descartadas: Berasategui, Ramsay, Quique Dacosta (texto y fotos sin más), Dennis Snellenberg, Cyd Stumpel, Niccolò Miranda, Aristide Benoist.
 - NO hay ni un dato escrito de la trayectoria del dueño en el repositorio: se lo tiene que contar él. No inventar.
 - jorgerieraflores.com (del dueño, 23/12): titular partido por la foto de los ojos, notas a mano que se escriben solas, lista «lo que hago | cuándo me llaman», polaroids que se mueven con «Ordenar» y «Barajar», tono con humor. Mezcla acordada para Trayectoria: DualFroz + Mugaritz + esta, siempre con el estilo de la portada (blanco, negro, verde). Antes de montar cada bloque se cierra con el dueño QUÉ entra.
+
+## Trayectoria: el viaje (`viaje.js`)
+- Idea del dueño (23/12): la página se pone en marcha sola, dice qué día es hoy y cuántos días hace que empezó, y rebobina hasta 2012 (escuela de hostelería de Castelldefels, 16 años). De ahí se irá montando el resto hacia delante. Norma suya: NADA de párrafos, todo visual, frases cortas y bien dichas.
+- `ggViaje(segundos)` enseña un instante; los tiempos están en `VT`. Los días se calculan con la fecha de quien entra.
+- **`V_INICIO` es PROVISIONAL (17/09/2012)**: falta el día exacto. La polaroid espera una foto suya de entonces.
+- Ideas de origen: año que retrocede (Web Rewind, de Opera) y luz de ventana (Sunlit). Código propio.
+- Seguridad: a más de ~2 días por segundo la noche y el día se funden en luz continua (`conc`). No quitarlo: un parpadeo de más de 3 por segundo a pantalla completa puede provocar crisis epilépticas.
