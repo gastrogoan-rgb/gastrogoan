@@ -72,3 +72,11 @@
 - Textos PROPUESTOS, pendientes de su visto bueno.
 - **Bloque 2 (siguiente)**: la trayectoria en formato VÍDEO que empieza y acaba y cuenta toda la historia, sin fotos de fondo.
 - Lo rechazado está en `antes/` (viaje, paradas y fotos): no se publica; sirve por los años y el orden de la historia.
+
+## Trayectoria · bloque 2: la formación (`formacion.js`, 24/12)
+- El dueño dio por bueno el estilo del bloque 1 («ahora sí vamos guay») y pasó dos textos largos; se condensaron en tres frases con sus palabras. «¿Quién soy?» se convierte en «Soy Marcos.» con el scroll.
+- Todo lo mueve el scroll y cada efecto SIGNIFICA lo que cuenta: el año gira hacia atrás; un «Grado medio» se parte en dos; «Grado superior» sube en escalera; Aponiente y ABaC se cruzan en un muro; los números se descifran en «Máster»; lo aprendido cae y se coge y se lanza (matter.js 0.20, MIT, dentro del fichero).
+- `ggFo(0…10.3)` enseña un instante. Tramos en `FR`; ritmo en `FU` (también en el alto `.fo-largo` del CSS: cambiarlos a la vez).
+- La nota a mano va anclada para que la flecha no pise letras: lo comprueba el recorrido (`foreal.mjs`, borrador de sesión).
+- **Por confirmar**: años 2015/2017/2018 y el día exacto de 2012. Lo que cae son temas que ha nombrado él, NO títulos.
+- **Siguiente (bloque 3)**: 2019 Morro Fino food truck → covid → local → gestión → Europa → hoy.

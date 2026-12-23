@@ -70,16 +70,25 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .sec.clara .volver{color:#fff;pointer-events:auto}.sec.clara .volver span{background-image:linear-gradient(#fff,#fff)}.sec.clara .papel{pointer-events:none;overflow:visible}
 #yo{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;background:#111;color:#fff;outline:none;scrollbar-width:none;-webkit-overflow-scrolling:touch;--alto:100vh}
 #yo[hidden]{display:none}#yo::-webkit-scrollbar{display:none}
-.yo-largo{height:calc(var(--alto)*4.6)}.yo-fijo{position:sticky;top:0;height:var(--alto);overflow:hidden}
-#yoT{position:absolute;left:0;top:0;margin:0;font-weight:700;line-height:.95;letter-spacing:-.052em;text-transform:uppercase;white-space:nowrap;transform-origin:0 0;text-align:center;width:max-content}
-#yoT .q{display:inline-block}
+.yo-largo{height:calc(var(--alto)*4.4)}.yo-fijo{position:sticky;top:0;height:var(--alto);overflow:hidden}
+.yt{position:absolute;left:0;top:0;margin:0;font-weight:700;line-height:.95;letter-spacing:-.052em;text-transform:uppercase;white-space:nowrap;transform-origin:0 0;text-align:center;width:max-content}
+.yt .q,.ft .q{display:inline-block}
 #yoX{position:absolute;text-align:center;line-height:1.5;letter-spacing:-.012em}#yoX p{margin:0 0 1.35em;text-wrap:balance}#yoX p:last-child{margin:0;font-size:1.72em;line-height:1.3;letter-spacing:-.025em}
 .pw{display:inline-block;color:inherit}a.pw{text-decoration:underline;text-decoration-thickness:.06em;text-underline-offset:.16em}
-#yoN{position:absolute;left:0;top:0;font-family:MANO,cursive;line-height:.98;text-transform:uppercase;letter-spacing:.03em;pointer-events:none;white-space:nowrap;text-align:left}
-#yoN span{display:block}#yoN i{visibility:hidden;font-style:normal}
-#yoN svg{position:absolute;right:58%;top:104%;width:2.7em;height:2em;overflow:visible}#yoN path{fill:none;stroke:#fff;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1.1;stroke-dashoffset:1}
+.nota{position:absolute;left:0;top:0;z-index:5;font-family:MANO,cursive;line-height:.98;text-transform:uppercase;letter-spacing:.03em;pointer-events:none;white-space:nowrap;text-align:left}
+.nota span{display:block}.nota i{visibility:hidden;font-style:normal}
+.nota svg{position:absolute;left:-1.5em;top:106%;width:2.5em;height:1.85em;overflow:visible}.nota path{fill:none;stroke:#fff;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1.1;stroke-dashoffset:1}
+.nota.izq svg{left:1em;transform:scaleX(-1)}
+/* Trayectoria · la formación (formacion.js) */
+.fo-largo{height:calc(var(--alto)*(1 + 10.3*.62));position:relative}
+#foA{position:absolute;left:0;top:0;z-index:3;display:flex;line-height:1;pointer-events:none}.od{display:block;width:.592em;height:1em;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 15%,#000 85%,transparent);mask-image:linear-gradient(transparent,#000 15%,#000 85%,transparent)}.od>span{display:block}.od b{display:block;height:1em;text-align:center;font-weight:400}#foA .od:nth-child(n+3) b{font-weight:700}
+#foI,#foD,#foL{position:absolute;margin:0;letter-spacing:-.03em;line-height:1;white-space:nowrap}
+.fe{position:absolute;inset:0;visibility:hidden}.ft{position:absolute;left:0;top:0;isolation:isolate}.ft h3{position:absolute;left:0;top:0;margin:0;font-size:1em;width:max-content;font-weight:700;line-height:.95;letter-spacing:-.052em;text-transform:uppercase;white-space:nowrap;text-align:center}.ft .q{text-align:center}
+.fs{position:absolute;left:0;right:0;margin:0;padding:0 16px;text-align:center;line-height:1.3;letter-spacing:-.025em}.fs>span{display:block;text-wrap:balance}.fs>span+span{opacity:.62}
+.fm{position:absolute;left:0;right:0}.fm p{margin:0;height:.98em;line-height:.98;font-weight:700;letter-spacing:-.05em;white-space:nowrap;width:max-content}.fm p:nth-child(even){color:#111;-webkit-text-stroke:3px #fff;paint-order:stroke fill}
+.pi{position:absolute;left:0;top:0;visibility:hidden;padding:.34em .72em .40em;border-radius:99px;background:#fff;color:#111;font-weight:700;letter-spacing:-.04em;line-height:1.05;white-space:nowrap;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.pi.v{background:#b3e2bf}.pi.cog{cursor:grabbing;z-index:2}
 #yoE{position:absolute;left:50%;bottom:26px;width:1px;height:46px;overflow:hidden}#yoE::after{content:"";position:absolute;inset:0;background:#fff;animation:baja 1.9s cubic-bezier(.7,0,.2,1) infinite}@keyframes baja{0%{transform:translateY(-100%)}55%,100%{transform:translateY(100%)}}
-@media (max-width:699px){#yoT .yl{display:block}#yoT{line-height:.92}#yoN svg{right:auto;left:-1.5em;top:96%}}
+@media (max-width:699px){.yt .yl,.ft .yl{display:block}.yt,.ft h3{line-height:.92}}
 @media (prefers-reduced-motion:reduce){#yoE::after{animation:none}}
 :focus-visible{outline:2px solid #000;outline-offset:4px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -93,8 +102,9 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
   <div class="cor"><b class="iz"></b><p><em>Servicios</em></p><b class="de"></b></div>
   <nav class="wa" id="wa" aria-label="Contacto"><a href="mailto:gastrogoan@gmail.com?subject=Hola%20Marcos" aria-label="Escribir un correo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="2" y="4.5" width="20" height="15" rx="2"/><path d="m2.8 6.2 9.2 7 9.2-7"/></svg></a><a href="https://wa.me/34622390245?text=Hola%20Marcos%2C%20vengo%20de%20la%20web." target="_blank" rel="noopener" aria-label="Escribir por WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></a></nav>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="roto" x="-5%" y="-20%" width="110%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".03 .09" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="4.2" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
-  <section class="sec" id="sec" aria-live="polite"><div class="sec-f" id="secf"></div><div id="yo" tabindex="-1" hidden><div class="yo-largo"><div class="yo-fijo"><h3 id="yoT" aria-label="¿Quién soy?"></h3><div id="yoN" aria-hidden="true"><div></div><svg viewBox="0 0 54 40"><path pathLength="1" d="M50 2C51 22 34 33 6 30"/><path pathLength="1" d="M14 22 5 30 15 37"/></svg></div><div id="yoX"></div><div id="yoE" aria-hidden="true"></div></div></div></div><div class="papel" id="papel"><button type="button" class="volver" id="volver"><span>Volver</span></button><h2 id="tit"></h2></div></section>
+  <section class="sec" id="sec" aria-live="polite"><div class="sec-f" id="secf"></div><div id="yo" tabindex="-1" hidden><div class="yo-largo"><div class="yo-fijo"><h3 id="yoT" class="yt" aria-label="¿Quién soy?"></h3><h3 id="yoT2" class="yt" aria-label="Soy Marcos."></h3><div id="yoN" class="nota" aria-hidden="true"><div></div><svg viewBox="0 0 54 40"><path pathLength="1" d="M50 2C51 22 34 33 6 30"/><path pathLength="1" d="M14 22 5 30 15 37"/></svg></div><div id="yoX"></div><div id="yoE" aria-hidden="true"></div></div></div><div class="fo-largo" id="fo"><div class="yo-fijo"><div id="foE"></div><div id="foA" aria-hidden="true"></div><p id="foI"></p><p id="foD"></p><p id="foL">Formación</p></div></div></div><div class="papel" id="papel"><button type="button" class="volver" id="volver"><span>Volver</span></button><h2 id="tit"></h2></div></section>
 </main>
+<script>{{MATTER}}</script>
 <script>
 (()=>{'use strict';
 const $=i=>document.getElementById(i),IMG=[{{IMG}}],FOTOS={{{FOTOS}}},SERV=['asesoría','app','le petit comité'],SEC=['Trayectoria','Mentalidad','El libro','Asesoría','App','Le Petit Comité'];
@@ -335,8 +345,9 @@ function vuelta(t){const real=(t-(ult||t))/1000,dt=Math.min(.08,real);ult=t;
  requestAnimationFrame(vuelta)}
 /* tocar o pulsar una tecla acelera la entrada */
 const saltar=()=>{if(T>.3&&T<G.corta)prisa=5};logo.addEventListener('click',()=>{if(T>=G.fin&&sec<0&&!quieto){prisa=1;T=0;manual=false}});addEventListener('pointerdown',saltar);addEventListener('keydown',saltar);
-addEventListener('resize',()=>{medir();escena(T);if(sec>=0)rueda3(C);if(yoV>0){yoMedir();yoPinta()}});
+addEventListener('resize',()=>{medir();escena(T);if(sec>=0)rueda3(C);if(yoV>0){yoMedir();yoPinta();foPinta(foU,0)}});
 {{QUIEN}}
+{{FORMACION}}
 window.ggSec=(i,c)=>{manual=true;T=G.fin;escena(T);if(sec!==i){sec=i;montar(i)}reloj=9+c;C=c;rueda3(c)};
 Promise.all([document.fonts.load('400 40px SG'),document.fonts.load('700 40px SG'),document.fonts.load('40px MANO'),...IMG.map(cargar),...Object.keys(FOTOS).flatMap(k=>[cargar(FOTOS[k].bn,3+ +k),cargar(FOTOS[k].color,9+ +k)])]).then(()=>{imprimir();medir();if(quieto||!gl||!tex[2])T=G.fin;escena(T);requestAnimationFrame(vuelta)});
 window.ggVer=t=>{manual=true;T=reloj=t;escena(t)};window.ggOtra=()=>{T=0;manual=false};
