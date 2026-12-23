@@ -8,3 +8,8 @@
 
 ## Tablet de la App
 `tablet/tab.html` (three.js 0.188) + `tablet/render.mjs`: servir la carpeta en el puerto 8971 con `node_modules/three` y `tpv.png` (captura de la app a 1180x820 @2x) al lado. `SC` = carpeta de salida.
+
+## Referencias en estudio (23/12)
+- Entrada: onioncreative.studio (aprobada).
+- Pantalla «mundo GastroGoan», sin scroll: por decidir entre reframehk.com (mosaico oscuro) y dirtyhands.space (blanco, fila de piezas y nombre gigante).
+- **Norma del dueño**: la referencia se replica igual; solo se cambia la letra y el contenido. Nada de dibujos ni de lo anterior.

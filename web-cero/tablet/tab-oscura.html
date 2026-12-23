@@ -1,0 +1,23 @@
+<body style="margin:0"><script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script><script type="module">
+import * as T from 'three';
+const W=1700,H=1700,N=48;
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;r.toneMapping=T.NoToneMapping;
+const s=new T.Scene();s.background=new T.Color('#141312');
+const cam=new T.PerspectiveCamera(24,W/H,.1,100);cam.position.set(0,8.4,2.6);cam.lookAt(.05,0,.05);
+const suelo=new T.Mesh(new T.PlaneGeometry(40,40),new T.MeshStandardMaterial({color:'#22201e',roughness:.95}));suelo.rotation.x=-Math.PI/2;suelo.receiveShadow=true;s.add(suelo);
+const rr=(w,h,q)=>{const f=new T.Shape(),x=-w/2,y=-h/2;f.moveTo(x+q,y);f.lineTo(x+w-q,y);f.absarc(x+w-q,y+q,q,-Math.PI/2,0);f.lineTo(x+w,y+h-q);f.absarc(x+w-q,y+h-q,q,0,Math.PI/2);f.lineTo(x+q,y+h);f.absarc(x+q,y+h-q,q,Math.PI/2,Math.PI);f.lineTo(x,y+q);f.absarc(x+q,y+q,q,Math.PI,1.5*Math.PI);return f};
+const g=new T.Group();s.add(g);const w=3.02,h=2.12;
+const cuerpo=new T.Mesh(new T.ExtrudeGeometry(rr(w,h,.13),{depth:.05,bevelEnabled:true,bevelSize:.022,bevelThickness:.022,bevelSegments:8,curveSegments:32}),new T.MeshStandardMaterial({color:'#23221f',roughness:.38,metalness:.6}));cuerpo.castShadow=true;cuerpo.receiveShadow=true;g.add(cuerpo);
+const cr=new T.Mesh(new T.ShapeGeometry(rr(w,h,.12),32),new T.MeshStandardMaterial({color:'#0f0e0d',roughness:.2}));cr.position.z=.0745;g.add(cr);
+const tx=await new T.TextureLoader().loadAsync('tpv.png');tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=16;tx.minFilter=T.LinearMipmapLinearFilter;
+const pg=new T.ShapeGeometry(rr(w-.17,h-.17,.05),24);const pos=pg.attributes.position,uv=pg.attributes.uv;for(let i=0;i<pos.count;i++)uv.setXY(i,pos.getX(i)/(w-.17)+.5,pos.getY(i)/(h-.17)+.5);
+const pan=new T.Mesh(pg,new T.MeshBasicMaterial({map:tx,color:'#c9c5bd'}));pan.position.z=.076;g.add(pan);
+g.rotation.set(-Math.PI/2+.1,0,.55,'YXZ');g.position.set(0,.26,.05);
+const apoyo=new T.Mesh(new T.BoxGeometry(1.2,.3,.05),cuerpo.material);apoyo.position.set(0,.15,-.85);apoyo.castShadow=true;s.add(apoyo);
+s.add(new T.HemisphereLight('#d9dde4','#1a1816',.8));
+const l=new T.DirectionalLight('#fff0dd',2.1);l.castShadow=true;l.shadow.mapSize.set(2048,2048);Object.assign(l.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:.5,far:30});l.shadow.bias=-.0004;l.shadow.normalBias=.01;s.add(l);
+const acc=new Float32Array(W*H*3),c2=document.createElement('canvas');c2.width=W;c2.height=H;const x2=c2.getContext('2d',{willReadFrequently:true});
+for(let i=0;i<N;i++){const a=i*2.39996,q=Math.sqrt((i+.5)/N)*2.1;l.position.set(-5+Math.cos(a)*q,8,-4.2+Math.sin(a)*q);r.render(s,cam);x2.drawImage(r.domElement,0,0);const d=x2.getImageData(0,0,W,H).data;for(let k=0,j=0;k<d.length;k+=4){acc[j++]+=d[k];acc[j++]+=d[k+1];acc[j++]+=d[k+2]}}
+const o=x2.createImageData(W,H);for(let k=0,j=0;k<o.data.length;k+=4){const n=(Math.random()-.5)*5;const X=(k/4)%W/W-.5,Y=Math.floor(k/4/W)/H-.5,vi=1-.42*(X*X+Y*Y)*1.6;o.data[k]=acc[j++]/N*vi+n;o.data[k+1]=acc[j++]/N*vi+n;o.data[k+2]=acc[j++]/N*vi+n;o.data[k+3]=255}
+x2.putImageData(o,0,0);window.OUT=c2.toDataURL('image/png');
+</script>
