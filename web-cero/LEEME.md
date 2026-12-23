@@ -13,3 +13,6 @@
 - Entrada: onioncreative.studio (aprobada).
 - Pantalla «mundo GastroGoan», sin scroll: dirtyhands.space (elegida por el dueño el 23/12: blanco, fila de piezas y nombre gigante). reframehk.com, descartada.
 - **Norma del dueño**: la referencia se replica igual; solo se cambia la letra y el contenido. Nada de dibujos ni de lo anterior.
+
+## Dónde se ve
+- https://gastrogoan-nueva.pages.dev: se publica sola con cada push a esta rama que toque `web-cero/` (`.github/workflows/web-cero-vista-previa.yml`). El diseño anterior sigue en la rama `claude/web-nueva-cursor`; ojo: un push allí en `web-nueva/` volvería a ponerlo.

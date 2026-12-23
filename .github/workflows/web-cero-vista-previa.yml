@@ -1,0 +1,32 @@
+# La web hecha desde cero, en gastrogoan-nueva.pages.dev (vista previa, no se indexa en Google).
+# No toca gastrogoan.com. Solo publica desde la rama de trabajo.
+name: Web desde cero (vista previa)
+on:
+  push:
+    branches: ['claude/beautiful-dijkstra-58bru6']
+    paths: ['web-cero/**', '.github/workflows/web-cero-vista-previa.yml']
+permissions:
+  contents: read
+concurrency:
+  group: web-cero-vista-previa
+  cancel-in-progress: true
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Montar la página
+        run: |
+          node web-cero/build.mjs
+          mkdir -p salida
+          cp web-cero/index.html salida/
+          printf '/*\n  X-Robots-Tag: noindex\n  Cache-Control: no-cache\n' > salida/_headers
+      - name: Publicar en gastrogoan-nueva.pages.dev
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: c433e053ca13cd2e0ee0b538c3268c6c
+        run: npx -y wrangler@4 pages deploy salida --project-name gastrogoan-nueva --branch main --commit-dirty=true
