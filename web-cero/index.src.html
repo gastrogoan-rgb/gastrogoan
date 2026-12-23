@@ -80,10 +80,19 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .nota svg{position:absolute;left:-1.5em;top:106%;width:2.5em;height:1.85em;overflow:visible}.nota path{fill:none;stroke:#fff;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1.1;stroke-dashoffset:1}
 .nota.izq svg{left:1em;transform:scaleX(-1)}
 /* Trayectoria · la formación (formacion.js) */
-.fo-largo{height:calc(var(--alto)*(1 + 10.3*.62));position:relative}
+.fo-largo{position:relative}
+/* Trayectoria · de Morro Fino a hoy (camino.js) */
+.im{position:absolute;inset:0;overflow:hidden;will-change:clip-path}.im i{position:absolute;inset:0;background:#242424 50% 50%/cover no-repeat;display:grid;place-items:center;font-style:normal;will-change:transform}.im small{font-size:15px;color:#a5a5a5;letter-spacing:0}
+.im::after{content:"";position:absolute;inset:0;opacity:var(--v,0);background:linear-gradient(0deg,rgba(17,17,17,.94),rgba(17,17,17,.60) 24%,transparent 50%),linear-gradient(180deg,rgba(17,17,17,.5),transparent 18%)}
+.ca{position:absolute;margin:0;width:max-content;font-weight:700;line-height:.93;letter-spacing:-.045em;text-transform:uppercase;white-space:nowrap}.ca .q{display:inline-block}.ca .hu{width:.19em}.ca.do{text-align:center}.ca.do .yl:last-child{display:block}
+.cs{position:absolute;margin:0;opacity:0;letter-spacing:-.025em;line-height:1.2}.cs.ce{left:0;right:0;text-align:center}
+.pb{position:absolute;display:inline-flex;align-items:center;min-height:44px;padding:.55em 1.9em .62em;border-radius:.35em;background:#fff;color:#111;font-weight:700;letter-spacing:-.03em;line-height:1.1;text-decoration:none;opacity:0;transition:background .25s}.pb:hover,.pb:focus-visible{background:#b3e2bf}
+.li{position:absolute;margin:0;padding:0;list-style:none;letter-spacing:-.03em}.li li{--e:0;position:relative;display:flex;justify-content:space-between;align-items:center;gap:1em}.li li::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:rgba(255,255,255,.28);transform:scaleX(var(--e));transform-origin:0 0}
+.li b{display:flex;align-items:center;gap:.5em;text-transform:uppercase;letter-spacing:-.045em;white-space:nowrap;opacity:0}.li img{width:1.12em;height:.84em;border-radius:.08em;display:block}.li span{font-size:.74em;text-align:right;opacity:0;line-height:1.2}
+@media (max-width:699px){.ca .yl{display:block}.li li{flex-direction:column;align-items:flex-start;justify-content:center;gap:.12em}.li span{font-size:max(15px,.66em);text-align:left}}
 #foA{position:absolute;left:0;top:0;z-index:3;display:flex;line-height:1;pointer-events:none}.od{display:block;width:.592em;height:1em;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 15%,#000 85%,transparent);mask-image:linear-gradient(transparent,#000 15%,#000 85%,transparent)}.od>span{display:block}.od b{display:block;height:1em;text-align:center;font-weight:400}#foA .od:nth-child(n+3) b{font-weight:700}
 #foI,#foD,#foL{position:absolute;margin:0;letter-spacing:-.03em;line-height:1;white-space:nowrap}
-.fe{position:absolute;inset:0;visibility:hidden}.ft{position:absolute;left:0;top:0;isolation:isolate}.ft h3{position:absolute;left:0;top:0;margin:0;font-size:1em;width:max-content;font-weight:700;line-height:.95;letter-spacing:-.052em;text-transform:uppercase;white-space:nowrap;text-align:center}.ft .q{text-align:center}
+.fe{position:absolute;inset:0;visibility:hidden}.ft{position:absolute;left:0;top:0;isolation:isolate}.ft h3{position:absolute;left:0;top:0;margin:0;font-size:1em;width:max-content;font-weight:700;line-height:.95;letter-spacing:-.045em;text-transform:uppercase;white-space:nowrap;text-align:center}.ft .q{text-align:center}.ft .hu{width:.19em}
 .fs{position:absolute;left:0;right:0;margin:0;padding:0 16px;text-align:center;line-height:1.3;letter-spacing:-.025em}.fs>span{display:block;text-wrap:balance}.fs>span+span{opacity:.62}
 .fm{position:absolute;left:0;right:0}.fm p{margin:0;height:.98em;line-height:.98;font-weight:700;letter-spacing:-.05em;white-space:nowrap;width:max-content}.fm p:nth-child(even){color:#111;-webkit-text-stroke:3px #fff;paint-order:stroke fill}
 .pi{position:absolute;left:0;top:0;visibility:hidden;padding:.34em .72em .40em;border-radius:99px;background:#fff;color:#111;font-weight:700;letter-spacing:-.04em;line-height:1.05;white-space:nowrap;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.pi.v{background:#b3e2bf}.pi.cog{cursor:grabbing;z-index:2}
@@ -348,6 +357,7 @@ const saltar=()=>{if(T>.3&&T<G.corta)prisa=5};logo.addEventListener('click',()=>
 addEventListener('resize',()=>{medir();escena(T);if(sec>=0)rueda3(C);if(yoV>0){yoMedir();yoPinta();foPinta(foU,0)}});
 {{QUIEN}}
 {{FORMACION}}
+{{CAMINO}}
 window.ggSec=(i,c)=>{manual=true;T=G.fin;escena(T);if(sec!==i){sec=i;montar(i)}reloj=9+c;C=c;rueda3(c)};
 Promise.all([document.fonts.load('400 40px SG'),document.fonts.load('700 40px SG'),document.fonts.load('40px MANO'),...IMG.map(cargar),...Object.keys(FOTOS).flatMap(k=>[cargar(FOTOS[k].bn,3+ +k),cargar(FOTOS[k].color,9+ +k)])]).then(()=>{imprimir();medir();if(quieto||!gl||!tex[2])T=G.fin;escena(T);requestAnimationFrame(vuelta)});
 window.ggVer=t=>{manual=true;T=reloj=t;escena(t)};window.ggOtra=()=>{T=0;manual=false};

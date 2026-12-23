@@ -86,3 +86,11 @@
 - Se retiró sin publicar un borrador de Morro Fino → hoy con furgoneta, persiana y balanza dibujadas aquí.
 - Propuesto, pendiente de su respuesta: food truck y local (Exo Ape, con imágenes suyas), covid, gestión, Europa y final (Jorge Riera).
 - Pendiente ya pedido: que las piezas de «Y sin parar.» caigan siempre derechas y legibles, sin que ninguna se escape de la pantalla.
+
+## Trayectoria · bloque 3: de Morro Fino a hoy (`camino.js`, 24/12)
+- Todo copiado: food truck y local de Exo Ape (imagen que crece / telón que sube, titular grande); covid, gestión, Europa y final de Jorge Riera (titular que se apaga, listas de líneas, titular que cambia y un botón blanco).
+- Imágenes del dueño (hechas con IA, 1344x756): `img/truck.webp` e `img/local.webp`. Como el rótulo ya dice MORRO FINO, el titular dice «Sobre ruedas.» y «Con paredes.». En vertical la furgoneta pasa de lado con el scroll.
+- Frase final APROBADA: «Antes cocinaba platos. Ahora cocino negocios.»
+- Europa sin fotos: banderas oficiales (flag-icons, MIT, en `banderas/`). Las frases de cada país y las de gestión están redactadas aquí a petición suya («pon cosas que me pongan en valor»): **pendientes de que las confirme**.
+- Lo que cae en «Y sin parar.» se endereza solo y no se escapa (`derecha`, `piDentro`).
+- Por confirmar: años 2015, 2017, 2018, 2021, 2022 y 2023, y el día exacto de 2012.

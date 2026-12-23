@@ -46,4 +46,4 @@ function yoPaso(dt){if(sec!==0||C<R.fin)return false;
 yo.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){yoRx=e.clientX;yoRy=e.clientY}});yo.addEventListener('pointerleave',()=>{yoRx=-9e3});
 /* para enseñar un instante: ggYo(scroll de 0 a 1, segundos) · ggFo(posición) */
 window.ggYo=(q,v=6)=>{ggSec(0,R.fin);yoMedir();yo.scrollTop=q*(yoL1.offsetHeight-H);yoS=q;yoV=v;yoNt=2;yoNota(0);yoPinta()};
-window.ggFo=u=>{ggYo(1);yo.scrollTop=yoL1.offsetHeight+u*H*FU;foU=u;for(let i=0;i<(u>8.6?170:1);i++)foPinta(u,1/60)};
+window.ggFo=u=>{ggYo(1);yo.scrollTop=yoL1.offsetHeight+u*H*FU;foU=u;for(let i=0;i<(u>8.6&&u<10.7||u>13.3&&u<15.9?190:1);i++)foPinta(u,1/60)};
