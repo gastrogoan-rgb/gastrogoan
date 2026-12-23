@@ -6,7 +6,6 @@
 <style>
 @font-face{font-family:SG;font-weight:400;src:url({{SG4}}) format('woff2');font-display:block}
 @font-face{font-family:SG;font-weight:700;src:url({{SG7}}) format('woff2');font-display:block}
-@font-face{font-family:CV;font-weight:600;src:url({{CV}}) format('woff2');font-display:block}
 :root{--pad:clamp(16px,1.25vw,24px)}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#fff;color:#000;font-family:SG,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -66,25 +65,20 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .volver{position:absolute;left:0;top:0;z-index:1;display:flex;align-items:flex-start;min-width:88px;height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:clamp(14px,1.18vw,20px);line-height:1.2;letter-spacing:-.015em;cursor:pointer}
 .volver span{background:linear-gradient(#000,#000) 0 100%/0 1px no-repeat;transition:background-size .45s cubic-bezier(.2,.8,.2,1)}
 .volver:hover span,.volver:focus-visible span{background-size:100% 1px}
-/* el viaje de Trayectoria (viaje.js) */
-#vj[hidden]{display:none!important}
-#vjA,#vjB{position:absolute;z-index:6;line-height:1.04;letter-spacing:-.05em;pointer-events:none}
-#vjA p,#vjB p{margin:0;white-space:nowrap}#vjA .v,#vjB .v{padding:.06em .05em .2em;margin:0 -.05em -.14em}
-#vjA>div+div{margin-top:.62em}
-.marca{position:relative;display:inline-block;isolation:isolate;font-weight:700}
-.marca.on .rot path{stroke-dashoffset:0;transition:stroke-dashoffset .5s cubic-bezier(.45,.05,.25,1)}.marca.on .rot path+path{transition-delay:.34s}
-.marca .rot{height:1.2em;top:.04em;left:-.12em;width:calc(100% + .24em)}
-#vjY{position:absolute;z-index:7;left:0;top:0;display:flex;line-height:1;letter-spacing:0;pointer-events:none;will-change:transform}
-.od{display:block;width:.605em;height:1em;overflow:hidden}.od>span{display:block}.od b{display:block;height:1em;text-align:center;font-weight:400}
-#vjY .od:nth-child(n+3) b{font-weight:700}
-#vjD,#vjC{position:absolute;z-index:7;color:#fff;letter-spacing:-.03em;line-height:1.1;white-space:nowrap;pointer-events:none}
-#vjN{position:absolute;z-index:6;font-family:CV,cursive;line-height:1;transform:rotate(-4deg);white-space:nowrap;pointer-events:none}
-#vjN span{display:inline-block}#vjN svg{position:absolute;right:calc(100% + .1em);top:-.15em;width:2.5em;height:1.6em;overflow:visible}#vjN path{fill:none;stroke:#000;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1.1}
-#vjG{position:absolute;z-index:3;background:#b9e4c4;transform-origin:50% 100%;pointer-events:none}
-#vjP{position:absolute;z-index:8;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.18),0 22px 50px -12px rgba(0,0,0,.42);display:flex;flex-direction:column;padding:.75em .75em 0;pointer-events:none}
-#vjP i{flex:1;background:#1a1918;color:#b9e4c4;display:grid;place-items:center;font-style:normal;font-family:CV,cursive;font-size:1.25em;text-align:center;line-height:1.05}
-#vjP p{margin:0;height:2.6em;display:grid;place-items:center;font-family:CV,cursive;font-size:1.3em}
-#vjR{position:absolute;z-index:8;height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:clamp(14px,1.18vw,20px);letter-spacing:-.015em;cursor:pointer;display:flex;align-items:flex-end}
+/* el viaje de Trayectoria (viaje.js): solo foto, blanco y cifras */
+.sec.clara .volver{color:#fff}.sec.clara .volver span{background-image:linear-gradient(#fff,#fff)}
+#vj{position:absolute;inset:0;z-index:6;color:#fff;pointer-events:none;overflow:hidden;--vela:0}
+#vj[hidden]{display:none}
+#vj::before{content:"";position:absolute;inset:0;opacity:var(--vela);background:linear-gradient(0deg,rgba(12,10,9,.72),rgba(12,10,9,.28) 38%,transparent 68%),linear-gradient(180deg,rgba(12,10,9,.45),transparent 16%)}
+#vj p{margin:0;white-space:nowrap}.w{display:inline-block}.q{display:inline-block;will-change:filter,opacity}
+#vjA{position:absolute;line-height:.98;letter-spacing:-.055em}#vjA>div{position:absolute;left:0;bottom:-.12em}
+#vjNum{font-weight:700;letter-spacing:-.05em}
+#vjY{position:absolute;left:0;top:0;display:flex;line-height:1;will-change:transform}
+.od{display:block;width:.592em;height:1em;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 15%,#000 85%,transparent);mask-image:linear-gradient(transparent,#000 15%,#000 85%,transparent)}
+.od>span{display:block;will-change:transform}.od b{display:block;height:1em;text-align:center;font-weight:400}#vjY .od:nth-child(n+3) b{font-weight:700}
+#vjI,#vjJ{position:absolute;display:flex;justify-content:space-between;align-items:flex-end;letter-spacing:-.035em;line-height:1.08}
+#vjL{position:absolute;height:7px}#vjL i{position:absolute;left:0;right:0;bottom:0;height:2px;background:#fff;transform-origin:0 0}#vjL b{position:absolute;bottom:0;width:1px;height:7px;background:rgba(255,255,255,.6)}
+#vjR{position:absolute;height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:clamp(14px,1.18vw,20px);line-height:1.2;letter-spacing:-.015em;cursor:pointer;display:flex;align-items:flex-start;pointer-events:auto}
 :focus-visible{outline:2px solid #000;outline-offset:4px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
@@ -95,7 +89,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
   <section id="huecos" aria-label="Secciones"></section>
   <div class="cor"><b class="iz"></b><p><em>Sobre mí</em></p><b class="de"></b></div>
   <div class="cor"><b class="iz"></b><p><em>Servicios</em></p><b class="de"></b></div>
-  <div id="vj" hidden><div id="vjG"></div><div id="vjA"></div><div id="vjN" aria-hidden="true"><span>vamos para atrás</span><svg viewBox="0 0 60 38"><path pathLength="1" d="M57 20C46 33 22 34 7 15"/><path pathLength="1" d="M20 14 6.500 14 8 28"/></svg></div><div id="vjY" aria-hidden="true"></div><div id="vjD" aria-hidden="true"></div><div id="vjC" aria-hidden="true"></div><div id="vjB"></div><div id="vjP"><i>aquí va<br>tu foto</i><p>2012</p></div><button type="button" id="vjR">Verlo otra vez</button></div>
+  <div id="vj" hidden><div id="vjY" aria-hidden="true"></div><div id="vjA"></div><div id="vjI" aria-hidden="true"><span></span><span></span></div><div id="vjJ"></div><div id="vjL" aria-hidden="true"></div><button type="button" id="vjR">Otra vez</button></div>
   <nav class="wa" id="wa" aria-label="Contacto"><a href="mailto:gastrogoan@gmail.com?subject=Hola%20Marcos" aria-label="Escribir un correo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="2" y="4.5" width="20" height="15" rx="2"/><path d="m2.8 6.2 9.2 7 9.2-7"/></svg></a><a href="https://wa.me/34622390245?text=Hola%20Marcos%2C%20vengo%20de%20la%20web." target="_blank" rel="noopener" aria-label="Escribir por WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></a></nav>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="roto" x="-5%" y="-20%" width="110%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".03 .09" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="4.2" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
   <section class="sec" id="sec" aria-live="polite"><div class="sec-f" id="secf"></div><div class="papel" id="papel"><button type="button" class="volver" id="volver"><span>Volver</span></button><h2 id="tit"></h2></div></section>
@@ -142,14 +136,11 @@ if(gl){
   return k+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.016;}
  vec3 cubo(sampler2D t,vec2 u,vec2 m,vec2 f){return texture(t,cubre(u,m,f,zA),lej).rgb;}
  void main(){vec2 v=vec2(volt>.5?1.-vv.x:vv.x,vv.y);vec3 col;float h=0.;
- if(modo>5.5){/* timelapse: el sol entra por una ventana y recorre papel y foto; de noche baja, y a toda velocidad se funde en una luz continua (sin parpadeos) */
-  vec2 p=gl_FragCoord.xy/lg.w/lg.y;float an=lg.x/lg.y,dia=smoothstep(.19,.33,niv)*(1.-smoothstep(.68,.82,niv)),s=(niv-.25)*2.;
-  vec2 q=vec2(p.x-mix(-.35,an+.25,s)+(p.y-.5)*(.9-1.8*s)*.45,p.y-.62+abs(s-.5)*.42);
-  float w=smoothstep(-.50,-.43,q.x)*(1.-smoothstep(.43,.50,q.x))*smoothstep(-.46,-.39,q.y)*(1.-smoothstep(.39,.46,q.y));w*=smoothstep(.010,.030,abs(q.x-.155))*smoothstep(.010,.030,abs(q.x+.155))*smoothstep(.010,.030,abs(q.y));w*=dia;
-  float L=mix(mix(.60,.84,dia)+.20*w,.88+.05*sin(p.x*4.2-tt*2.6+p.y),paso);vec3 ti=mix(vec3(.93,.96,1.03),mix(vec3(1.0,.97,.91),vec3(1.),smoothstep(0.,.35,s)*(1.-smoothstep(.65,1.,s))),dia);
-  vec3 l=mix(vec3(1),L*ti,zB),k=vec3(1);
-  if(foto>.5){k=vec3(0);float rr=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5;for(float i=-3.;i<3.5;i++){vec2 u=v+vec2((i+rr)*paso*.013,0);u.x+=paso*.010*sin(v.y*34.+tt*9.);k+=texture(A,cubre(u,mA,fA,zA)).rgb;}k/=7.;k*=1.+.35*w*zB;}
-  c=vec4(mix(k*l,vec3(1),bri),1);return;}
+ if(modo>5.5){/* la foto a toda pantalla, desenfocada como un objetivo de verdad (24 muestras en espiral) y con la luz de los días pasando despacio */
+  vec3 k=vec3(0);float gi=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453),R0=niv*.034,as=tam.y/tam.x;
+  if(niv<.002)k=texture(A,cubre(v,mA,fA,zA)).rgb;
+  else{for(float i=0.;i<24.;i++){float a=i*2.39996+gi*6.283,q=sqrt((i+.5)/24.)*R0;k+=textureLod(A,cubre(v+vec2(cos(a)*as,sin(a))*q,mA,fA,zA),niv*3.4).rgb;}k/=24.;}
+  k=mix(k,vec3(dot(k,vec3(.3,.59,.11))),zB);k*=1.+paso*.30*sin(v.x*2.6+v.y*.8-tt*4.2);k*=1.-velo;c=vec4(k+(gi-.5)*.012,1);return;}
  if(modo>4.5){/* sombra suave en el papel */vec2 q=max(abs(v-.5)*tam-(tam*.5-bor),0.);float a=1.-clamp(length(q)/bor,0.,1.);c=vec4(0,0,0,lej*a*a*(3.-2.*a));return;}
  if(modo<.5){float borde=1.-paso;col=v.x<borde||paso<=0.?texture(A,cubre(v+vec2(paso*.22,0),mA,fA,zA)).rgb:texture(B,cubre(v-vec2((1.-paso)*.34,0),mB,fB,zB)).rgb;}
  else if(modo>3.5){/* carta: lo rápido se arrastra, lo lejano se desenfoca */col=vec3(0);
@@ -239,12 +230,13 @@ function medir(){W=todo.clientWidth;H=todo.clientHeight;D=Math.min(calidad,devic
   return {a:{x:(cx+.5)*W/col,y:(cy+.5)*H/fil,w:W/col+1,h:H/fil+1},b:{x:x+w/2,y:y+h/2,w,h}}});
  COR.forEach((c,i)=>{const b=M.h[i*3].b;c.e.style.width=3*w+2*g+'px';c.e.style.transform=`translate(${b.x-w/2}px,${b.y+h/2+et+cl-c.e.offsetHeight}px)`});
  /* página de sección */
- const ap=M.ap=W<H*1.05,pw=ap?W:Math.round(W*.5),ph=ap?Math.round(H*.5):H;M.pan=ap?{x:W/2,y:ph/2,w:W,h:ph}:{x:W-pw/2,y:H/2,w:pw,h:H};
- secf.style.cssText=`left:${M.pan.x-pw/2}px;top:0;width:${pw}px;height:${ph}px`;const pl={x:pad,y:ap?ph+pad:pad,w:(ap?W:W-pw)-2*pad,h:(ap?H-ph:H)-2*pad};
+ const ap=M.ap=W<H*1.05,pw=ap?W:Math.round(W*.5),ph=ap?Math.round(H*.5):H;M.panN=M.pan=ap?{x:W/2,y:ph/2,w:W,h:ph}:{x:W-pw/2,y:H/2,w:pw,h:H};
+ const pl={x:pad,y:ap?ph+pad:pad,w:(ap?W:W-pw)-2*pad,h:(ap?H-ph:H)-2*pad};
  papel.style.cssText=`left:${pl.x}px;top:${pl.y}px;width:${pl.w}px;height:${pl.h}px`;M.pl=pl;if(sec>=0)montar(sec)}
-function montar(i){const pl=M.pl,ft=FOTOS[i],tx=tex[9+i],n=SEC[i],lin=n.length>11?n.replace(/ (?=[^ ]*$)/,'|').split('|'):[n],fs=Math.min(pl.w/(Math.max(...lin.map(x=>x.length))*.47),pl.h*.3,210);
+function montar(i){const t0=i===0,pn=M.pan=t0?{x:W/2,y:H/2,w:W,h:H}:M.panN;R.fin=t0?3.72:4.7;tit.hidden=t0;secf.style.cssText=`left:${pn.x-pn.w/2}px;top:0;width:${pn.w}px;height:${pn.h}px`;if(t0&&FOTOS[0])FOTOS[0].f2=[mix(.725,.5,lim((W/H-.6)/.75)),.40];{const q=t0?{x:M.pad,y:M.pad,w:W-2*M.pad,h:H-2*M.pad}:M.pl;papel.style.cssText=`left:${q.x}px;top:${q.y}px;width:${q.w}px;height:${q.h}px`}
+ const pl=M.pl,ft=FOTOS[i],tx=tex[9+i],n=SEC[i],lin=n.length>11?n.replace(/ (?=[^ ]*$)/,'|').split('|'):[n],fs=Math.min(pl.w/(Math.max(...lin.map(x=>x.length))*.47),pl.h*.3,210);
  tit.setAttribute('aria-label',n);tit.innerHTML=lin.map(x=>`<span aria-hidden="true">${partir(x)}</span>`).join('');tit.style.fontSize=fs+'px';tit.style.top=(M.ap?46:Math.max(70,pl.h*.13))+'px';
- papel.querySelectorAll(':scope>i').forEach(e=>e.remove());const y0=(M.ap?46:Math.max(70,pl.h*.13))+fs*(lin.length+.42),paso=M.ap?30:Math.max(34,H*.047);for(let y=y0;y<=pl.h-1;y+=paso){const l=document.createElement('i');l.style.top=y+'px';papel.append(l)}
+ papel.querySelectorAll(':scope>i').forEach(e=>e.remove());const y0=(M.ap?46:Math.max(70,pl.h*.13))+fs*(lin.length+.42),paso=M.ap?30:Math.max(34,H*.047);if(!t0)for(let y=y0;y<=pl.h-1;y+=paso){const l=document.createElement('i');l.style.top=y+'px';papel.append(l)}
  if(ft&&tx){secf.style.backgroundImage=`url(${ft.color})`;encuadra(secf,M.pan.w,M.pan.h,ft.f2||ft.f,tx.m,ft.zp)}else secf.style.backgroundImage='none'}
 
 /* sitio (borde izquierdo y centro vertical) de cada palabra en cada paso */
@@ -292,7 +284,7 @@ let T=0,ult=0,manual=false,prisa=1;
 /* ── al tocar un hueco: la rueda ──
    las seis salen de la fila, giran en un aro por delante del nombre, el aro se cierra sobre la elegida, da una vuelta y se abre en su página.
    Todo depende solo de C, así que «Volver» es lo mismo hacia atrás. */
-const R={entra:.95,gira:2.4,cierra:1.52,dCi:.78,vuelta:1.98,dV:.98,abre:2.56,dA:1.12,cae:1.98,texto:3.05,fin:4.7};let sec=-1,C=0,hacia=0;
+let sec=-1,C=0,hacia=0;const R={entra:.95,gira:2.4,cierra:1.52,dCi:.78,vuelta:1.98,dV:.98,abre:2.56,dA:1.12,cae:1.98,texto:3.05,fin:4.7};
 const giroT=c=>{const t=tramo(c,.04,R.gira);return E(t)*.8+t*t*(3-2*t)*.2};
 function rueda3(c){const act=c>0,i0=sec,cie=E(tramo(c,R.cierra,R.dCi)),ab=tramo(c,R.abre,R.dA),fin=c>=R.fin,ft0=FOTOS[i0],PI=Math.PI;
  tela.style.visibility=act&&!(fin&&ft0)?'visible':'hidden';secf.style.visibility=fin&&ft0?'visible':'hidden';secc.classList.toggle('ya',c>R.texto-.3);
@@ -312,7 +304,7 @@ function rueda3(c){const act=c>0,i0=sec,cie=E(tramo(c,R.cierra,R.dCi)),ab=tramo(
    const al=k.ent*(1-tramo(c,R.abre,.32)),w=k.w*k.s*Math.max(.12,Math.abs(cr)),hh=k.h*k.s,cerca=(k.prof+1)/2;if(al>.01&&(yo||cie<.9))sombra(k.x,k.y+hh*.035+cerca*H*.022,w,hh*.98,(.08+.12*cerca)*al*(yo?1:1-cie),mix(18,m?46:84,cerca));
    const cam={bor:mix(.9,1+le*3.2,1)*(1-e)+.01,lej:le*1.9,mb:lim(Math.abs(vel*k.co)*.0032,0,.019)*k.ent*(1-cie),bri:(.05+.30*Math.min(1,Math.abs(Math.sin(k.ry))*1.5))*k.ent*(1-e)*(dorso?.8:1),brx:Math.sin(k.ry)*1.05};
    let o;if(dorso)o={A:19,B:19,modo:4,foto:[.5,.5],zA:1,volt:1,...cam};
-   else if(ft&&tex[3+i]){const g=ft.f2||ft.f,q=E(tramo(c,R.abre+.45,1.7));o={A:3+i,B:tex[9+i]?9+i:3+i,modo:4,foto:[mix(ft.f[0],g[0],e),mix(ft.f[1],g[1],e)],zA:mix(ft.z,mix(ft.zp*1.17,ft.zp,q),e),paso:yo?tramo(c,0,.25):0,...cam}}
+   else if(ft&&tex[3+i]){const g=ft.f2||ft.f,q=E(tramo(c,R.abre+.45,R.fin-R.abre-.45));o={A:3+i,B:tex[9+i]?9+i:3+i,modo:4,foto:[mix(ft.f[0],g[0],e),mix(ft.f[1],g[1],e)],zA:mix(ft.z,mix(ft.zp*1.17,ft.zp,q),e),paso:yo?tramo(c,0,.25):0,...cam}}
    else if(yo)o={A:2,B:2,modo:2,niv:E(tramo(c,0,.6)),cen:[M.h[i].a.x,M.h[i].a.y],...cam,lej:0,mb:0};
    else o={A:20+i,B:20+i,modo:4,zA:1,paso:k.ent,...cam};
    carta(k,o,M.pan,yo?ab:0)}}
@@ -336,7 +328,7 @@ const saltar=()=>{if(T>.3&&T<G.corta)prisa=5};logo.addEventListener('click',()=>
 addEventListener('resize',()=>{medir();escena(T);if(sec>=0)rueda3(C);if(V>0){vjMedir();viaje(V)}});
 {{VIAJE}}
 window.ggSec=(i,c)=>{manual=true;T=G.fin;escena(T);if(sec!==i){sec=i;montar(i)}reloj=9+c;C=c;rueda3(c)};
-Promise.all([document.fonts.load('400 40px SG'),document.fonts.load('700 40px SG'),document.fonts.load('600 40px CV'),...IMG.map(cargar),...Object.keys(FOTOS).flatMap(k=>[cargar(FOTOS[k].bn,3+ +k),cargar(FOTOS[k].color,9+ +k)])]).then(()=>{imprimir();medir();if(quieto||!gl||!tex[2])T=G.fin;escena(T);requestAnimationFrame(vuelta)});
+Promise.all([document.fonts.load('400 40px SG'),document.fonts.load('700 40px SG'),...IMG.map(cargar),...Object.keys(FOTOS).flatMap(k=>[cargar(FOTOS[k].bn,3+ +k),cargar(FOTOS[k].color,9+ +k)])]).then(()=>{imprimir();medir();if(quieto||!gl||!tex[2])T=G.fin;escena(T);requestAnimationFrame(vuelta)});
 window.ggVer=t=>{manual=true;T=reloj=t;escena(t)};window.ggOtra=()=>{T=0;manual=false};
 })();
 </script></body></html>

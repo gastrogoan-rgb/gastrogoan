@@ -46,8 +46,10 @@
 - jorgerieraflores.com (del dueño, 23/12): titular partido por la foto de los ojos, notas a mano que se escriben solas, lista «lo que hago | cuándo me llaman», polaroids que se mueven con «Ordenar» y «Barajar», tono con humor. Mezcla acordada para Trayectoria: DualFroz + Mugaritz + esta, siempre con el estilo de la portada (blanco, negro, verde). Antes de montar cada bloque se cierra con el dueño QUÉ entra.
 
 ## Trayectoria: el viaje (`viaje.js`)
-- Idea del dueño (23/12): la página se pone en marcha sola, dice qué día es hoy y cuántos días hace que empezó, y rebobina hasta 2012 (escuela de hostelería de Castelldefels, 16 años). De ahí se irá montando el resto hacia delante. Norma suya: NADA de párrafos, todo visual, frases cortas y bien dichas.
-- `ggViaje(segundos)` enseña un instante; los tiempos están en `VT`. Los días se calculan con la fecha de quien entra.
-- **`V_INICIO` es PROVISIONAL (17/09/2012)**: falta el día exacto. La polaroid espera una foto suya de entonces.
-- Ideas de origen: año que retrocede (Web Rewind, de Opera) y luz de ventana (Sunlit). Código propio.
-- Seguridad: a más de ~2 días por segundo la noche y el día se funden en luz continua (`conc`). No quitarlo: un parpadeo de más de 3 por segundo a pantalla completa puede provocar crisis epilépticas.
+- Idea del dueño (23/12): al tocar la foto se va DIRECTO a «Hoy es…», dice cuántos días hace que empezó y rebobina solo hasta 2012 (escuela de hostelería de Castelldefels, 16 años). De ahí se irá montando el resto hacia delante. Norma suya: nada de párrafos, todo visual.
+- **1.ª versión RECHAZADA** (ventana con sol, papel, losa verde, nota a mano, polaroid): «se nota que lo has hecho tú». Lección: copiar una referencia de primer nivel y no añadir adornos. Una sola idea por pantalla.
+- **2.ª versión**: coreografía de omegawatches.com/chronicle (letras que salen del desenfoque en orden suelto, año gigante, cifras que ruedan con los bordes fundidos, línea de años abajo) sobre foto a sangre con letra enorme (exoape.com/studio). El fondo es siempre la MISMA foto, que se desenfoca y pierde el color.
+- `ggViaje(segundos)` enseña un instante; tiempos en `VT`. **`V_INICIO` es PROVISIONAL (17/09/2012)**.
+- Cuando el dueño pase una foto de 2012: el desenfoque se aclara sobre ella al llegar al año.
+- `p-trayectoria` es ahora panorámica (1564x1152): la original, su borde izquierdo en espejo y fundido a negro, para llenar la pantalla con sitio para el texto. La cara no se ha tocado.
+- Nada de luces que parpadeen a pantalla completa (epilepsia): la luz pasa despacio.

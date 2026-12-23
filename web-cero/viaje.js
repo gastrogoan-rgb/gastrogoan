@@ -1,59 +1,58 @@
 /* ══ TRAYECTORIA: el viaje ══
-   Se pone en marcha solo al abrirse la página. Todo depende de V (segundos): ggViaje(v) enseña un instante.
-   1) hoy es… hace N días…  2) rebobinado: la luz de una ventana recorre la escena y el año gira hacia atrás  3) 2012. */
+   Coreografía copiada de Omega Chronicle (letras que salen del desenfoque, año al centro, las dos últimas cifras ruedan, cada una hacia un lado
+   con los bordes fundidos, línea de años abajo) sobre foto a toda pantalla con letra enorme, como Exo Ape. SIN adornos: foto, blanco y cifras.
+   Todo depende de V (segundos): ggViaje(v) enseña un instante. */
 const V_INICIO=new Date(2012,8,17); /* PROVISIONAL: el dueño solo ha dicho «2012»; falta el día exacto en que empezó */
-const VT={titulo:.55,hoy:1.0,hace:2.35,cuenta:2.55,nota:4.05,fuera:5.35,rebo:5.6,dur:5.6,amanece:10.75,verde:11.2,sube:11.15,texto:11.75,foto:12.05,fin:13.7};
+const VT={hoy:.05,hoyF:2.35,hace:2.75,cuenta:2.85,haceF:5.35,borra:5.2,rebo:6.2,dur:5.4,sitio:11.35,fin:12.9};
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 const miles=n=>String(n).replace(/\B(?=(\d{3})+$)/g,'.'),dia0=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate(),12);
-let V=0,vLuz=0,vPrisa=1,vSale=0,VN=1,VK=1,VHOY=new Date();const VV0=1.1;
-const vj=$('vj'),vjA=$('vjA'),vjY=$('vjY'),vjD=$('vjD'),vjC=$('vjC'),vjN=$('vjN'),vjG=$('vjG'),vjB=$('vjB'),vjP=$('vjP'),vjR=$('vjR');
-const pal=t=>t.split(' ').map(p=>`<span class="v"><span class="l">${p}</span></span>`).join(' ');
-const ROT='<svg class="rot" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><g filter="url(#roto)"><path pathLength="1" d="M0 15.5C22 12.5 58 17.5 100 13"/><path pathLength="1" d="M98 27C64 30.5 34 25.5 2 28.5"/></g></svg>';
-vjY.innerHTML='<span class="od"><span>0123456789</span></span>'.repeat(4).replace(/0123456789/g,[...'01234567890'].map(d=>`<b>${d}</b>`).join(''));
+let V=0,vPrisa=1,vSale=0,VN=1,VK=1,VHOY=new Date();const VV0=1.1;
+const vj=$('vj'),vjA=$('vjA'),vjY=$('vjY'),vjI=$('vjI'),vjJ=$('vjJ'),vjL=$('vjL'),vjR=$('vjR');
+const pal=t=>t.split(' ').map(p=>`<span class="w">${[...p].map(x=>`<span class="q">${x}</span>`).join('')}</span>`).join(' ');
+const azar=i=>(Math.sin(i*127.1+3.7)*43758.5453%1+1)%1;
+/* una letra que se enfoca (o se desenfoca), en orden suelto */
+const foco=(l,e)=>{l.style.opacity=e;l.style.filter=e>.995?'':`blur(${((1-e)*.16).toFixed(3)}em)`};
+const enfoca=(L,v,a,b)=>L.forEach((l,i)=>{const r=azar(i);foco(l,E(tramo(v,a+r*.5,.95))*(b==null?1:1-E(tramo(v,b+r*.25,.6))))});
+/* cuatro cifras: el 20 no se mueve (así se lee el año); la 3.ª y la 4.ª ruedan en sentidos contrarios */
+vjY.innerHTML=[0,1,2,3].map(k=>`<span class="od"><span>${[...(k%2?'09876543210':'01234567890')].map(d=>`<b>${d}</b>`).join('')}</span></span>`).join('');
 const VC=[...vjY.querySelectorAll('.od>span')];
-vjB.innerHTML=`<p>${pal('Castelldefels.')}</p><p>${pal('Escuela de hostelería.')}</p><p>${pal('Tengo')} <span class="marca">${ROT}${pal('16 años.')}</span></p>`;
 
 /* cuántos días hay que deshacer, y el ritmo: arranca día a día, se dispara y frena día a día */
 function vjPreparar(){VHOY=dia0(new Date());VN=Math.round((VHOY-dia0(V_INICIO))/864e5);let a=.1,b=12;const m=VT.dur/2;for(let i=0;i<50;i++){const k=(a+b)/2;(Math.exp(k*m)-1)*VV0/k<VN/2?a=k:b=k}VK=a;
- vjA.innerHTML=`<div>${['Hoy es '+DIAS[VHOY.getDay()]+',',VHOY.getDate()+' de '+MESES[VHOY.getMonth()],'de '+VHOY.getFullYear()+'.'].map(t=>`<p>${pal(t)}</p>`).join('')}</div><div><p>${pal('Hace')} <span class="marca">${ROT}<span class="v"><span class="l" id="vjNum">0</span></span></span> ${pal('días')}</p><p>${pal('que esto empezó.')}</p></div>`}
+ vjA.innerHTML=`<div><p>${pal('Hoy es '+DIAS[VHOY.getDay()])}</p><p>${pal(VHOY.getDate()+' de '+MESES[VHOY.getMonth()])}</p><p>${pal('de '+VHOY.getFullYear()+'.')}</p></div><div><p>${pal('Hace')} <span class="w q" id="vjNum">0</span></p><p>${pal('días que')}</p><p>${pal('empecé.')}</p></div>`;
+ vjJ.innerHTML=`<div><p>${pal('Escuela de hostelería')}</p><p>${pal('de Castelldefels')}</p></div><div><p>${pal('16 años')}</p></div>`;
+ vjL.innerHTML='<i></i>'+Array.from({length:VHOY.getFullYear()-V_INICIO.getFullYear()+1},(_,i,)=>`<b style="left:${i/(VHOY.getFullYear()-V_INICIO.getFullYear())*100}%"></b>`).join('')}
 const vDeshechos=t=>{const m=VT.dur/2;if(t<=0)return 0;if(t>=VT.dur)return VN;return t<m?(Math.exp(VK*t)-1)*VV0/VK:VN-(Math.exp(VK*(VT.dur-t))-1)*VV0/VK},vVel=t=>t<=0||t>=VT.dur?0:VV0*Math.exp(VK*Math.min(t,VT.dur-t));
 
 function plano(x,y,w,h,o){let k=0;for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){datos[k++]=x+i/N*w;datos[k++]=y+j/N*h;datos[k++]=0}pinta(o,w,h)}
-function vjMedir(){const ap=M.ap,pl=M.pl,pad=M.pad,fs=M.vf=Math.min(pl.w/9.5,pl.h*(ap?.098:.105));vjA.style.cssText=`left:${pl.x}px;top:${pl.y+(ap?44:Math.max(64,pl.h*.13))}px;width:${pl.w}px;font-size:${fs}px`;
- M.vy=Math.min(W*.93/2.42,ap?H*.40:H*.92);vjY.style.fontSize=M.vy+'px';const s=M.vs=ap?.86:.62;M.vyFin=ap?M.pan.h:H*.265;
- for(const e of[vjD,vjC])e.style.fontSize=Math.min(fs*.62,40)+'px';vjD.style.left=pad+'px';vjC.style.right=pad+'px';vjD.style.bottom=pad+'px';vjC.style.bottom=pad+(ap?fs*.62*1.35:0)+'px';if(ap){vjC.style.right='auto';vjC.style.left=pad+'px'}else vjC.style.left='auto';M.vv=ap?M.vy*.38:0;
- vjN.style.cssText=`left:${pl.x+pl.w*(ap?.30:.40)}px;top:${pl.y+pl.h-(ap?46:120)}px;font-size:${ap?28:Math.max(34,fs*.56)}px`;
- vjG.style.cssText=`left:${M.pan.x-M.pan.w/2}px;top:0;width:${M.pan.w}px;height:${M.pan.h}px`;
- const ph=ap?M.pan.h*.66:H*.54,pw=ph*.82;vjP.style.cssText=`width:${pw}px;height:${ph}px;left:${M.pan.x-pw/2}px;top:${ap?(M.pan.h-M.vy*s*.40-ph)/2:H*.655-ph/2}px;font-size:${ph*.075}px`;
- const by=ap?M.pan.h+M.vy*.38+44:H*.265+M.vy*s*.36+H*.09;vjB.style.cssText=`left:${pl.x}px;top:${by}px;width:${pl.w}px;font-size:${Math.min(fs,(H-by-pad-40)/3.5)}px`;vjR.style.left=pl.x+'px';vjR.style.bottom=pad+'px'}
+function vjMedir(){const m=M.movil,pad=M.pad,an=W-2*pad,fs=Math.min(m?an/7.5:W*.088,H*(m?.085:.17));vjA.style.fontSize=fs+'px';vjA.style.left=pad-fs*.05+'px';vjA.style.bottom=pad+(m?28:10)+'px';
+ vjY.style.fontSize=Math.min(W*(m?.40:.372),H*.80)+'px';const f=m?Math.min(23,an/15.5):lim(W*.029,22,56);for(const e of[vjI,vjJ]){e.style.fontSize=f+'px';e.style.left=e.style.right=pad+'px';e.style.bottom=pad+(m?22:26)+'px'}
+ vjL.style.left=vjL.style.right=pad+'px';vjL.style.bottom=pad+'px';vjR.style.right=vjR.style.top=pad+'px'}
 
-function viaje(v){const s=1-vSale,salida=E(tramo(v,VT.fuera,.6)),tr=v-VT.rebo,D=vDeshechos(tr),vel=vVel(tr),conc=lim((vel-1.15)/1.5),am=E(tramo(v,VT.amanece,.5)),ver=E(tramo(v,VT.verde,.95))*s,en=E(tramo(v,VT.rebo-.35,.9)),su=E(tramo(v,VT.sube,1.05)),act=v>0;
- vj.hidden=!act;if(!act)return;tela.style.visibility='visible';secf.style.visibility='hidden';
- /* la escena: papel y foto bajo la misma luz */
- /* al llegar, la luz sigue viva y muy despacio */const g=Math.max(1e-4,E(tramo(v,.4,1.3))*s),fr=.44+Math.min(v,VT.rebo)*.012-D+.07*Math.sin(vLuz*.16);limpiar();M.lg=[W,H,0];const luz={modo:6,niv:fr-Math.floor(fr),paso:conc*g,zB:g},ft=FOTOS[0],pn=M.pan;
- plano(0,0,W,H,{A:2,B:2,zA:1,...luz});plano(pn.x-pn.w/2,0,pn.w,pn.h,{A:tex[9]?9:3,B:tex[9]?9:3,foto:ft.f2,zA:ft.zp+.10*E(tramo(v,VT.rebo,VT.dur)),bri:am*s,...luz});
- $('volver').style.transform=M.vv?`translateY(${M.vv*E(tramo(v,VT.rebo-.35,.7))*s}px)`:'';
- /* el título se va y entra la frase */
- tit.querySelectorAll('.l').forEach((l,i)=>l.style.transform=`translateY(${-E(tramo(v,VT.titulo+i*.022,.6))*125*s}%)`);papel.querySelectorAll(':scope>i').forEach((l,i)=>l.style.transform=`scaleX(${1-E(tramo(v,VT.titulo+i*.018,.6))*s})`);
- const [a1,a2]=vjA.children;[...a1.querySelectorAll('.l')].forEach((l,i)=>l.style.transform=`translateY(${(1-E(tramo(v,VT.hoy+i*.07,.8)))*125-salida*125}%)`);[...a2.querySelectorAll('.l')].forEach((l,i)=>l.style.transform=`translateY(${(1-E(tramo(v,VT.hace+i*.07,.8)))*125-salida*125}%)`);
- a1.style.opacity=1-.62*tramo(v,VT.hace,.5);vjA.style.visibility=salida<1?'visible':'hidden';vjA.style.opacity=s;$('vjNum').textContent=miles(Math.round(VN*E(tramo(v,VT.cuenta,1.15))));a2.querySelector('.marca').classList.toggle('on',v>VT.cuenta+1&&v<VT.fuera);
- /* nota a mano con su flecha */
- const nt=tramo(v,VT.nota,.75),fl=E(tramo(v,VT.nota+.5,.6));vjN.style.opacity=(1-salida)*s;vjN.firstChild.style.clipPath=`inset(-20% ${100-nt*112}% -20% -5%)`;vjN.querySelectorAll('path').forEach((q,i)=>q.style.strokeDashoffset=1-lim(fl*2-i));vjN.style.visibility=nt>0?'visible':'hidden';
- /* la fecha */
- const f=new Date(VHOY);f.setDate(f.getDate()-Math.floor(D+.0001));const y=f.getFullYear(),i0=new Date(y,0,1,12),du=(new Date(y+1,0,1,12)-i0)/864e5,q=((f-i0)/864e5+1-(D%1))/du,yp=y+Math.max(0,(q-.997)/.003)*(tr>0&&tr<VT.dur?1:0);
- let r=yp;for(let i=3;i>=0;i--){const x=i===3?r%10:Math.floor(r)%10+Math.max(0,(r%1)*10-9);VC[i].style.transform=`translateY(${-x/11*100}%)`;VC[i].parentNode.style.opacity=tramo(v,VT.rebo-.35+i*.07,.3)*s;VC[i].style.marginTop=(1-E(tramo(v,VT.rebo-.35+i*.07,.85)))*.9+'em';r/=10}
- const neg=v<VT.verde;vjY.style.mixBlendMode=vjD.style.mixBlendMode=vjC.style.mixBlendMode=neg?'difference':'';vjY.style.color=neg?'#fff':'#000';vjY.style.visibility=v>VT.rebo-.35?'visible':'hidden';
- vjY.style.transform=`translate(-50%,-50%) translate(${W/2}px,${mix(M.ap?M.pan.h:H*.5,M.vyFin,su)}px) scale(${mix(1,M.vs,su)})`;
- vjD.textContent=f.getDate()+' de '+MESES[f.getMonth()];vjC.textContent=D>=VN?'día 1':'hace '+miles(VN-Math.floor(D))+(VN-Math.floor(D)===1?' día':' días');const et=en*(1-E(tramo(v,VT.amanece,.35)))*s;vjD.style.opacity=vjC.style.opacity=et;vjD.style.visibility=vjC.style.visibility=et>0?'visible':'hidden';
- /* 2012 */
- vjG.style.transform=`scaleY(${ver})`;[...vjB.querySelectorAll('.l')].forEach((l,i)=>l.style.transform=`translateY(${(1-E(tramo(v,VT.texto+i*.09,.85)))*125}%)`);vjB.style.visibility=v>VT.texto?'visible':'hidden';vjB.style.opacity=s;vjB.querySelector('.marca').classList.toggle('on',v>VT.texto+.95&&vSale===0);
- const p=tramo(v,VT.foto,.85)-1,pe=p>-1?1+2.2*p*p*p+1.2*p*p:0;vjP.style.visibility=v>VT.foto?'visible':'hidden';vjP.style.opacity=s;vjP.style.transform=`translateY(${(1-pe)*H*.55}px) rotate(${5-(1-pe)*22}deg)`;
+function viaje(v){const s=1-vSale,tr=v-VT.rebo,D=vDeshechos(tr),vel=vVel(tr),conc=lim((vel-1.2)/40),act=v>0,ft=FOTOS[0];vj.hidden=!act;if(!act)return;
+ tela.style.visibility='visible';secf.style.visibility='hidden';secc.classList.add('clara');$('volver').style.opacity=1;
+ /* el fondo es siempre la misma foto: se desenfoca al echar atrás, pierde el color por el camino y se aleja */
+ const de=E(tramo(v,VT.borra,1.25))*s,gr=E(tramo(v,VT.rebo+.6,VT.dur-1.2))*s;limpiar();M.lg=[-9e3,0,9];
+ plano(0,0,W,H,{A:tex[9]?9:3,B:tex[9]?9:3,modo:6,foto:ft.f2,zA:ft.zp+.035*Math.sin(Math.min(v,VT.borra)/VT.borra*1.57)*s+.16*de*(1-.5*tramo(v,VT.rebo,VT.dur)),niv:de,paso:conc*s,zB:Math.max(gr,1e-4),velo:.24*de});
+ const vela=1-.35*de;vj.style.setProperty('--vela',(E(tramo(v,0,.7))*vela*s).toFixed(3));
+ /* las dos frases */
+ const [a1,a2]=vjA.children;a1.style.visibility=v<VT.hoyF+.9?'visible':'hidden';a2.style.visibility=v>VT.hace-.05&&v<VT.haceF+.9?'visible':'hidden';if(v<VT.hoyF+.9)enfoca(a1.querySelectorAll('.q'),v,VT.hoy,VT.hoyF);if(v>VT.hace-.05&&v<VT.haceF+.9)enfoca(a2.querySelectorAll('.q'),v,VT.hace,VT.haceF);
+ $('vjNum').textContent=miles(Math.round(VN*E(tramo(v,VT.cuenta,1.5))));vjA.style.opacity=s;
+ /* el año */
+ const f=new Date(VHOY);f.setDate(f.getDate()-Math.floor(D+.0001));const y=f.getFullYear(),i0=new Date(y,0,1,12),du=(new Date(y+1,0,1,12)-i0)/864e5,q=((f-i0)/864e5+1-(D%1))/du,hondo=lim((vel-20)/300),umb=mix(.985,.45,hondo),yp=y+(tr>0&&tr<VT.dur?E(lim((q-umb)/(1-umb))):0);
+ let r=yp;for(let i=3;i>=0;i--){let x=i===3?r%10:Math.floor(r)%10+Math.max(0,(r%1)*10-9);VC[i].style.transform=`translateY(${-(i%2?10-x:x)/11*100}%)`;foco(VC[i].parentNode,E(tramo(v,VT.rebo-.75+azar(i+4)*.4,.9)));r/=10}
+ vjY.style.visibility=v>VT.rebo-.8?'visible':'hidden';vjY.style.opacity=s;const la=E(tramo(v,VT.rebo-.75,1.6)),lb=E(tramo(v,VT.sitio-.4,1.4));vjY.style.transform=`translate(-50%,-50%) translate(${W/2}px,${H*(M.movil?.46:.47)}px) scale(${mix(1.06,1,la)-.03*Math.sin(3.1416*tramo(tr,0,VT.dur))})`;
+ /* abajo: la fecha que corre y, al llegar, dónde estamos */
+ const et=E(tramo(v,VT.rebo-.4,.7))*(1-E(tramo(v,VT.sitio-.35,.45)));vjI.firstChild.textContent=f.getDate()+' de '+MESES[f.getMonth()];vjI.lastChild.textContent=D>=VN?'día 1':'hace '+miles(VN-Math.floor(D))+(VN-Math.floor(D)===1?' día':' días');vjI.style.opacity=et*s;vjI.style.visibility=et>0?'visible':'hidden';
+ vjJ.style.visibility=v>VT.sitio-.05?'visible':'hidden';vjJ.style.opacity=s;if(v>VT.sitio-.05)enfoca(vjJ.querySelectorAll('.q'),v,VT.sitio);
+ /* la línea de los años se recoge hacia el principio */
+ const ln=E(tramo(v,VT.rebo-.6,1.1));vjL.style.opacity=s;vjL.style.visibility=ln>0?'visible':'hidden';vjL.style.clipPath=`inset(-20px ${(1-ln)*100}% -20px 0)`;vjL.firstChild.style.transform=`scaleX(${Math.max(.004,1-D/VN)})`;
  const o=tramo(v,VT.fin-.5,.5)*s;vjR.style.opacity=o;vjR.style.visibility=o>0?'visible':'hidden'}
 
 /* un paso de reloj; devuelve true mientras el viaje manda en la escena */
-function vjPaso(dt){if(sec!==0||C<R.fin)return false;if(hacia<0){if(V<=0)return false;vSale=Math.min(1,vSale+dt/.45);viaje(V);if(vSale>=1){V=0;vSale=0;vPrisa=1;viaje(0);tit.querySelectorAll('.l').forEach(l=>l.style.transform='');rueda3(C)}return V>0}
- if(V===0){vLuz=0;vjPreparar();vjMedir()}if(V<VT.fin){V=quieto?VT.fin:Math.min(VT.fin,V+dt*(V<VT.verde?vPrisa:1));viaje(V)}else if(!quieto){vLuz+=dt;viaje(V)}return true}
-vjR.addEventListener('click',()=>{vPrisa=1;vLuz=0;V=.41;viaje(V)});
+function vjPaso(dt){if(sec!==0||C<R.fin)return false;if(hacia<0){if(V<=0)return false;vSale=Math.min(1,vSale+dt/.6);viaje(V);if(vSale>=1){V=0;vSale=0;vPrisa=1;viaje(0);secc.classList.remove('clara');rueda3(C)}return V>0}
+ if(V===0){vjPreparar();vjMedir()}if(V<VT.fin){V=quieto?VT.fin:Math.min(VT.fin,V+dt*vPrisa);viaje(V)}return true}
+vjR.addEventListener('click',()=>{vPrisa=1;V=.02;viaje(V)});
 /* con prisa: tocar acelera el viaje */
-todo.addEventListener('pointerdown',e=>{if(V>.5&&V<VT.verde&&!e.target.closest('button,a'))vPrisa=3.2});
+todo.addEventListener('pointerdown',e=>{if(V>.3&&V<VT.sitio&&!e.target.closest('button,a'))vPrisa=3});
 window.ggViaje=v=>{ggSec(0,R.fin);if(!V){vjPreparar();vjMedir()}V=v;viaje(v)};
