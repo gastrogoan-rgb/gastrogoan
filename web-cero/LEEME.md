@@ -80,3 +80,9 @@
 - La nota a mano va anclada para que la flecha no pise letras: lo comprueba el recorrido (`foreal.mjs`, borrador de sesión).
 - **Por confirmar**: años 2015/2017/2018 y el día exacto de 2012. Lo que cae son temas que ha nombrado él, NO títulos.
 - **Siguiente (bloque 3)**: 2019 Morro Fino food truck → covid → local → gestión → Europa → hoy.
+
+## NORMA DEL DUEÑO (24/12): copiar, no crear
+- «No quiero que crees tú nada, solo quiero que copies todo. Si tienes que crear algo me lo dices y ChatGPT o Gemini me lo hacen». Nada de dibujos, ilustraciones ni efectos inventados: cada parte sale de una referencia vista, y lo que falte se le pide con el texto listo para pegar.
+- Se retiró sin publicar un borrador de Morro Fino → hoy con furgoneta, persiana y balanza dibujadas aquí.
+- Propuesto, pendiente de su respuesta: food truck y local (Exo Ape, con imágenes suyas), covid, gestión, Europa y final (Jorge Riera).
+- Pendiente ya pedido: que las piezas de «Y sin parar.» caigan siempre derechas y legibles, sin que ninguna se escape de la pantalla.
