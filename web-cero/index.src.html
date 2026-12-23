@@ -46,11 +46,12 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 /* página de cada sección: papel a un lado, su imagen al otro */
 .sec{position:absolute;inset:0;z-index:5;visibility:hidden}
 .sec.ya{visibility:visible}
+.logo.suelta .v{overflow:visible}
 .sec-f{position:absolute;background-repeat:no-repeat;visibility:hidden}
 .papel{position:absolute;overflow:hidden}
 .papel>i{position:absolute;left:0;right:0;height:1px;background:#dcdad6;transform-origin:0 0;transform:scaleX(0)}
 .papel h2{position:absolute;left:0;right:0;margin:0;font-weight:400;letter-spacing:-.06em;line-height:.98}
-.papel h2 span{display:block;overflow:hidden;padding:.06em .06em .2em 0;margin-bottom:-.2em}.papel h2 em{display:block;font-style:normal}
+.papel h2>span{display:block;white-space:nowrap;overflow:hidden;padding:.06em .06em .2em 0;margin-bottom:-.2em}
 .volver{position:absolute;left:0;top:0;z-index:1;display:flex;align-items:flex-start;min-width:88px;height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:clamp(14px,1.18vw,20px);line-height:1.2;letter-spacing:-.015em;cursor:pointer}
 .volver span{background:linear-gradient(#000,#000) 0 100%/0 1px no-repeat;transition:background-size .45s cubic-bezier(.2,.8,.2,1)}
 .volver:hover span,.volver:focus-visible span{background-size:100% 1px}
@@ -95,9 +96,9 @@ let calidad=2,reloj=0,W,H,D,M={},U={},vb,datos,tex=[];
 if(gl){
  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o},pr=gl.createProgram();
  gl.attachShader(pr,sh(gl.VERTEX_SHADER,`#version 300 es
- in vec2 uv;in vec3 p;uniform vec2 pant;out vec2 v;out float luz;void main(){v=uv;luz=p.z;gl_Position=vec4(p.x/pant.x*2.-1.,1.-p.y/pant.y*2.,0,1);}`));
+ in vec2 uv;in vec3 p;uniform vec2 pant;out vec2 vv;out float luz;void main(){vv=uv;luz=p.z;gl_Position=vec4(p.x/pant.x*2.-1.,1.-p.y/pant.y*2.,0,1);}`));
  gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,`#version 300 es
- precision highp float;in vec2 v;in float luz;uniform sampler2D A,B;uniform vec2 tam,mA,mB,fA,fB,cen;uniform vec3 hueco;uniform vec4 lg;uniform float foto,paso,zA,zB,velo,modo,niv,tt,uno;out vec4 c;
+ precision highp float;in vec2 vv;in float luz;uniform float volt,bor,lej,mb,bri,brx;uniform sampler2D A,B;uniform vec2 tam,mA,mB,fA,fB,cen;uniform vec3 hueco;uniform vec4 lg;uniform float foto,paso,zA,zB,velo,modo,niv,tt,uno;out vec4 c;
  vec2 cubre(vec2 u,vec2 m,vec2 f,float z){vec2 s=tam/(m*max(tam.x/m.x,tam.y/m.y)*z);return clamp(f,s*.5,1.-s*.5)+(u-.5)*s;}
  /* salsa: un campo que se pliega sobre sí mismo; de su relieve sale el brillo */
  float rel(vec2 p){float a=0.,q=1.;mat2 R=mat2(.8,-.6,.6,.8);for(float i=1.;i<5.5;i++){p+=vec2(sin(p.y*1.1+tt*.34+i*1.7),cos(p.x*1.0-tt*.29+i*2.3))*.62;a+=q*sin(p.x+p.y*.45+i);p=R*p*1.16;q*=.62;}return a*.23+.5;}
@@ -107,9 +108,12 @@ if(gl){
   float l=pow(.5+.5*sin((n.x*.8+n.y*1.1)*5.+h*3.),5.);
   vec3 k=vec3(.022,.022,.020)+vec3(.09,.12,.10)*f+(vec3(.20,.22,.20)*pow(a,3.)*.6+vec3(.95,.95,.90)*smoothstep(.95,1.,a)*.56+vec3(.60,.68,.62)*smoothstep(.95,1.,b)*.35+vec3(.7,.72,.68)*l*f*.28)*luzl;
   return k+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.016;}
- void main(){vec3 col;float h=0.;
+ vec3 cubo(sampler2D t,vec2 u,vec2 m,vec2 f){return texture(t,cubre(u,m,f,zA),lej).rgb;}
+ void main(){vec2 v=vec2(volt>.5?1.-vv.x:vv.x,vv.y);vec3 col;float h=0.;
+ if(modo>4.5){/* sombra suave en el papel */vec2 q=max(abs(v-.5)*tam-(tam*.5-bor),0.);float a=1.-clamp(length(q)/bor,0.,1.);c=vec4(0,0,0,lej*a*a*(3.-2.*a));return;}
  if(modo<.5){float borde=1.-paso;col=v.x<borde||paso<=0.?texture(A,cubre(v+vec2(paso*.22,0),mA,fA,zA)).rgb:texture(B,cubre(v-vec2((1.-paso)*.34,0),mB,fB,zB)).rgb;}
- else if(modo>3.5){col=foto>.5?mix(texture(A,cubre(v,mA,fA,zA)).rgb,texture(B,cubre(v,mB,fA,zA)).rgb,paso):hueco;}
+ else if(modo>3.5){/* carta: lo rápido se arrastra, lo lejano se desenfoca */col=vec3(0);
+  float ru=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5;for(float i=-3.;i<3.5;i++){vec2 u=v+vec2((i+ru)*mb/3.,0);col+=mix(foto>.5?cubo(A,u,mA,fA):hueco,cubo(B,u,mB,fA),paso);}col/=7.;}
  else{vec3 s=salsa((cen+(v-.5)*tam)*uno,h);
   if(modo<1.5){/* cae desde arriba, en goterones, y arrastra la foto por debajo */
    float g=.13*sin(v.x*7.3+1.1)+.09*sin(v.x*13.7+4.)+.05*sin(v.x*23.+2.),d=mix(-.34,1.34,paso)+g*sin(3.1416*min(paso*1.15,1.))-v.y+(h-.5)*.12;
@@ -118,16 +122,23 @@ if(gl){
   else{/* se escurre hacia abajo (o sube, al pasar por encima) */
    float d=v.y-mix(1.2,-.2,niv)+(h-.5)*.16+.045*sin(v.x*6.+tt*1.6)*sin(3.1416*niv);float m=smoothstep(0.,.006,d);
    if(modo>2.5&&m<=0.)discard;vec3 fondo=foto>.5?texture(A,cubre(v,mA,fA,zA)).rgb:hueco;col=mix(fondo,s+vec3(.5)*smoothstep(.03,.0,abs(d-.012))*.5*step(niv,.995),m);}}
- col*=1.-velo;col=luz>0.?mix(col,vec3(1),luz*(modo>.5?.35:1.)):col*(1.+luz);c=vec4(col,1);}`));
+ col*=1.-velo;col=luz>0.?mix(col,vec3(1),luz*(modo>.5?.35:1.)):col*(1.+luz);
+ if(bri>0.){float b=(vv.x-.5)*.95+(vv.y-.5)*.30-brx;col+=vec3(1.,.985,.95)*bri*(exp(-b*b*14.)*.75+exp(-b*b*160.)*.45)*(.25+.75*(1.-dot(col,vec3(.3333))));}
+ float al=1.;if(bor>0.){vec2 d=min(vv,1.-vv)*tam;al=smoothstep(0.,bor,min(d.x,d.y));}c=vec4(col*al,al);}`));
  gl.bindAttribLocation(pr,0,'uv');gl.bindAttribLocation(pr,1,'p');gl.linkProgram(pr);gl.useProgram(pr);
- for(const n of['pant','A','B','tam','mA','mB','fA','fB','paso','zA','zB','velo','hueco','cen','modo','niv','tt','uno','lg','foto'])U[n]=gl.getUniformLocation(pr,n);
+ for(const n of['pant','A','B','tam','mA','mB','fA','fB','paso','zA','zB','velo','hueco','cen','modo','niv','tt','uno','lg','foto','volt','bor','lej','mb','bri','brx'])U[n]=gl.getUniformLocation(pr,n);
  const uv=[],ix=[];for(let j=0;j<=N;j++)for(let i=0;i<=N;i++)uv.push(i/N,j/N);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i;ix.push(a,a+1,a+N+1,a+1,a+N+2,a+N+1)}
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(uv),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(ix),gl.STATIC_DRAW);
  vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,0,0);datos=new Float32Array((N+1)*(N+1)*3);
- gl.uniform1i(U.A,0);gl.uniform1i(U.B,1);gl.uniform3f(U.hueco,...GRIS)}
+ gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1i(U.A,0);gl.uniform1i(U.B,1);gl.uniform3f(U.hueco,...GRIS)}
 const cargar=(s,i)=>new Promise(ok=>{const im=new Image();im.onload=()=>{if(gl){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);for(const w of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,w,gl.CLAMP_TO_EDGE);tex[i]={t,m:[im.width,im.height]}}ok()};im.onerror=ok;im.src=s});
+/* cartas impresas: el nombre de la sección mientras no tenga foto, y el reverso con el logo */
+const tejer=(i,fn)=>{if(!gl)return;const c=document.createElement('canvas');c.width=820;c.height=1280;const x=c.getContext('2d');fn(x);const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);for(const w of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,w,gl.CLAMP_TO_EDGE);tex[i]={t,m:[820,1280]}};
+function imprimir(){SEC.forEach((n,i)=>{if(!FOTOS[i])tejer(20+i,x=>{x.fillStyle='#f1f0ee';x.fillRect(0,0,820,1280);x.fillStyle='#000';x.letterSpacing='-6px';const l=n.length>11?n.replace(/ (?=[^ ]*$)/,'|').split('|'):[n];let f=150;x.font=`400 ${f}px SG`;const a=Math.max(...l.map(q=>x.measureText(q).width));f=Math.min(170,f*690/a);x.font=`400 ${f}px SG`;l.forEach((q,k)=>x.fillText(q,58,70+f*.72+k*f*.98))})});
+ tejer(19,x=>{x.fillStyle='#0b0b0a';x.fillRect(0,0,820,1280);x.fillStyle='#fff';x.letterSpacing='-5px';x.font='400 104px SG';const a=x.measureText('gastro').width;x.font='700 104px SG';const b=x.measureText('goan').width,x0=(820-a-b-34)/2;x.font='400 104px SG';x.fillText('gastro',x0,670);x.font='700 104px SG';x.fillText('goan',x0+a,670);x.fillStyle='#6f8f78';x.beginPath();x.arc(x0+a+b+17,660,11,0,7);x.fill()})}
 const limpiar=()=>{gl.viewport(0,0,tela.width,tela.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)};
 
 /* una pieza de tela del rectángulo a al b (centro x,y + w,h); t lineal, cada punto aplica la curva con su retraso.
@@ -140,15 +151,19 @@ function pieza(a,b,t,o){const LAG=o.lag,sp=1-LAG,eC=E((t-LAG*.3)/sp);let k=0;
  pinta(o,mix(a.w,b.w,eC),mix(a.h,b.h,eC),eC)}
 function pinta(o,w,h){const A=tex[o.A]||tex[0],B=tex[o.B]||A;if(!A||w<.6)return;
  gl.bufferData(gl.ARRAY_BUFFER,datos,gl.DYNAMIC_DRAW);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,A.t);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,B.t);
- gl.uniform2f(U.pant,W,H);gl.uniform2f(U.tam,Math.max(w,1),Math.max(h,1));gl.uniform2f(U.mA,...A.m);gl.uniform2f(U.mB,...B.m);gl.uniform1f(U.foto,o.foto?1:0);gl.uniform2f(U.fA,...(o.foto||FOCO[o.A]));gl.uniform2f(U.fB,...(FOCO[o.B]||FOCO[0]));const ce=o.cen||[W/2,H/2];gl.uniform2f(U.cen,...ce);gl.uniform1f(U.modo,o.modo||0);gl.uniform1f(U.niv,o.niv||0);gl.uniform1f(U.tt,reloj);gl.uniform1f(U.uno,(M.movil?7:8)/Math.max(H*.8,W*.62));gl.uniform4f(U.lg,...M.lg,D);
+ gl.uniform2f(U.pant,W,H);gl.uniform2f(U.tam,Math.max(w,1),Math.max(h,1));gl.uniform2f(U.mA,...A.m);gl.uniform2f(U.mB,...B.m);gl.uniform1f(U.foto,o.foto?1:0);for(const k of['volt','bor','lej','mb','bri','brx'])gl.uniform1f(U[k],o[k]||0);gl.uniform2f(U.fA,...(o.foto||FOCO[o.A]||[.5,.5]));gl.uniform2f(U.fB,...(FOCO[o.B]||FOCO[0]));const ce=o.cen||[W/2,H/2];gl.uniform2f(U.cen,...ce);gl.uniform1f(U.modo,o.modo||0);gl.uniform1f(U.niv,o.niv||0);gl.uniform1f(U.tt,reloj);gl.uniform1f(U.uno,(M.movil?7:8)/Math.max(H*.8,W*.62));gl.uniform4f(U.lg,...M.lg,D);
  gl.uniform1f(U.paso,o.paso||0);gl.uniform1f(U.zA,o.zA||1);gl.uniform1f(U.zB,o.zB||1);gl.uniform1f(U.velo,o.velo||0);
  gl.drawElements(gl.TRIANGLES,N*N*6,gl.UNSIGNED_SHORT,0)}
 
-/* una carta de la rueda: plana en la fila, curvada en el aro. c = {x,y,w,h,ry,s,curva,luz} */
-function carta(c,o){let k=0;const a=Math.max(c.curva,.001),cs=Math.cos(c.ry),sn=Math.sin(c.ry),P=Math.max(W,H)*1.15;
- for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const f=(i/N-.5)*a,lx=Math.sin(f)/a*c.w,lz=(Math.cos(f)-1)/a*c.w,x=lx*cs+lz*sn,z=-lx*sn+lz*cs,p=c.s*P/(P-z*c.s);
-  datos[k++]=c.x+x*p;datos[k++]=c.y+(j/N-.5)*c.h*p;datos[k++]=Math.min(0,c.luz-Math.abs(sn)*.14+(i/N-.5)*sn*.12)}
- pinta(o,c.w*c.s,c.h*c.s)}
+/* una carta de la rueda: plana en la fila, curvada en el aro. c = {x,y,w,h,ry,rz,s,curva,luz}
+   pan+ab: al abrirse, cada punto deja la pose 3D y va a la página con su propio retraso */
+function carta(c,o,pan,ab){let k=0;const a=Math.max(c.curva,.001),cs=Math.cos(c.ry),sn=Math.sin(c.ry),cz=Math.cos(c.rz),sz=Math.sin(c.rz),P=Math.max(W,H)*1.05,LAG=.2;
+ for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const u=i/N-.5,v=j/N-.5,f=u*a,lx=Math.sin(f)/a*c.w,lz=(Math.cos(f)-1)/a*c.w,x=lx*cs+lz*sn,z=-lx*sn+lz*cs,p=c.s*P/(P-z*c.s),y=v*c.h;
+  let X=c.x+(x*cz-y*sz)*p,Y=c.y+(x*sz+y*cz)*p,l=Math.min(0,c.luz-Math.abs(sn)*.12+u*sn*.16);
+  if(ab>0){const e=E((ab-LAG*(.5*(u*u+v*v)*2+.35*(v+.5)+.15*(.5-u)))/(1-LAG));X=mix(X,pan.x+u*pan.w,e);Y=mix(Y,pan.y+v*pan.h,e);l*=1-e}
+  datos[k++]=X;datos[k++]=Y;datos[k++]=l}
+ const e=ab>0?E((ab-LAG*.3)/(1-LAG)):0;pinta(o,mix(c.w*c.s,pan?pan.w:0,e),mix(c.h*c.s,pan?pan.h:0,e))}
+function sombra(x,y,w,h,f,b){let k=0;for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){datos[k++]=x+(i/N-.5)*(w+b);datos[k++]=y+(j/N-.5)*(h+b);datos[k++]=0}pinta({A:2,B:2,modo:5,bor:b,lej:f},w+b,h+b)}
 
 /* encuadre idéntico en DOM y en WebGL */
 function encuadra(u,w,h,f,m,z){const e=Math.max(w/m[0],h/m[1])*z,lado=(c,l,t)=>lim(c,l/(t*e)/2,1-l/(t*e)/2)*t*e-l/2;u.style.backgroundSize=m[0]*e+'px '+m[1]*e+'px';u.style.backgroundPosition=-lado(f[0],w,m[0])+'px '+-lado(f[1],h,m[1])+'px'}
@@ -178,8 +193,8 @@ function medir(){W=todo.clientWidth;H=todo.clientHeight;D=Math.min(calidad,devic
  const ap=M.ap=W<H*1.05,pw=ap?W:Math.round(W*.5),ph=ap?Math.round(H*.5):H;M.pan=ap?{x:W/2,y:ph/2,w:W,h:ph}:{x:W-pw/2,y:H/2,w:pw,h:H};
  secf.style.cssText=`left:${M.pan.x-pw/2}px;top:0;width:${pw}px;height:${ph}px`;const pl={x:pad,y:ap?ph+pad:pad,w:(ap?W:W-pw)-2*pad,h:(ap?H-ph:H)-2*pad};
  papel.style.cssText=`left:${pl.x}px;top:${pl.y}px;width:${pl.w}px;height:${pl.h}px`;M.pl=pl;if(sec>=0)montar(sec)}
-function montar(i){const pl=M.pl,ft=FOTOS[i],tx=tex[9+i],n=SEC[i],lin=n.length>11?n.replace(/ (?=[^ ]*$)/,'|').split('|'):[n],fs=Math.min(pl.w/(Math.max(...lin.map(x=>x.length))*.5),pl.h*.3,190);
- tit.innerHTML=lin.map(x=>`<span><em>${x}</em></span>`).join('');tit.style.fontSize=fs+'px';tit.style.top=(M.ap?46:Math.max(70,pl.h*.13))+'px';
+function montar(i){const pl=M.pl,ft=FOTOS[i],tx=tex[9+i],n=SEC[i],lin=n.length>11?n.replace(/ (?=[^ ]*$)/,'|').split('|'):[n],fs=Math.min(pl.w/(Math.max(...lin.map(x=>x.length))*.47),pl.h*.3,210);
+ tit.setAttribute('aria-label',n);tit.innerHTML=lin.map(x=>`<span aria-hidden="true">${partir(x)}</span>`).join('');tit.style.fontSize=fs+'px';tit.style.top=(M.ap?46:Math.max(70,pl.h*.13))+'px';
  papel.querySelectorAll(':scope>i').forEach(e=>e.remove());const y0=(M.ap?46:Math.max(70,pl.h*.13))+fs*(lin.length+.42),paso=M.ap?30:Math.max(34,H*.047);for(let y=y0;y<=pl.h-1;y+=paso){const l=document.createElement('i');l.style.top=y+'px';papel.append(l)}
  if(ft&&tx){secf.style.backgroundImage=`url(${ft.color})`;encuadra(secf,M.pan.w,M.pan.h,ft.f2||ft.f,tx.m,1.02)}else secf.style.backgroundImage='none'}
 
@@ -228,24 +243,32 @@ let T=0,ult=0,manual=false,prisa=1;
 /* ── al tocar un hueco: la rueda ──
    las seis salen de la fila, giran en un aro por delante del nombre, el aro se cierra sobre la elegida, da una vuelta y se abre en su página.
    Todo depende solo de C, así que «Volver» es lo mismo hacia atrás. */
-const R={entra:.85,gira:2.25,cierra:1.62,dCi:.72,vuelta:2.12,dV:.78,abre:2.72,dA:.95,cae:2.3,texto:3.15,fin:4.35};let sec=-1,C=0,hacia=0;
-function rueda3(c){const act=c>0,i0=sec,ent=E(tramo(c,0,R.entra)),cie=E(tramo(c,R.cierra,R.dCi)),ab=tramo(c,R.abre,R.dA),giro=E(tramo(c,0,R.gira)*.93+.07*tramo(c,0,R.gira)),fin=c>=R.fin,ft0=FOTOS[i0],PI=Math.PI;
+const R={entra:.95,gira:2.4,cierra:1.52,dCi:.78,vuelta:1.98,dV:.98,abre:2.56,dA:1.12,cae:1.98,texto:3.05,fin:4.7};let sec=-1,C=0,hacia=0;
+const giroT=c=>{const t=tramo(c,.04,R.gira);return E(t)*.8+t*t*(3-2*t)*.2};
+function rueda3(c){const act=c>0,i0=sec,cie=E(tramo(c,R.cierra,R.dCi)),ab=tramo(c,R.abre,R.dA),fin=c>=R.fin,ft0=FOTOS[i0],PI=Math.PI;
  tela.style.visibility=act&&!(fin&&ft0)?'visible':'hidden';secf.style.visibility=fin&&ft0?'visible':'hidden';secc.classList.toggle('ya',c>R.texto-.3);
- HU.forEach(h=>{h.firstChild.style.visibility=act?'hidden':'visible';h.lastChild.style.opacity=1-tramo(c,0,.25);h.style.pointerEvents=act?'none':'auto'});
- COR.forEach((k,i)=>{const e=1-E(tramo(c,i*.05,.55));k.e.style.setProperty('--y',e>.5?1:0);k.e.style.setProperty('--x',e);k.t.style.transform=e===1?'':`translateY(${(1-e)*125}%)`});
+ HU.forEach((h,i)=>{const e=E(tramo(c,Math.abs(i-i0)*.03,.4));h.firstChild.style.visibility=act?'hidden':'visible';h.lastChild.style.opacity=1-e;h.lastChild.style.transform=e?`translateY(${e*-8}px)`:'';h.style.pointerEvents=act?'none':'auto'});
+ COR.forEach((k,i)=>{const e=1-E(tramo(c,i*.06,.6));k.e.style.setProperty('--y',E(lim(e*3-2)));k.e.style.setProperty('--x',lim(e*1.5));k.t.style.transform=e===1?'':`translateY(${(1-e)*125}%)`});
  wa.style.opacity=1-tramo(c,0,.25);wa.style.pointerEvents=act?'none':'auto';
- /* el nombre: en negativo mientras las cartas le pasan por debajo; luego caen las letras */
- logo.style.mixBlendMode=act?'difference':'';logo.style.color=act?'#fff':'#000';PT.style.background=act?'rgb(181,156,173)':'rgb(74,99,82)';logo.style.pointerEvents=act?'none':'auto';
- LL.forEach((l,i)=>{const e=E(tramo(c,R.cae+(LL.length-1-i)*.045,.7));l.style.transform=e===0?'':l===PT?`translateY(${e*560}%)`:`translateY(${e*112}%)`});logo.style.visibility=c>R.cae+1.3?'hidden':'visible';
- if(act&&gl){limpiar();M.lg=[-9e3,0,9];const m=M.movil,ch=m?H*.31:H*.47,cw=ch*(m?.66:.64),ra=(m?W*.40:Math.min(W*.33,H*.72))*(1-cie),cy=m?H*.33:H*.44,sal=(m?H*.055:H*.075)*(1-cie);
-  const th=i=>-.87-i*PI/3;let tot=(-th(i0))%(2*PI);while(tot<PI*1.75)tot+=2*PI;
-  const L=M.h.map((h,i)=>{const a=th(i)+tot*giro,se=Math.sin(a),co=Math.cos(a),prof=mix(co,i===i0?1:-1,cie),esc=mix(1/(1-prof*.30),i===i0?1.12:.98,cie),b=h.b;
-   return {i,z:i===i0&&cie>.35?9:prof*ent-(1-ent)*i*.001,x:mix(b.x,W/2+se*ra,ent),y:mix(b.y,cy+(i%2?1:-1)*sal,ent),w:mix(b.w,cw,ent),h:mix(b.h,ch,ent),s:mix(1,esc,ent),ry:.62*se*ent*(1-cie)+(i===i0?2*PI*E(tramo(c,R.vuelta,R.dV)):0),curva:.62*ent*(1-tramo(c,R.vuelta,R.dV)),luz:-.42*ent*(1-(prof+1)/2)}}).sort((p,q)=>p.z-q.z);
-  for(const k of L){const i=k.i,ft=FOTOS[i],yo=i===i0,o=ft&&tex[3+i]?{A:3+i,B:tex[9+i]?9+i:3+i,modo:4,foto:ft.f,zA:ft.z,paso:yo?tramo(c,0,.25):0}:yo?{A:2,B:2,modo:2,niv:E(tramo(c,0,.6)),cen:[M.h[i].a.x,M.h[i].a.y]}:{A:2,B:2,modo:4};
-   if(ab>0){if(!yo)continue;const w=k.w*k.s,hh=k.h*k.s,e=E(ab);if(ft){o.foto=[mix(ft.f[0],(ft.f2||ft.f)[0],e),mix(ft.f[1],(ft.f2||ft.f)[1],e)];o.zA=mix(ft.z,1.02,e)}pieza({x:k.x,y:k.y,w,h:hh},M.pan,ab,{...o,lag:.16,luz:.9})}
-   else if(yo||cie<1)carta(k,o)}}
- /* papel: las líneas se trazan y el título sube */
- papel.querySelectorAll(':scope>i').forEach((l,i)=>l.style.transform=`scaleX(${E(tramo(c,R.texto+i*.035,.75))})`);tit.querySelectorAll('em').forEach((l,i)=>l.style.transform=`translateY(${(1-E(tramo(c,R.texto-.05+i*.08,.8)))*125}%)`);$('volver').style.opacity=tramo(c,R.texto+.3,.4)}
+ /* el nombre: en negativo mientras las cartas le pasan por debajo; luego las letras se sueltan y caen por su peso */
+ logo.style.mixBlendMode=act?'difference':'';logo.style.color=act?'#fff':'#000';PT.style.background=act?'rgb(181,156,173)':'rgb(74,99,82)';logo.style.pointerEvents=act?'none':'auto';logo.classList.toggle('suelta',c>R.cae);
+ LL.forEach((l,i)=>{const n=LL.length-1-i,t=tramo(c,R.cae+n*.042,.74),y=t*t*(1.25-.25*t),g=(i%2?1:-1)*(7+(i*37%17));l.style.transform=t===0?'':`translateY(${y*M.fc*1.55}px) rotate(${g*t*t*1.4}deg)`});logo.style.visibility=c>R.cae+1.45?'hidden':'visible';
+ if(act&&gl){limpiar();M.lg=[-9e3,0,9];const m=M.movil,ch=m?H*.31:H*.49,cw=ch*.64,ra=(m?W*.42:Math.min(W*.335,H*.74))*(1-cie),cy=m?H*.325:H*.435,sal=(m?H*.045:H*.06)*(1-cie);
+  const th=i=>-.87-i*PI/3;let tot=(-th(i0))%(2*PI);while(tot<PI*1.8)tot+=2*PI;const vel=(giroT(c+.012)-giroT(c-.012))/.024*tot;
+  const L=M.h.map((h,i)=>{const yo=i===i0,ent=E(tramo(c,.05+Math.abs(i-i0)*.035,R.entra)),a=th(i)+tot*giroT(c),se=Math.sin(a),co=Math.cos(a),prof=mix(co,yo?1:-1,cie),esc=mix(1/(1-prof*.32),yo?1.14:.9,cie),b=h.b,vu=yo?E(tramo(c,R.vuelta,R.dV)):0,pul=yo?1-.035*Math.sin(PI*tramo(c,0,.22)):1,cur=1-tramo(c,R.vuelta+.3,.8);
+   return {i,yo,ent,co,prof,z:yo&&cie>.35?9:prof*ent-(1-ent)*Math.abs(i-i0)*.01,x:mix(b.x,W/2+se*ra,ent),y:mix(b.y,cy+(i%2?1:-1)*sal+co*sal*.55,ent)-(yo?Math.sin(PI*vu)*H*.018:0),w:mix(b.w,cw,ent),h:mix(b.h,ch,ent),s:mix(1,esc,ent)*pul,
+    ry:(.66*se+lim(vel*.035,-.3,.3)*co)*ent*(1-cie)+2*PI*vu,rz:(.045*se-lim(vel*.012,-.07,.07))*ent*(1-cie)+(yo?Math.sin(PI*vu)*-.05:0),curva:.7*ent*cur,luz:-.36*ent*(1-(prof+1)/2)}}).sort((p,q)=>p.z-q.z);
+  for(const k of L){const i=k.i,ft=FOTOS[i],yo=k.yo,cr=Math.cos(k.ry),dorso=cr<0,le=k.ent*(1-(k.prof+1)/2),e=ab>0?E(ab):0;if(!yo&&cie>.99)continue;
+   /* sombra: se separa y se ablanda según la carta se acerca */
+   const al=k.ent*(1-tramo(c,R.abre,.32)),w=k.w*k.s*Math.max(.12,Math.abs(cr)),hh=k.h*k.s,cerca=(k.prof+1)/2;if(al>.01&&(yo||cie<.9))sombra(k.x,k.y+hh*.035+cerca*H*.022,w,hh*.98,(.08+.12*cerca)*al*(yo?1:1-cie),mix(18,m?46:84,cerca));
+   const cam={bor:mix(.9,1+le*3.2,1)*(1-e)+.01,lej:le*1.9,mb:lim(Math.abs(vel*k.co)*.0032,0,.019)*k.ent*(1-cie),bri:(.05+.30*Math.min(1,Math.abs(Math.sin(k.ry))*1.5))*k.ent*(1-e)*(dorso?.8:1),brx:Math.sin(k.ry)*1.05};
+   let o;if(dorso)o={A:19,B:19,modo:4,foto:[.5,.5],zA:1,volt:1,...cam};
+   else if(ft&&tex[3+i]){const g=ft.f2||ft.f,q=E(tramo(c,R.abre+.45,1.7));o={A:3+i,B:tex[9+i]?9+i:3+i,modo:4,foto:[mix(ft.f[0],g[0],e),mix(ft.f[1],g[1],e)],zA:mix(ft.z,mix(1.2,1.02,q),e),paso:yo?tramo(c,0,.25):0,...cam}}
+   else if(yo)o={A:2,B:2,modo:2,niv:E(tramo(c,0,.6)),cen:[M.h[i].a.x,M.h[i].a.y],...cam,lej:0,mb:0};
+   else o={A:20+i,B:20+i,modo:4,zA:1,paso:k.ent,...cam};
+   carta(k,o,M.pan,yo?ab:0)}}
+ /* papel: las líneas se trazan y el título sube letra a letra */
+ papel.querySelectorAll(':scope>i').forEach((l,i)=>l.style.transform=`scaleX(${E(tramo(c,R.texto+i*.035,.9))})`);tit.querySelectorAll('.l').forEach((l,i)=>{const e=E(tramo(c,R.texto-.12+i*.028,.8));l.style.transform=e===1?'':`translateY(${(1-e)*125}%)`});$('volver').style.opacity=tramo(c,R.texto+.35,.4)}
 function abrir(i){if(T<G.fin||sec>=0)return;sec=i;NIV.fill(0);sobre=-1;HU[i].classList.remove('on');montar(i);hacia=1;if(quieto||!gl)C=R.fin;rueda3(C||.001);try{history.pushState({s:i},'','#'+SEC[i].toLowerCase().replace(/ /g,'-').normalize('NFD').replace(/[^a-z-]/g,''))}catch(e){}if(C>=R.fin)$('volver').focus()}
 function cerrar(){if(sec<0)return;hacia=-1;if(quieto||!gl)C=.0001}
 HU.forEach((h,i)=>h.addEventListener('click',()=>abrir(i)));$('volver').addEventListener('click',()=>history.state&&history.state.s!=null?history.back():cerrar());
@@ -254,16 +277,16 @@ function pasoRueda(dt){const ft=FOTOS[sec];if(hacia>0&&C<R.fin){C=Math.min(R.fin
 
 let lentos=0;
 function vuelta(t){const real=(t-(ult||t))/1000,dt=Math.min(.08,real);ult=t;
- if(!manual){reloj+=dt;if(T<G.fin){
-   /* si el aparato no llega, se baja la resolución de la tela, nunca la fluidez */
-   if(real>.026&&real<.5&&++lentos>9&&calidad>.75){calidad=Math.max(.75,Math.min(calidad,devicePixelRatio||1)*.7);lentos=0;medir()}
-   T=Math.min(G.fin,T+dt*(T<G.corta?prisa:1));escena(T)}else if(sec>=0)pasoRueda(dt);else if(gl&&!quieto)dentro(dt)}
+ if(!manual){reloj+=dt;const mueve=T<G.fin||sec>=0&&C>0&&C<R.fin;
+  /* si el aparato no llega, se baja la resolución de la tela, nunca la fluidez */
+  if(mueve&&real>.026&&real<.5&&++lentos>9&&calidad>.75){calidad=Math.max(.75,Math.min(calidad,devicePixelRatio||1)*.7);lentos=0;medir()}
+  if(T<G.fin){T=Math.min(G.fin,T+dt*(T<G.corta?prisa:1));escena(T)}else if(sec>=0)pasoRueda(dt);else if(gl&&!quieto)dentro(dt)}
  requestAnimationFrame(vuelta)}
 /* tocar o pulsar una tecla acelera la entrada */
 const saltar=()=>{if(T>.3&&T<G.corta)prisa=5};logo.addEventListener('click',()=>{if(T>=G.fin&&sec<0&&!quieto){prisa=1;T=0;manual=false}});addEventListener('pointerdown',saltar);addEventListener('keydown',saltar);
 addEventListener('resize',()=>{medir();escena(T);if(sec>=0)rueda3(C)});
 window.ggSec=(i,c)=>{manual=true;T=G.fin;escena(T);if(sec!==i){sec=i;montar(i)}reloj=9+c;C=c;rueda3(c)};
-Promise.all([document.fonts.load('400 40px SG'),document.fonts.load('700 40px SG'),...IMG.map(cargar),...Object.keys(FOTOS).flatMap(k=>[cargar(FOTOS[k].bn,3+ +k),cargar(FOTOS[k].color,9+ +k)])]).then(()=>{medir();if(quieto||!gl||!tex[2])T=G.fin;escena(T);requestAnimationFrame(vuelta)});
+Promise.all([document.fonts.load('400 40px SG'),document.fonts.load('700 40px SG'),...IMG.map(cargar),...Object.keys(FOTOS).flatMap(k=>[cargar(FOTOS[k].bn,3+ +k),cargar(FOTOS[k].color,9+ +k)])]).then(()=>{imprimir();medir();if(quieto||!gl||!tex[2])T=G.fin;escena(T);requestAnimationFrame(vuelta)});
 window.ggVer=t=>{manual=true;T=reloj=t;escena(t)};window.ggOtra=()=>{T=0;manual=false};
 })();
 </script></body></html>

@@ -29,4 +29,5 @@
 ## La rueda (al tocar un hueco)
 - Referencia: el vídeo del dueño de dirtyhands.space (23/12). La usan TODAS las secciones. `rueda3(C)`: tiempos en `R`; todo depende solo de `C`, así que «Volver» es lo mismo al revés (x1,75).
 - La elegida va en color; una sección sin foto lleva la salsa. `ggSec(hueco, segundos)` enseña un instante.
+- Acabado (23/12, segunda vuelta): sombras, desenfoque por distancia y por velocidad, brillo satinado, reverso negro con el logo (`imprimir()`), cartas con su nombre mientras no hay foto, letras que caen con gravedad. Los movimientos se solapan a propósito: no dejar paradas entre uno y otro.
 - La página de cada sección es de momento un papel con su título y sus líneas: falta el contenido, lo da el dueño.
