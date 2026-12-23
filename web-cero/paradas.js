@@ -3,7 +3,7 @@
    Efectos copiados: telón con paralaje (Exo Ape), pantalla partida que se cruza (Mersi), rótulo infinito (Exo Ape), carrete (Omega).
    P = posición (2,5 = a medio camino entre la 2 y la 3): ggParada(p) enseña un instante. Años con «~»: deducidos, por confirmar con el dueño. */
 const FV=['corte','pase','emplatado','salsa','mesa','catas','truck','local','cuentas','sala'],TV=n=>30+FV.indexOf(n);let fvListas=false;
-const vjFotos=()=>{if(fvListas)return;fvListas=true;FV.forEach((n,i)=>cargar('v/'+n+'.webp',30+i))};
+const vjFotos=()=>{if(fvListas)return;fvListas=true;FV.forEach((n,i)=>{let k=0;const ir=()=>cargar('v/'+n+'.webp'+(k?'?r='+k:''),30+i).then(()=>{if(!tex[30+i]&&k++<4)setTimeout(ir,900*k)});ir()})};
 const PAR=[
  {a:2012,foto:'yo',b:1,d:.24},
  {a:2012,foto:'corte',f:[.5,.45],d:.46,t:['Dos grados medios.','A la vez.'],s:['Tres años en','Castelldefels']},/* 2012-2015 */
