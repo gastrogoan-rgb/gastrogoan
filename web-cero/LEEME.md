@@ -38,3 +38,8 @@
 - `p-petit`: imagen de Gemini del dueño, apaisada; escena ampliada 250 px por arriba (espejo del fondo desenfocado) y 70 por abajo para que la bandeja quepa en el hueco. Con esta, las seis portadas están puestas.
 - Las portadas se pintan en un `<canvas>` a la medida exacta del hueco (`amedida`): el navegador, al encoger de golpe una foto grande, rompía las letras de la pantalla de la App (captura del dueño, 23/12). No volver a `background-image` en los huecos.
 - Iconos de correo y WhatsApp: círculos del tamaño del punto, encima de él (`#wa`); el nombre va al 93,5 % del ancho. Al pasar por una sección, su texto se marca con rotulador (`.rot`, dos pasadas), no con una línea: lo pidió el dueño.
+
+## Referencias para «Trayectoria» (23/12, por decidir con el dueño)
+- mugaritz.com/about (recomendada): nombre gigante fijo, pantalla en dos mitades (chef | asesor), palabras enfrentadas, año enorme partido, «Abrir» agranda una mitad. patrickheng.com: camino horizontal. jackiezhang.co.za/about: libreta y polaroid. dualfroz.com (la del dueño): capítulos que se construyen y frases marcadas (nuestro rotulador).
+- Miradas y descartadas: Berasategui, Ramsay, Quique Dacosta (texto y fotos sin más), Dennis Snellenberg, Cyd Stumpel, Niccolò Miranda, Aristide Benoist.
+- NO hay ni un dato escrito de la trayectoria del dueño en el repositorio: se lo tiene que contar él. No inventar.
