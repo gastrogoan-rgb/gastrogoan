@@ -23,8 +23,17 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .hueco{position:absolute;left:0;top:0;visibility:hidden}
 .hueco i{display:block;background:#f1f0ee;transition:background .5s}
 .hueco span{display:block;font-size:clamp(14px,1.18vw,20px);line-height:1.3;letter-spacing:-.015em;padding-top:.6em}
-@media (max-width:350px){.hueco span{font-size:12px;white-space:nowrap}}
+.hueco span{white-space:nowrap}
+@media (max-width:400px){.hueco span{font-size:13px}}
+@media (max-width:340px){.hueco span{font-size:12px}}
+@media (max-width:699px){.cor b{width:9px}}
 .hueco:hover i{background:#e7e5e1}
+/* corchete de los servicios */
+.cor{position:absolute;left:0;top:0;z-index:4;visibility:hidden;pointer-events:none}
+.cor b{position:absolute;top:0;width:15px;height:100%;border:2px solid #000}
+.cor .iz{border-right:0;left:0}.cor .de{border-left:0;left:0}
+.cor p{position:absolute;left:0;right:0;bottom:0;margin:0;text-align:center;font-weight:700;font-size:clamp(17px,1.75vw,32px);line-height:1;letter-spacing:-.035em;transform:translateY(calc(50% - 1px))}
+.cor p span{display:inline-block;overflow:hidden;padding:.12em .1em .3em;margin-bottom:-.18em}.cor em{display:inline-block;font-style:normal}
 .linea{position:absolute;left:var(--pad);right:var(--pad);top:0;height:1px;background:#d9d9d9;transform-origin:0 0}
 .fila{position:absolute;left:var(--pad);right:var(--pad);top:0;display:flex;justify-content:space-between;align-items:center;gap:20px;font-size:clamp(14px,1.18vw,20px);letter-spacing:-.015em;visibility:hidden}
 .fila div{display:flex;gap:1.3em}
@@ -41,15 +50,16 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
   <div class="pal srv" id="srv" aria-hidden="true"></div>
   <canvas id="tela" aria-hidden="true"></canvas>
   <section id="huecos" aria-label="Secciones"></section>
+  <div class="cor" id="cor"><b class="iz"></b><b class="de"></b><p><span><em>Servicios</em></span></p></div>
   <div class="linea" id="linea"></div>
   <div class="fila" id="fila"><p>Asesoría, app y catering gastronómico</p>
     <div><a href="https://wa.me/34622390245?text=Hola%20Marcos%2C%20vengo%20de%20la%20web." target="_blank" rel="noopener"><span>WhatsApp</span></a></div></div>
 </main>
 <script>
 (()=>{'use strict';
-const $=i=>document.getElementById(i),IMG=[{{IMG}}],SERV=['asesoría','app','le petit comité'],SEC=['Asesoría','App','Le Petit Comité','Trayectoria','Mentalidad','El libro'],ALTO=[1,.8,1,.8,1,1];
-const FOCO=[[.42,.5],[.5,.52],[.56,.5]],GRIS=[241/255,240/255,238/255];
-const todo=$('todo'),tela=$('tela'),srv=$('srv'),logo=$('logo'),linea=$('linea'),fila=$('fila');
+const $=i=>document.getElementById(i),IMG=[{{IMG}}],SERV=['asesoría','app','le petit comité'],SEC=['Sobre mí','Mentalidad','El libro','Asesoría','App','Le Petit Comité'],ALTO=[1,.8,1,1,.8,1];
+const FOCO=[[.42,.5],[.5,.52],[.56,.5],[.5,.42]],GRIS=[241/255,240/255,238/255];
+const todo=$('todo'),tela=$('tela'),srv=$('srv'),logo=$('logo'),linea=$('linea'),cor=$('cor'),[cI,cD]=cor.querySelectorAll('b'),cT=cor.querySelector('em'),fila=$('fila');
 const quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mix=(a,b,t)=>a+(b-a)*t,lim=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 /* una sola curva para todo: arranca despacio, corre en medio y frena largo */
@@ -64,7 +74,7 @@ $('huecos').innerHTML=SEC.map(s=>`<div class="hueco"><i></i><span>${s}</span></d
 const LL=[...logo.querySelectorAll('.l')],P1=logo.querySelector('.p1'),P2=logo.querySelector('.p2'),PT=logo.querySelector('.pt'),SV=[...srv.children].map(v=>({v,l:[...v.children],w:0})),HU=[...document.querySelectorAll('.hueco')];
 
 /* guion, en segundos */
-const G={let:.1,abre:1,dA:.8,uno:2.1,dU:.76,dos:3.15,dD:.76,crece:4.25,dC:.9,corta:5.5,dK:1.05,paso:.055,nombre:5.52,dN:1.2,gris:6.5,dG:.6,fila:6.55,fin:7.6};
+const G={let:.1,abre:1.05,dA:.8,uno:2.1,dU:.76,dos:3.1,dD:.76,tres:4.15,dT:.8,crece:4.6,dC:.95,corta:5.75,dK:1.05,paso:.055,nombre:5.77,dN:1.2,gris:6.62,dG:.75,cor:6.7,dB:1.15,fila:6.8,fin:8.05};
 
 /* ── tela: malla en la que cada punto llega con su propio retraso; por eso se comba y al final queda recta ── */
 const N=28,gl=tela.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:true});
@@ -74,12 +84,12 @@ if(gl){
  gl.attachShader(pr,sh(gl.VERTEX_SHADER,`#version 300 es
  in vec2 uv;in vec3 p;uniform vec2 pant;out vec2 v;out float luz;void main(){v=uv;luz=p.z;gl_Position=vec4(p.x/pant.x*2.-1.,1.-p.y/pant.y*2.,0,1);}`));
  gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,`#version 300 es
- precision highp float;in vec2 v;in float luz;uniform sampler2D A,B;uniform vec2 tam,mA,mB,fA,fB;uniform vec3 hueco;uniform float paso,zA,zB,kk,velo,gris;out vec4 c;
+ precision highp float;in vec2 v;in float luz;uniform sampler2D A,B;uniform vec2 tam,mA,mB,fA,fB;uniform vec3 hueco;uniform float paso,zA,zB,kk,velo;uniform vec2 barre;out vec4 c;
  vec2 cubre(vec2 u,vec2 m,vec2 f,float z){float k=kk>0.?kk:max(tam.x/m.x,tam.y/m.y)*z;vec2 s=tam/(m*k);vec2 o=kk>0.?f:clamp(f,s*.5,1.-s*.5);return o+(u-.5)*s;}
  void main(){float borde=1.-paso;vec3 col=v.x<borde||paso<=0.?texture(A,cubre(v+vec2(paso*.22,0),mA,fA,zA)).rgb:texture(B,cubre(v-vec2((1.-paso)*.34,0),mB,fB,zB)).rgb;
- col*=1.-velo;col=luz>0.?mix(col,vec3(1),luz):col*(1.+luz);c=vec4(mix(col,hueco,gris),1);}`));
+ col*=1.-velo;col=luz>0.?mix(col,vec3(1),luz):col*(1.+luz);c=vec4(gl_FragCoord.x>barre.x&&gl_FragCoord.x<barre.y?hueco:col,1);}`));
  gl.bindAttribLocation(pr,0,'uv');gl.bindAttribLocation(pr,1,'p');gl.linkProgram(pr);gl.useProgram(pr);
- for(const n of['pant','A','B','tam','mA','mB','fA','fB','paso','zA','zB','kk','velo','gris','hueco'])U[n]=gl.getUniformLocation(pr,n);
+ for(const n of['pant','A','B','tam','mA','mB','fA','fB','paso','zA','zB','kk','velo','barre','hueco'])U[n]=gl.getUniformLocation(pr,n);
  const uv=[],ix=[];for(let j=0;j<=N;j++)for(let i=0;i<=N;i++)uv.push(i/N,j/N);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i;ix.push(a,a+1,a+N+1,a+1,a+N+2,a+N+1)}
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(uv),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(ix),gl.STATIC_DRAW);
@@ -99,7 +109,7 @@ function pieza(a,b,t,o){const LAG=o.lag,sp=1-LAG,eC=E((t-LAG*.3)/sp);let k=0;
  const w=mix(a.w,b.w,eC),h=mix(a.h,b.h,eC),A=tex[o.A]||tex[0],B=tex[o.B]||A;if(!A||w<.6)return;
  gl.bufferData(gl.ARRAY_BUFFER,datos,gl.DYNAMIC_DRAW);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,A.t);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,B.t);
  gl.uniform2f(U.pant,W,H);gl.uniform2f(U.tam,Math.max(w,1),Math.max(h,1));gl.uniform2f(U.mA,...A.m);gl.uniform2f(U.mB,...B.m);gl.uniform2f(U.fA,...(o.f?o.f(eC):FOCO[o.A]));gl.uniform2f(U.fB,...FOCO[o.B]);
- gl.uniform1f(U.paso,o.paso||0);gl.uniform1f(U.zA,o.zA||1);gl.uniform1f(U.zB,o.zB||1);gl.uniform1f(U.kk,o.k?o.k(eC):0);gl.uniform1f(U.velo,o.velo||0);gl.uniform1f(U.gris,o.gris||0);
+ gl.uniform1f(U.paso,o.paso||0);gl.uniform1f(U.zA,o.zA||1);gl.uniform1f(U.zB,o.zB||1);gl.uniform1f(U.kk,o.k?o.k(eC):0);gl.uniform1f(U.velo,o.velo||0);gl.uniform2f(U.barre,(o.barre?o.barre[0]:0)*D,(o.barre?o.barre[1]:0)*D);
  gl.drawElements(gl.TRIANGLES,N*N*6,gl.UNSIGNED_SHORT,0)}
 
 /* ── medidas ── */
@@ -117,29 +127,32 @@ function medir(){W=todo.clientWidth;H=todo.clientHeight;D=Math.min(2,devicePixel
  linea.style.top=M.yLinea+'px';fila.style.top=yf+'px';
  M.c=m?Math.min(W*.5,H*.34):Math.min(W*.15,H*.34);M.g=M.fs*.42;M.punto={x:W/2,y:H/2,w:0,h:0};M.cuad={x:W/2,y:H/2,w:M.c,h:M.c};M.llena={x:W/2,y:H/2,w:W,h:H};
  /* los seis huecos */
- const dos=m||H>W*1.02,col=M.col=dos?3:6,fil=M.fil=dos?2:1,g=m?10:Math.max(12,W*.0155),w=(ancho-g*(col-1))/col,et=(parseFloat(getComputedStyle(HU[0].lastChild).fontSize)*1.9),disp=(M.yLinea-pad-(m?14:dos?44:26))/fil-et,h=Math.min(w*(m?1.75:1.65),disp,Math.max(w*1.3,disp*(m?.93:.76)));
- M.h=SEC.map((s,i)=>{const cx=i%col,cy=i/col|0,hh=h*(dos?[1,.8,1,.8,1,.8][i]:ALTO[i]),x=pad+cx*(w+g),y=pad+cy*(h+et+(m?4:dos?22:0));const el=HU[i];el.style.transform=`translate(${x}px,${y}px)`;el.style.width=w+'px';el.firstChild.style.height=hh+'px';
-  return {a:{x:(cx+.5)*W/col,y:(cy+.5)*H/fil,w:W/col+1,h:H/fil+1},b:{x:x+w/2,y:y+hh/2,w,h:hh},fx:(cx+.5)/col-.5,fy:(cy+.5)/fil-.5}})}
+ const dos=m||H>W*1.02,col=M.col=dos?3:6,fil=M.fil=dos?2:1,g=m?10:Math.max(12,W*.0155),w=(ancho-g*(col-1))/col,et=(parseFloat(getComputedStyle(HU[0].lastChild).fontSize)*1.9),disp=(M.yLinea-pad-(m?14:dos?44:26))/fil-et,bp=M.bp=m?15:Math.max(20,g*1.05),sep=dos?0:g*1.9,w1=dos?w:(ancho-g*4-sep-bp*2)/6,w2=dos?(ancho-g*2-bp*2)/3:w1,bajo=m?18:34,sitioH=disp-(bajo+(m?6:0))/fil,h=Math.min(w1*(m?1.75:1.65),sitioH,Math.max(w1*1.3,sitioH*(m?.95:.86)));
+ M.h=SEC.map((s,i)=>{const cx=i%col,cy=i/col|0,sv=i>2,k=i%3,ww=sv?w2:w1,hh=h*(ALTO[i]),x=pad+(sv?(dos?0:3*w1+2*g+sep)+bp:0)+k*(ww+g),y=pad+cy*(h+et+(m?6:22));const el=HU[i];el.style.transform=`translate(${x}px,${y}px)`;el.style.width=ww+'px';el.firstChild.style.height=hh+'px';
+  return {a:{x:(cx+.5)*W/col,y:(cy+.5)*H/fil,w:W/col+1,h:H/fil+1},b:{x:x+ww/2,y:y+hh/2,w:ww,h:hh},fx:(cx+.5)/col-.5,fy:(cy+.5)/fil-.5}});
+ /* corchete: abraza los tres servicios con sus nombres */
+ const s0=M.h[3].b,s2=M.h[5].b,x0=s0.x-s0.w/2-bp,x1=s2.x+s2.w/2+bp,yt=s0.y-s0.h/2;M.cw=x1-x0;M.cx=(x0+x1)/2;M.fin1=M.h[2].b.x+M.h[2].b.w/2+2;cor.style.transform=`translate(${x0}px,${yt}px)`;cor.style.width=M.cw+'px';cor.style.height=h+et+bajo-(m?9:12)+'px'}
 
 /* sitio (borde izquierdo y centro vertical) de cada palabra en cada paso */
 function sitio(p,w){const {c,g,wl,fs}=M,x0=(W-c)/2,x1=(W+c)/2,y0=(H-c)/2,y1=(H+c)/2,dy=fs*.8,b=n=>lim(n,M.pad,W-M.pad-w),bl=n=>lim(n,M.pad,W-M.pad-wl);
- if(p===0){const s=fs*.24,x=(W-w-s-wl)/2;return [x,H/2,x+w+s,H/2]}
+ /* 0: solo el nombre, centrado; el servicio ya espera en su sitio */
+ if(p===0){const f=sitio(1,w);return [f[0],f[1],(W-wl)/2,H/2]}
  if(M.movil)return p===1?[b(x0-w*.35),y1+dy,bl(x1-wl*.65),y0-dy]:p===2?[b(x1-w*.65),y1+dy,bl(x0-wl*.35),y0-dy]:[(W-w)/2,y1+dy,(W-wl)/2,y0-dy];
  return p===1?[x0-w-g*.1,y0-dy,x1+g*.6,y1+dy]:p===2?[x1+g*.2,y0-dy,x0-wl-g*.6,y1+dy]:[x1+g,H/2,x0-wl-g,H/2]}
 const rueda=(l,i,n,T,a,sal)=>{const e=E(tramo(T,a+i*Math.min(.035,.3/n),.7));l.style.transform=e===1&&!sal?'':`translateY(${sal?-e*110:(1-e)*110}%)`};
 
 function escena(T){
- const abre=tramo(T,G.abre,G.dA),u=E(tramo(T,G.uno,G.dU)),d=E(tramo(T,G.dos,G.dD)),cr=tramo(T,G.crece,G.dC),eb=E((abre-.06)/.87),er=E((cr-.073)/.87),eb2=E(tramo(T,G.nombre-.16,.72)),ei=E(tramo(T,G.nombre-.04,.9)),ko=tramo(T,G.corta,9),en=E(tramo(T,G.nombre,G.dN)),fin=T>=G.fin;
- LL.forEach((l,i)=>{const e=E(tramo(T,G.let+.2+i*.028,.7));l.style.transform=e===1?'':l===PT?`scale(${e})`:`translateY(${(1-e)*110}%)`});
- if(cr<1)SV.forEach((s,k)=>{const ent=[G.let,G.uno,G.dos][k],sal=[G.uno,G.dos,99][k];s.l.forEach((l,i)=>T<sal?rueda(l,i,s.l.length,T,ent+(k?.12:0)):rueda(l,i,s.l.length,T,sal,1))});
- srv.style.visibility=cr<1?'visible':'hidden';
+ const abre=tramo(T,G.abre,G.dA),u=E(tramo(T,G.uno,G.dU)),d=E(tramo(T,G.dos,G.dD)),tr=E(tramo(T,G.tres,G.dT)),eB=E(tramo(T,G.cor+.3,G.dB)),cAb=mix(0,M.cw/2,eB),cr=tramo(T,G.crece,G.dC),eb=E(abre/.82),er=E((cr-.073)/.87),eb2=E(tramo(T,G.nombre-.16,.72)),ei=E(tramo(T,G.nombre-.04,.9)),ko=tramo(T,G.corta,9),en=E(tramo(T,G.nombre,G.dN)),fin=T>=G.fin;
+ LL.forEach((l,i)=>{const e=E(tramo(T,G.let+i*.03,.75));l.style.transform=e===1?'':l===PT?`scale(${e})`:`translateY(${(1-e)*110}%)`});
+ if(T<G.tres+1.2)SV.forEach((s,k)=>{const ent=[G.abre-.12,G.uno,G.dos][k],sal=[G.uno,G.dos,G.tres][k];s.l.forEach((l,i)=>T<sal?rueda(l,i,s.l.length,T,ent+(k?.12:0)):rueda(l,i,s.l.length,T,sal,1))});
+ srv.style.visibility=T<G.tres+1.2?'visible':'hidden';
  const w=mix(mix(SV[0].w,SV[1].w,u),SV[2].w,d),P=[0,1,2,3].map(p=>sitio(p,w)),q=P[0].map((v,i)=>mix(mix(mix(v,P[1][i],eb),P[2][i],u),P[3][i],d));
  if(gl){tela.style.visibility=fin?'hidden':'visible';if(!fin){limpiar();
-  if(cr<=0){const p=d>0?d:u;pieza(M.punto,M.cuad,abre,{A:d>0?1:0,B:d>0?2:1,paso:p,zA:mix(2.3,1,E(abre*.9)),zB:mix(1.22,1,p),lag:.13,luz:1.5})}
-  else if(ko<=0)pieza(M.cuad,M.llena,cr,{A:2,B:2,zA:1,lag:.13,luz:1.4,velo:er*.28});
-  else{const m=tex[2].m,k0=Math.max(W/m[0],H/m[1]),s=[W/(m[0]*k0),H/(m[1]*k0)],c=[lim(FOCO[2][0],s[0]/2,1-s[0]/2),lim(FOCO[2][1],s[1]/2,1-s[1]/2)],orden=M.fil>1?[0,1,2,1,2,3]:[0,1,2,3,4,5];
+  if(cr<=0){const p=tr>0?tr:d>0?d:u,n=tr>0?2:d>0?1:0;pieza(M.punto,M.cuad,abre,{A:n,B:n+1,paso:p,zA:mix(2.3,1,E(abre*.9)),zB:mix(1.22,1,p),lag:.13,luz:1.5})}
+  else if(ko<=0)pieza(M.cuad,M.llena,cr,{A:2,B:3,paso:tr,zB:mix(1.22,1,tr),lag:.13,luz:1.4,velo:er*.12});
+  else{const m=(tex[3]||tex[2]).m,k0=Math.max(W/m[0],H/m[1]),s=[W/(m[0]*k0),H/(m[1]*k0)],c=[lim(FOCO[3][0],s[0]/2,1-s[0]/2),lim(FOCO[3][1],s[1]/2,1-s[1]/2)],orden=M.fil>1?[0,1,2,1,2,3]:[0,1,2,3,4,5];
    M.h.forEach((h,i)=>{const k1=Math.max(h.b.w/(s[0]*m[0]/M.col),h.b.h/(s[1]*m[1]/M.fil))*1.0,f=[c[0]+h.fx*s[0],c[1]+h.fy*s[1]];
-    pieza(h.a,h.b,tramo(T,G.corta+orden[i]*G.paso,G.dK),{A:2,B:2,sube:1,lag:.2,luz:1.1,k:e=>1/mix(1/k0,1/k1,e),f:()=>f,velo:.28*(1-E(tramo(T,G.corta,1))),gris:E(tramo(T,G.gris+orden[i]*.05,G.dG))})})}}}
+    pieza(h.a,h.b,tramo(T,G.corta+orden[i]*G.paso,G.dK),{A:3,B:3,sube:1,lag:.2,luz:1.1,k:e=>1/mix(1/k0,1/k1,e),f:()=>f,velo:.12*(1-E(tramo(T,G.corta,1))),barre:i<3?[-9,mix(-9,M.fin1,E(tramo(T,G.gris,G.dG)))]:eB>0?[M.cx-cAb,M.cx+cAb]:0})})}}}
  /* el nombre: del costado del cuadrado al centro de la foto, y de ahí a llenar el pie de la pantalla */
  const sP=M.fs/M.fc,sM=(M.movil?W*.8:W*.5)/M.lt,s=mix(mix(sP,sM,er),1,en),cx=(W-M.lt*sM)/2;
  const x=mix(mix(q[2]-M.fs*.035,cx,er),M.xN,en),y=mix(mix(q[3],H/2,er),M.yN,en);
@@ -148,17 +161,18 @@ function escena(T){
  /* blanco solo mientras tiene foto debajo */
  const an=M.wl*mix(1,sM/sP,er),izq=W/2-mix(M.c,W,er)/2,tapa=H/2-mix(M.c,H,er)/2,dentro=cr>0?Math.min(lim((x+an*.7-izq)/(an*.5)),lim((y-tapa)/(M.fs*.5)+.3)):0,h3=M.h[M.fil>1?4:3],pie=mix(H,h3.b.y+h3.b.h/2,E(tramo(T,G.corta+.17+G.dK*.12,G.dK*.8))),lz=ko>0?lim((pie-y)/(H*.12)):dentro,tono=Math.round(lz*255);
  logo.style.color=`rgb(${tono},${tono},${tono})`;const pv=[74,99,82].map(c=>Math.round(mix(c,255,lz)));PT.style.background=`rgb(${pv})`;logo.style.pointerEvents=fin?'auto':'none';
- if(cr<1){const z=cr<=0?[q[0],q[1]]:M.movil?[q[0],H/2+mix(M.c,H,er)/2+M.fs*mix(.8,1.1,er)]:[W/2+mix(M.c,W,er)/2+mix(M.g,M.g*1.5,er),q[1]];srv.style.transform=`translate3d(${z[0]}px,${z[1]-srv.firstChild.offsetHeight/2}px,0)`}
+ if(T<G.tres+1.2){const z=q;srv.style.transform=`translate3d(${z[0]}px,${z[1]-srv.firstChild.offsetHeight/2}px,0)`}
  /* línea, textos y nombres de sección */
  linea.style.transform=`scaleX(${E(tramo(T,G.fila-.25,1))})`;const ef=E(tramo(T,G.fila,.8));fila.style.visibility=ef>0?'visible':'hidden';fila.style.opacity=ef;
- HU.forEach((h,i)=>{const e=E(tramo(T,G.fila+.1+i*.04,.8));h.style.visibility=T>=G.gris+.5?'visible':'hidden';h.firstChild.style.visibility=T>=G.fin-.05?'visible':'hidden';h.lastChild.style.opacity=e})}
+ cor.style.visibility=T>G.cor?'visible':'hidden';{const y=E(tramo(T,G.cor,.6)),k=cD.offsetWidth;cD.style.transform=`translateX(${M.cw/2+cAb-k}px) scaleY(${y})`;cI.style.transform=`translateX(${M.cw/2-cAb}px) scaleY(${y})`;const t=E(tramo(T,G.cor+.75,.8));cT.style.transform=t===1?'':`translateY(${(1-t)*130}%)`}
+ HU.forEach((h,i)=>{const e=E(tramo(T,i<3?G.gris+.2+i*.09:G.cor+.55+(i===4?0:.14),.8));h.style.visibility=T>=G.gris?'visible':'hidden';h.firstChild.style.visibility=T>=G.fin-.05?'visible':'hidden';h.lastChild.style.opacity=e})}
 
 let T=0,ult=0,manual=false,prisa=1;
 function vuelta(t){const dt=Math.min(.05,(t-(ult||t))/1000);ult=t;if(!manual&&T<G.fin){T=Math.min(G.fin,T+dt*(T<G.corta?prisa:1));escena(T)}requestAnimationFrame(vuelta)}
 /* tocar o pulsar una tecla acelera la entrada */
 const saltar=()=>{if(T>.3&&T<G.corta)prisa=5};logo.addEventListener('click',()=>{if(T>=G.fin&&!quieto){prisa=1;T=0;manual=false}});addEventListener('pointerdown',saltar);addEventListener('keydown',saltar);
 addEventListener('resize',()=>{medir();escena(T)});
-Promise.all([document.fonts.load('400 40px SG'),document.fonts.load('700 40px SG'),...IMG.map(cargar)]).then(()=>{medir();if(quieto||!gl||!tex[2])T=G.fin;escena(T);requestAnimationFrame(vuelta)});
+Promise.all([document.fonts.load('400 40px SG'),document.fonts.load('700 40px SG'),...IMG.map(cargar)]).then(()=>{medir();if(quieto||!gl||!tex[3])T=G.fin;escena(T);requestAnimationFrame(vuelta)});
 window.ggVer=t=>{manual=true;T=t;escena(t)};window.ggOtra=()=>{T=0;manual=false};
 })();
 </script></body></html>

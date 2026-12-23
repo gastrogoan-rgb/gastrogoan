@@ -7,6 +7,8 @@
 2. Enlace: la foto se corta en seis y cada trozo sube a su hueco mientras el nombre crece abajo.
 3. Pantalla fija, sin scroll, al estilo de dirtyhands.space: seis huecos arriba, una línea con lo justo, y `gastrogoan.` a todo lo ancho.
 
+**Orden fijado por el dueño (23/12):** la entrada empieza con «gastrogoan.» solo → asesoría → app → le petit comité → otra foto distinta que llena la pantalla y se corta. Huecos: Sobre mí · Mentalidad · El libro · [ Asesoría · App · Le Petit Comité ] con el corchete «Servicios».
+
 **Reglas que ya me ha corregido (no repetir)**
 - La referencia se replica igual. Solo cambian la letra y el contenido.
 - Se empieza de cero: ni objetos, ni dibujos, ni nada infantil, ni restos de webs anteriores.
