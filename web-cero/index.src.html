@@ -40,9 +40,19 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .cor .de::before{transform-origin:0 0}.cor .de::after{right:0}
 .cor p{margin:0 0 -.36em;overflow:hidden;padding:.08em .02em .26em;font-weight:700;white-space:nowrap}
 .cor em{display:block;font-style:normal}
-.wa{position:absolute;right:0;top:0;z-index:4;display:flex;align-items:flex-start;justify-content:flex-end;min-width:96px;height:44px;color:inherit;text-decoration:none;font-size:clamp(14px,1.18vw,20px);line-height:1.2;letter-spacing:-.015em;visibility:hidden}
-.wa span{background:linear-gradient(#000,#000) 0 100%/0 1px no-repeat;transition:background-size .45s cubic-bezier(.2,.8,.2,1)}
-.wa:hover span,.wa:focus-visible span{background-size:100% 1px}
+/* correo y WhatsApp: dos puntos más, encima del punto del nombre */
+.wa{position:absolute;left:0;top:0;z-index:4;display:flex;flex-direction:column;visibility:hidden}
+.wa a{position:relative;display:grid;place-items:center;border-radius:50%;background:#000;color:#fff;transition:background .35s}
+.wa a::after{content:"";position:absolute;inset:-5px}
+.wa svg{width:54%;height:54%;display:block;transition:transform .5s cubic-bezier(.34,1.8,.5,1)}
+.wa a:hover,.wa a:focus-visible{background:#4a6352}.wa a:hover svg{transform:scale(1.22) rotate(-9deg)}
+/* subrayador: dos pasadas de rotulador, ida y vuelta, por detrás del texto */
+.hueco b{position:relative;display:inline-block;isolation:isolate;font-weight:400}
+.rot{position:absolute;z-index:-1;left:-.34em;top:-.02em;width:calc(100% + .68em);height:1.36em;overflow:visible;pointer-events:none}
+.rot path{fill:none;stroke:#b3e2bf;stroke-width:23;stroke-dasharray:1 1.2;stroke-dashoffset:1.04;mix-blend-mode:multiply;transition:stroke-dashoffset .32s cubic-bezier(.5,0,.3,1)}
+.rot path+path{stroke:#cdeed5}
+.hueco.on .rot path,.hueco:focus-visible .rot path{stroke-dashoffset:0;transition:stroke-dashoffset .42s cubic-bezier(.45,.05,.25,1)}
+.hueco.on .rot path+path,.hueco:focus-visible .rot path+path{transition-delay:.30s;transition-duration:.38s}
 /* página de cada sección: papel a un lado, su imagen al otro */
 .sec{position:absolute;inset:0;z-index:5;visibility:hidden}
 .sec.ya{visibility:visible}
@@ -65,7 +75,8 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
   <section id="huecos" aria-label="Secciones"></section>
   <div class="cor"><b class="iz"></b><p><em>Sobre mí</em></p><b class="de"></b></div>
   <div class="cor"><b class="iz"></b><p><em>Servicios</em></p><b class="de"></b></div>
-  <a class="wa" id="wa" href="https://wa.me/34622390245?text=Hola%20Marcos%2C%20vengo%20de%20la%20web." target="_blank" rel="noopener"><span>WhatsApp</span></a>
+  <nav class="wa" id="wa" aria-label="Contacto"><a href="mailto:gastrogoan@gmail.com?subject=Hola%20Marcos" aria-label="Escribir un correo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="2" y="4.5" width="20" height="15" rx="2"/><path d="m2.8 6.2 9.2 7 9.2-7"/></svg></a><a href="https://wa.me/34622390245?text=Hola%20Marcos%2C%20vengo%20de%20la%20web." target="_blank" rel="noopener" aria-label="Escribir por WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></a></nav>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="roto" x="-5%" y="-20%" width="110%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".03 .09" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="4.2" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
   <section class="sec" id="sec" aria-live="polite"><div class="sec-f" id="secf"></div><div class="papel" id="papel"><button type="button" class="volver" id="volver"><span>Volver</span></button><h2 id="tit"></h2></div></section>
 </main>
 <script>
@@ -83,7 +94,7 @@ const E=t=>{if(t<=0)return 0;if(t>=1)return 1;t*=512;const i=t|0;return mix(TAB[
 const partir=(t,c)=>[...t].map(x=>`<span class="l ${c||''}">${x===' '?'&nbsp;':x}</span>`).join('');
 logo.innerHTML='<span class="p p1"><span class="v">'+partir('gastro')+'</span></span><span class="p p2"><span class="v">'+partir('goan')+'<span class="l pt"></span></span></span>';
 srv.innerHTML=SERV.map(s=>'<span class="v">'+partir(s)+'</span>').join('');
-$('huecos').innerHTML=SEC.map(s=>`<button type="button" class="hueco"><i></i><span>${s}</span></button>`).join('');
+$('huecos').innerHTML=SEC.map(s=>`<button type="button" class="hueco"><i></i><span><b><svg class="rot" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><g filter="url(#roto)"><path pathLength="1" d="M0 15.5C22 12.5 58 17.5 100 13"/><path pathLength="1" d="M98 27C64 30.5 34 25.5 2 28.5"/></g></svg>${s}</b></span></button>`).join('');
 for(const k in FOTOS)$('huecos').children[k].firstChild.innerHTML='<canvas></canvas><canvas></canvas>';
 const LL=[...logo.querySelectorAll('.l')],P1=logo.querySelector('.p1'),P2=logo.querySelector('.p2'),PT=logo.querySelector('.pt'),SV=[...srv.children].map(v=>({v,l:[...v.children],w:0})),HU=[...document.querySelectorAll('.hueco')];
 
@@ -182,17 +193,18 @@ function medir(){W=todo.clientWidth;H=todo.clientHeight;D=Math.min(calidad,devic
  srv.style.fontSize=M.fs+'px';for(const s of SV)s.w=s.v.offsetWidth-M.fs*.08;
  /* el nombre, a todo lo ancho: en una línea en pantallas anchas y en dos («gastro» / «goan.») en el móvil */
  logo.style.fontSize='100px';P1.style.transform=P2.style.transform='';const a=P1.offsetWidth/100,b=P2.offsetWidth/100,ancho=W-2*pad;
- let fc=m?ancho/(a-.02):ancho/(a+b-.045);if(!m)fc=Math.min(fc,H*.62);M.fc=fc;M.a=a;M.b=b;logo.style.fontSize=fc+'px';M.alt=logo.offsetHeight;M.lt=(a+b)*fc;M.wl=(a+b-.06)*M.fs;
- M.r2=m?ancho/((b-.02)*fc):1;
+ const anN=ancho*(m?.95:.935);let fc=m?anN/(a-.02):anN/(a+b-.045);if(!m)fc=Math.min(fc,H*.62);M.fc=fc;M.a=a;M.b=b;logo.style.fontSize=fc+'px';M.alt=logo.offsetHeight;M.lt=(a+b)*fc;M.wl=(a+b-.06)*M.fs;
+ M.r2=m?anN/((b-.02)*fc):1;
  const c=document.createElement('canvas').getContext('2d');c.font='400 100px SG';const t=c.measureText('gasto');M.base=(t.fontBoundingBoxAscent-t.fontBoundingBoxDescent)/200;M.sube=t.actualBoundingBoxAscent/100;M.baja=t.actualBoundingBoxDescent/100;
  /* línea base de la última línea del nombre: el rabo de la g se apoya en el margen de abajo */
  const f2=m?fc*M.r2:fc,bl=H-pad-M.baja*f2,bl1=m?bl-(M.baja*fc+.585*f2+fc*.06):bl;M.bl=bl;M.yN=bl1-M.base*fc;M.dy2=bl-bl1;M.xN=pad-fc*.035;
  const arriba=M.arriba=bl1-M.sube*fc;
- /* WhatsApp vive en el aire que deja el nombre encima de sus últimas letras */
- wa.style.transform=`translate(${-pad}px,${arriba-(m?6:1)}px)`;
+ /* los dos iconos, del tamaño del punto y justo encima de él */
+ {const g=[logo.style.transform,P2.style.transform,PT.style.transform];logo.style.transform=`translate3d(${M.xN}px,${M.yN-M.alt/2}px,0)`;P2.style.transform=m?`translate(${-M.a*fc}px,${M.dy2-(M.r2-1)*(M.alt/2+M.base*fc)}px) scale(${M.r2})`:'';PT.style.transform='';const q=PT.getBoundingClientRect();[logo.style.transform,P2.style.transform,PT.style.transform]=g;
+  const t=Math.max(q.width,m?31:34),h=t*.24;M.ic={t,h,dy:t+h};wa.style.gap=h+'px';for(const k of wa.children)k.style.width=k.style.height=t+'px';wa.style.transform=`translate(${Math.min(q.left+q.width/2-t/2,W-pad-t)}px,${q.top-h*1.15-2*t-h}px)`}
  M.c=m?Math.min(W*.5,H*.34):Math.min(W*.15,H*.34);M.g=M.fs*.42;M.punto={x:W/2,y:H/2,w:0,h:0};M.cuad={x:W/2,y:H/2,w:M.c,h:M.c};M.llena={x:W/2,y:H/2,w:W,h:H};
  /* los seis huecos, todos iguales, llenando el alto que deja el nombre; debajo de cada tres, su corchete */
- const dos=m||H>W*1.02,col=M.col=dos?3:6,fil=M.fil=dos?2:1,g=m?10:Math.max(12,W*.0125),sep=dos?0:g*2.6,w=dos?(ancho-2*g)/3:(ancho-4*g-sep)/6,fsT=parseFloat(getComputedStyle(HU[0].lastChild).fontSize),et=fsT*1.9,fsC=parseFloat(getComputedStyle(COR[0].e).fontSize),cl=fsC*(m?1.15:1.35),aire=m?16:Math.max(26,H*.034),
+ const dos=m||H>W*1.02,col=M.col=dos?3:6,fil=M.fil=dos?2:1,g=m?10:Math.max(12,W*.0125),sep=dos?0:g*2.6,w=dos?(ancho-2*g)/3:(ancho-4*g-sep)/6,fsT=parseFloat(getComputedStyle(HU[0].lastChild).fontSize),et=fsT*1.9,fsC=parseFloat(getComputedStyle(COR[0].e).fontSize),cl=fsC*(m?1.5:1.95),aire=m?16:Math.max(26,H*.034),
   h=Math.min(w*(dos?2.1:2.9),(arriba-pad-aire*fil)/fil-et-cl-(m?2:0)),fila=h+et+cl+aire;
  M.h=SEC.map((s,i)=>{const k=i%3,gr=i>2?1:0,cx=i%col,cy=i/col|0,x=pad+k*(w+g)+(dos?0:gr*(3*w+2*g+sep)),y=pad+cy*fila,el=HU[i];el.style.transform=`translate(${x}px,${y}px)`;el.style.width=w+'px';el.firstChild.style.height=h+'px';const ft=FOTOS[i],tx=tex[3+i];if(ft&&tx){ft.z=w/h>.6?ft.zz[1]:ft.zz[0];[...el.firstChild.children].forEach((u,k)=>amedida(u,tex[(k?9:3)+i],w,h,ft.f,ft.z))}
   return {a:{x:(cx+.5)*W/col,y:(cy+.5)*H/fil,w:W/col+1,h:H/fil+1},b:{x:x+w/2,y:y+h/2,w,h}}});
@@ -237,7 +249,7 @@ function escena(T){
  if(T<G.tres+1.2){const z=q;srv.style.transform=`translate3d(${z[0]}px,${z[1]-srv.firstChild.offsetHeight/2}px,0)`}
  /* corchetes: el nombre sube, la línea sale de él hacia los lados y al llegar dobla hacia arriba */
  COR.forEach((c,i)=>{const t=G.cor+i*.14,e=E(tramo(T,t,.75));c.e.style.visibility=T>t?'visible':'hidden';c.t.style.transform=e===1?'':`translateY(${(1-e)*125}%)`;c.e.style.setProperty('--x',E(tramo(T,t+.18,.8)));c.e.style.setProperty('--y',E(tramo(T,t+.62,.5)))});
- const ef=E(tramo(T,G.fila,.8));wa.style.visibility=ef>0?'visible':'hidden';wa.style.opacity=ef;
+ const ef=E(tramo(T,G.fila,.8));wa.style.visibility=ef>0?'visible':'hidden';wa.style.opacity=1;/* saltan desde el punto, uno detrás de otro */[...wa.children].forEach((k,i)=>{const n=1-i,t=tramo(T,G.fila+.12+n*.13,.7)-1,e=t>-1?1+2.4*t*t*t+1.4*t*t:0;k.style.transform=e===1?'':`translateY(${(1-e)*M.ic.dy*(n+1)}px) scale(${Math.max(0,e)})`});
  HU.forEach((h,i)=>{const e=E(tramo(T,G.gris+.3+i*.06,.8));h.style.visibility=T>=G.gris?'visible':'hidden';h.firstChild.style.visibility=T>=G.fin-.05?'visible':'hidden';h.lastChild.style.opacity=e})}
 
 /* ya dentro: al pasar por un hueco (o tocarlo) la salsa sube y lo llena */
