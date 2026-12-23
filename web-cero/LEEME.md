@@ -35,3 +35,4 @@
 - `p-libro`: imagen de Gemini del dueño (23/12). Tela del libro aclarada para que se lea el título, ventana bajada de luz y ancho comprimido un 7 % para que el libro quepa entero en el hueco.
 - `p-libro` (2.ª versión): el dueño vio reflejos en el título; se borró y se reestampó mate en perspectiva. `p-asesoria`: brújula sobre escandallo (Gemini); se desenfocaron los garabatos, «NN» pasó a «NW», lista y libreta con textos reales. Las dos con `tablet/retoque.html` (?q=libro | ?q=ase).
 - `p-app`: foto de Gemini del dueño con la pantalla sustituida por una captura REAL de la app (`tablet/pantalla.html` + `home.png`, 1130x800 @2x); el fondo, algo más desenfocado porque llevaba letras inventadas. Si cambia la pantalla de inicio de la app, se repite la captura.
+- `p-petit`: imagen de Gemini del dueño, apaisada; escena ampliada 250 px por arriba (espejo del fondo desenfocado) y 70 por abajo para que la bandeja quepa en el hueco. Con esta, las seis portadas están puestas.
