@@ -1,0 +1,16 @@
+<canvas id="c"></canvas><script>
+const im=new Image();im.onload=()=>{const W=im.width,H=im.height;c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,0,0);const S=x.getImageData(0,0,W,H),D=x.getImageData(0,0,W,H),s=S.data,d=D.data;
+const lum=i=>s[i]*.3+s[i+1]*.59+s[i+2]*.11,ss=(a,b,v)=>{v=Math.min(1,Math.max(0,(v-a)/(b-a)));return v*v*(3-2*v)};
+// fondo del azulejo sin tinta: para cada punto, media de los vecinos claros
+const fondo=(px,py)=>{let r=0,g=0,b=0,n=0;const vs=[];for(let y=-16;y<=16;y+=2)for(let X=-16;X<=16;X+=2){const i=((py+y)*W+px+X)*4;vs.push([lum(i),i])}vs.sort((p,q)=>q[0]-p[0]);const k=vs.slice(Math.floor(vs.length*.12),Math.floor(vs.length*.42));for(const[,i]of k){r+=s[i];g+=s[i+1];b+=s[i+2];n++}return[r/n,g/n,b/n]};
+// tinta (0..1) de un punto respecto a su azulejo: la junta es gris y no cuenta
+const tinta=(px,py,f)=>{const i=(py*W+px)*4,L=f[0]*.3+f[1]*.59+f[2]*.11;if(lum(i)/L>.33&&px<900){const jun=[[674.5,0],[616,0],[738,0],[883,0]].some(([q])=>Math.abs(px-q)<3.4)||Math.abs(py-(190-.2*(px-596)))<3.6||(px>600&&Math.abs(py-(262.5-.125*(px-609)))<3.4);if(jun)return 0}let cerca=1;for(let v=-3;v<=3;v++)for(let u=-3;u<=3;u++)cerca=Math.min(cerca,lum(((py+v)*W+px+u)*4)/L);const ex=(px-661)/67,ey=(py-222)/44,an=Math.hypot(ex*.99+ey*.12,ey*.99-ex*.12);return cerca<.36||(an>.74&&an<1.22&&px<732)?1-ss(.46,.86,lum(i)/L):0};
+const zona=([x0,y0,x1,y1],dx,dy)=>{const T=[];for(let y=y0;y<y1;y++)for(let X=x0;X<x1;X++){const f=fondo(X,y),t=tinta(X,y,f);if(t>.01){T.push([X,y,t]);}}
+ // borrar en origen, con un margen de un píxel
+ const m=new Map();for(const[X,y,t]of T)for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const k=(y+a)*W+X+b;m.set(k,Math.max(m.get(k)||0,t*(Math.abs(a)+Math.abs(b)<3?1:.6)))}
+ for(const[k,t]of m){const X=k%W,y=k/W|0,f=fondo(X,y),i=k*4;for(let q=0;q<3;q++)d[i+q]=d[i+q]*(1-t)+f[q]*t}return[T,dx,dy]};
+const mov=[zona([566,108,742,186],-118,0),zona([588,174,734,274],-124,2),zona([731,140,972,216],-124,2)];zona([512,368,592,406],0,0);
+for(let y=236;y<274;y++)for(let X=602;X<738;X++){const i=(y*W+X)*4,l=d[i]*.3+d[i+1]*.59+d[i+2]*.11;if(l<150){const t=Math.min(1,(150-l)/25);d[i]=d[i]*(1-t)+158*t;d[i+1]=d[i+1]*(1-t)+151*t;d[i+2]=d[i+2]*(1-t)+142*t}}
+for(const[T,dx,dy]of mov)for(const[X,y,t]of T){const i=((y+dy)*W+X+dx)*4;for(let q=0;q<3;q++)d[i+q]=d[i+q]*(1-t)+(26+q)*t}
+x.putImageData(D,0,0);window.OUT=c.toDataURL('image/png')};im.src='m83.webp';
+</script>

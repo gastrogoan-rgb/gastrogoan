@@ -186,7 +186,7 @@ function medir(){W=todo.clientWidth;H=todo.clientHeight;D=Math.min(calidad,devic
  /* los seis huecos, todos iguales, llenando el alto que deja el nombre; debajo de cada tres, su corchete */
  const dos=m||H>W*1.02,col=M.col=dos?3:6,fil=M.fil=dos?2:1,g=m?10:Math.max(12,W*.0125),sep=dos?0:g*2.6,w=dos?(ancho-2*g)/3:(ancho-4*g-sep)/6,fsT=parseFloat(getComputedStyle(HU[0].lastChild).fontSize),et=fsT*1.9,fsC=parseFloat(getComputedStyle(COR[0].e).fontSize),cl=fsC*(m?1.15:1.35),aire=m?16:Math.max(26,H*.034),
   h=Math.min(w*(dos?2.1:2.9),(arriba-pad-aire*fil)/fil-et-cl-(m?2:0)),fila=h+et+cl+aire;
- M.h=SEC.map((s,i)=>{const k=i%3,gr=i>2?1:0,cx=i%col,cy=i/col|0,x=pad+k*(w+g)+(dos?0:gr*(3*w+2*g+sep)),y=pad+cy*fila,el=HU[i];el.style.transform=`translate(${x}px,${y}px)`;el.style.width=w+'px';el.firstChild.style.height=h+'px';const ft=FOTOS[i],tx=tex[3+i];if(ft&&tx){ft.z=w/h>.6?1.3:1.09;for(const u of el.firstChild.children)encuadra(u,w,h,ft.f,tx.m,ft.z)}
+ M.h=SEC.map((s,i)=>{const k=i%3,gr=i>2?1:0,cx=i%col,cy=i/col|0,x=pad+k*(w+g)+(dos?0:gr*(3*w+2*g+sep)),y=pad+cy*fila,el=HU[i];el.style.transform=`translate(${x}px,${y}px)`;el.style.width=w+'px';el.firstChild.style.height=h+'px';const ft=FOTOS[i],tx=tex[3+i];if(ft&&tx){ft.z=w/h>.6?ft.zz[1]:ft.zz[0];for(const u of el.firstChild.children)encuadra(u,w,h,ft.f,tx.m,ft.z)}
   return {a:{x:(cx+.5)*W/col,y:(cy+.5)*H/fil,w:W/col+1,h:H/fil+1},b:{x:x+w/2,y:y+h/2,w,h}}});
  COR.forEach((c,i)=>{const b=M.h[i*3].b;c.e.style.width=3*w+2*g+'px';c.e.style.transform=`translate(${b.x-w/2}px,${b.y+h/2+et+cl-c.e.offsetHeight}px)`});
  /* página de sección */
