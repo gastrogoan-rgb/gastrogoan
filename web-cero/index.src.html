@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GastroGoan</title>
+<meta name="description" content="Asesoría, app de gestión y Le Petit Comité. Marcos González.">
+<style>
+@font-face{font-family:SG;font-weight:400;src:url({{SG4}}) format('woff2');font-display:block}
+@font-face{font-family:SG;font-weight:600;src:url({{SG6}}) format('woff2');font-display:block}
+:root{--papel:#dfdbcf;--tinta:#1c1a17;--oliva:#4a5d4e;--claro:#f6f2e9;--pad:clamp(18px,2.1vw,34px)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--papel);color:var(--tinta);font-family:SG,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.hero{position:relative;height:100vh;height:100svh;min-height:320px;overflow:hidden}
+#tela{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* palabras de la entrada */
+.pal{position:absolute;left:0;top:0;white-space:nowrap;font-weight:600;letter-spacing:-.045em;line-height:1.34;transform-origin:0 50%;will-change:transform;margin:0;padding:0;border:0;background:none;color:inherit;font-family:inherit;text-decoration:none}
+.pal .v{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .05em}
+.pal .l{display:inline-block;will-change:transform}
+.srv{pointer-events:none}.srv .v{position:absolute;left:0;top:0}
+.logo{z-index:3;cursor:pointer}.logo .f{font-weight:400}.logo .pt{color:var(--oliva)}
+.arriba{position:absolute;z-index:3;right:var(--pad);top:var(--pad);opacity:0}
+.arriba a{display:inline-flex;align-items:center;min-height:44px;color:var(--claro);text-decoration:none;font-size:17px;border-bottom:1px solid transparent}
+.arriba a:hover{border-color:currentColor}
+.abajo{position:absolute;z-index:2;left:var(--pad);right:var(--pad);bottom:calc(var(--pad) + 4px);color:var(--claro);display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:32px;align-items:end;visibility:hidden}
+h1{margin:0;font-weight:600;font-size:clamp(40px,5.7vw,104px);line-height:.98;letter-spacing:-.045em}
+h1 .r{display:block;overflow:hidden;padding-bottom:.12em;margin-bottom:-.12em}h1 .r>span{display:block;will-change:transform}
+.menu{list-style:none;margin:0;padding:0}
+.menu li{border-top:1px solid rgba(246,242,233,.28)}
+.menu button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:20px;align-items:baseline;padding:13px 0;min-height:52px;color:rgba(246,242,233,.66);transition:color .3s}
+.menu b{font-weight:600;font-size:clamp(20px,1.65vw,28px);letter-spacing:-.025em}
+.menu span{font-size:15px;line-height:1.35;text-align:right;opacity:0;transition:opacity .3s}
+.menu button:hover,.menu .on button{color:var(--claro)}.menu .on span{opacity:.86}
+:focus-visible{outline:2px solid var(--claro)!important;outline-offset:4px;border-radius:3px}
+@media (max-width:760px){.abajo{grid-template-columns:1fr;gap:22px}.menu button{padding:11px 0}.menu span{font-size:14px}h1{font-size:clamp(38px,11.6vw,64px)}}
+@media (max-height:560px) and (min-width:560px){h1{font-size:34px}.abajo{grid-template-columns:1fr 1fr}.menu button{padding:8px 0;min-height:44px}}
+</style></head><body>
+<main class="hero" id="hero">
+  <canvas id="tela" aria-hidden="true"></canvas>
+  <div class="pal srv" id="srv" aria-hidden="true"></div>
+  <button class="pal logo" id="logo" aria-label="gastrogoan, ver la entrada otra vez"></button>
+  <nav class="arriba" id="arriba"><a href="https://wa.me/34622390245?text=Hola%20Marcos%2C%20vengo%20de%20la%20web." target="_blank" rel="noopener">Escríbeme</a></nav>
+  <div class="abajo" id="abajo">
+    <h1><span class="r"><span>Que tu negocio</span></span><span class="r"><span>te deje vivir.</span></span></h1>
+    <ul class="menu" id="menu">
+      <li data-i="0"><button><b>Asesoría</b><span>Un mes, tu negocio de arriba abajo</span></button></li>
+      <li data-i="1"><button><b>App</b><span>Todo el restaurante en una pantalla</span></button></li>
+      <li data-i="2"><button><b>Le Petit Comité</b><span>Cocino para tu mesa</span></button></li>
+    </ul>
+  </div>
+</main>
+<script>
+(()=>{'use strict';
+const $=i=>document.getElementById(i),IMG=[{{IMG}}],SERV=['asesoría','app','le petit comité'],FOCO=[[.42,.5],[.5,.485],[.56,.5]];
+const hero=$('hero'),tela=$('tela'),srv=$('srv'),logo=$('logo'),arriba=$('arriba'),abajo=$('abajo'),lis=[...$('menu').children],filas=[...document.querySelectorAll('h1 .r>span')];
+const quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mix=(a,b,t)=>a+(b-a)*t,lim=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+/* curva de todo el movimiento: arranca despacio, corre en medio y frena suave (bézier .7,.05,.15,.95) */
+const bz=(a,b,t)=>3*(1-t)*(1-t)*t*a+3*(1-t)*t*t*b+t*t*t;
+const TAB=new Float32Array(513);for(let i=0;i<513;i++){let lo=0,hi=1;for(let k=0;k<22;k++){const m=(lo+hi)/2;bz(.7,.15,m)<i/512?lo=m:hi=m}TAB[i]=bz(.05,.95,(lo+hi)/2)}
+const E=t=>{if(t<=0)return 0;t=lim(t)*512;const i=t|0;return i>=512?1:mix(TAB[i],TAB[i+1],t-i)};
+const tramo=(T,a,d)=>lim((T-a)/d);
+
+/* ── letras ── */
+const partir=(txt,cl)=>[...txt].map(c=>`<span class="l ${cl||''}">${c===' '?'&nbsp;':c}</span>`).join('');
+logo.innerHTML='<span class="v">'+partir('gastro','f')+partir('goan')+partir('.','pt')+'</span>';
+srv.innerHTML=SERV.map(s=>'<span class="v">'+partir(s)+'</span>').join('');
+const LL=[...logo.querySelectorAll('.l')],SV=[...srv.children].map(v=>({v,l:[...v.querySelectorAll('.l')],w:0}));
+
+/* ── guion (segundos). Los pasos y su ritmo salen del vídeo de referencia; las pausas son algo más largas para poder leer cada servicio ── */
+const G={let:.1,abre:1.05,dA:.8,uno:2.3,dU:.78,dos:3.5,dD:.78,crece:4.75,dC:.95,texto:5.45,fin:6.7};
+
+/* ── tela: una malla en la que cada punto llega con su propio retraso; por eso se comba y al final queda recta ── */
+const N=30,gl=tela.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:true});
+let W,H,D,M={},pr,U={},vb,datos,tex=[],listas=0;
+if(gl){
+ const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o};
+ pr=gl.createProgram();
+ gl.attachShader(pr,sh(gl.VERTEX_SHADER,`#version 300 es
+ in vec2 uv;in vec3 p;uniform vec2 pant;out vec2 v;out float luz;void main(){v=uv;luz=p.z;gl_Position=vec4(p.x/pant.x*2.-1.,1.-p.y/pant.y*2.,0,1);}`));
+ gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,`#version 300 es
+ precision highp float;in vec2 v;in float luz;uniform sampler2D A,B;uniform vec2 tam,mA,mB,fA,fB;uniform float radio,paso,zA,zB,velo;out vec4 c;
+ vec2 cubre(vec2 u,vec2 m,vec2 f,float z){float k=max(tam.x/m.x,tam.y/m.y)*z;vec2 s=tam/(m*k);vec2 o=clamp(f,s*.5,1.-s*.5);return o+(u-.5)*s;}
+ void main(){vec2 q=abs(v-.5)*tam-(tam*.5-radio);float d=length(max(q,0.))+min(max(q.x,q.y),0.)-radio;float a=clamp(.5-d/max(fwidth(d),1e-4),0.,1.);
+ float borde=1.-paso;vec3 col=v.x<borde||paso<=0.?texture(A,cubre(v+vec2(paso*.22,0),mA,fA,zA)).rgb:texture(B,cubre(v-vec2((1.-paso)*.34,0),mB,fB,zB)).rgb;
+ float som=max(max(.5*smoothstep(.26,0.,v.y),.82*smoothstep(.44,1.,v.y)),.14);col*=1.-som*velo;
+ col=luz>0.?mix(col,vec3(1),luz):col*(1.+luz);c=vec4(col*a,a);}`));
+ gl.bindAttribLocation(pr,0,'uv');gl.bindAttribLocation(pr,1,'p');gl.linkProgram(pr);gl.useProgram(pr);
+ for(const n of['pant','A','B','tam','mA','mB','fA','fB','radio','paso','zA','zB','velo'])U[n]=gl.getUniformLocation(pr,n);
+ const uv=[],ix=[];for(let j=0;j<=N;j++)for(let i=0;i<=N;i++)uv.push(i/N,j/N);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i;ix.push(a,a+1,a+N+1,a+1,a+N+2,a+N+1)}
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(uv),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(ix),gl.STATIC_DRAW);
+ vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,0,0);datos=new Float32Array((N+1)*(N+1)*3);
+ gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1i(U.A,0);gl.uniform1i(U.B,1);
+}
+const cargar=(s,i)=>new Promise(ok=>{const im=new Image();im.onload=async()=>{try{await im.decode()}catch(e){}if(gl){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);for(const w of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,w,gl.CLAMP_TO_EDGE);tex[i]={t,m:[im.width,im.height]}}ok()};im.onerror=ok;im.src=s});
+
+/* pinta la tela entre dos rectángulos {x,y (centro),w,h}; t va de 0 a 1 SIN curva: cada punto aplica la suya */
+function pinta(a,b,t,o){
+ const LAG=o.lag,sp=1-LAG,eC=E(t/sp);let k=0;
+ for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const u=i/N*2-1,v=j/N*2-1;
+  /* el centro de cada lado va por delante, las esquinas detrás, y la parte de abajo la última */
+  const d=LAG*(.5*(u*u+v*v)/2+.38*(v+1)/2+.12*(u+1)/2),e=E((t-d)/sp);
+  const x=mix(a.x,b.x,e)+u*.5*mix(a.w,b.w,e),y=mix(a.y,b.y,e)+v*.5*mix(a.h,b.h,e);
+  datos[k++]=x;datos[k++]=y;datos[k++]=lim((e-eC)*(-.55*v-.25*u)*o.luz,-.3,.3)}
+ const tw=mix(a.w,b.w,eC),th=mix(a.h,b.h,eC),A=tex[o.A]||tex[0],B=tex[o.B]||A;
+ gl.viewport(0,0,tela.width,tela.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);if(!A||tw<.6)return tw;
+ gl.bufferData(gl.ARRAY_BUFFER,datos,gl.DYNAMIC_DRAW);
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,A.t);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,B.t);
+ gl.uniform2f(U.pant,W,H);gl.uniform2f(U.tam,Math.max(tw,1),Math.max(th,1));gl.uniform2f(U.mA,...A.m);gl.uniform2f(U.mB,...B.m);gl.uniform2f(U.fA,...FOCO[o.A]);gl.uniform2f(U.fB,...FOCO[o.B]);
+ gl.uniform1f(U.radio,Math.min(o.radio,tw/2,th/2));gl.uniform1f(U.paso,o.paso);gl.uniform1f(U.zA,o.zA);gl.uniform1f(U.zB,o.zB);gl.uniform1f(U.velo,o.velo||0);
+ gl.drawElements(gl.TRIANGLES,N*N*6,gl.UNSIGNED_SHORT,0);return tw}
+
+/* ── medidas ── */
+function medir(){W=hero.clientWidth;H=hero.clientHeight;D=Math.min(2,devicePixelRatio||1);tela.width=W*D;tela.height=H*D;
+ const m=M.movil=W<760;M.fs=m?lim(W*.078,24,44):lim(W*.0275,28,58);M.nav=lim(W*.0165,24,30);M.pad=parseFloat(getComputedStyle(arriba).right);
+ srv.style.fontSize=logo.style.fontSize=M.fs+'px';for(const s of SV)s.w=s.v.offsetWidth;M.wl=logo.offsetWidth;M.alt=logo.offsetHeight;
+ M.c=m?Math.min(W*.5,H*.34):Math.min(W*.15,H*.34);M.g=M.fs*.42;
+ M.punto={x:W/2,y:H/2,w:0,h:0};M.cuad={x:W/2,y:H/2,w:M.c,h:M.c};M.todo={x:W/2,y:H/2,w:W-16,h:H-16}}
+
+/* sitios de las dos palabras (borde izquierdo y centro vertical) en cada paso */
+function sitio(p,w){const {c,g,wl,fs}=M,x0=(W-c)/2,x1=(W+c)/2,y0=(H-c)/2,y1=(H+c)/2,dy=fs*.78,b=n=>lim(n,M.pad,W-M.pad-w),bl=n=>lim(n,M.pad,W-M.pad-wl);
+ if(p===0){const g0=fs*.16,x=(W-w-g0-wl)/2;return [x,H/2,x+w+g0,H/2]}
+ /* móvil: gastrogoan siempre arriba y el servicio siempre abajo, así nunca se cruzan por encima de la foto */
+ if(M.movil)return p===1?[b(x0-w*.35),y1+dy,bl(x1-wl*.65),y0-dy]:p===2?[b(x1-w*.65),y1+dy,bl(x0-wl*.35),y0-dy]:[(W-w)/2,y1+dy,(W-wl)/2,y0-dy];
+ return p===1?[x0-w-g*.1,y0-dy,x1+g*.6,y1+dy]:p===2?[x1+g*.2,y0-dy,x0-wl-g*.6,y1+dy]:[x1+g,H/2,x0-wl-g,H/2]}
+const pon=(el,x,y,s=1)=>el.style.transform=`translate3d(${x}px,${y-M.alt/2}px,0) scale(${s})`;
+const rueda=(l,i,n,T,a,sal)=>{const e=E(tramo(T,a+i*Math.min(.035,.3/n),.7));l.style.transform=`translateY(${sal?-e*108:(1-e)*108}%)`};
+
+let activo=2,previo=2,cambio=1,vista=0;
+function escena(T,ahora){
+ const abre=tramo(T,G.abre,G.dA),u=E(tramo(T,G.uno,G.dU)),d=E(tramo(T,G.dos,G.dD)),cr=tramo(T,G.crece,G.dC),ec=E(cr/.87),eb=E((abre-.06)/.87),er=E((cr-.073)/.87);
+ LL.forEach((l,i)=>rueda(l,i,LL.length,T,G.let+.22));
+ SV.forEach((s,k)=>{const ent=[G.let,G.uno,G.dos][k],sal=[G.uno,G.dos,99][k];s.l.forEach((l,i)=>T<sal?rueda(l,i,s.l.length,T,ent+(k?.12:0)):rueda(l,i,s.l.length,T,sal,1))});
+ const w=mix(mix(SV[0].w,SV[1].w,u),SV[2].w,d),P=[0,1,2,3].map(p=>sitio(p,w)),e1=eb;
+ const q=P[0].map((v,i)=>mix(mix(mix(v,P[1][i],e1),P[2][i],u),P[3][i],d));
+ /* la tela */
+ let tw=0;
+ if(gl){const resp=1.02+.018*Math.sin(ahora/5200);
+  if(cr<=0){const p=d>0?d:u;tw=pinta(M.punto,M.cuad,abre,{A:d>0?1:0,B:d>0?2:1,paso:p,radio:M.c*.055,zA:mix(2.3,1,E(abre*.9)),zB:mix(1.22,1,p),lag:.13,luz:1.5})}
+  else{const c=E(cambio);tw=pinta(M.cuad,M.todo,cr,{A:cambio<1?previo:activo,B:activo,paso:cambio<1?c:0,radio:mix(M.c*.055,14,ec),zA:cambio<1?resp:mix(1,resp,ec),zB:mix(1.16,resp,c),lag:.13,luz:1.4,velo:tramo(ec,.3,.7)})}}
+ /* al crecer: el servicio sale empujado por el borde y gastrogoan sube a su sitio de logo */
+ const s=mix(1,M.nav/M.fs,ec),lx=mix(q[2],M.pad,ec),ly=mix(q[3],M.pad+22,ec);
+ const fuera=cr>0?(M.movil?[q[0],H/2+mix(M.c,H-16,er)/2+M.fs*mix(.78,1.1,er)]:[W/2+mix(M.c,W-16,er)/2+mix(M.g,M.g*1.5,er),q[1]]):[q[0],q[1]];
+ pon(srv,fuera[0],fuera[1]);pon(logo,lx,ly,s);
+ /* se vuelve claro justo cuando la imagen le pasa por debajo */const an=M.wl*s,tapa=H/2-mix(M.c,H-16,er)/2,lz=cr>0?Math.min(lim((lx+an*.75-(W/2-mix(M.c,W-16,er)/2))/(an*.5)),lim((ly-tapa)/(M.fs*.5)+.3)):0;logo.style.color=`rgb(${[28,26,23].map((v,i)=>Math.round(mix(v,[246,242,233][i],lz))).join()})`;logo.querySelector('.pt').style.color=lz>.5?'#a9bfa9':'';
+ arriba.style.opacity=tramo(T,G.texto,.5);
+ abajo.style.visibility=T>G.texto-.05?'visible':'hidden';filas.forEach((f,i)=>f.style.transform=`translateY(${(1-E(tramo(T,G.texto+i*.08,.85)))*112}%)`);
+ lis.forEach((l,i)=>{const e=E(tramo(T,G.texto+.16+i*.07,.8));l.style.opacity=e;l.style.transform=`translateY(${(1-e)*26}px)`})}
+
+/* ── elegir servicio: la misma cortina de derecha a izquierda ── */
+let cola=null;
+function elegir(i){lis.forEach((l,k)=>{l.classList.toggle('on',k===i);l.firstElementChild.setAttribute('aria-pressed',k===i)});if(cambio<1){cola=i;return}if(i===activo)return;previo=activo;activo=i;cambio=quieto?1:0}
+lis.forEach((l,i)=>{l.addEventListener('click',()=>elegir(i));l.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&T>=G.fin)elegir(i)});l.firstElementChild.addEventListener('focus',()=>elegir(i))});
+
+let T=0,ult=0,manual=false;
+function vuelta(t){const dt=Math.min(.05,(t-(ult||t))/1000);ult=t;if(!manual){T=Math.min(G.fin,T+dt);if(cambio<1){cambio=Math.min(1,cambio+dt/.95);if(cambio===1&&cola!==null){const c=cola;cola=null;elegir(c)}}escena(T,quieto?0:t)}requestAnimationFrame(vuelta)}
+logo.addEventListener('click',()=>{if(T<G.fin)return;activo=previo=2;cambio=1;elegir(2);T=0});
+addEventListener('resize',()=>{medir();escena(T,ult)});
+elegir(2);
+Promise.all([document.fonts.load('600 40px SG'),document.fonts.load('400 40px SG'),...IMG.map(cargar)]).then(()=>{medir();
+ if(!gl){tela.replaceWith(Object.assign(document.createElement('div'),{id:'tela',style:`background:url(${IMG[2]}) center/cover;inset:8px;border-radius:14px;width:auto;height:auto`}));T=G.fin}
+ if(quieto)T=G.fin;escena(T,0);requestAnimationFrame(vuelta)});
+window.ggVer=(t,c)=>{manual=true;T=t;escena(t,0)};window.ggG=G;
+})();
+</script></body></html>
