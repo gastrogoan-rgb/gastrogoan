@@ -94,3 +94,17 @@
 - Europa sin fotos: banderas oficiales (flag-icons, MIT, en `banderas/`). Las frases de cada país y las de gestión están redactadas aquí a petición suya («pon cosas que me pongan en valor»): **pendientes de que las confirme**.
 - Lo que cae en «Y sin parar.» se endereza solo y no se escapa (`derecha`, `piDentro`).
 - Por confirmar: años 2015, 2017, 2018, 2021, 2022 y 2023, y el día exacto de 2012.
+
+## Trayectoria · 2.ª vuelta (24/12): «es un 6 y necesito un 9»
+Crítica del dueño: monótono; necesita más diferencia de formato, diseño, interacción y efectos SIN perder la línea. Copiar de más webs. Sin prisa, con resultado. Sin ningún CTA en Trayectoria (irán en los negocios).
+Cada paso va numerado (1, 2, 3… hasta hoy) y tiene su mundo:
+- Entrada: al tocar la foto de la portada, flecha a mano «por cierto, este soy yo 😉».
+- Cuenta atrás: «Hace 5.xxx días que empecé mi carrera en el mundo gastronómico» y luego el año hacia atrás.
+- 1 Grado medio (negro) · 2 Grado superior (blanco) · 3 Aponiente/ABaC (verde) · 4 Máster (negro) · 5 Y sin parar (blanco)
+- 6 (2019) «Empiezo mi aventura emprendiendo»: truus.co, frase de lado con letras que caen; nota «no sé dónde me meto» con carita; la foto nace y crece como en telescope.fyi
+- 7 Covid: linterna con el cursor o el dedo · 8 Local: telón (exoape)
+- 9 «Pero… cocinar no basta»: la foto del local se encoge dentro de la frase (telescope al revés). Cerró porque necesitaba seguir aprendiendo y ver la vida real, no la que te enseñan en la escuela
+- 10 Países SIN descripción, en ESTE orden: Suecia, Holanda, Noruega, Suiza, Dinamarca, Noruega. Panel de aeropuerto (split-flap)
+- 11 (2025) «Voy encontrando mi mejor versión»: tres vías, asesoría, software-app y catering; abanico de cartas de truus.co
+- 12 Hoy: «experto en negocios gastronómicos», su foto con el rótulo gigante (dennissnellenberg.com) · cierre: «Antes cocinaba platos. Ahora cocino negocios.»
+- El dueño traerá imágenes NUEVAS de Morro Fino con su logo (las actuales son IA): se cambian `img/truck.webp` y `img/local.webp`.
