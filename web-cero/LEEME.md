@@ -60,3 +60,8 @@
 - Efectos copiados: telón curvo con paralaje y rótulo infinito (Exo Ape), pantalla partida que se cruza (Mersi), carrete de países (Omega), apagón del covid (`fun:1`).
 - **Por confirmar**: años 2015, 2017, 2018, 2022 y 2023 (deducidos, comentario `~`); si «Morro Fino» local fue en 2021; más especializaciones (solo dio pastelería y cocina de vanguardia: no inventar títulos).
 - **Fotos de `v/` provisionales** (Pexels; al food truck se le borró el rótulo ajeno). Se cargan aparte, al entrar en Trayectoria. Hay que cambiarlas por las suyas: su food truck, su local, sus prácticas, sus países.
+
+## Trayectoria: las once paradas, RECHAZADAS (24/12)
+- «No me mola nada, tiene que ser más interactivo, que al hacer scroll vaya interactuando». Eran diapositivas: pasar y mirar. Sigue publicada solo hasta que haya sustituta.
+- Referencia que manda ahora: **jorgerieraflores.com**. Página continua: el titular se queda clavado y se transforma con el scroll (tramo fijo de ~2,3 pantallas), notas a mano que se escriben al llegar, foto de ojos que se abren y se cierran, tarjetas con piezas vivas que cambian de orden en cada visita, lista «qué | cuándo me llaman», polaroids que se arrastran con «Ordenar» y «Barajar». Un titular corto por bloque y humor.
+- Forma de trabajo pedida por el dueño: PASO A PASO, un bloque cada vez y con su visto bueno.
