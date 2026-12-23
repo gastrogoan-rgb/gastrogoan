@@ -19,3 +19,9 @@
 
 ## La salsa
 - Material líquido hecho en el shader (`salsa()`), sin imágenes. `modo` 1 = cae sobre la foto; 2 = se escurre del hueco; 3 = sube al pasar por un hueco. El brillo se atenúa detrás del nombre (`M.lg`). Si el aparato va lento baja la resolución, no la fluidez.
+
+## Portadas de los huecos
+- En reposo, blanco y negro; al pasar o tocar, color y un acercamiento lento. La salsa, al escurrirse en la entrada, va descubriendo la foto.
+- Añadir una: `img/p-<nombre>.webp` (color) y `img/p-<nombre>-bn.webp`, y su línea en `FOTOS` de `build.mjs` (índice del hueco, y punto de interés x,y).
+- `p-trayectoria`: imagen de Gemini del dueño (23/12); solo se ha tocado encuadre, luz y color, no la cara.
+- Tratamiento común (ImageMagick): viñeta suave centrada en la persona, contraste 7x10, saturación 82; BN: gamma 1.12, curva 3x42%.
