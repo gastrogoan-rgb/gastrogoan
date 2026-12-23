@@ -25,3 +25,8 @@
 - Añadir una: `img/p-<nombre>.webp` (color) y `img/p-<nombre>-bn.webp`, y su línea en `FOTOS` de `build.mjs` (índice del hueco, y punto de interés x,y).
 - `p-trayectoria`: imagen de Gemini del dueño (23/12); solo se ha tocado encuadre, luz y color, no la cara.
 - Tratamiento común (ImageMagick): viñeta suave centrada en la persona, contraste 7x10, saturación 82; BN: gamma 1.12, curva 3x42%.
+
+## La rueda (al tocar un hueco)
+- Referencia: el vídeo del dueño de dirtyhands.space (23/12). La usan TODAS las secciones. `rueda3(C)`: tiempos en `R`; todo depende solo de `C`, así que «Volver» es lo mismo al revés (x1,75).
+- La elegida va en color; una sección sin foto lleva la salsa. `ggSec(hueco, segundos)` enseña un instante.
+- La página de cada sección es de momento un papel con su título y sus líneas: falta el contenido, lo da el dueño.

@@ -20,7 +20,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .logo .p{display:inline-block;transform-origin:0 0}
 .logo .p2{font-weight:700;letter-spacing:-.052em}
 .logo .pt{width:.185em;height:.185em;margin-left:.075em;border-radius:50%;background:#4a6352;vertical-align:baseline}
-.hueco{position:absolute;left:0;top:0;visibility:hidden}
+.hueco{position:absolute;left:0;top:0;visibility:hidden;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .hueco i{display:block;position:relative;overflow:hidden;background:#f1f0ee}
 /* portadas: en reposo en blanco y negro, todas de la misma familia; al pasar se encienden en color y se acercan despacio */
 .hueco i u{position:absolute;inset:0;background-repeat:no-repeat;transition:transform 1.4s cubic-bezier(.2,.8,.2,1),opacity .7s}
@@ -43,6 +43,17 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .wa{position:absolute;right:0;top:0;z-index:4;display:flex;align-items:flex-start;justify-content:flex-end;min-width:96px;height:44px;color:inherit;text-decoration:none;font-size:clamp(14px,1.18vw,20px);line-height:1.2;letter-spacing:-.015em;visibility:hidden}
 .wa span{background:linear-gradient(#000,#000) 0 100%/0 1px no-repeat;transition:background-size .45s cubic-bezier(.2,.8,.2,1)}
 .wa:hover span,.wa:focus-visible span{background-size:100% 1px}
+/* página de cada sección: papel a un lado, su imagen al otro */
+.sec{position:absolute;inset:0;z-index:5;visibility:hidden}
+.sec.ya{visibility:visible}
+.sec-f{position:absolute;background-repeat:no-repeat;visibility:hidden}
+.papel{position:absolute;overflow:hidden}
+.papel>i{position:absolute;left:0;right:0;height:1px;background:#dcdad6;transform-origin:0 0;transform:scaleX(0)}
+.papel h2{position:absolute;left:0;right:0;margin:0;font-weight:400;letter-spacing:-.06em;line-height:.98}
+.papel h2 span{display:block;overflow:hidden;padding:.06em .06em .2em 0;margin-bottom:-.2em}.papel h2 em{display:block;font-style:normal}
+.volver{position:absolute;left:0;top:0;z-index:1;display:flex;align-items:flex-start;min-width:88px;height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:clamp(14px,1.18vw,20px);line-height:1.2;letter-spacing:-.015em;cursor:pointer}
+.volver span{background:linear-gradient(#000,#000) 0 100%/0 1px no-repeat;transition:background-size .45s cubic-bezier(.2,.8,.2,1)}
+.volver:hover span,.volver:focus-visible span{background-size:100% 1px}
 :focus-visible{outline:2px solid #000;outline-offset:4px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
@@ -54,12 +65,13 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
   <div class="cor"><b class="iz"></b><p><em>Sobre mí</em></p><b class="de"></b></div>
   <div class="cor"><b class="iz"></b><p><em>Servicios</em></p><b class="de"></b></div>
   <a class="wa" id="wa" href="https://wa.me/34622390245?text=Hola%20Marcos%2C%20vengo%20de%20la%20web." target="_blank" rel="noopener"><span>WhatsApp</span></a>
+  <section class="sec" id="sec" aria-live="polite"><div class="sec-f" id="secf"></div><div class="papel" id="papel"><button type="button" class="volver" id="volver"><span>Volver</span></button><h2 id="tit"></h2></div></section>
 </main>
 <script>
 (()=>{'use strict';
 const $=i=>document.getElementById(i),IMG=[{{IMG}}],FOTOS={{{FOTOS}}},SERV=['asesoría','app','le petit comité'],SEC=['Trayectoria','Mentalidad','El libro','Asesoría','App','Le Petit Comité'];
 const FOCO=[[.42,.5],[.5,.52],[.56,.5]],GRIS=[241/255,240/255,238/255];
-const todo=$('todo'),tela=$('tela'),srv=$('srv'),logo=$('logo'),COR=[...document.querySelectorAll('.cor')].map(e=>({e,t:e.querySelector('em')})),wa=$('wa');
+const todo=$('todo'),tela=$('tela'),srv=$('srv'),logo=$('logo'),COR=[...document.querySelectorAll('.cor')].map(e=>({e,t:e.querySelector('em')})),wa=$('wa'),secc=$('sec'),secf=$('secf'),papel=$('papel'),tit=$('tit');
 const quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mix=(a,b,t)=>a+(b-a)*t,lim=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 /* una sola curva para todo: arranca despacio, corre en medio y frena largo */
@@ -70,7 +82,7 @@ const E=t=>{if(t<=0)return 0;if(t>=1)return 1;t*=512;const i=t|0;return mix(TAB[
 const partir=(t,c)=>[...t].map(x=>`<span class="l ${c||''}">${x===' '?'&nbsp;':x}</span>`).join('');
 logo.innerHTML='<span class="p p1"><span class="v">'+partir('gastro')+'</span></span><span class="p p2"><span class="v">'+partir('goan')+'<span class="l pt"></span></span></span>';
 srv.innerHTML=SERV.map(s=>'<span class="v">'+partir(s)+'</span>').join('');
-$('huecos').innerHTML=SEC.map(s=>`<div class="hueco"><i></i><span>${s}</span></div>`).join('');
+$('huecos').innerHTML=SEC.map(s=>`<button type="button" class="hueco"><i></i><span>${s}</span></button>`).join('');
 for(const k in FOTOS)$('huecos').children[k].firstChild.innerHTML=`<u style="background-image:url(${FOTOS[k].bn})"></u><u style="background-image:url(${FOTOS[k].color})"></u>`;
 const LL=[...logo.querySelectorAll('.l')],P1=logo.querySelector('.p1'),P2=logo.querySelector('.p2'),PT=logo.querySelector('.pt'),SV=[...srv.children].map(v=>({v,l:[...v.children],w:0})),HU=[...document.querySelectorAll('.hueco')];
 
@@ -97,6 +109,7 @@ if(gl){
   return k+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.016;}
  void main(){vec3 col;float h=0.;
  if(modo<.5){float borde=1.-paso;col=v.x<borde||paso<=0.?texture(A,cubre(v+vec2(paso*.22,0),mA,fA,zA)).rgb:texture(B,cubre(v-vec2((1.-paso)*.34,0),mB,fB,zB)).rgb;}
+ else if(modo>3.5){col=foto>.5?mix(texture(A,cubre(v,mA,fA,zA)).rgb,texture(B,cubre(v,mB,fA,zA)).rgb,paso):hueco;}
  else{vec3 s=salsa((cen+(v-.5)*tam)*uno,h);
   if(modo<1.5){/* cae desde arriba, en goterones, y arrastra la foto por debajo */
    float g=.13*sin(v.x*7.3+1.1)+.09*sin(v.x*13.7+4.)+.05*sin(v.x*23.+2.),d=mix(-.34,1.34,paso)+g*sin(3.1416*min(paso*1.15,1.))-v.y+(h-.5)*.12;
@@ -124,11 +137,21 @@ function pieza(a,b,t,o){const LAG=o.lag,sp=1-LAG,eC=E((t-LAG*.3)/sp);let k=0;
   const d=LAG*(o.sube?.72*(v+1)/2+.28*(1-u*u):.25*(u*u+v*v)+.38*(v+1)/2+.12*(u+1)/2),e=E((t-d)/sp);
   datos[k++]=mix(a.x,b.x,e)+u*.5*mix(a.w,b.w,e);datos[k++]=mix(a.y,b.y,e)+v*.5*mix(a.h,b.h,e);
   datos[k++]=lim((e-eC)*(o.sube?-.45:-.55*v-.25*u)*o.luz,-.35,.3)}
- const w=mix(a.w,b.w,eC),h=mix(a.h,b.h,eC),A=tex[o.A]||tex[0],B=tex[o.B]||A;if(!A||w<.6)return;
+ pinta(o,mix(a.w,b.w,eC),mix(a.h,b.h,eC),eC)}
+function pinta(o,w,h){const A=tex[o.A]||tex[0],B=tex[o.B]||A;if(!A||w<.6)return;
  gl.bufferData(gl.ARRAY_BUFFER,datos,gl.DYNAMIC_DRAW);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,A.t);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,B.t);
- gl.uniform2f(U.pant,W,H);gl.uniform2f(U.tam,Math.max(w,1),Math.max(h,1));gl.uniform2f(U.mA,...A.m);gl.uniform2f(U.mB,...B.m);gl.uniform1f(U.foto,o.foto?1:0);gl.uniform2f(U.fA,...(o.foto||FOCO[o.A]));gl.uniform2f(U.fB,...FOCO[o.B]);const ce=o.cen||[W/2,H/2];gl.uniform2f(U.cen,...ce);gl.uniform1f(U.modo,o.modo||0);gl.uniform1f(U.niv,o.niv||0);gl.uniform1f(U.tt,reloj);gl.uniform1f(U.uno,(M.movil?7:8)/Math.max(H*.8,W*.62));gl.uniform4f(U.lg,...M.lg,D);
+ gl.uniform2f(U.pant,W,H);gl.uniform2f(U.tam,Math.max(w,1),Math.max(h,1));gl.uniform2f(U.mA,...A.m);gl.uniform2f(U.mB,...B.m);gl.uniform1f(U.foto,o.foto?1:0);gl.uniform2f(U.fA,...(o.foto||FOCO[o.A]));gl.uniform2f(U.fB,...(FOCO[o.B]||FOCO[0]));const ce=o.cen||[W/2,H/2];gl.uniform2f(U.cen,...ce);gl.uniform1f(U.modo,o.modo||0);gl.uniform1f(U.niv,o.niv||0);gl.uniform1f(U.tt,reloj);gl.uniform1f(U.uno,(M.movil?7:8)/Math.max(H*.8,W*.62));gl.uniform4f(U.lg,...M.lg,D);
  gl.uniform1f(U.paso,o.paso||0);gl.uniform1f(U.zA,o.zA||1);gl.uniform1f(U.zB,o.zB||1);gl.uniform1f(U.velo,o.velo||0);
  gl.drawElements(gl.TRIANGLES,N*N*6,gl.UNSIGNED_SHORT,0)}
+
+/* una carta de la rueda: plana en la fila, curvada en el aro. c = {x,y,w,h,ry,s,curva,luz} */
+function carta(c,o){let k=0;const a=Math.max(c.curva,.001),cs=Math.cos(c.ry),sn=Math.sin(c.ry),P=Math.max(W,H)*1.15;
+ for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const f=(i/N-.5)*a,lx=Math.sin(f)/a*c.w,lz=(Math.cos(f)-1)/a*c.w,x=lx*cs+lz*sn,z=-lx*sn+lz*cs,p=c.s*P/(P-z*c.s);
+  datos[k++]=c.x+x*p;datos[k++]=c.y+(j/N-.5)*c.h*p;datos[k++]=Math.min(0,c.luz-Math.abs(sn)*.14+(i/N-.5)*sn*.12)}
+ pinta(o,c.w*c.s,c.h*c.s)}
+
+/* encuadre idéntico en DOM y en WebGL */
+function encuadra(u,w,h,f,m,z){const e=Math.max(w/m[0],h/m[1])*z,lado=(c,l,t)=>lim(c,l/(t*e)/2,1-l/(t*e)/2)*t*e-l/2;u.style.backgroundSize=m[0]*e+'px '+m[1]*e+'px';u.style.backgroundPosition=-lado(f[0],w,m[0])+'px '+-lado(f[1],h,m[1])+'px'}
 
 /* ── medidas ── */
 function medir(){W=todo.clientWidth;H=todo.clientHeight;D=Math.min(calidad,devicePixelRatio||1);tela.width=W*D;tela.height=H*D;
@@ -148,9 +171,17 @@ function medir(){W=todo.clientWidth;H=todo.clientHeight;D=Math.min(calidad,devic
  /* los seis huecos, todos iguales, llenando el alto que deja el nombre; debajo de cada tres, su corchete */
  const dos=m||H>W*1.02,col=M.col=dos?3:6,fil=M.fil=dos?2:1,g=m?10:Math.max(12,W*.0125),sep=dos?0:g*2.6,w=dos?(ancho-2*g)/3:(ancho-4*g-sep)/6,fsT=parseFloat(getComputedStyle(HU[0].lastChild).fontSize),et=fsT*1.9,fsC=parseFloat(getComputedStyle(COR[0].e).fontSize),cl=fsC*(m?1.15:1.35),aire=m?16:Math.max(26,H*.034),
   h=Math.min(w*(dos?2.1:2.9),(arriba-pad-aire*fil)/fil-et-cl-(m?2:0)),fila=h+et+cl+aire;
- M.h=SEC.map((s,i)=>{const k=i%3,gr=i>2?1:0,cx=i%col,cy=i/col|0,x=pad+k*(w+g)+(dos?0:gr*(3*w+2*g+sep)),y=pad+cy*fila,el=HU[i];el.style.transform=`translate(${x}px,${y}px)`;el.style.width=w+'px';el.firstChild.style.height=h+'px';const ft=FOTOS[i],tx=tex[3+i];if(ft&&tx){const z=ft.z=w/h>.6?1.3:1.09,[mw,mh]=tx.m,e=Math.max(w/mw,h/mh)*z,px=lim(ft.f[0],w/(mw*e)/2,1-w/(mw*e)/2)*mw*e-w/2,py=lim(ft.f[1],h/(mh*e)/2,1-h/(mh*e)/2)*mh*e-h/2;for(const u of el.firstChild.children){u.style.backgroundSize=mw*e+'px '+mh*e+'px';u.style.backgroundPosition=-px+'px '+-py+'px'}}
+ M.h=SEC.map((s,i)=>{const k=i%3,gr=i>2?1:0,cx=i%col,cy=i/col|0,x=pad+k*(w+g)+(dos?0:gr*(3*w+2*g+sep)),y=pad+cy*fila,el=HU[i];el.style.transform=`translate(${x}px,${y}px)`;el.style.width=w+'px';el.firstChild.style.height=h+'px';const ft=FOTOS[i],tx=tex[3+i];if(ft&&tx){ft.z=w/h>.6?1.3:1.09;for(const u of el.firstChild.children)encuadra(u,w,h,ft.f,tx.m,ft.z)}
   return {a:{x:(cx+.5)*W/col,y:(cy+.5)*H/fil,w:W/col+1,h:H/fil+1},b:{x:x+w/2,y:y+h/2,w,h}}});
- COR.forEach((c,i)=>{const b=M.h[i*3].b;c.e.style.width=3*w+2*g+'px';c.e.style.transform=`translate(${b.x-w/2}px,${b.y+h/2+et+cl-c.e.offsetHeight}px)`})}
+ COR.forEach((c,i)=>{const b=M.h[i*3].b;c.e.style.width=3*w+2*g+'px';c.e.style.transform=`translate(${b.x-w/2}px,${b.y+h/2+et+cl-c.e.offsetHeight}px)`});
+ /* página de sección */
+ const ap=M.ap=W<H*1.05,pw=ap?W:Math.round(W*.5),ph=ap?Math.round(H*.5):H;M.pan=ap?{x:W/2,y:ph/2,w:W,h:ph}:{x:W-pw/2,y:H/2,w:pw,h:H};
+ secf.style.cssText=`left:${M.pan.x-pw/2}px;top:0;width:${pw}px;height:${ph}px`;const pl={x:pad,y:ap?ph+pad:pad,w:(ap?W:W-pw)-2*pad,h:(ap?H-ph:H)-2*pad};
+ papel.style.cssText=`left:${pl.x}px;top:${pl.y}px;width:${pl.w}px;height:${pl.h}px`;M.pl=pl;if(sec>=0)montar(sec)}
+function montar(i){const pl=M.pl,ft=FOTOS[i],tx=tex[9+i],n=SEC[i],lin=n.length>11?n.replace(/ (?=[^ ]*$)/,'|').split('|'):[n],fs=Math.min(pl.w/(Math.max(...lin.map(x=>x.length))*.5),pl.h*.3,190);
+ tit.innerHTML=lin.map(x=>`<span><em>${x}</em></span>`).join('');tit.style.fontSize=fs+'px';tit.style.top=(M.ap?46:Math.max(70,pl.h*.13))+'px';
+ papel.querySelectorAll(':scope>i').forEach(e=>e.remove());const y0=(M.ap?46:Math.max(70,pl.h*.13))+fs*(lin.length+.42),paso=M.ap?30:Math.max(34,H*.047);for(let y=y0;y<=pl.h-1;y+=paso){const l=document.createElement('i');l.style.top=y+'px';papel.append(l)}
+ if(ft&&tx){secf.style.backgroundImage=`url(${ft.color})`;encuadra(secf,M.pan.w,M.pan.h,ft.f2||ft.f,tx.m,1.02)}else secf.style.backgroundImage='none'}
 
 /* sitio (borde izquierdo y centro vertical) de cada palabra en cada paso */
 function sitio(p,w){const {c,g,wl,fs}=M,x0=(W-c)/2,x1=(W+c)/2,y0=(H-c)/2,y1=(H+c)/2,dy=fs*.8,b=n=>lim(n,M.pad,W-M.pad-w),bl=n=>lim(n,M.pad,W-M.pad-wl);
@@ -194,17 +225,45 @@ function dentro(dt){let vivo=false;NIV.forEach((n,i)=>{const o=i===sobre&&!FOTOS
  tela.style.visibility='visible';pintado=true;limpiar();M.lg=[-9e3,0,9];M.h.forEach((h,i)=>{if(NIV[i]>0)pieza(h.b,h.b,1,{A:2,B:2,modo:3,lag:0,luz:0,cen:[h.a.x,h.a.y],niv:NIV[i]})})}
 
 let T=0,ult=0,manual=false,prisa=1;
+/* ── al tocar un hueco: la rueda ──
+   las seis salen de la fila, giran en un aro por delante del nombre, el aro se cierra sobre la elegida, da una vuelta y se abre en su página.
+   Todo depende solo de C, así que «Volver» es lo mismo hacia atrás. */
+const R={entra:.85,gira:2.25,cierra:1.62,dCi:.72,vuelta:2.12,dV:.78,abre:2.72,dA:.95,cae:2.3,texto:3.15,fin:4.35};let sec=-1,C=0,hacia=0;
+function rueda3(c){const act=c>0,i0=sec,ent=E(tramo(c,0,R.entra)),cie=E(tramo(c,R.cierra,R.dCi)),ab=tramo(c,R.abre,R.dA),giro=E(tramo(c,0,R.gira)*.93+.07*tramo(c,0,R.gira)),fin=c>=R.fin,ft0=FOTOS[i0],PI=Math.PI;
+ tela.style.visibility=act&&!(fin&&ft0)?'visible':'hidden';secf.style.visibility=fin&&ft0?'visible':'hidden';secc.classList.toggle('ya',c>R.texto-.3);
+ HU.forEach(h=>{h.firstChild.style.visibility=act?'hidden':'visible';h.lastChild.style.opacity=1-tramo(c,0,.25);h.style.pointerEvents=act?'none':'auto'});
+ COR.forEach((k,i)=>{const e=1-E(tramo(c,i*.05,.55));k.e.style.setProperty('--y',e>.5?1:0);k.e.style.setProperty('--x',e);k.t.style.transform=e===1?'':`translateY(${(1-e)*125}%)`});
+ wa.style.opacity=1-tramo(c,0,.25);wa.style.pointerEvents=act?'none':'auto';
+ /* el nombre: en negativo mientras las cartas le pasan por debajo; luego caen las letras */
+ logo.style.mixBlendMode=act?'difference':'';logo.style.color=act?'#fff':'#000';PT.style.background=act?'rgb(181,156,173)':'rgb(74,99,82)';logo.style.pointerEvents=act?'none':'auto';
+ LL.forEach((l,i)=>{const e=E(tramo(c,R.cae+(LL.length-1-i)*.045,.7));l.style.transform=e===0?'':l===PT?`translateY(${e*560}%)`:`translateY(${e*112}%)`});logo.style.visibility=c>R.cae+1.3?'hidden':'visible';
+ if(act&&gl){limpiar();M.lg=[-9e3,0,9];const m=M.movil,ch=m?H*.31:H*.47,cw=ch*(m?.66:.64),ra=(m?W*.40:Math.min(W*.33,H*.72))*(1-cie),cy=m?H*.33:H*.44,sal=(m?H*.055:H*.075)*(1-cie);
+  const th=i=>-.87-i*PI/3;let tot=(-th(i0))%(2*PI);while(tot<PI*1.75)tot+=2*PI;
+  const L=M.h.map((h,i)=>{const a=th(i)+tot*giro,se=Math.sin(a),co=Math.cos(a),prof=mix(co,i===i0?1:-1,cie),esc=mix(1/(1-prof*.30),i===i0?1.12:.98,cie),b=h.b;
+   return {i,z:i===i0&&cie>.35?9:prof*ent-(1-ent)*i*.001,x:mix(b.x,W/2+se*ra,ent),y:mix(b.y,cy+(i%2?1:-1)*sal,ent),w:mix(b.w,cw,ent),h:mix(b.h,ch,ent),s:mix(1,esc,ent),ry:.62*se*ent*(1-cie)+(i===i0?2*PI*E(tramo(c,R.vuelta,R.dV)):0),curva:.62*ent*(1-tramo(c,R.vuelta,R.dV)),luz:-.42*ent*(1-(prof+1)/2)}}).sort((p,q)=>p.z-q.z);
+  for(const k of L){const i=k.i,ft=FOTOS[i],yo=i===i0,o=ft&&tex[3+i]?{A:3+i,B:tex[9+i]?9+i:3+i,modo:4,foto:ft.f,zA:ft.z,paso:yo?tramo(c,0,.25):0}:yo?{A:2,B:2,modo:2,niv:E(tramo(c,0,.6)),cen:[M.h[i].a.x,M.h[i].a.y]}:{A:2,B:2,modo:4};
+   if(ab>0){if(!yo)continue;const w=k.w*k.s,hh=k.h*k.s,e=E(ab);if(ft){o.foto=[mix(ft.f[0],(ft.f2||ft.f)[0],e),mix(ft.f[1],(ft.f2||ft.f)[1],e)];o.zA=mix(ft.z,1.02,e)}pieza({x:k.x,y:k.y,w,h:hh},M.pan,ab,{...o,lag:.16,luz:.9})}
+   else if(yo||cie<1)carta(k,o)}}
+ /* papel: las líneas se trazan y el título sube */
+ papel.querySelectorAll(':scope>i').forEach((l,i)=>l.style.transform=`scaleX(${E(tramo(c,R.texto+i*.035,.75))})`);tit.querySelectorAll('em').forEach((l,i)=>l.style.transform=`translateY(${(1-E(tramo(c,R.texto-.05+i*.08,.8)))*125}%)`);$('volver').style.opacity=tramo(c,R.texto+.3,.4)}
+function abrir(i){if(T<G.fin||sec>=0)return;sec=i;NIV.fill(0);sobre=-1;HU[i].classList.remove('on');montar(i);hacia=1;if(quieto||!gl)C=R.fin;rueda3(C||.001);try{history.pushState({s:i},'','#'+SEC[i].toLowerCase().replace(/ /g,'-').normalize('NFD').replace(/[^a-z-]/g,''))}catch(e){}if(C>=R.fin)$('volver').focus()}
+function cerrar(){if(sec<0)return;hacia=-1;if(quieto||!gl)C=.0001}
+HU.forEach((h,i)=>h.addEventListener('click',()=>abrir(i)));$('volver').addEventListener('click',()=>history.state&&history.state.s!=null?history.back():cerrar());
+addEventListener('popstate',cerrar);addEventListener('keydown',e=>{if(e.key==='Escape'&&sec>=0)$('volver').click()});
+function pasoRueda(dt){const ft=FOTOS[sec];if(hacia>0&&C<R.fin){C=Math.min(R.fin,C+dt);rueda3(C);if(C>=R.fin)$('volver').focus({preventScroll:true})}else if(hacia<0){C=Math.max(0,C-dt*1.75);rueda3(C);if(C===0){const i=sec;sec=-1;hacia=0;HU[i].focus({preventScroll:true})}}else if(!ft)rueda3(C)}
+
 let lentos=0;
 function vuelta(t){const real=(t-(ult||t))/1000,dt=Math.min(.08,real);ult=t;
  if(!manual){reloj+=dt;if(T<G.fin){
    /* si el aparato no llega, se baja la resolución de la tela, nunca la fluidez */
    if(real>.026&&real<.5&&++lentos>9&&calidad>.75){calidad=Math.max(.75,Math.min(calidad,devicePixelRatio||1)*.7);lentos=0;medir()}
-   T=Math.min(G.fin,T+dt*(T<G.corta?prisa:1));escena(T)}else if(gl&&!quieto)dentro(dt)}
+   T=Math.min(G.fin,T+dt*(T<G.corta?prisa:1));escena(T)}else if(sec>=0)pasoRueda(dt);else if(gl&&!quieto)dentro(dt)}
  requestAnimationFrame(vuelta)}
 /* tocar o pulsar una tecla acelera la entrada */
-const saltar=()=>{if(T>.3&&T<G.corta)prisa=5};logo.addEventListener('click',()=>{if(T>=G.fin&&!quieto){prisa=1;T=0;manual=false}});addEventListener('pointerdown',saltar);addEventListener('keydown',saltar);
-addEventListener('resize',()=>{medir();escena(T)});
-Promise.all([document.fonts.load('400 40px SG'),document.fonts.load('700 40px SG'),...IMG.map(cargar),...Object.keys(FOTOS).map(k=>cargar(FOTOS[k].bn,3+ +k))]).then(()=>{medir();if(quieto||!gl||!tex[2])T=G.fin;escena(T);requestAnimationFrame(vuelta)});
+const saltar=()=>{if(T>.3&&T<G.corta)prisa=5};logo.addEventListener('click',()=>{if(T>=G.fin&&sec<0&&!quieto){prisa=1;T=0;manual=false}});addEventListener('pointerdown',saltar);addEventListener('keydown',saltar);
+addEventListener('resize',()=>{medir();escena(T);if(sec>=0)rueda3(C)});
+window.ggSec=(i,c)=>{manual=true;T=G.fin;escena(T);if(sec!==i){sec=i;montar(i)}reloj=9+c;C=c;rueda3(c)};
+Promise.all([document.fonts.load('400 40px SG'),document.fonts.load('700 40px SG'),...IMG.map(cargar),...Object.keys(FOTOS).flatMap(k=>[cargar(FOTOS[k].bn,3+ +k),cargar(FOTOS[k].color,9+ +k)])]).then(()=>{medir();if(quieto||!gl||!tex[2])T=G.fin;escena(T);requestAnimationFrame(vuelta)});
 window.ggVer=t=>{manual=true;T=reloj=t;escena(t)};window.ggOtra=()=>{T=0;manual=false};
 })();
 </script></body></html>
