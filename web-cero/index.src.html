@@ -23,9 +23,9 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .hueco{position:absolute;left:0;top:0;visibility:hidden;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .hueco i{display:block;position:relative;overflow:hidden;background:#f1f0ee}
 /* portadas: en reposo en blanco y negro, todas de la misma familia; al pasar se encienden en color y se acercan despacio */
-.hueco i u{position:absolute;inset:0;background-repeat:no-repeat;transition:transform 1.4s cubic-bezier(.2,.8,.2,1),opacity .7s}
-.hueco i u+u{opacity:0}
-.hueco.on i u{transform:scale(1.045)}.hueco.on i u+u{opacity:1}
+.hueco i u,.hueco i canvas{position:absolute;inset:0;width:100%;height:100%;transition:transform 1.4s cubic-bezier(.2,.8,.2,1),opacity .7s}
+.hueco i canvas+canvas{opacity:0}
+.hueco.on i canvas{transform:scale(1.045)}.hueco.on i canvas+canvas{opacity:1}
 .hueco span{display:block;font-size:clamp(14px,1.18vw,20px);line-height:1.3;letter-spacing:-.015em;padding-top:.6em}
 .hueco span{white-space:nowrap}
 @media (max-width:400px){.hueco span{font-size:13px}}
@@ -84,7 +84,7 @@ const partir=(t,c)=>[...t].map(x=>`<span class="l ${c||''}">${x===' '?'&nbsp;':x
 logo.innerHTML='<span class="p p1"><span class="v">'+partir('gastro')+'</span></span><span class="p p2"><span class="v">'+partir('goan')+'<span class="l pt"></span></span></span>';
 srv.innerHTML=SERV.map(s=>'<span class="v">'+partir(s)+'</span>').join('');
 $('huecos').innerHTML=SEC.map(s=>`<button type="button" class="hueco"><i></i><span>${s}</span></button>`).join('');
-for(const k in FOTOS)$('huecos').children[k].firstChild.innerHTML=`<u style="background-image:url(${FOTOS[k].bn})"></u><u style="background-image:url(${FOTOS[k].color})"></u>`;
+for(const k in FOTOS)$('huecos').children[k].firstChild.innerHTML='<canvas></canvas><canvas></canvas>';
 const LL=[...logo.querySelectorAll('.l')],P1=logo.querySelector('.p1'),P2=logo.querySelector('.p2'),PT=logo.querySelector('.pt'),SV=[...srv.children].map(v=>({v,l:[...v.children],w:0})),HU=[...document.querySelectorAll('.hueco')];
 
 /* guion, en segundos */
@@ -121,7 +121,7 @@ if(gl){
    float m=smoothstep(0.,.008,d);col=mix(f,s+vec3(.5)*smoothstep(.05,.0,abs(d-.022))*.55,m);}
   else{/* se escurre hacia abajo (o sube, al pasar por encima) */
    float d=v.y-mix(1.2,-.2,niv)+(h-.5)*.16+.045*sin(v.x*6.+tt*1.6)*sin(3.1416*niv);float m=smoothstep(0.,.006,d);
-   if(modo>2.5&&m<=0.)discard;vec3 fondo=foto>.5?texture(A,cubre(v,mA,fA,zA)).rgb:hueco;col=mix(fondo,s+vec3(.5)*smoothstep(.03,.0,abs(d-.012))*.5*step(niv,.995),m);}}
+   if(modo>2.5&&m<=0.)discard;vec3 fondo=foto>.5?texture(A,cubre(v,mA,fA,zA),-.6).rgb:hueco;col=mix(fondo,s+vec3(.5)*smoothstep(.03,.0,abs(d-.012))*.5*step(niv,.995),m);}}
  col*=1.-velo;col=luz>0.?mix(col,vec3(1),luz*(modo>.5?.35:1.)):col*(1.+luz);
  if(bri>0.){float b=(vv.x-.5)*.95+(vv.y-.5)*.30-brx;col+=vec3(1.,.985,.95)*bri*(exp(-b*b*14.)*.75+exp(-b*b*160.)*.45)*(.25+.75*(1.-dot(col,vec3(.3333))));}
  float al=1.;if(bor>0.){vec2 d=min(vv,1.-vv)*tam;al=smoothstep(0.,bor,min(d.x,d.y));}c=vec4(col*al,al);}`));
@@ -133,7 +133,7 @@ if(gl){
  vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,0,0);datos=new Float32Array((N+1)*(N+1)*3);
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1i(U.A,0);gl.uniform1i(U.B,1);gl.uniform3f(U.hueco,...GRIS)}
 const cargar=(s,i)=>new Promise(ok=>{const im=new Image();im.onload=()=>{if(gl){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);for(const w of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,w,gl.CLAMP_TO_EDGE);tex[i]={t,m:[im.width,im.height]}}ok()};im.onerror=ok;im.src=s});
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);for(const w of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,w,gl.CLAMP_TO_EDGE);tex[i]={t,m:[im.width,im.height],im}}else tex[i]={m:[im.width,im.height],im};ok()};im.onerror=ok;im.src=s});
 /* cartas impresas: el nombre de la sección mientras no tenga foto, y el reverso con el logo */
 const tejer=(i,fn)=>{if(!gl)return;const c=document.createElement('canvas');c.width=820;c.height=1280;const x=c.getContext('2d');fn(x);const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);for(const w of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,w,gl.CLAMP_TO_EDGE);tex[i]={t,m:[820,1280]}};
@@ -165,6 +165,14 @@ function carta(c,o,pan,ab){let k=0;const a=Math.max(c.curva,.001),cs=Math.cos(c.
  const e=ab>0?E((ab-LAG*.3)/(1-LAG)):0;pinta(o,mix(c.w*c.s,pan?pan.w:0,e),mix(c.h*c.s,pan?pan.h:0,e))}
 function sombra(x,y,w,h,f,b){let k=0;for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){datos[k++]=x+(i/N-.5)*(w+b);datos[k++]=y+(j/N-.5)*(h+b);datos[k++]=0}pinta({A:2,B:2,modo:5,bor:b,lej:f},w+b,h+b)}
 
+/* la portada, a la medida exacta del hueco en píxeles de pantalla: se reduce a mitades, que es lo que mantiene nítidas las letras
+   (el navegador, de golpe, las rompe) */
+function amedida(cv,t,w,h,f,z){if(!t||!t.im)return;const d=Math.min(3,devicePixelRatio||1),W2=Math.max(1,Math.round(w*d)),H2=Math.max(1,Math.round(h*d));if(cv.width===W2&&cv.height===H2&&cv._z===z)return;cv._z=z;
+ const [mw,mh]=t.m,e=Math.max(w/mw,h/mh)*z,sw=w/e,sh=h/e,sx=lim(f[0]*mw-sw/2,0,mw-sw),sy=lim(f[1]*mh-sh/2,0,mh-sh);let a=document.createElement('canvas'),cw=Math.round(sw),ch=Math.round(sh);a.width=cw;a.height=ch;a.getContext('2d').drawImage(t.im,sx,sy,sw,sh,0,0,cw,ch);
+ while(cw>W2*2){const b=document.createElement('canvas');b.width=cw=Math.ceil(cw/2);b.height=ch=Math.ceil(ch/2);const x=b.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(a,0,0,cw,ch);a=b}
+ cv.width=W2;cv.height=H2;const x=cv.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(a,0,0,W2,H2);
+ /* enfoque suave: toda reducción ablanda, y en huecos pequeños se nota en las letras */
+ if(W2<760){const I=x.getImageData(0,0,W2,H2),q=I.data,o=new Uint8ClampedArray(q),n=W2*4,k=.42/d**.5;for(let y=1;y<H2-1;y++)for(let i=y*n+4,g=(y+1)*n-4;i<g;i++)if((i&3)!==3)q[i]=o[i]*(1+k)-(o[i-4]+o[i+4]+o[i-n]+o[i+n])*k/4;x.putImageData(I,0,0)}}
 /* encuadre idéntico en DOM y en WebGL */
 function encuadra(u,w,h,f,m,z){const e=Math.max(w/m[0],h/m[1])*z,lado=(c,l,t)=>lim(c,l/(t*e)/2,1-l/(t*e)/2)*t*e-l/2;u.style.backgroundSize=m[0]*e+'px '+m[1]*e+'px';u.style.backgroundPosition=-lado(f[0],w,m[0])+'px '+-lado(f[1],h,m[1])+'px'}
 
@@ -186,7 +194,7 @@ function medir(){W=todo.clientWidth;H=todo.clientHeight;D=Math.min(calidad,devic
  /* los seis huecos, todos iguales, llenando el alto que deja el nombre; debajo de cada tres, su corchete */
  const dos=m||H>W*1.02,col=M.col=dos?3:6,fil=M.fil=dos?2:1,g=m?10:Math.max(12,W*.0125),sep=dos?0:g*2.6,w=dos?(ancho-2*g)/3:(ancho-4*g-sep)/6,fsT=parseFloat(getComputedStyle(HU[0].lastChild).fontSize),et=fsT*1.9,fsC=parseFloat(getComputedStyle(COR[0].e).fontSize),cl=fsC*(m?1.15:1.35),aire=m?16:Math.max(26,H*.034),
   h=Math.min(w*(dos?2.1:2.9),(arriba-pad-aire*fil)/fil-et-cl-(m?2:0)),fila=h+et+cl+aire;
- M.h=SEC.map((s,i)=>{const k=i%3,gr=i>2?1:0,cx=i%col,cy=i/col|0,x=pad+k*(w+g)+(dos?0:gr*(3*w+2*g+sep)),y=pad+cy*fila,el=HU[i];el.style.transform=`translate(${x}px,${y}px)`;el.style.width=w+'px';el.firstChild.style.height=h+'px';const ft=FOTOS[i],tx=tex[3+i];if(ft&&tx){ft.z=w/h>.6?ft.zz[1]:ft.zz[0];for(const u of el.firstChild.children)encuadra(u,w,h,ft.f,tx.m,ft.z)}
+ M.h=SEC.map((s,i)=>{const k=i%3,gr=i>2?1:0,cx=i%col,cy=i/col|0,x=pad+k*(w+g)+(dos?0:gr*(3*w+2*g+sep)),y=pad+cy*fila,el=HU[i];el.style.transform=`translate(${x}px,${y}px)`;el.style.width=w+'px';el.firstChild.style.height=h+'px';const ft=FOTOS[i],tx=tex[3+i];if(ft&&tx){ft.z=w/h>.6?ft.zz[1]:ft.zz[0];[...el.firstChild.children].forEach((u,k)=>amedida(u,tex[(k?9:3)+i],w,h,ft.f,ft.z))}
   return {a:{x:(cx+.5)*W/col,y:(cy+.5)*H/fil,w:W/col+1,h:H/fil+1},b:{x:x+w/2,y:y+h/2,w,h}}});
  COR.forEach((c,i)=>{const b=M.h[i*3].b;c.e.style.width=3*w+2*g+'px';c.e.style.transform=`translate(${b.x-w/2}px,${b.y+h/2+et+cl-c.e.offsetHeight}px)`});
  /* página de sección */
