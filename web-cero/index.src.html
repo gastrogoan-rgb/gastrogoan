@@ -78,7 +78,16 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .od>span{display:block;will-change:transform}.od b{display:block;height:1em;text-align:center;font-weight:400}#vjY .od:nth-child(n+3) b{font-weight:700}
 #vjI,#vjJ{position:absolute;display:flex;justify-content:space-between;align-items:flex-end;letter-spacing:-.035em;line-height:1.08}
 #vjL{position:absolute;height:7px}#vjL i{position:absolute;left:0;right:0;bottom:0;height:2px;background:#fff;transform-origin:0 0}#vjL b{position:absolute;bottom:0;width:1px;height:7px;background:rgba(255,255,255,.6)}
-#vjR{position:absolute;height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:clamp(14px,1.18vw,20px);line-height:1.2;letter-spacing:-.015em;cursor:pointer;display:flex;align-items:flex-start;pointer-events:auto}
+#vjP h3{position:absolute;margin:0;font-weight:400;line-height:.98;letter-spacing:-.055em;white-space:nowrap}.pd{position:absolute;inset:0;visibility:hidden}.ln{display:block;width:max-content}
+.pie{position:absolute;width:max-content;line-height:1.1;letter-spacing:-.035em}.pie button{pointer-events:auto;display:inline-block;margin:0 1.1em 0 0;padding:.35em 0;border:0;background:none;color:#fff;font:inherit;letter-spacing:inherit;cursor:pointer;border-bottom:2px solid rgba(255,255,255,.55);transition:border-color .3s}.pie button:hover,.pie button:focus-visible{border-color:#fff}
+@media (max-width:699px){.pie button{display:block;margin:0 0 .1em}}
+@media (min-width:700px){.par h3 .ln+.ln{position:absolute;top:0}}
+.rotulo{display:block;width:100vw;overflow:hidden;padding:.1em 0;margin:-.1em 0}.rotulo>span{display:inline-block;animation:rotulo 26s linear infinite}.rotulo i{display:inline-block;width:.16em;height:.16em;border-radius:50%;background:#fff;margin:0 .30em .04em .34em}
+@keyframes rotulo{to{transform:translateX(-50%)}}
+.carrete{display:block;height:1.24em;overflow:hidden;margin-bottom:-.12em;-webkit-mask-image:linear-gradient(transparent,#000 14%,#000 88%,transparent);mask-image:linear-gradient(transparent,#000 14%,#000 88%,transparent)}.carrete>span{display:block;animation:carrete 7.5s cubic-bezier(.7,.02,.15,1) infinite}.carrete b{display:block;width:max-content;height:1.24em;line-height:1.24;font-weight:400}
+@keyframes carrete{0%,9%{transform:none}20%,29%{transform:translateY(-16.6667%)}40%,49%{transform:translateY(-33.3333%)}60%,69%{transform:translateY(-50%)}80%,89%{transform:translateY(-66.6667%)}100%{transform:translateY(-83.3333%)}}
+@media (prefers-reduced-motion:reduce){.rotulo>span,.carrete>span{animation:none}}
+#vjR,#vjS{position:absolute;height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:clamp(14px,1.18vw,20px);line-height:1.2;letter-spacing:-.015em;cursor:pointer;display:flex;align-items:flex-start;pointer-events:auto}
 :focus-visible{outline:2px solid #000;outline-offset:4px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
@@ -89,7 +98,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
   <section id="huecos" aria-label="Secciones"></section>
   <div class="cor"><b class="iz"></b><p><em>Sobre mí</em></p><b class="de"></b></div>
   <div class="cor"><b class="iz"></b><p><em>Servicios</em></p><b class="de"></b></div>
-  <div id="vj" hidden><div id="vjY" aria-hidden="true"></div><div id="vjA"></div><div id="vjI" aria-hidden="true"><span></span><span></span></div><div id="vjJ"></div><div id="vjL" aria-hidden="true"></div><button type="button" id="vjR">Otra vez</button></div>
+  <div id="vj" hidden><div id="vjY" aria-hidden="true"></div><div id="vjA"></div><div id="vjI" aria-hidden="true"><span></span><span></span></div><div id="vjJ"></div><div id="vjL" aria-hidden="true"></div><div id="vjP"></div><button type="button" id="vjS">Siguiente</button><button type="button" id="vjR">Otra vez</button></div>
   <nav class="wa" id="wa" aria-label="Contacto"><a href="mailto:gastrogoan@gmail.com?subject=Hola%20Marcos" aria-label="Escribir un correo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="2" y="4.5" width="20" height="15" rx="2"/><path d="m2.8 6.2 9.2 7 9.2-7"/></svg></a><a href="https://wa.me/34622390245?text=Hola%20Marcos%2C%20vengo%20de%20la%20web." target="_blank" rel="noopener" aria-label="Escribir por WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></a></nav>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="roto" x="-5%" y="-20%" width="110%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".03 .09" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="4.2" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
   <section class="sec" id="sec" aria-live="polite"><div class="sec-f" id="secf"></div><div class="papel" id="papel"><button type="button" class="volver" id="volver"><span>Volver</span></button><h2 id="tit"></h2></div></section>
@@ -124,7 +133,7 @@ if(gl){
  gl.attachShader(pr,sh(gl.VERTEX_SHADER,`#version 300 es
  in vec2 uv;in vec3 p;uniform vec2 pant;out vec2 vv;out float luz;void main(){vv=uv;luz=p.z;gl_Position=vec4(p.x/pant.x*2.-1.,1.-p.y/pant.y*2.,0,1);}`));
  gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,`#version 300 es
- precision highp float;in vec2 vv;in float luz;uniform float volt,bor,lej,mb,bri,brx;uniform sampler2D A,B;uniform vec2 tam,mA,mB,fA,fB,cen;uniform vec3 hueco;uniform vec4 lg;uniform float foto,paso,zA,zB,velo,modo,niv,tt,uno;out vec4 c;
+ precision highp float;in vec2 vv;in float luz;uniform vec4 pa,pb;uniform float fun;uniform float volt,bor,lej,mb,bri,brx;uniform sampler2D A,B;uniform vec2 tam,mA,mB,fA,fB,cen;uniform vec3 hueco;uniform vec4 lg;uniform float foto,paso,zA,zB,velo,modo,niv,tt,uno;out vec4 c;
  vec2 cubre(vec2 u,vec2 m,vec2 f,float z){vec2 s=tam/(m*max(tam.x/m.x,tam.y/m.y)*z);return clamp(f,s*.5,1.-s*.5)+(u-.5)*s;}
  /* salsa: un campo que se pliega sobre sí mismo; de su relieve sale el brillo */
  float rel(vec2 p){float a=0.,q=1.;mat2 R=mat2(.8,-.6,.6,.8);for(float i=1.;i<5.5;i++){p+=vec2(sin(p.y*1.1+tt*.34+i*1.7),cos(p.x*1.0-tt*.29+i*2.3))*.62;a+=q*sin(p.x+p.y*.45+i);p=R*p*1.16;q*=.62;}return a*.23+.5;}
@@ -135,7 +144,16 @@ if(gl){
   vec3 k=vec3(.022,.022,.020)+vec3(.09,.12,.10)*f+(vec3(.20,.22,.20)*pow(a,3.)*.6+vec3(.95,.95,.90)*smoothstep(.95,1.,a)*.56+vec3(.60,.68,.62)*smoothstep(.95,1.,b)*.35+vec3(.7,.72,.68)*l*f*.28)*luzl;
   return k+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.016;}
  vec3 cubo(sampler2D t,vec2 u,vec2 m,vec2 f){return texture(t,cubre(u,m,f,zA),lej).rgb;}
- void main(){vec2 v=vec2(volt>.5?1.-vv.x:vv.x,vv.y);vec3 col;float h=0.;
+ vec2 cub(vec2 u,vec2 m,vec2 f,float z,vec2 T){vec2 s=T/(m*max(T.x/m.x,T.y/m.y)*z);return clamp(f,s*.5,1.-s*.5)+(u-.5)*s;}
+ vec3 plac(sampler2D t,vec2 u,vec2 m,vec2 f,float z,vec2 T,vec4 p){vec3 k=vec3(0);float g=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);if(p.x<.01)k=texture(t,cub(u,m,f,z,T)).rgb;else{for(float i=0.;i<24.;i++){float a=i*2.39996+g*6.283,q=sqrt((i+.5)/24.)*p.x*.034;k+=textureLod(t,cub(u+vec2(cos(a)*T.y/T.x,sin(a))*q,m,f,z,T),p.x*3.4).rgb;}k/=24.;}return mix(k,vec3(dot(k,vec3(.3,.59,.11))),p.z)*(1.-p.y)+(g-.5)*.012;}
+ void main(){vec2 v=vec2(volt>.5&&modo<6.5?1.-vv.x:vv.x,vv.y);vec3 col;float h=0.;
+ if(modo>6.5){/* de una parada a la siguiente: telón curvo que sube con paralaje; partida en dos, cada mitad cruza hacia un lado */
+  vec2 w=v,T=tam;if(volt>2.5){w.y=(v.y+volt-3.)*.5;T.y*=2.;}else if(volt>.5){w.x=(v.x+volt-1.)*.5;T.x*=2.;}
+  bool ap=volt>2.5;float dir=(volt>1.5&&volt<2.5)||volt>3.5?-1.:1.,q=ap?(dir>0.?v.x:1.-v.x):(dir>0.?1.-v.y:v.y),e=paso*1.002+.11*sin(3.1416*(ap?v.y:w.x))*sin(3.1416*paso)*(volt>.5?.35:1.);vec2 d=ap?vec2(-dir,0):vec2(0,dir);
+  vec2 ua=pa.w>.5?v:w,ub=pb.w>.5?v:w,Ta=pa.w>.5?tam:T,Tb=pb.w>.5?tam:T;
+  if(fun>.5)c=vec4(mix(plac(A,ua,mA,fA,zA,Ta,pa),plac(B,ub,mB,fB,zB,Tb,pb),paso),1);
+  else if(q<e)c=vec4(plac(B,ub-d*(1.-paso)*.30,mB,fB,zB,Tb,pb),1);
+  else c=vec4(plac(A,ua+d*paso*.22,mA,fA,zA,Ta,pa)*(1.-.55*paso),1);return;}
  if(modo>5.5){/* la foto a toda pantalla, desenfocada como un objetivo de verdad (24 muestras en espiral) y con la luz de los días pasando despacio */
   vec3 k=vec3(0);float gi=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453),R0=niv*.034,as=tam.y/tam.x;
   if(niv<.002)k=texture(A,cubre(v,mA,fA,zA)).rgb;
@@ -157,7 +175,7 @@ if(gl){
  if(bri>0.){float b=(vv.x-.5)*.95+(vv.y-.5)*.30-brx;col+=vec3(1.,.985,.95)*bri*(exp(-b*b*14.)*.75+exp(-b*b*160.)*.45)*(.25+.75*(1.-dot(col,vec3(.3333))));}
  float al=1.;if(bor>0.){vec2 d=min(vv,1.-vv)*tam;al=smoothstep(0.,bor,min(d.x,d.y));}c=vec4(col*al,al);}`));
  gl.bindAttribLocation(pr,0,'uv');gl.bindAttribLocation(pr,1,'p');gl.linkProgram(pr);gl.useProgram(pr);
- for(const n of['pant','A','B','tam','mA','mB','fA','fB','paso','zA','zB','velo','hueco','cen','modo','niv','tt','uno','lg','foto','volt','bor','lej','mb','bri','brx'])U[n]=gl.getUniformLocation(pr,n);
+ for(const n of['pant','A','B','tam','mA','mB','fA','fB','paso','zA','zB','velo','hueco','cen','modo','niv','tt','uno','lg','foto','volt','bor','lej','mb','bri','brx','pa','pb','fun'])U[n]=gl.getUniformLocation(pr,n);
  const uv=[],ix=[];for(let j=0;j<=N;j++)for(let i=0;i<=N;i++)uv.push(i/N,j/N);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i;ix.push(a,a+1,a+N+1,a+1,a+N+2,a+N+1)}
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(uv),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(ix),gl.STATIC_DRAW);
@@ -182,7 +200,7 @@ function pieza(a,b,t,o){const LAG=o.lag,sp=1-LAG,eC=E((t-LAG*.3)/sp);let k=0;
  pinta(o,mix(a.w,b.w,eC),mix(a.h,b.h,eC),eC)}
 function pinta(o,w,h){const A=tex[o.A]||tex[0],B=tex[o.B]||A;if(!A||w<.6)return;
  gl.bufferData(gl.ARRAY_BUFFER,datos,gl.DYNAMIC_DRAW);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,A.t);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,B.t);
- gl.uniform2f(U.pant,W,H);gl.uniform2f(U.tam,Math.max(w,1),Math.max(h,1));gl.uniform2f(U.mA,...A.m);gl.uniform2f(U.mB,...B.m);gl.uniform1f(U.foto,o.foto?1:0);for(const k of['volt','bor','lej','mb','bri','brx'])gl.uniform1f(U[k],o[k]||0);gl.uniform2f(U.fA,...(o.foto||FOCO[o.A]||[.5,.5]));gl.uniform2f(U.fB,...(FOCO[o.B]||FOCO[0]));const ce=o.cen||[W/2,H/2];gl.uniform2f(U.cen,...ce);gl.uniform1f(U.modo,o.modo||0);gl.uniform1f(U.niv,o.niv||0);gl.uniform1f(U.tt,reloj);gl.uniform1f(U.uno,(M.movil?7:8)/Math.max(H*.8,W*.62));gl.uniform4f(U.lg,...M.lg,D);
+ gl.uniform2f(U.pant,W,H);gl.uniform2f(U.tam,Math.max(w,1),Math.max(h,1));gl.uniform2f(U.mA,...A.m);gl.uniform2f(U.mB,...B.m);gl.uniform1f(U.foto,o.foto?1:0);for(const k of['volt','bor','lej','mb','bri','brx'])gl.uniform1f(U[k],o[k]||0);gl.uniform2f(U.fA,...(o.foto||FOCO[o.A]||[.5,.5]));gl.uniform2f(U.fB,...(o.fotoB||FOCO[o.B]||FOCO[0]));if(o.pa){gl.uniform4f(U.pa,...o.pa);gl.uniform4f(U.pb,...o.pb);gl.uniform1f(U.fun,o.fun||0)}const ce=o.cen||[W/2,H/2];gl.uniform2f(U.cen,...ce);gl.uniform1f(U.modo,o.modo||0);gl.uniform1f(U.niv,o.niv||0);gl.uniform1f(U.tt,reloj);gl.uniform1f(U.uno,(M.movil?7:8)/Math.max(H*.8,W*.62));gl.uniform4f(U.lg,...M.lg,D);
  gl.uniform1f(U.paso,o.paso||0);gl.uniform1f(U.zA,o.zA||1);gl.uniform1f(U.zB,o.zB||1);gl.uniform1f(U.velo,o.velo||0);
  gl.drawElements(gl.TRIANGLES,N*N*6,gl.UNSIGNED_SHORT,0)}
 
@@ -314,19 +332,20 @@ function abrir(i){if(T<G.fin||sec>=0)return;sec=i;NIV.fill(0);sobre=-1;HU[i].cla
 function cerrar(){if(sec<0)return;hacia=-1;if(quieto||!gl)C=.0001}
 HU.forEach((h,i)=>h.addEventListener('click',()=>abrir(i)));$('volver').addEventListener('click',()=>history.state&&history.state.s!=null?history.back():cerrar());
 addEventListener('popstate',cerrar);addEventListener('keydown',e=>{if(e.key==='Escape'&&sec>=0)$('volver').click()});
-function pasoRueda(dt){if(vjPaso(dt))return;const ft=FOTOS[sec];if(hacia>0&&C<R.fin){C=Math.min(R.fin,C+dt);rueda3(C);if(C>=R.fin)$('volver').focus({preventScroll:true})}else if(hacia<0){C=Math.max(0,C-dt*1.75);rueda3(C);if(C===0){const i=sec;sec=-1;hacia=0;HU[i].focus({preventScroll:true})}}else if(!ft)rueda3(C)}
+function pasoRueda(dt){if(vjPaso(dt))return;const ft=FOTOS[sec];if(hacia>0&&C<R.fin){C=Math.min(R.fin,C+dt);rueda3(C);if(C>=R.fin)$('volver').focus({preventScroll:true})}else if(hacia<0){C=Math.max(0,C-dt*1.75);rueda3(C);if(C===0){const i=sec;sec=-1;hacia=0;HU[i].focus({preventScroll:true});if(vjIr>=0){const k=vjIr;vjIr=-1;setTimeout(()=>abrir(k),80)}}}else if(!ft)rueda3(C)}
 
 let lentos=0;
 function vuelta(t){const real=(t-(ult||t))/1000,dt=Math.min(.08,real);ult=t;
- if(!manual){reloj+=dt;const mueve=T<G.fin||sec>=0&&C>0&&C<R.fin||V>0&&V<VT.fin;
+ if(!manual){reloj+=dt;const mueve=T<G.fin||sec>=0&&C>0&&C<R.fin||V>0&&V<VT.fin||P!==PD;
   /* si el aparato no llega, se baja la resolución de la tela, nunca la fluidez */
   if(mueve&&real>.026&&real<.5&&++lentos>9&&calidad>.75){calidad=Math.max(.75,Math.min(calidad,devicePixelRatio||1)*.7);lentos=0;medir()}
   if(T<G.fin){T=Math.min(G.fin,T+dt*(T<G.corta?prisa:1));escena(T)}else if(sec>=0)pasoRueda(dt);else if(gl&&!quieto)dentro(dt)}
  requestAnimationFrame(vuelta)}
 /* tocar o pulsar una tecla acelera la entrada */
 const saltar=()=>{if(T>.3&&T<G.corta)prisa=5};logo.addEventListener('click',()=>{if(T>=G.fin&&sec<0&&!quieto){prisa=1;T=0;manual=false}});addEventListener('pointerdown',saltar);addEventListener('keydown',saltar);
-addEventListener('resize',()=>{medir();escena(T);if(sec>=0)rueda3(C);if(V>0){vjMedir();viaje(V)}});
+addEventListener('resize',()=>{medir();escena(T);if(sec>=0)rueda3(C);if(V>0){vjMedir();P>0?parada(P):(viaje(V),pdLimpio())}});
 {{VIAJE}}
+{{PARADAS}}
 window.ggSec=(i,c)=>{manual=true;T=G.fin;escena(T);if(sec!==i){sec=i;montar(i)}reloj=9+c;C=c;rueda3(c)};
 Promise.all([document.fonts.load('400 40px SG'),document.fonts.load('700 40px SG'),...IMG.map(cargar),...Object.keys(FOTOS).flatMap(k=>[cargar(FOTOS[k].bn,3+ +k),cargar(FOTOS[k].color,9+ +k)])]).then(()=>{imprimir();medir();if(quieto||!gl||!tex[2])T=G.fin;escena(T);requestAnimationFrame(vuelta)});
 window.ggVer=t=>{manual=true;T=reloj=t;escena(t)};window.ggOtra=()=>{T=0;manual=false};

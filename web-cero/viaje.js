@@ -21,13 +21,13 @@ const VC=[...vjY.querySelectorAll('.od>span')];
 function vjPreparar(){VHOY=dia0(new Date());VN=Math.round((VHOY-dia0(V_INICIO))/864e5);let a=.1,b=12;const m=VT.dur/2;for(let i=0;i<50;i++){const k=(a+b)/2;(Math.exp(k*m)-1)*VV0/k<VN/2?a=k:b=k}VK=a;
  vjA.innerHTML=`<div><p>${pal('Hoy es '+DIAS[VHOY.getDay()])}</p><p>${pal(VHOY.getDate()+' de '+MESES[VHOY.getMonth()])}</p><p>${pal('de '+VHOY.getFullYear()+'.')}</p></div><div><p>${pal('Hace')} <span class="w q" id="vjNum">0</span></p><p>${pal('días que')}</p><p>${pal('empecé.')}</p></div>`;
  vjJ.innerHTML=`<div><p>${pal('Escuela de hostelería')}</p><p>${pal('de Castelldefels')}</p></div><div><p>${pal('16 años')}</p></div>`;
- vjL.innerHTML='<i></i>'+Array.from({length:VHOY.getFullYear()-V_INICIO.getFullYear()+1},(_,i,)=>`<b style="left:${i/(VHOY.getFullYear()-V_INICIO.getFullYear())*100}%"></b>`).join('')}
+ vjL.innerHTML='<i></i>'+Array.from({length:VHOY.getFullYear()-V_INICIO.getFullYear()+1},(_,i)=>`<b style="left:${i/(VHOY.getFullYear()-V_INICIO.getFullYear())*100}%"></b>`).join('');pdMontar()}
 const vDeshechos=t=>{const m=VT.dur/2;if(t<=0)return 0;if(t>=VT.dur)return VN;return t<m?(Math.exp(VK*t)-1)*VV0/VK:VN-(Math.exp(VK*(VT.dur-t))-1)*VV0/VK},vVel=t=>t<=0||t>=VT.dur?0:VV0*Math.exp(VK*Math.min(t,VT.dur-t));
 
 function plano(x,y,w,h,o){let k=0;for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){datos[k++]=x+i/N*w;datos[k++]=y+j/N*h;datos[k++]=0}pinta(o,w,h)}
-function vjMedir(){const m=M.movil,pad=M.pad,an=W-2*pad,fs=Math.min(m?an/7.5:W*.088,H*(m?.085:.17));vjA.style.fontSize=fs+'px';vjA.style.left=pad-fs*.05+'px';vjA.style.bottom=pad+(m?28:10)+'px';
+function vjMedir(){vj.hidden=false;/* oculto no se puede medir */const m=M.movil,pad=M.pad,an=W-2*pad,fs=Math.min(m?an/7.5:W*.088,H*(m?.085:.17));vjA.style.fontSize=fs+'px';vjA.style.left=pad-fs*.05+'px';vjA.style.bottom=pad+(m?28:10)+'px';
  vjY.style.fontSize=Math.min(W*(m?.40:.372),H*.80)+'px';const f=m?Math.min(23,an/15.5):lim(W*.029,22,56);for(const e of[vjI,vjJ]){e.style.fontSize=f+'px';e.style.left=e.style.right=pad+'px';e.style.bottom=pad+(m?22:26)+'px'}
- vjL.style.left=vjL.style.right=pad+'px';vjL.style.bottom=pad+'px';vjR.style.right=vjR.style.top=pad+'px'}
+ vjL.style.left=vjL.style.right=pad+'px';vjL.style.bottom=pad+'px';for(const b of[vjR,vjS])b.style.right=b.style.top=pad+'px';pdMedir()}
 
 function viaje(v){const s=1-vSale,tr=v-VT.rebo,D=vDeshechos(tr),vel=vVel(tr),conc=lim((vel-1.2)/40),act=v>0,ft=FOTOS[0];vj.hidden=!act;if(!act)return;
  tela.style.visibility='visible';secf.style.visibility='hidden';secc.classList.add('clara');$('volver').style.opacity=1;
@@ -46,13 +46,12 @@ function viaje(v){const s=1-vSale,tr=v-VT.rebo,D=vDeshechos(tr),vel=vVel(tr),con
  const et=E(tramo(v,VT.rebo-.4,.7))*(1-E(tramo(v,VT.sitio-.35,.45)));vjI.firstChild.textContent=f.getDate()+' de '+MESES[f.getMonth()];vjI.lastChild.textContent=D>=VN?'día 1':'hace '+miles(VN-Math.floor(D))+(VN-Math.floor(D)===1?' día':' días');vjI.style.opacity=et*s;vjI.style.visibility=et>0?'visible':'hidden';
  vjJ.style.visibility=v>VT.sitio-.05?'visible':'hidden';vjJ.style.opacity=s;if(v>VT.sitio-.05)enfoca(vjJ.querySelectorAll('.q'),v,VT.sitio);
  /* la línea de los años se recoge hacia el principio */
- const ln=E(tramo(v,VT.rebo-.6,1.1));vjL.style.opacity=s;vjL.style.visibility=ln>0?'visible':'hidden';vjL.style.clipPath=`inset(-20px ${(1-ln)*100}% -20px 0)`;vjL.firstChild.style.transform=`scaleX(${Math.max(.004,1-D/VN)})`;
- const o=tramo(v,VT.fin-.5,.5)*s;vjR.style.opacity=o;vjR.style.visibility=o>0?'visible':'hidden'}
+ const ln=E(tramo(v,VT.rebo-.6,1.1));vjL.style.opacity=s;vjL.style.visibility=ln>0?'visible':'hidden';vjL.style.clipPath=`inset(-20px ${(1-ln)*100}% -20px 0)`;vjL.firstChild.style.transform=`scaleX(${Math.max(.004,1-D/VN)})`}
 
 /* un paso de reloj; devuelve true mientras el viaje manda en la escena */
-function vjPaso(dt){if(sec!==0||C<R.fin)return false;if(hacia<0){if(V<=0)return false;vSale=Math.min(1,vSale+dt/.6);viaje(V);if(vSale>=1){V=0;vSale=0;vPrisa=1;viaje(0);secc.classList.remove('clara');rueda3(C)}return V>0}
- if(V===0){vjPreparar();vjMedir()}if(V<VT.fin){V=quieto?VT.fin:Math.min(VT.fin,V+dt*vPrisa);viaje(V)}return true}
-vjR.addEventListener('click',()=>{vPrisa=1;V=.02;viaje(V)});
+function vjPaso(dt){if(sec!==0||C<R.fin)return false;if(hacia<0){if(V<=0)return false;vSale=Math.min(1,vSale+dt/.6);P>0?parada(P):(viaje(V),pdLimpio());if(vSale>=1){V=0;vSale=0;vPrisa=1;P=PD=0;viaje(0);secc.classList.remove('clara');rueda3(C)}return V>0}
+ if(V===0){vjFotos();vjPreparar();vjMedir()}if(V<VT.fin){V=quieto?VT.fin:Math.min(VT.fin,V+dt*vPrisa);viaje(V);pdLimpio()}else pdPaso(dt);return true}
+vjR.addEventListener('click',()=>{vPrisa=1;P=PD=0;V=.02;viaje(V);pdLimpio()});
 /* con prisa: tocar acelera el viaje */
 todo.addEventListener('pointerdown',e=>{if(V>.3&&V<VT.sitio&&!e.target.closest('button,a'))vPrisa=3});
-window.ggViaje=v=>{ggSec(0,R.fin);if(!V){vjPreparar();vjMedir()}V=v;viaje(v)};
+window.ggViaje=v=>{ggSec(0,R.fin);if(!V){vjFotos();vjPreparar();vjMedir()}V=v;viaje(v)};

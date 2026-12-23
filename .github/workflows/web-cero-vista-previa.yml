@@ -24,6 +24,7 @@ jobs:
           node web-cero/build.mjs
           mkdir -p salida
           cp web-cero/index.html salida/
+          cp -r web-cero/v salida/v
           printf '/*\n  X-Robots-Tag: noindex\n  Cache-Control: no-cache\n' > salida/_headers
       - name: Publicar en gastrogoan-nueva.pages.dev
         env:

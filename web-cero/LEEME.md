@@ -53,3 +53,10 @@
 - Cuando el dueño pase una foto de 2012: el desenfoque se aclara sobre ella al llegar al año.
 - `p-trayectoria` es ahora panorámica (1564x1152): la original, su borde izquierdo en espejo y fundido a negro, para llenar la pantalla con sitio para el texto. La cara no se ha tocado.
 - Nada de luces que parpadeen a pantalla completa (epilepsia): la luz pasa despacio.
+
+## Trayectoria, hacia delante (`paradas.js`)
+- Historia contada por el dueño (23/12). Once paradas en `PAR`: frase grande `t`, apoyo `s`, año `a`, foto. **Todo el pasado en blanco y negro; el color solo vuelve al llegar a hoy**, con la misma foto del principio, y ahí los enlaces a los tres servicios. Una frase por pantalla.
+- Se avanza con rueda, dedo, flechas o «Siguiente». `ggParada(p)` enseña un instante (2.5 = entre la 2 y la 3).
+- Efectos copiados: telón curvo con paralaje y rótulo infinito (Exo Ape), pantalla partida que se cruza (Mersi), carrete de países (Omega), apagón del covid (`fun:1`).
+- **Por confirmar**: años 2015, 2017, 2018, 2022 y 2023 (deducidos, comentario `~`); si «Morro Fino» local fue en 2021; más especializaciones (solo dio pastelería y cocina de vanguardia: no inventar títulos).
+- **Fotos de `v/` provisionales** (Pexels; al food truck se le borró el rótulo ajeno). Se cargan aparte, al entrar en Trayectoria. Hay que cambiarlas por las suyas: su food truck, su local, sus prácticas, sus países.
