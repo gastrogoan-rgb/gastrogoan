@@ -32,3 +32,4 @@
 - Acabado (23/12, segunda vuelta): sombras, desenfoque por distancia y por velocidad, brillo satinado, reverso negro con el logo (`imprimir()`), cartas con su nombre mientras no hay foto, letras que caen con gravedad. Los movimientos se solapan a propósito: no dejar paradas entre uno y otro.
 - La página de cada sección es de momento un papel con su título y sus líneas: falta el contenido, lo da el dueño.
 - `p-mentalidad`: imagen de Gemini del dueño (23/12). Se recolocaron «DISCIPLINA», «FOCO» y «SABOR / TEXTURA» 12 % a la izquierda (`tablet/pared.html`) para que no se partan en el hueco estrecho, y se borró un «disciplina» repetido.
+- `p-libro`: imagen de Gemini del dueño (23/12). Tela del libro aclarada para que se lea el título, ventana bajada de luz y ancho comprimido un 7 % para que el libro quepa entero en el hueco.
