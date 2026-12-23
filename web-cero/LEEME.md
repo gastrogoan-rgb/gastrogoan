@@ -65,3 +65,10 @@
 - «No me mola nada, tiene que ser más interactivo, que al hacer scroll vaya interactuando». Eran diapositivas: pasar y mirar. Sigue publicada solo hasta que haya sustituta.
 - Referencia que manda ahora: **jorgerieraflores.com**. Página continua: el titular se queda clavado y se transforma con el scroll (tramo fijo de ~2,3 pantallas), notas a mano que se escriben al llegar, foto de ojos que se abren y se cierran, tarjetas con piezas vivas que cambian de orden en cada visita, lista «qué | cuándo me llaman», polaroids que se arrastran con «Ordenar» y «Barajar». Un titular corto por bloque y humor.
 - Forma de trabajo pedida por el dueño: PASO A PASO, un bloque cada vez y con su visto bueno.
+
+## Trayectoria · bloque 1: «¿Quién soy?» (`quien.js`, 24/12)
+- Pedido del dueño con captura: copia del «Who am I?» de jorgerieraflores.com, SIN fotos de fondo. Al tocar Trayectoria, la carta acaba la vuelta por su reverso negro, y ese negro se abre y es el fondo.
+- El scroll encoge el titular y enciende el texto palabra a palabra; la nota a mano se escribe, se borra y cambia (`YO.notas`); las letras se apartan del ratón. `ggYo(scroll 0-1, segundos)` enseña un instante.
+- Textos PROPUESTOS, pendientes de su visto bueno.
+- **Bloque 2 (siguiente)**: la trayectoria en formato VÍDEO que empieza y acaba y cuenta toda la historia, sin fotos de fondo.
+- Lo rechazado está en `antes/` (viaje, paradas y fotos): no se publica; sirve por los años y el orden de la historia.
