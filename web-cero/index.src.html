@@ -196,7 +196,7 @@ function medir(){W=todo.clientWidth;H=todo.clientHeight;D=Math.min(calidad,devic
 function montar(i){const pl=M.pl,ft=FOTOS[i],tx=tex[9+i],n=SEC[i],lin=n.length>11?n.replace(/ (?=[^ ]*$)/,'|').split('|'):[n],fs=Math.min(pl.w/(Math.max(...lin.map(x=>x.length))*.47),pl.h*.3,210);
  tit.setAttribute('aria-label',n);tit.innerHTML=lin.map(x=>`<span aria-hidden="true">${partir(x)}</span>`).join('');tit.style.fontSize=fs+'px';tit.style.top=(M.ap?46:Math.max(70,pl.h*.13))+'px';
  papel.querySelectorAll(':scope>i').forEach(e=>e.remove());const y0=(M.ap?46:Math.max(70,pl.h*.13))+fs*(lin.length+.42),paso=M.ap?30:Math.max(34,H*.047);for(let y=y0;y<=pl.h-1;y+=paso){const l=document.createElement('i');l.style.top=y+'px';papel.append(l)}
- if(ft&&tx){secf.style.backgroundImage=`url(${ft.color})`;encuadra(secf,M.pan.w,M.pan.h,ft.f2||ft.f,tx.m,1.02)}else secf.style.backgroundImage='none'}
+ if(ft&&tx){secf.style.backgroundImage=`url(${ft.color})`;encuadra(secf,M.pan.w,M.pan.h,ft.f2||ft.f,tx.m,ft.zp)}else secf.style.backgroundImage='none'}
 
 /* sitio (borde izquierdo y centro vertical) de cada palabra en cada paso */
 function sitio(p,w){const {c,g,wl,fs}=M,x0=(W-c)/2,x1=(W+c)/2,y0=(H-c)/2,y1=(H+c)/2,dy=fs*.8,b=n=>lim(n,M.pad,W-M.pad-w),bl=n=>lim(n,M.pad,W-M.pad-wl);
@@ -263,7 +263,7 @@ function rueda3(c){const act=c>0,i0=sec,cie=E(tramo(c,R.cierra,R.dCi)),ab=tramo(
    const al=k.ent*(1-tramo(c,R.abre,.32)),w=k.w*k.s*Math.max(.12,Math.abs(cr)),hh=k.h*k.s,cerca=(k.prof+1)/2;if(al>.01&&(yo||cie<.9))sombra(k.x,k.y+hh*.035+cerca*H*.022,w,hh*.98,(.08+.12*cerca)*al*(yo?1:1-cie),mix(18,m?46:84,cerca));
    const cam={bor:mix(.9,1+le*3.2,1)*(1-e)+.01,lej:le*1.9,mb:lim(Math.abs(vel*k.co)*.0032,0,.019)*k.ent*(1-cie),bri:(.05+.30*Math.min(1,Math.abs(Math.sin(k.ry))*1.5))*k.ent*(1-e)*(dorso?.8:1),brx:Math.sin(k.ry)*1.05};
    let o;if(dorso)o={A:19,B:19,modo:4,foto:[.5,.5],zA:1,volt:1,...cam};
-   else if(ft&&tex[3+i]){const g=ft.f2||ft.f,q=E(tramo(c,R.abre+.45,1.7));o={A:3+i,B:tex[9+i]?9+i:3+i,modo:4,foto:[mix(ft.f[0],g[0],e),mix(ft.f[1],g[1],e)],zA:mix(ft.z,mix(1.2,1.02,q),e),paso:yo?tramo(c,0,.25):0,...cam}}
+   else if(ft&&tex[3+i]){const g=ft.f2||ft.f,q=E(tramo(c,R.abre+.45,1.7));o={A:3+i,B:tex[9+i]?9+i:3+i,modo:4,foto:[mix(ft.f[0],g[0],e),mix(ft.f[1],g[1],e)],zA:mix(ft.z,mix(ft.zp*1.17,ft.zp,q),e),paso:yo?tramo(c,0,.25):0,...cam}}
    else if(yo)o={A:2,B:2,modo:2,niv:E(tramo(c,0,.6)),cen:[M.h[i].a.x,M.h[i].a.y],...cam,lej:0,mb:0};
    else o={A:20+i,B:20+i,modo:4,zA:1,paso:k.ent,...cam};
    carta(k,o,M.pan,yo?ab:0)}}
