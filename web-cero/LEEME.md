@@ -140,3 +140,10 @@ Cada paso va numerado (1, 2, 3… hasta hoy) y tiene su mundo:
 - ⚠️ La **máquina de escribir está RESERVADA para El libro** (dueño): no usarla en otro sitio.
 - Frases propuestas por nosotros, pendientes de su visto bueno: las cuatro de debajo de la lente, los siete pares de palabras y las dos frases a mano.
 - Pruebas (en el scratchpad de la sesión): `peli.mjs` (película y botones, pc y móvil), `pisa.mjs` (que el reproductor no pise textos, 4 tamaños), `todoreal.mjs`.
+
+## Mentalidad · 2.ª toma: el rodillo (24/12)
+- El dueño aprobó la entrada y rechazó la lista quieta de palabras («lo que todo el mundo espera encontrar»). Pidió un bucle hacia abajo en cada lado y palabras potentes de empresa, gastronomía y sociedad.
+- **Rodillo sin fin** (`RU`, `ruPaso`): copia «Looping Words with Selector» de osmo.supply. Arranca como una tragaperras y cae siempre en la pareja 0 (Cicatriz/Título); luego va de pareja en pareja y la derecha contesta 0,1 s después. Va por reloj, no por scroll: sigue girando al acabar la película; solo lo para el botón de pausa. La rueda y el dedo le dan cuerda.
+- **20 parejas, cada una con dos frases** (`ME_P`: palabra mía · la contraria · lo que pienso · lo que me dicen). Abierto un lado, el rodillo sigue y la frase cambia con la pareja. Botones: «Lo que pienso | Lo que me dicen». Pendientes del visto bueno del dueño.
+- ⚠️ Fallo que tapaba la 1.ª toma: `.papel` (portada) quedaba por encima de la mitad izquierda en el ordenador y se comía clics y rueda. Ahora `pointer-events:none` (menos «Volver»). Al probar una pantalla nueva, pulsar DE VERDAD en las dos mitades.
+- Pruebas: `rodillo.mjs` (arranque, bucle, pausa, rueda, clics) y `caben.mjs` (40 frases en 7 tamaños, de 320 a 1920).
