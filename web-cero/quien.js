@@ -1,13 +1,16 @@
 /* ══ TRAYECTORIA · 1. ¿Quién soy? → Soy Marcos. ══
    Copia del «Who am I?» de jorgerieraflores.com: fondo casi negro, titular en mayúsculas al centro, nota a mano que se escribe, se borra y cambia.
    El scroll cambia el titular, lo encoge y enciende el texto palabra a palabra. Sin fotos de fondo. Textos: los del dueño (24/12), condensados. */
-const YO={t:[['¿Quién','soy?'],['Soy','Marcos.']],
+const YO={t:[['¿Quién','*soy?'],['Soy','*Marcos.']],
  notas:['marciano,|según mi libro','el del|delantal','no salgo|en la tele'],
  p:['Me apasionan la gastronomía, los negocios y todo lo que pasa detrás.',
     'Un negocio es mucho más que una buena carta: son personas, números y decisiones en equilibrio.',
     'No creo en hacer las cosas porque siempre se han hecho así. Creo en preguntar, probar, equivocarme y volver a construir.']};
 const yo=$('yo'),yoT=[$('yoT'),$('yoT2')],yoN=$('yoN'),yoX=$('yoX'),yoE=$('yoE'),yoL1=yo.firstElementChild;
-const letrea=(e,l)=>{e.innerHTML=l.map(p=>`<span class="yl">${[...p].map(x=>`<span class="q">${x}</span>`).join('')}</span>`).join(' ')};
+/* LA VOZ DE LA CASA es la del logo: minúsculas, una palabra fina y otra gruesa, y el punto verde al final. «*» = lo que va en gruesa */
+const voz=(p,fin)=>{let n=false;return[...p].map((x,i)=>x==='*'?(n=!n,''):`<span class="q${n?' n':''}${x===' '?' hu':''}${fin&&x==='.'&&i===p.length-1?' pt':''}">${x===' '?'&nbsp;':x}</span>`).join('')},letras=L=>L.map((p,i)=>`<span class="yl">${voz(p,i===L.length-1)}</span>`).join(' '),letrea=(e,l)=>{e.innerHTML=letras(l)};
+/* centro y radio del punto final de un titular, para que las transiciones nazcan de él */
+const puntoDe=(h,g,lh)=>{const q=h.querySelector('.pt');if(!q)return[W/2,H/2,4];const c=puntoDe.c=puntoDe.c||document.createElement('canvas').getContext('2d');c.font='700 100px SG';const t=c.measureText('.'),k=g/100,rr=(t.actualBoundingBoxAscent+t.actualBoundingBoxDescent)/2*k,b=((lh*100-(t.fontBoundingBoxAscent+t.fontBoundingBoxDescent))/2+t.fontBoundingBoxAscent)*k;return[q.offsetLeft+((-t.actualBoundingBoxLeft+t.actualBoundingBoxRight)/2)*k,q.offsetTop+b-rr,rr]};
 yoT.forEach((e,i)=>letrea(e,YO.t[i]));
 yoX.innerHTML=YO.p.map(t=>'<p>'+t.split(' ').map(w=>`<span class="pw">${w}</span>`).join(' ')+'</p>').join('');
 const yoQ=yoT.map(e=>[...e.querySelectorAll('.q')]),yoP=[...yoX.children].map(p=>[...p.querySelectorAll('.pw')]),yoM=yoQ.map(L=>L.map(()=>[0,0]));
@@ -18,7 +21,7 @@ const YT={cambia:[.05,.20],encoge:[.20,.34],p:[[.32,.45],[.46,.66],[.67,.92]]};
 
 function yoMedir(){const m=W<700,pad=M.pad;yo.style.setProperty('--alto',H+'px');for(const e of yoT){e.style.fontSize='100px';e.style.transform='none'}
  const g=Math.min((W-2*pad)/Math.max(...yoT.map(e=>e.offsetWidth))*100*(m?1:.92),H*(m?.30:.36));for(const e of yoT)e.style.fontSize=g+'px';
- const ch=Math.min(W-2*pad-(m?8:0),Math.max(1000,W*.66)),fin=m?g*.62:lim(Math.max(W*.074,H*.075),58,140),li=m?1.84:.95,hueco=m?26:H*.075;let f=m?17:lim(Math.max(W*.0195,H*.0185),17,34);yoX.style.width=ch+'px';
+ const ch=Math.min(W-2*pad-(m?8:0),Math.max(1000,W*.66)),fin=m?g*.62:lim(Math.max(W*.074,H*.075),58,140),li=m?2:1,hueco=m?26:H*.075;let f=m?17:lim(Math.max(W*.0195,H*.0185),17,34);yoX.style.width=ch+'px';
  for(let i=0;i<14;i++){yoX.style.fontSize=f+'px';if(fin*li+hueco+yoX.offsetHeight<H-(m?182:84+H*.09))break;f*=.95}
  const y0=Math.max((H-fin*li-hueco-yoX.offsetHeight)/2+(m?16:H*.02),m?148:84);yoG={g,y0,yc:(H-g*li)/2,k:fin/g,an:yoT.map(e=>e.offsetWidth)};yoX.style.left=(W-ch)/2+'px';yoX.style.top=y0+fin*li+hueco+'px';yoN.style.fontSize=(m?25:lim(W*.0205,24,40))+'px';foMedir()}
 
@@ -41,7 +44,7 @@ const yoLee=()=>{const y=yo.scrollTop,h=yoL1.offsetHeight;return [lim(y/(h-H)),(
 /* un paso de reloj; true mientras esta página manda */
 function yoPaso(dt){if(sec!==0||C<R.fin)return false;
  if(hacia<0){if(yoV<=0)return false;yoF=Math.max(0,yoF-dt/.38);yo.style.opacity=yoF;yo.style.background='none';secf.style.visibility='hidden';if(yoF<=0){yoV=0;yoF=1;yo.style.opacity='';yo.style.background='';yo.scrollTop=0;yoS=foU=0;piVaciar();$('volver').style.color='';return false}return true}
- if(yoV===0){yo.scrollTop=0;yoS=0;foU=-9;yoNi=0;yoNt=-.95;yoMedir();yo.focus({preventScroll:true})}yoV+=quieto?9:dt;if(!quieto)cuPaso(dt);
+ if(yoV===0){caAntes();yo.scrollTop=0;yoS=0;foU=-9;yoNi=0;yoNt=-.95;yoMedir();yo.focus({preventScroll:true})}yoV+=quieto?9:dt;if(!quieto)cuPaso(dt);
  const [a,b]=yoLee(),k=quieto?1:1-Math.exp(-dt*9);yoS+=(a-yoS)*k;foU+=(b-foU)*k;if(Math.abs(a-yoS)<.0004)yoS=a;if(Math.abs(b-foU)<.0008)foU=b;
  if(b<0){/* las letras se apartan un poco del ratón */
   if(!quieto)yoQ.forEach((L,n)=>{if(yoT[n].style.visibility==='hidden')return;const f=yoG.g*mix(1,yoG.k,sua((yoS-.2)/.14));L.forEach((l,i)=>{const r=l.getBoundingClientRect(),dx=r.left+r.width/2-yoRx,dy=r.top+r.height/2-yoRy,d=Math.hypot(dx,dy)/f,p=Math.max(0,1-d/1.15)**2*.17,o=yoM[n][i];o[0]+=((d?dx/f/d:0)*p-o[0])*Math.min(1,dt*8);o[1]+=((d?dy/f/d:0)*p-o[1])*Math.min(1,dt*8)})});

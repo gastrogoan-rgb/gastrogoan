@@ -121,3 +121,9 @@ Cada paso va numerado (1, 2, 3… hasta hoy) y tiene su mundo:
 - Imágenes NUEVAS del dueño (local y food truck de remolque, con su lema «Gastronomic fast good»), etalonadas aquí: la food truck cálida y luminosa (para que el apagón del covid golpee) y el local de noche.
 - Pedido: nota «hacía burgers de pxxa madre 🍔», «Hoy puedo decir que soy…», nota «sí, el mismo» fuera de la cara.
 - Autocrítica aplicada: presentación más corta y más grande, y se hunde al entrar la cuenta atrás; máster con el mar de cifras de dualfroz.com (canvas `#nu`); el rótulo del local se enciende como un neón y dice «Y vuelvo a abrir.»; etiquetas de abajo sin repetir; cierre: el punto de «platos.» se vuelve verde, crece y llena la pantalla, y sobre él «Ahora cocino estrategias con sabor a éxito.».
+
+## Trayectoria · 5.ª vuelta (24/12): «un 8; profesionalízalo, que sepa a GastroGoan, sin añadir»
+- **La voz de la casa es la del logo** (norma para TODA la web): minúsculas, una parte fina (400) y otra gruesa (700), y el punto final verde (`voz`/`letras` en quien.js; «*» marca lo grueso). Fuera las mayúsculas y los contornos heredados de las referencias.
+- Colores: negro #111, blanco, verde claro #b3e2bf y el verde del punto del logo #4a6352 (paso 10). El punto es claro sobre oscuro y oscuro sobre claro.
+- **Lógica de las transiciones**: dentro de un capítulo, telón/escalera/láminas; cada capítulo nuevo (6, 10 y el cierre) NACE del punto del titular anterior (`puntoDe`, `foPt`).
+- Paso 11: «Poco a poco voy encontrando mi mejor versión.» (pedido).
