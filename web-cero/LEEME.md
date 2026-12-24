@@ -155,3 +155,4 @@ Cada paso va numerado (1, 2, 3… hasta hoy) y tiene su mundo:
 - Color por acto: verde del punto #4a6352 → verde claro/blanco → negro. La carta de la portada da la vuelta y su reverso verde llena la pantalla (tejer 27).
 - Retrato: `img/perfil.webp` (220×260, 4 KB; 0 = fondo, 20-255 = luz), hecho de p-mentalidad con recorte u2net y `perfil.py`. WebGL propio con gl.POINTS (`MIL`, `ptPinta`), un punto por celda al tresbolillo. Técnica de «Interactive Particles» (Bruno Imbrizi, Codrops; licencia libre, también comercial). El ratón aparta los puntos.
 - «|» en `ME_Z` fuerza el salto de línea. Pruebas: `encaja.mjs` (nada cortado ni pisado, 9 tamaños) y `tira.mjs` (fotos de la película en marcha).
+- Retoque del dueño (24/12, «muy bien»): el inicio de Mentalidad va en NEGRO con texto blanco; en verde solo el punto y lo que dice. Si el aparato va justo, el retrato baja de resolución solo (`MIL.q`), nunca de fluidez.

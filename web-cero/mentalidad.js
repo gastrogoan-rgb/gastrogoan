@@ -32,7 +32,7 @@ function meArma(p,t,an,al,f,min){const w=mePal(t);p.style.width=an+'px';p.innerH
 function meMedir(){const ph=W<700,al=W<H*1.05,o=me.getBoundingClientRect();me.style.setProperty('--alto',H+'px');meL.style.height=H*(1+MT*MU)+'px';const G=meG={ph,al,q:[],b:[]};
  /* 1 · las cuatro frases, del mismo cuerpo, centradas */
  const an=W-2*M.pad-(ph?0:W*.10);let f=ph?W*.115:lim(W*.064,40,128);for(let v=0;v<2;v++)for(let i=0;i<4;i++)f=Math.min(f,meArma(meQ8[i],ME_T[i][0],an,H*(H<440?.38:ph?.54:.52),f,20));G.f=f;
- const fd=ph?lim(W*.047,16,20):lim(W*.0195,18,34);meSp.style.fontSize=fd+'px';G.ph0=fd*2.35;
+ const fd=ph?lim(W*.047,16,20):lim(W*.0215,19,38);meSp.style.fontSize=fd+'px';G.ph0=fd*2.35;
  for(let i=0;i<4;i++){const p=meQ8[i],h=p.offsetHeight,y=(H-h)/2-H*.055;p.style.left=(W-an)/2+'px';p.style.top=y+'px';/* lo que dice el punto: en una línea o, si no cabe, en dos */meSp.style.whiteSpace='nowrap';meSp.style.width='';meSp.textContent=ME_T[i][1];let bw=meSp.offsetWidth+fd*2.2,bh=G.ph0;const dos=bw>W-2*M.pad;if(dos){bw=Math.min(W-2*M.pad,(bw-fd*2.2)*.62+fd*2.6);bh=fd*3.7}G.b[i]={x:W/2,y:y+h+H*(ph?.05:.055)+bh/2,w:bw,h:bh,dos}}
  /* 3 · su retrato y las cuatro frases del final */
  const rh=al?Math.min(H*(ph?(H<600?.44:.525):.57),W*1.13):Math.min(H,W*.56/.846),rw=rh*.846;G.r={x:al&&!ph?W*.06:0,y:al?H*.055:H-rh,w:rw,h:rh};
@@ -48,7 +48,7 @@ function meMedir(){const ph=W<700,al=W<H*1.05,o=me.getBoundingClientRect();me.st
 function meMano(i){const p=meF[i],t=ME_F[i][meJ[i]%3];p.innerHTML=t.map(x=>`<p>${[...x].map(c=>c===' '?' ':`<i>${c}</i>`).join('')}</p>`).join('');let f=meG.a2*(meG.ph?.165:W<H?.145:.108);for(let k=0;k<30;k++){p.style.fontSize=f+'px';if(p.offsetHeight<meG.yb*.80&&p.scrollWidth<=p.clientWidth+1)break;f*=.95}p.style.top=(meG.yb-p.offsetHeight)/2+M.pad*.4+'px';p._c=[...p.querySelectorAll('i')];p._n=-1}
 /* líneas que suben desde su renglón y salen por arriba */
 function meLin(p,e,s){const k=e<=0||s>=1?0:e+(1-s)*10;if(p._e===k)return;p._e=k;p.style.visibility=k?'visible':'hidden';if(!k)return;const n=p._l.length;p._l.forEach((l,j)=>{const a=oq(e*(1+.16*(n-1))-.16*j),b=sua(s*(1+.10*(n-1))-.10*j);l.style.transform=a>=1&&b<=0?'':`translateY(${((1-a)*140-b*140).toFixed(2)}%)`})}
-function mePinta(u,dt){const G=meG,H2=H/2,x=u-A0,k=lim(Math.floor(x/A1),0,3),l=x-k*A1,y=u-B0,z=u-C0;me.style.opacity=meO;meTi+=dt;
+function mePinta(u,dt){const G=meG,H2=H/2,x=u-A0,k=lim(Math.floor(x/A1),0,3),l=x-k*A1,y=u-B0,z=u-C0;me.style.opacity=meO;meTi+=dt;dtMs=dt*1000;
  /* 1 · las frases */
  for(let i=0;i<4;i++){const li=x-i*A1;meLin(meQ8[i],lim(li/.75),lim((li-2.5)/.45))}
  /* 3 · las del final */
@@ -63,8 +63,7 @@ function mePinta(u,dt){const G=meG,H2=H/2,x=u-A0,k=lim(Math.floor(x/A1),0,3),l=x
  function ph3(){return Math.max(2,W*.0018)}
  const o=y<4?sua((y-1.0)/.85):1-sua((y-7.25)/.75);if(y>0&&z<0&&o>.004)vis=0;
  meD.style.visibility=vis&&w>.3?'visible':'hidden';meD.style.width=w.toFixed(2)+'px';meD.style.height=h.toFixed(2)+'px';meD.style.transform=`translate(${(px-w/2).toFixed(2)}px,${(py-h/2).toFixed(2)}px)`;meSp.style.opacity=tx.toFixed(2);
- /* 2 · la pantalla se abre en dos y vuelve a cerrarse; detrás, al cerrarse, ya es de noche */
- const negro=y>4;if(me._n!==negro){me._n=negro;me.style.background=negro?'#111':'#4a6352'}
+ /* 2 · la pantalla se abre en dos y vuelve a cerrarse */
  const den=y>0&&z<0&&o>.004;meS.style.visibility=den?'visible':'hidden';$('volver').style.color=den&&o>.9?'#111':'#fff';
  if(den){const pe=Math.min(sua((y-5.3)/.55),1-sua((y-6.45)/.55))-Math.min(sua((y-3.0)/.55),1-sua((y-4.15)/.55)),ob=meQ==null?pe:meQ;meA+=(ob-meA)*(meQ==null&&Peli.on?1:1-Math.exp(-dt*6));if(Math.abs(ob-meA)<.002)meA=ob;
   const sx=W*(.5+.5*meA*o),l0=W/2*(1-o),r0=W-l0;meHl.style.clipPath=`inset(0 ${(W-sx).toFixed(1)}px 0 ${Math.min(l0,sx).toFixed(1)}px)`;meHr.style.clipPath=`inset(0 ${(W-r0).toFixed(1)}px 0 ${Math.min(sx,r0).toFixed(1)}px)`;
@@ -94,8 +93,8 @@ function ptCrea(){const g=MIL.g=mePt.getContext('webgl',{alpha:true,antialias:fa
  g.attachShader(p,sh(g.FRAGMENT_SHADER,`precision mediump float;varying float vS;uniform float uA;void main(){float d=length(gl_PointCoord-.5)*(vS+1.5),a=clamp(vS*.5-d+.5,0.,1.)*uA*min(1.,vS*.9);gl_FragColor=vec4(.702,.886,.749,1.)*a;}`));g.linkProgram(p);g.useProgram(p);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);MIL.u={};for(const k of['uB','uV','uD','uF','uO','uT','uC','uK','uM','uA'])MIL.u[k]=g.getUniformLocation(p,k);MIL.b=g.createBuffer()}
 /* un punto por celda, al tresbolillo; el tamaño es la luz de la foto */
 function ptMide(){MIL.n=0;if(!MIL.im||!meG)return;const {w,h}=meG.r,C=MIL.c=lim(h/200,2.7,5.4),A=[],I=MIL.im;let f=0;for(let y=C/2;y<h;y+=C*.866,f++)for(let x=f%2?C:C/2;x<w;x+=C){const X=x/w,Y=y/h,v=I.d[((Math.min(I.h-1,Y*I.h|0))*I.w+Math.min(I.w-1,X*I.w|0))*4];if(v<15)continue;let s=.15+1.0*(v-20)/235;if(meG.al)s*=1-Math.pow(lim((Y-.72)/.28),1.3);if(s<.05)continue;A.push(X,Y,Math.max(.12,s),Math.random(),Math.random(),Math.random())}MIL.a=new Float32Array(A);MIL.n=A.length/6;MIL.su=true}
-function ptPinta(z,dx,dy){const si=z>-.02;if(!si||!MIL.n){if(mePt._v!==0){mePt._v=0;mePt.style.visibility='hidden'}if(z>-6&&!MIL.g&&MIL.n)ptCrea();return}if(!MIL.g)ptCrea();const g=MIL.g;if(!g)return;if(mePt._v!==1){mePt._v=1;mePt.style.visibility='visible'}
- const K=Math.min(devicePixelRatio||1,2),cw=Math.round(W*K),ch=Math.round(H*K);if(mePt.width!==cw||mePt.height!==ch){mePt.width=cw;mePt.height=ch}g.viewport(0,0,cw,ch);if(MIL.su){MIL.su=false;g.bindBuffer(g.ARRAY_BUFFER,MIL.b);g.bufferData(g.ARRAY_BUFFER,MIL.a,g.STATIC_DRAW);const a=g.getAttribLocation(MIL.p,'aP'),r=g.getAttribLocation(MIL.p,'aR');g.enableVertexAttribArray(a);g.enableVertexAttribArray(r);g.vertexAttribPointer(a,3,g.FLOAT,false,24,0);g.vertexAttribPointer(r,3,g.FLOAT,false,24,12)}
+let dtMs=16;function ptPinta(z,dx,dy){const si=z>-.02;if(!si||!MIL.n){if(mePt._v!==0){mePt._v=0;mePt.style.visibility='hidden'}if(z>-6&&!MIL.g&&MIL.n)ptCrea();return}if(!MIL.g)ptCrea();const g=MIL.g;if(!g)return;if(mePt._v!==1){mePt._v=1;mePt.style.visibility='visible'}
+ MIL.l=mix(MIL.l||16,dtMs,.06);if(MIL.l>27&&(MIL.q||2)>1){MIL.q=(MIL.q||2)-.5;MIL.l=16}const K=Math.min(devicePixelRatio||1,MIL.q||2),cw=Math.round(W*K),ch=Math.round(H*K);if(mePt.width!==cw||mePt.height!==ch){mePt.width=cw;mePt.height=ch}g.viewport(0,0,cw,ch);if(MIL.su){MIL.su=false;g.bindBuffer(g.ARRAY_BUFFER,MIL.b);g.bufferData(g.ARRAY_BUFFER,MIL.a,g.STATIC_DRAW);const a=g.getAttribLocation(MIL.p,'aP'),r=g.getAttribLocation(MIL.p,'aR');g.enableVertexAttribArray(a);g.enableVertexAttribArray(r);g.vertexAttribPointer(a,3,g.FLOAT,false,24,0);g.vertexAttribPointer(r,3,g.FLOAT,false,24,12)}
  const m=MIL.mm;for(let i=0;i<2;i++)m[i]+=(MIL.m[i]-m[i])*.14;m[2]+=((quieto?0:MIL.m[2])-m[2])*.07;const u=MIL.u,B=meG.r;g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT);
  g.uniform4f(u.uB,B.x,B.y,B.w,B.h);g.uniform2f(u.uV,W,H);g.uniform2f(u.uD,dx,dy);g.uniform1f(u.uF,lim((z-.02)/1.75));g.uniform1f(u.uO,sua((z-5.75)/1.1));g.uniform1f(u.uT,quieto?3:meTi);g.uniform1f(u.uC,MIL.c);g.uniform1f(u.uK,K);g.uniform3f(u.uM,m[0],m[1],m[2]*lim(z-1.6));g.uniform1f(u.uA,1);g.drawArrays(g.POINTS,0,MIL.n)}
 const meAbre=d=>{const v=meQ==null?Math.round(meA):meQ;Peli.on=false;meQ=v===d?0:d};
