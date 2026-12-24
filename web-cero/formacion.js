@@ -17,17 +17,17 @@ const wP=(k,u)=>EN[k]?sua((u-FR[k][0]+PRE)/DUR):u>=FR[k][0]?1:0,foVi=[];
 const FO=[{a:2012},
  {a:2012,t:['Grado','*medio.'],s:'Empiezo mi formación en la Escuela de Hostelería de Castelldefels.|Dos grados a la vez.',n:'dormir,|ya dormiré'},
  {a:2015,t:['Grado','*superior.'],s:'Dirección de cocina.|Institut Martí Dot.',n:'un escalón|más',izq:1},
- {a:2017,m:['Aponiente','ABaC'],s:'Medio año aprendiendo de los grandes.'},
+ {a:2017,m:['Aponiente','ABaC','Hotel Arts'],s:'Un año aprendiendo de los grandes.'},
  {a:2018,t:['*Máster.'],s:'Administración de negocios gastronómicos.|CETT.'},
  {a:2018,t:['Cursos','*sin parar.'],s:'Entre título y título, uno detrás de otro.',pi:['Pastelería','Cocina de vanguardia','Eventos','Gestión','Producto','Equipos','Costes','Procesos'],n:'cógelos|y lánzalos'},
- {a:2019,x:1},{a:2020,x:1},{a:2021,x:1},{a:2022,x:1},{a:2023,x:1},{a:2025,x:1},{a:0,x:1},{a:0,x:1}];FO[12].a=FO[13].a=new Date().getFullYear();
-const ETI=['Hace','Formación','Formación','Prácticas','Números','Cursos','Emprender','Covid','El local','El cambio','Mundo','Tres vías','Hoy',''];
+ {a:2019,x:1},{a:2020,x:1},{a:2021,x:1},{a:2022,x:1},{a:2026,x:1},{a:2026,x:1},{a:0,x:1},{a:0,x:1}];FO[12].a=FO[13].a=new Date().getFullYear();
+const ETI=['Hace','Formación','Formación','Prácticas','Números','Cursos','Emprender','Covid','El local','El cambio','Del 22 al 26','Tres vías','Hoy',''];
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],miles=n=>String(n).replace(/\B(?=(\d{3})+$)/g,'.');
 const fo=$('fo'),foA=$('foA'),foB=$('foB').children,foH=$('foH'),foK=$('foK'),foI=$('foI'),foD=$('foD'),foL=$('foL');let foU=-9,foG={},foT=0,foV=0,foUa=0;
 const FLE='<svg viewBox="0 0 54 40"><path pathLength="1" d="M50 2C51 22 34 33 6 30"/><path pathLength="1" d="M14 22 5 30 15 37"/></svg>';
 foA.innerHTML=[0,1,2,3].map(k=>`<span class="od"><span>${[...(k%2?'09876543210':'01234567890')].map(d=>`<b>${d}</b>`).join('')}</span></span>`).join('');
 const foC=[...foA.querySelectorAll('.od>span')];
-$('foE').innerHTML=FO.map((e,i)=>i===0?'':`<section class="fe">${e.t?`<div class="ft">${(i===1?[0,1]:[0]).map(()=>`<h3>${letras(e.t)}</h3>`).join('')}</div>`:e.x?'':`<div class="fm">${[0,1,2,3,4].map(r=>`<p>${(e.m[r%2]+' ').repeat(r%2?12:7)}</p>`).join('')}</div>`}${e.s?`<p class="fs">${e.s.split('|').map(z=>`<span>${z.split(' ').map(w=>`<span class="pw">${w}</span>`).join(' ')}</span>`).join('')}</p>`:''}${e.n?`<div class="nota" aria-hidden="true"><div></div>${FLE}</div>`:''}${e.pi?`<div class="fp">${e.pi.map((x,k)=>`<span class="pi${k%3===1?' v':''}">${x}</span>`).join('')}</div>`:''}</section>`).join('');
+$('foE').innerHTML=FO.map((e,i)=>i===0?'':`<section class="fe">${e.t?`<div class="ft">${(i===1?[0,1]:[0]).map(()=>`<h3>${letras(e.t)}</h3>`).join('')}</div>`:e.x?'':`<div class="fm">${[0,1,2,3,4].map(r=>`<p>${(e.m[r%3]+' ').repeat([7,12,8][r%3])}</p>`).join('')}</div>`}${e.s?`<p class="fs">${e.s.split('|').map(z=>`<span>${z.split(' ').map(w=>`<span class="pw">${w}</span>`).join(' ')}</span>`).join('')}</p>`:''}${e.n?`<div class="nota" aria-hidden="true"><div></div>${FLE}</div>`:''}${e.pi?`<div class="fp">${e.pi.map((x,k)=>`<span class="pi${k%3===1?' v':''}">${x}</span>`).join('')}</div>`:''}</section>`).join('');
 const foS=[null,...$('foE').children].map(e=>e&&{e,h:[...e.querySelectorAll('h3')],q:[...e.querySelectorAll('h3')].map(h=>[...h.querySelectorAll('.q')]),l:[...e.querySelectorAll('h3')].map(h=>[...h.children]),s:e.querySelector('.fs'),w:[...e.querySelectorAll('.fs .pw')],n:e.querySelector('.nota'),m:[...e.querySelectorAll('.fm p')]});
 let foHoy,foN;foK.innerHTML=`<span>${FO.map((_,i)=>`<b>${i===0||i>12?'&nbsp;':i}</b>`).join('')}</span>`;foS.forEach((s,k)=>{if(s){s.e.style.setProperty('--bg',BG[k]);s.e.style.setProperty('--ti',BG[k]===NE||BG[k]===PU?'#fff':'#111');s.e.style.setProperty('--pt',BG[k]===NE||BG[k]===PU?VE:PU)}});const foHy=(()=>{const h=new Date();return h.getFullYear()-2012-(h<new Date(h.getFullYear(),8,17)?1:0)})(),foHn=foH.querySelector('.nu>span');foHn.innerHTML=Array.from({length:foHy+1},(_,i)=>`<b>${i}</b>`).join('');foB[0].style.background=NE;foB[1].remove();
 
@@ -45,6 +45,7 @@ function foPinta(u,dt){foT+=dt;const m=W<700,pad=M.pad;
  foV+=((u-foUa)/Math.max(.008,dt||.016)-foV)*.12;foUa=u;const hs=1-sua((u-1.28)/.24);foH.style.visibility=u<1.55?'visible':'hidden';foH.style.opacity=hs;foHn.style.transform=`translateY(${(-foHy*sua((u+.30)/.95)/(foHy+1)*100).toFixed(3)}%)`;foH.lastElementChild.style.opacity=sua((u-.50)/.22);
  /* ── el año ── */
  const t0=(u-1.45)/2.45,atras=lim((t0-.10)/.56),Y1=foHoy.getFullYear();let r=Y1-(Y1-2012)*atras,i=0;for(let k=1;k<FO.length;k++)if(u>=FR[k][0]-(EN[k]?PRE:0)){i=k;r=k===1?r:mix(FO[k-1].a,FO[k].a,sua((u-FR[k][0]+PRE)/.7))}
+ /* fuera, del 22 al 26: el año avanza mientras se van llenando los destinos */if(i===10)r=2022+4*lim((u-FR[10][0]-FL[10]*.17)/(FL[10]*.60));
  const n=Math.floor(r+1e-6),fr=r-n;let x=(n%10)+(atras<1||i>1?sua((fr-.18)/.64):0),z=Math.floor(n/10);for(let k=3;k>=0;k--){if(k<3){x=z%10+Math.max(0,x-9);z=Math.floor(z/10)}foC[k].style.transform=`translateY(${-(k%2?10-x:x)/11*100}%)`}
  const q=sua((t0-.74)/.24),sc=mix(1,foG.c,q),w=foG.F*2.368*foG.c;foA.style.transform=`translate(-50%,-50%) translate(${mix(W/2,W-pad-w/2,q)}px,${mix(H*.47,H-pad-foG.F*foG.c*.37,q)}px) scale(${sc})`;foA.style.opacity=sua((u-1.42)/.22);
  const cap=sua((u-1.5)/.2)*(1-sua((t0-.70)/.08)); foI.textContent=atras<=0?'Hoy':atras>=1?'Aquí empieza todo':'';foD.textContent='';foI.style.opacity=foD.style.opacity=cap;

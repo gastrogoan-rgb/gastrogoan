@@ -127,3 +127,8 @@ Cada paso va numerado (1, 2, 3… hasta hoy) y tiene su mundo:
 - Colores: negro #111, blanco, verde claro #b3e2bf y el verde del punto del logo #4a6352 (paso 10). El punto es claro sobre oscuro y oscuro sobre claro.
 - **Lógica de las transiciones**: dentro de un capítulo, telón/escalera/láminas; cada capítulo nuevo (6, 10 y el cierre) NACE del punto del titular anterior (`puntoDe`, `foPt`).
 - Paso 11: «Poco a poco voy encontrando mi mejor versión.» (pedido).
+
+## Trayectoria · 6.ª vuelta (24/12): «un 8,3»
+- Datos del dueño: UN AÑO de prácticas (Aponiente, ABaC y Hotel Arts); fuera del 22 al 26 (el año avanza mientras se llena el panel); «mejor versión» ya es 2026; «Pero… saber cocinar no basta.»
+- Fotos ampliadas con Real-ESRGAN desde los ORIGINALES (`fotos-herramientas/`: sr.py amplía, monta.py suma el etalonaje aprobado y un grano fino): retrato 2737x2016, food truck y local 2400x1350. La cara no se ha retocado. En la pizarra se corrigió la errata de la IA («BUREERS» → «BURGERS»).
+- Caritas y burger: Fluent Emoji 3D (Microsoft, MIT) en `caras/`; iguales en todos los aparatos. Nada de emojis del sistema.
