@@ -1,7 +1,7 @@
 /* Textos de EL PASE en los tres idiomas. «*» = negrita · \u00a0 = no partir la línea por ahí · apóstrofos siempre curvos (’).
    Los tres tienen que tener la misma forma: build.mjs lo comprueba, y también que cada línea de tiquet quepa en su papel.
    Tiquets (K): '-' raya · número = hueco · [texto, derecha, {b:negrita, s:tamaño, c:centrado}] */
-const X={precio:'950 €',app:'300 €',mant:'75 €'};/* ⚠️ precios: solo aquí */
+const X={precio:'950 €',dia:'32 €',app:'300 €',mant:'75 €'};/* dia = precio / 30, redondeado hacia arriba *//* ⚠️ precios: solo aquí */
 const N='\u00a0',b={b:1};
 export const PASE={
 es:{
@@ -9,16 +9,16 @@ es:{
  X:[['VENCE HOY','la luz'],['FALTA UNO','en sala, hoy'],['OTRA VEZ','el pedido, tarde'],['LLAMAR','al gestor'],['LA CÁMARA','no enfría'],['TURNOS','¿quién abre?'],['EL IVA','antes del día 20'],['RESEÑA','una estrella'],['LA CAJA','no cuadra'],['MESA 4','lleva media hora']],
  T:[['Y ahora, *cómo lo hago.*','',''],
   ['Cliente *misterioso.*','Voy a tu local sin avisar y vivo tu comida y tu servicio como un cliente más. Es la única forma de ver la realidad tal cual es.','Fase 1 · Día 1'],
-  ['Reunión *inicial.*','Me cuentas qué está pasando y lo cruzamos con lo que he visto. Salimos con la foto real de tus números y tus objetivos.','Fase 2 · Día 2'],
+  ['Reunión § *inicial.*','Me cuentas qué está pasando y lo cruzamos con lo que he visto. Salimos con la foto real de tus números y tus objetivos.','Fase 2 · Día 2'],
   ['*Evaluación.*','Analizo cada área y le pongo una nota objetiva a tu local.','Fase 3'],
-  ['Plan *de acción.*','Cada cambio, clasificado por prioridad, en un calendario de cuatro semanas.','Fase 4'],
+  [`Plan § *de${N}acción.*`,'Cada cambio, clasificado por prioridad, en un calendario de cuatro semanas.','Fase 4'],
   ['*Acompañamiento.*','WhatsApp, videollamada semanal y visitas a tu local durante cuatro semanas, para que el plan no se quede en buenas intenciones.','Fase 5 · Cuatro semanas'],
   ['El *cierre.*','Vuelvo sin avisar y mido igual que el primer día. El antes y el después, en la misma hoja.','Fase 6 · Día 30']],
  K:{tc:[['LO QUE ME CUENTAS',null,b],'-',['Los viernes, lleno'],['La carta gusta'],['Falta gente'],.6],
   tv:[['LO QUE HE VISTO',null,b],'-',['19 min el primero'],['Nadie ofrece postre'],['La carta, pegajosa'],.6],
   vis:[['VISITA',null,{b:1,s:1.9}],'-',['JUEVES','13:00'],['EN TU LOCAL'],.5],
   fin:[['NOTA DE TU LOCAL',null,{b:1,c:1}],['5,3',null,{b:1,c:1,s:4.4}],'-',['EJEMPLO',null,{c:1}],.3],
-  cuenta:[['LA CUENTA',null,{b:1,s:1.75}],['MESA 7','EL PASE'],'-',['1 CLIENTE MISTERIOSO','INCL.'],['2 DÍAS EN TU LOCAL','INCL.'],['1 INFORME POR ESCRITO','INCL.'],['1 PLAN CON HORA','INCL.'],['4 SEMANAS CONTIGO','INCL.'],['1 CIERRE, ANTES Y DESPUÉS','INCL.'],['1 AÑO DE APP GASTROGOAN','INCL.',b],['  valorado en '+X.app],'-',['TOTAL',X.precio,{b:1,s:1.9}],['','+ IVA'],.3]},
+  cuenta:[['LA CUENTA',null,{b:1,s:1.75}],['EL PASE','30 DÍAS'],'-',['1 CLIENTE MISTERIOSO','INCL.'],['1 REUNIÓN INICIAL','INCL.'],['1 EVALUACIÓN CON NOTA','INCL.'],['1 PLAN DE ACCIÓN','INCL.'],['4 SEMANAS CONTIGO','INCL.'],['1 CIERRE, EL DÍA 30','INCL.'],['1 AÑO DE APP GASTROGOAN','INCL.',b],['  valorado en '+X.app],'-',['TOTAL',X.precio,{b:1,s:2.3}],['','+ IVA'],['MENOS DE '+X.dia+' AL DÍA + IVA',null,{c:1}],6.2]},
  A:{a:'Miro tu negocio ¦ *en 32 puntos.*',b:'16 dependen *de ti.*',r:'El recorrido de tu cliente',c:'Y ocho ¦ *que lo sostienen.*',d:'Y 16 te vienen ¦ *de fuera.*',e1:'No eliges las cartas que te tocan.',e2:'*Eliges cómo juegas las tuyas.*',t:'Toca la carta que quieras.'},
  nota2:'8 min el primero|me ofrecen postre|la carta, impecable',pol:['así estás hoy','a dónde vamos'],
  cal:{t:'TU PLAN',s:'4 SEMANAS',d:['L','M','X','J','V','S','D'],p:['Urgente','Importante','Complementario']},
@@ -29,24 +29,25 @@ es:{
   ['RUIDO','Ruido','¿Y si nadie te ve entre mil?'],['PRECIOS','Poder del cliente','¿Y si te piden más por menos?'],['PLATAFORMAS','Plataformas','¿Y si mañana te cambian las reglas?'],['DUDAS','Dudas','¿Y si mira la carta y sigue andando?'],['IMPAGOS','Impagos y retrasos','¿Y si la mesa de ocho no aparece?'],['COSTES','Costes que suben','¿Y si el aceite vuelve a subir?'],['SIN GENTE','Falta de gente','¿Y si el sábado te falta un cocinero?'],['TRÁMITES','Trámites y plazos','¿Y si te cae una inspección?'],
   ['ECONOMÍA','Economía','¿Y si la gente sale menos?'],['PROVEEDORES','Proveedores','¿Y si el género no llega?'],['TECNOLOGÍA','Tecnología','¿Y si lo de ayer ya no vale?'],['GUSTOS','Lo que la gente quiere','¿Y si ahora quieren otra cosa?'],['COMPETENCIA','Competencia','¿Y si abren enfrente?'],['REPUTACIÓN','Reputación','¿Y si una reseña corre más que tú?'],['IMPREVISTOS','Imprevistos','¿Y si se rompe la cámara un viernes?'],['LEYES','Política y leyes','¿Y si te quitan la terraza?']],
  de:['Depende de ti','Te viene de fuera'],
- V:[['En tu bolsillo',['Sabes cuánto ganas cada mes, no a final de año.','Ves por dónde se te escapa el dinero y lo cierras.','Vendes lo que te deja, no lo que más se pide.']],['En tu vida',['Dejas de apagar fuegos y empiezas a dirigir.','Un equipo que sabe qué hacer sin preguntarte.','Recuperas tiempo para los tuyos.']]],
- /* ⚠️ la garantía es una PROPUESTA: falta que el dueño la confirme */
- F:{e:'La garantía',h:'Si no está bien, *vuelve.*',p:'Si al cerrar tus tres prioridades no están en marcha, sigo contigo sin cobrarte hasta que lo estén.',b:'Marchar',d:'Antes, tengo dudas',m:'Después, si quieres, seguimos: '+X.mant+' + IVA al mes.',wb:'Hola Marcos, quiero El Pase para mi local.',wd:'Hola Marcos, tengo dudas sobre El Pase.'}},
+ J:{a:`Le pones *tiempo${N}y${N}dinero.*`,b:`Para ganar *tiempo${N}y${N}dinero.*`,c:`Y${N}esto${N}es *lo${N}que${N}cuesta.*`,s:['GARANTÍA','HASTA QUE SE NOTE']},
+ V:[['En tu bolsillo',['Sabes lo que ganas cada mes.','Cierras por donde se te escapa.','Vendes lo que te deja dinero.']],['En tu vida',['Dejas de apagar fuegos.','Tu equipo sabe qué hacer.','Vuelves a cenar con los tuyos.']]],
+ /* garantía dictada por el dueño (24/12). Falta que diga si esa continuación va sin coste */
+ F:{e:'La garantía',h:`No me voy *hasta${N}que${N}se${N}note.*`,p:'Si al acabar el mes no hemos generado suficiente impacto, seguimos hasta lograrlo.',b:'Cerramos un día',d:'Antes, tengo dudas',m:'Después, si quieres, seguimos cada mes: '+X.mant+' + IVA.',wb:'Hola Marcos, quiero El Pase para mi negocio. ¿Cerramos un día?',wd:'Hola Marcos, tengo dudas sobre El Pase.'}},
 ca:{
  C:{ti:'El *Pase.*',su:'Procés de transformació de negocis *gastronòmics.*',a:`En${N}un${N}mes miro_el_teu_negoci *de${N}dalt_a${N}baix,*`,b:'et dic què *fall~a~*',c:`i${N}ho${N}arreglem *junts.*`,pq:'És per a tu *si…*',t1:'Ara t’ensenyo com passar, *en 30 dies,*',t2:'*d’anar tirant*',t3:'a *anar a totes.*',d:'Dia',h1:'Tens un negoci *gastronòmic.*',li:['Bar','Cafeteria','Restaurant','Càtering','Hotel','Etc.'],m:[['Sents que pot','donar més'],['o que necessita','ordre']],h3:`Et${N}compromets amb${N}el${N}canvi i${N}hi${N}poses *temps${N}i${N}diners.*`,n3:'les dues|coses, eh?',h4:'Tens més *gana* que *excuses.*'},
  X:[['VENÇ AVUI','la llum'],['EN FALTA UN','a sala, avui'],['UN ALTRE COP','la comanda, tard'],['TRUCAR','al gestor'],['LA CAMBRA','no refreda'],['TORNS','qui obre demà?'],['L’IVA','abans del dia 20'],['RESSENYA','una estrella'],['LA CAIXA','no quadra'],['TAULA 4','fa mitja hora']],
  T:[['I ara, *com ho faig.*','',''],
   ['Client *misteriós.*','Vaig al teu local sense avisar i visc el teu menjar i el teu servei com un client més. És l’única manera de veure la realitat tal com és.','Fase 1 · Dia 1'],
-  ['Reunió *inicial.*','M’expliques què està passant i ho creuem amb el que he vist. En sortim amb la foto real dels teus números i els teus objectius.','Fase 2 · Dia 2'],
+  ['Reunió § *inicial.*','M’expliques què està passant i ho creuem amb el que he vist. En sortim amb la foto real dels teus números i els teus objectius.','Fase 2 · Dia 2'],
   ['*Avaluació.*','Analitzo cada àrea i poso una nota objectiva al teu local.','Fase 3'],
-  ['Pla *d’acció.*','Cada canvi, classificat per prioritat, en un calendari de quatre setmanes.','Fase 4'],
+  ['Pla § *d’acció.*','Cada canvi, classificat per prioritat, en un calendari de quatre setmanes.','Fase 4'],
   ['*Acompanyament.*','WhatsApp, videotrucada setmanal i visites al teu local durant quatre setmanes, perquè el pla no es quedi en bones intencions.','Fase 5 · Quatre setmanes'],
   ['El *tancament.*','Torno sense avisar i mesuro igual que el primer dia. L’abans i el després, al mateix full.','Fase 6 · Dia 30']],
  K:{tc:[['EL QUE M’EXPLIQUES',null,b],'-',['Els divendres, ple'],['La carta agrada'],['Falta gent'],.6],
   tv:[['EL QUE HE VIST',null,b],'-',['19 min el primer'],['Ningú ofereix postres'],['La carta, enganxosa'],.6],
   vis:[['VISITA',null,{b:1,s:1.9}],'-',['DIJOUS','13:00'],['AL TEU LOCAL'],.5],
   fin:[['NOTA DEL TEU LOCAL',null,{b:1,c:1}],['5,3',null,{b:1,c:1,s:4.4}],'-',['EXEMPLE',null,{c:1}],.3],
-  cuenta:[['EL COMPTE',null,{b:1,s:1.75}],['TAULA 7','EL PASE'],'-',['1 CLIENT MISTERIÓS','INCL.'],['2 DIES AL TEU LOCAL','INCL.'],['1 INFORME PER ESCRIT','INCL.'],['1 PLA AMB HORA','INCL.'],['4 SETMANES AMB TU','INCL.'],['1 TANCAMENT, ABANS I ARA','INCL.'],['1 ANY D’APP GASTROGOAN','INCL.',b],['  valorat en '+X.app],'-',['TOTAL',X.precio,{b:1,s:1.9}],['','+ IVA'],.3]},
+  cuenta:[['EL COMPTE',null,{b:1,s:1.75}],['EL PASE','30 DIES'],'-',['1 CLIENT MISTERIÓS','INCL.'],['1 REUNIÓ INICIAL','INCL.'],['1 AVALUACIÓ AMB NOTA','INCL.'],['1 PLA D’ACCIÓ','INCL.'],['4 SETMANES AMB TU','INCL.'],['1 TANCAMENT, EL DIA 30','INCL.'],['1 ANY D’APP GASTROGOAN','INCL.',b],['  valorat en '+X.app],'-',['TOTAL',X.precio,{b:1,s:2.3}],['','+ IVA'],['MENYS DE '+X.dia+' AL DIA + IVA',null,{c:1}],6.2]},
  A:{a:'Miro el teu negoci ¦ *en 32 punts.*',b:'16 depenen *de tu.*',r:'El recorregut del teu client',c:'I vuit ¦ *que ho sostenen.*',d:'I 16 et venen ¦ *de fora.*',e1:'No tries les cartes que et toquen.',e2:'*Tries com jugues les teves.*',t:'Toca la carta que vulguis.'},
  nota2:'8 min el primer|m’ofereixen postres|la carta, impecable',pol:['així estàs avui','on anem'],
  cal:{t:'EL TEU PLA',s:'4 SETMANES',d:['DL','DT','DC','DJ','DV','DS','DG'],p:['Urgent','Important','Complementari']},
@@ -57,23 +58,24 @@ ca:{
   ['SOROLL','Soroll','I si ningú et veu entre mil?'],['PREUS','Poder del client','I si et demanen més per menys?'],['PLATAFORMES','Plataformes','I si demà et canvien les regles?'],['DUBTES','Dubtes','I si mira la carta i continua caminant?'],['IMPAGAMENTS','Impagaments i retards','I si la taula de vuit no apareix?'],['COSTOS','Costos que pugen','I si l’oli torna a pujar?'],['SENSE GENT','Falta de gent','I si dissabte et falta un cuiner?'],['TRÀMITS','Tràmits i terminis','I si et cau una inspecció?'],
   ['ECONOMIA','Economia','I si la gent surt menys?'],['PROVEÏDORS','Proveïdors','I si el gènere no arriba?'],['TECNOLOGIA','Tecnologia','I si el d’ahir ja no serveix?'],['GUSTOS','El que la gent vol','I si ara volen una altra cosa?'],['COMPETÈNCIA','Competència','I si obren al davant?'],['REPUTACIÓ','Reputació','I si una ressenya corre més que tu?'],['IMPREVISTOS','Imprevistos','I si s’espatlla la cambra un divendres?'],['LLEIS','Política i lleis','I si et treuen la terrassa?']],
  de:['Depèn de tu','Et ve de fora'],
- V:[['A la butxaca',['Saps quant guanyes cada mes, no a final d’any.','Veus per on se t’escapen els diners i ho tanques.','Vens el que et deixa, no el que més es demana.']],['A la teva vida',['Deixes d’apagar focs i comences a dirigir.','Un equip que sap què fer sense preguntar-te.','Recuperes temps per als teus.']]],
- F:{e:'La garantia',h:'Si no està bé, *torna.*',p:'Si en tancar les teves tres prioritats no estan en marxa, continuo amb tu sense cobrar-te fins que ho estiguin.',b:'Marxant',d:'Abans, tinc dubtes',m:'Després, si vols, continuem: '+X.mant+' + IVA al mes.',wb:'Hola Marcos, vull El Pase per al meu local.',wd:'Hola Marcos, tinc dubtes sobre El Pase.'}},
+ J:{a:`Hi poses *temps${N}i${N}diners.*`,b:`Per guanyar *temps${N}i${N}diners.*`,c:`I${N}això${N}és *el${N}que${N}costa.*`,s:['GARANTIA','FINS QUE ES NOTI']},
+ V:[['A la butxaca',['Saps què guanyes cada mes.','Tanques per on se t’escapa.','Vens el que et deixa diners.']],['A la teva vida',['Deixes d’apagar focs.','El teu equip sap què fer.','Tornes a sopar amb els teus.']]],
+ F:{e:'La garantia',h:`No me’n vaig *fins${N}que${N}es${N}noti.*`,p:'Si en acabar el mes no hem generat prou impacte, continuem fins aconseguir-ho.',b:'Quedem un dia',d:'Abans, tinc dubtes',m:'Després, si vols, continuem cada mes: '+X.mant+' + IVA.',wb:'Hola Marcos, vull El Pase per al meu negoci. Quedem un dia?',wd:'Hola Marcos, tinc dubtes sobre El Pase.'}},
 en:{
  C:{ti:'The *Pass.*',su:'A transformation process for *food businesses.*',a:`In${N}one${N}month I${N}look_at_your_business *from${N}top_to${N}bottom,*`,b:'tell you what’s *broke~n~*',c:`and${N}we${N}fix${N}it *together.*`,pq:'It’s for you *if…*',t1:'Now I’ll show you how to go, *in 30 days,*',t2:'from *getting by*',t3:'to *going all in.*',d:'Day',h1:'You run a *food business.*',li:['Bar','Café','Restaurant','Catering','Hotel','Etc.'],m:[['You feel it can','do more'],['or that it needs','order']],h3:`You’re${N}committed to${N}the${N}change and${N}you’ll${N}put${N}in *time${N}and${N}money.*`,n3:'both of|them, eh?',h4:'You have more *hunger* than *excuses.*'},
  X:[['DUE TODAY','electricity'],['ONE SHORT','on the floor'],['LATE AGAIN','the delivery'],['CALL','the accountant'],['THE FRIDGE','isn’t cooling'],['SHIFTS','who opens?'],['VAT','before the 20th'],['REVIEW','one star'],['THE TILL','doesn’t add up'],['TABLE 4','waiting 30 min']],
  T:[['And now, *how I do it.*','',''],
   ['Mystery *customer.*','I come to your place unannounced and live your food and your service like any other customer. It’s the only way to see things exactly as they are.','Phase 1 · Day 1'],
-  ['First *meeting.*','You tell me what’s going on and we cross it with what I’ve seen. We leave with the real picture of your numbers and your goals.','Phase 2 · Day 2'],
+  ['First § *meeting.*','You tell me what’s going on and we cross it with what I’ve seen. We leave with the real picture of your numbers and your goals.','Phase 2 · Day 2'],
   ['*Assessment.*','I analyse every area and give your place an objective score.','Phase 3'],
-  ['Action *plan.*','Every change, sorted by priority, on a four-week calendar.','Phase 4'],
-  ['*By your side.*','WhatsApp, a weekly video call and visits to your place for four weeks, so the plan doesn’t stay as good intentions.','Phase 5 · Four weeks'],
+  ['Action § *plan.*','Every change, sorted by priority, on a four-week calendar.','Phase 4'],
+  [`By${N}your § *side.*`,'WhatsApp, a weekly video call and visits to your place for four weeks, so the plan doesn’t stay as good intentions.','Phase 5 · Four weeks'],
   ['The *closing.*','I come back unannounced and measure just like the first day. Before and after, on the same sheet.','Phase 6 · Day 30']],
  K:{tc:[['WHAT YOU TELL ME',null,b],'-',['Fridays, full house'],['People like the menu'],['We need more staff'],.6],
   tv:[['WHAT I’VE SEEN',null,b],'-',['Starter: 19 min'],['No dessert offered'],['Sticky menus'],.6],
   vis:[['VISIT',null,{b:1,s:1.9}],'-',['THURSDAY','1 PM'],['AT YOUR PLACE'],.5],
   fin:[['YOUR PLACE’S SCORE',null,{b:1,c:1}],['5.3',null,{b:1,c:1,s:4.4}],'-',['EXAMPLE',null,{c:1}],.3],
-  cuenta:[['THE BILL',null,{b:1,s:1.75}],['TABLE 7','THE PASS'],'-',['1 MYSTERY GUEST','INCL.'],['2 DAYS AT YOUR PLACE','INCL.'],['1 WRITTEN REPORT','INCL.'],['1 PLAN WITH TIMES','INCL.'],['4 WEEKS WITH YOU','INCL.'],['1 CLOSE, BEFORE & AFTER','INCL.'],['1 YEAR OF GASTROGOAN APP','INCL.',b],['  worth '+X.app],'-',['TOTAL',X.precio,{b:1,s:1.9}],['','+ VAT'],.3]},
+  cuenta:[['THE BILL',null,{b:1,s:1.75}],['THE PASS','30 DAYS'],'-',['1 MYSTERY CUSTOMER','INCL.'],['1 FIRST MEETING','INCL.'],['1 ASSESSMENT WITH SCORE','INCL.'],['1 ACTION PLAN','INCL.'],['4 WEEKS WITH YOU','INCL.'],['1 CLOSING, DAY 30','INCL.'],['1 YEAR OF GASTROGOAN APP','INCL.',b],['  worth '+X.app],'-',['TOTAL',X.precio,{b:1,s:2.3}],['','+ VAT'],['UNDER '+X.dia+' A DAY + VAT',null,{c:1}],6.2]},
  A:{a:'I look at your business ¦ *through 32 points.*',b:'16 depend *on you.*',r:'Your customer’s journey',c:'And eight ¦ *that hold it up.*',d:'And 16 come ¦ *from outside.*',e1:'You don’t choose the cards you’re dealt.',e2:'*You choose how you play yours.*',t:'Tap any card.'},
  nota2:'starter: 8 min|dessert offered|spotless menus',pol:['where you are','where we’re going'],
  cal:{t:'YOUR PLAN',s:'4 WEEKS',d:['M','T','W','T','F','S','S'],p:['Urgent','Important','Nice to have']},
@@ -84,8 +86,9 @@ en:{
   ['NOISE','Noise','What if nobody sees you among a thousand?'],['PRICES','Customer power','What if they want more for less?'],['PLATFORMS','Platforms','What if they change the rules tomorrow?'],['DOUBTS','Doubts','What if they read the menu and walk on?'],['NO-SHOWS','No-shows and late payers','What if the table of eight never turns up?'],['COSTS','Rising costs','What if oil goes up again?'],['NO STAFF','Staff shortages','What if you’re a cook short on Saturday?'],['RED TAPE','Red tape and deadlines','What if an inspector walks in?'],
   ['ECONOMY','Economy','What if people eat out less?'],['SUPPLIERS','Suppliers','What if the delivery doesn’t arrive?'],['TECHNOLOGY','Technology','What if yesterday’s way no longer works?'],['TASTES','What people want','What if they now want something else?'],['COMPETITION','Competition','What if they open across the street?'],['REPUTATION','Reputation','What if one review travels faster than you?'],['SURPRISES','The unexpected','What if the cold room breaks on a Friday?'],['LAWS','Politics and laws','What if you lose your terrace?']],
  de:['It depends on you','It comes from outside'],
- V:[['In your pocket',['You know what you make every month, not at year end.','You see where money leaks and you close it.','You sell what pays, not just what’s popular.']],['In your life',['You stop firefighting and start running the place.','A team that knows what to do without asking.','You get time back for your people.']]],
- F:{e:'The guarantee',h:`If it’s not right, *it${N}goes${N}back.*`,p:'If your three priorities aren’t up and running when we close, I stay with you at no charge until they are.',b:'Let’s cook',d:'I have questions first',m:'Afterwards, if you like, we carry on: '+X.mant+' + VAT a month.',wb:'Hi Marcos, I want The Pass for my place.',wd:'Hi Marcos, I have some questions about The Pass.'}}
+ J:{a:`You put in *time${N}and${N}money.*`,b:`So you gain *time${N}and${N}money.*`,c:`And${N}this${N}is *what${N}it${N}costs.*`,s:['GUARANTEE','UNTIL IT SHOWS']},
+ V:[['In your pocket',['You know what you make each month.','You close the leaks.','You sell what actually pays.']],['In your life',['You stop putting out fires.','Your team knows what to do.','You have dinner with your people.']]],
+ F:{e:'The guarantee',h:`I don’t leave *until${N}it${N}shows.*`,p:'If by the end of the month we haven’t made enough of an impact, we keep going until we do.',b:'Let’s set a date',d:'I have questions first',m:'Afterwards, if you like, we carry on monthly: '+X.mant+' + VAT.',wb:'Hi Marcos, I want The Pass for my business. Shall we set a date?',wd:'Hi Marcos, I have some questions about The Pass.'}}
 };
 /* columnas que caben en cada papel (las usa build.mjs para avisar) */
 export const PASE_COL={X:19,cuenta:31,tc:22,tv:22,vis:16,fin:18};
