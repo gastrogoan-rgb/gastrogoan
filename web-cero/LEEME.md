@@ -108,3 +108,11 @@ Cada paso va numerado (1, 2, 3… hasta hoy) y tiene su mundo:
 - 11 (2025) «Voy encontrando mi mejor versión»: tres vías, asesoría, software-app y catering; abanico de cartas de truus.co
 - 12 Hoy: «experto en negocios gastronómicos», su foto con el rótulo gigante (dennissnellenberg.com) · cierre: «Antes cocinaba platos. Ahora cocino negocios.»
 - El dueño traerá imágenes NUEVAS de Morro Fino con su logo (las actuales son IA): se cambian `img/truck.webp` y `img/local.webp`.
+
+## Trayectoria · 3.ª vuelta (24/12): «un 7, necesito el 9»
+- Transiciones de verdad: los textos ya NO se desvanecen; cada paso es una capa que TAPA a la anterior (`EN`, `wClip`: u telón curvo, k escalera de columnas, c círculo, x diagonal, f láminas) mientras la de abajo se mueve con paralaje.
+- Cuenta atrás: «Hace 14 años» (con tantos números se veía forzado). Paso 1 dice dónde empezó; paso 5 «Cursos sin parar.»; paso 6 «Mi primera empresa.» con nota «de pxxa madre 🍔» (texto del dueño).
+- Paso 7: la foto pierde el color a tirones, se rompe en 14 tiras que se caen, y las dos líneas caen como golpes. (La linterna se quitó: «no se ve bien».)
+- Paso 12: la frase va en la parte negra, no sobre él. Cierre: «Antes cocinaba platos.» → «Ahora cocino estrategias con sabor a éxito.» y botón «Volver al inicio» (pedido por él, además del de arriba).
+- Cursor redondo que invierte lo que toca: cuberto.com (`#cu`, solo con ratón).
+- `mirar.sh`/`fot.mjs` de la sesión enseñan instantes con `k<paso>-<0..1>`; `window.ggFR` da los tramos.

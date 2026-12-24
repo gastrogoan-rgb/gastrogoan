@@ -34,11 +34,14 @@ const tecla=(b,t,k)=>{const h=t.split('|').map(z=>{const c=Math.max(0,Math.min(z
 const flecha=(n,f)=>n.querySelectorAll('path').forEach((p,i)=>p.style.strokeDashoffset=1-lim(f*1.5-i*.9));
 function yoNota(dt){yoNt+=dt;const t=YO.notas[yoNi%YO.notas.length],fin=t.length*.052;tecla(yoN.firstChild,t,Math.floor(yoNt/.052));const sale=lim((yoNt-fin-3.1)/.4);flecha(yoN,E(lim((yoNt-fin-.05)/.45)));yoN.style.opacity=(1-sale)*yoF;if(sale>=1&&!quieto){yoNt=-.35;yoNi++}}
 
+/* el cursor redondo de cuberto.com: crece sobre las letras y las invierte */
+const cu=$('cu');let cx=-99,cy=0,cs=0,cq=0;yo.addEventListener('pointerover',e=>{if(e.pointerType==='mouse')cq=e.target.closest('.q,.vl,.fm p,.pe,#foH')?1:e.target.closest('.pi,.fi,.cr,.pb')?.55:0});
+const cuPaso=dt=>{const f=yoRx>-9e2,k=1-Math.exp(-dt*14);if(f&&cx<-90){cx=yoRx;cy=yoRy}cx+=(yoRx-cx)*k;cy+=(yoRy-cy)*k;cs+=((f?.16+cq*.84:0)-cs)*(1-Math.exp(-dt*11));if(!f)cx=-99;cu.style.transform=`translate(${cx.toFixed(1)}px,${cy.toFixed(1)}px) translate(-50%,-50%) scale(${cs.toFixed(3)})`};
 const yoLee=()=>{const y=yo.scrollTop,h=yoL1.offsetHeight;return [lim(y/(h-H)),(y-h)/(H*FU)]};
 /* un paso de reloj; true mientras esta página manda */
 function yoPaso(dt){if(sec!==0||C<R.fin)return false;
  if(hacia<0){if(yoV<=0)return false;yoF=Math.max(0,yoF-dt/.38);yo.style.opacity=yoF;yo.style.background='none';secf.style.visibility='hidden';if(yoF<=0){yoV=0;yoF=1;yo.style.opacity='';yo.style.background='';yo.scrollTop=0;yoS=foU=0;piVaciar();$('volver').style.color='';return false}return true}
- if(yoV===0){yo.scrollTop=0;yoS=0;foU=-9;yoNi=0;yoNt=-.95;yoMedir();yo.focus({preventScroll:true})}yoV+=quieto?9:dt;
+ if(yoV===0){yo.scrollTop=0;yoS=0;foU=-9;yoNi=0;yoNt=-.95;yoMedir();yo.focus({preventScroll:true})}yoV+=quieto?9:dt;if(!quieto)cuPaso(dt);
  const [a,b]=yoLee(),k=quieto?1:1-Math.exp(-dt*9);yoS+=(a-yoS)*k;foU+=(b-foU)*k;if(Math.abs(a-yoS)<.0004)yoS=a;if(Math.abs(b-foU)<.0008)foU=b;
  if(b<0){/* las letras se apartan un poco del ratón */
   if(!quieto)yoQ.forEach((L,n)=>{if(yoT[n].style.visibility==='hidden')return;const f=yoG.g*mix(1,yoG.k,sua((yoS-.2)/.14));L.forEach((l,i)=>{const r=l.getBoundingClientRect(),dx=r.left+r.width/2-yoRx,dy=r.top+r.height/2-yoRy,d=Math.hypot(dx,dy)/f,p=Math.max(0,1-d/1.15)**2*.17,o=yoM[n][i];o[0]+=((d?dx/f/d:0)*p-o[0])*Math.min(1,dt*8);o[1]+=((d?dy/f/d:0)*p-o[1])*Math.min(1,dt*8)})});
@@ -47,4 +50,4 @@ function yoPaso(dt){if(sec!==0||C<R.fin)return false;
 yo.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){yoRx=e.clientX;yoRy=e.clientY}});yo.addEventListener('pointerleave',()=>{yoRx=-9e3});
 /* para enseñar un instante: ggYo(scroll de 0 a 1, segundos) · ggFo(posición) */
 window.ggYo=(q,v=6)=>{ggSec(0,R.fin);yoMedir();yo.scrollTop=q*(yoL1.offsetHeight-H);yoS=q;yoV=v;yoNt=2;yoNota(0);yoPinta()};
-window.ggFo=u=>{ggYo(1);yo.scrollTop=yoL1.offsetHeight+u*H*FU;foU=u;const k=FR.findIndex(f=>u<f[1]);for(let i=0;i<(k===5||k===7||k===10?200:1);i++)foPinta(u,1/60)};
+window.ggFo=u=>{ggYo(1);yo.scrollTop=yoL1.offsetHeight+u*H*FU;foU=u;const k=FR.findIndex(f=>u<f[1]);for(let i=0;i<(k===5||k===10?200:3);i++)foPinta(u,1/60)};
