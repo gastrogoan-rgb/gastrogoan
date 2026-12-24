@@ -11,7 +11,7 @@ def bor(x,r):
 d=L/bor(L,26); s=bor(np.clip(abs(d-1)*400,0,255),60)/400; d=1+(d-1)*np.clip(.085/np.maximum(s,.02),.4,2.0)
 for (x,y,r) in ((1413,723,22),(1443,736,22),(960,583,26),(840,828,40)):  # manchas que cantan al repetirse: se tapan con acero de al lado
     yy,xx=np.mgrid[-r:r,-r:r]; k=np.clip((r-np.hypot(xx,yy))/(r*.45),0,1); y2=min(max(y,r),d.shape[0]-r); q=d[y2-r:y2+r,x-r-90:x+r-90]; d[y2-r:y2+r,x-r:x+r]=d[y2-r:y2+r,x-r:x+r]*(1-k)+q*k
-g(Image.fromarray(np.clip(d*112,0,255).astype('uint8')).convert('RGB'),'acero',72)
+g(Image.fromarray(np.clip(d*112,0,255).astype('uint8')).convert('RGB'),'acero',88)
 # platos: del óvalo a un círculo igual para los tres
 def oval(n):
     im=Image.open(f'{O}/{n}.webp').convert('RGBA'); m=np.asarray(im)[...,3]>128; ys,xs=np.nonzero(m); c=np.array([xs.mean(),ys.mean()]); C=np.cov(np.vstack([xs,ys])); return im,c,C

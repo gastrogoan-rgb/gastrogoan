@@ -217,4 +217,23 @@ Es potente a la vista, pero **no se entiende paso a paso ni da ganas de comprar*
 - ⚠️ El montaje pone `../` a las fotos en ca y en buscando su nombre con huella: una expresión como `(a/12)` en el código rompía esos dos idiomas y en castellano no se veía. Probar SIEMPRE los tres.
 - ⚠️ **Un fallo en un solo fotograma congelaba la web entera** (se pedía la posición del plato antes de calcularla, justo antes del tirón del mantel). Ya no puede pasar: `vuelta()` atrapa el error y sigue. Y hay prueba: `pruebas/roto.mjs W H idioma` recorre más de 2.000 instantes, seguidos y en frío. **Pasarla siempre antes de publicar.**
 - `rend.mjs [salta a] [mide desde] [ms]`: medir llegando desde antes; si se salta directo, las cartas no están preparadas y salen tirones que nadie ve.
-- El Pase entero dura 143 s (24/12).
+### EL LISTÓN (24/12, noche): «ahora no me sirve ya un 9, quiero ir a por el 10»
+Cada pantalla se puntúa del 0 al 10 en estas ocho cosas, en PC y en móvil. Si una baja de 9, se cambia:
+1. **Se entiende** a la primera, sin conocer a Marcos ni El Pase. Contesta UNA pregunta del cliente.
+2. **Oratoria**: frase corta, de tú, dicha como la diría un hostelero. Sin culpar, sin palabrería, sin prometer lo que no se hace.
+3. **Imagen**: manda un objeto de verdad (plato, papel, carta, moneda), no un adorno.
+4. **Movimiento**: cuenta algo. Pesa, cae y se para. Nada de rebotes, brillos ni ruletas.
+5. **Continuidad**: lo de una pantalla nace de la anterior (el plato, el reloj, la cuenta).
+6. **Detalle**: nada cortado, pisado, desalineado ni con otro tamaño que su hermano.
+7. **Móvil**: igual de grande y de claro que en PC. Se puede tocar con el pulgar.
+8. **Velocidad**: arranca al momento y no se atasca.
+
+**Cómo se juzga**: `pruebas/jurado.mjs W H prefijo idioma desde hasta` fotografía cada pausa (36) con su minuto y su texto. Se miran una a una y, además, las puntúa alguien que no conozca el proyecto (primero como dueño de bar, después como director de arte). Primera nota: 7,5. Después de cambiar lo que dijo: 8,2. Lo que pidió la segunda vez también está hecho; no se ha vuelto a puntuar.
+
+### El Pase completo (24/12, noche)
+- **La venta** (`pase5.js`): vuelve lo del principio («le pones tiempo y dinero» → «para ganar tiempo y dinero»), en tu bolsillo (monedas), en tu vida (el reloj devuelve «tu tiempo»), la cuenta (950 € + IVA) y el sello de la garantía. Precio, app y garantía: `pase-textos.mjs`. La garantía es la frase del dueño; **falta que diga si seguir hasta lograrlo va sin coste**: el texto no lo promete.
+- **Lo que cambió el jurado**: Marcos sale en el segundo 9 con su foto y «en esto desde 2012» (año dado por él para Trayectoria); «hambre / miedo» en vez de «excusas» (acusaba); 16 en tu mano + 16 de fuera = 32 (antes parecían 40); el plan sale de las peores notas y de lunes a jueves; el antes y el después, en una hoja con el día 1 impreso y el día 30 a mano; «Quiero empezar» en vez de «Cerramos un día» (para un hostelero, cerrar es bajar la persiana); en móvil, el abanico va en dos filas para poder tocarlo.
+- **Inventado y marcado como EJEMPLO** en pantalla: el chat, las notas (5,3 y 7,8) y el antes y el después.
+- **Sin decidir**: qué día caen las fases 3 y 4 (no se pone, no lo ha dicho).
+- Dura unos 2 min 40 s. No se ha probado en un móvil de verdad.
+

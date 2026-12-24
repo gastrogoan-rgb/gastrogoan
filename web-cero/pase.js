@@ -8,7 +8,7 @@ const pa=$('pa'),paL=pa.firstElementChild,paG=$('paG'),paS=$('paS'),paN=$('paN')
  /* etapa 1  */ KA=1.80,KB=KA+1.62,KC=KB+3.06,KD=KC+2.16,KE=KD+2.78,KF=KE+2.26,
  /* etapa 2  */ KG=KF+1.98,KH=KG+1.40,KI=KH+.98,KJ=KI+2.40,KT=KJ+1.02,
 /* etapa 3  */ CA=KT-.02,CB=CA+.42,CP=.58,CC=CB+1.05,CD=CC+1.12,CE=CD+8*CP+.12,CF=CE+1.62,CG=CF+1.0+3*CP+.34,
- /* fases    */ HA=CG+1.42,HB=HA+.98,HC=HB+2.95,HD=HC+3.0,HE=HD+2.95,HF=HE+2.60,HG=HF+2.75,JA=HG+2.95,JB=JA+2.02,F11=JB+2.72,PZ=F11+3.35;
+ /* fases    */ HA=CG+1.42,HB=HA+.98,HC=HB+2.95,HD=HC+3.0,HE=HD+2.95,HF=HE+2.60,HG=HF+2.75,JA=HG+2.95,JB=JA+2.02,JC=JB+1.98,F11=JC+2.06,PZ=F11+4.0;
 /* ── textos: en pase-textos.mjs, en los tres idiomas ── */
 const PA_I={{PA_TXT}},PA_C=PA_I.C,PA_K=PA_I.K,PA_NOTA=PA_I.nota,PA_P=PA_I.P,PA_V=PA_I.V;
 /* desde · hasta · sitio (l al lado · b abajo · a arriba): los títulos de las fases */
@@ -19,12 +19,12 @@ const paUno=(p,c,h)=>{const e=document.createElement('div');e.className='pa-t '+
 const paVa=PA_V.map(([t,l],i)=>paUno(i?paB:paN,'va',`<h4>${t}<i class="pto"></i></h4><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul>`));
 paS.innerHTML=PA_T.map(t=>`<div class="pa-g ${t[4]}"><em>${t[5]}</em><h3 aria-label="${t[0].replace(/\*|§ /g,'')}"></h3><p>${t[1]}</p></div>`).join('');
 const paGs=[...paS.children].map((e,i)=>({e,m:e.children[0],h:e.children[1],p:e.children[2],t:PA_T[i]}));
-{const f=PA_I.F;paF.firstElementChild.textContent=f.e;paFh.innerHTML=paH(f.h);paFp.textContent=f.p;paFb.textContent=f.b;paFd.textContent=f.d;paFm.textContent=f.m}
+{const f=PA_I.F;paF.firstElementChild.innerHTML=`<img alt="">${f.e}`;paFh.innerHTML=paH(f.h);paFp.textContent=f.p;paFb.innerHTML=document.querySelector('#wa a[href*="wa.me"] svg').outerHTML+`<span>${f.b}</span>`;paFd.textContent=f.d;paFm.textContent=f.m}
 {const w=document.querySelector('#wa a[href*="wa.me"]').href.split('?')[0]+'?text=';paFb.href=w+encodeURIComponent(PA_I.F.wb);paFd.href=w+encodeURIComponent(PA_I.F.wd)}
 let paV=0,paO=1,paPo=0,paM=null,paTe=0,paSel=-1,paSv=0,paDt=0;const paQ={},paR={x:0,y:0,sx:0,sy:0};
 /* ── fotos ── */
-const PA_F={acero:'{{PA_ACERO}}',plato0:'{{PA_PLATO0}}',plato1:'{{PA_PLATO1}}',plato2:'{{PA_PLATO2}}',mesa7:'{{PA_MESA7}}',llamada:'{{PA_LLAMADA}}',mesaA:'{{PA_MESAA}}',mesaB:'{{PA_MESAB}}',mesaM:'{{PA_MESAM}}',mesaS:'{{PA_MESAS_F}}'},paFo={};
-const paCarga=()=>{if(paFo.acero)return;paA.src='{{PA_PINZAS}}';p1Im.src=p1P.firstChild.src=PA_F.plato1;p1P.lastChild.src=PA_F.plato2;p1Ho.firstChild.src='{{PA_CAMARERO}}';p1Pl.forEach(e=>{e.firstChild.src=PA_F.plato0;e.lastChild.src=PA_F.plato2});for(const[c,f]of[['.pl',PA_F.plato0],['.te','{{PA_TENEDOR}}'],['.cu','{{PA_CUCHILLO}}'],['.mo','{{PA_MONEDA}}']])[p1Rl,p5B,p5T].forEach(r=>r.querySelectorAll(c).forEach(e=>e.src=f));p5T.querySelector('.p2').src=PA_F.plato2;for(const k in PA_F){const i=paFo[k]={ar:1},va=(c,w,h)=>{i.ar=h/w;i.w=w;i.h=h;i.c=c},pl=()=>{const m=new Image();m.onload=()=>va(m,m.naturalWidth,m.naturalHeight);m.src=PA_F[k]};
+const PA_F={acero:'{{PA_ACERO}}',plato0:'{{PA_PLATO0}}',plato1:'{{PA_PLATO1}}',plato2:'{{PA_PLATO2}}',mesa7:'{{PA_MESA7}}',llamada:'{{PA_LLAMADA}}',marcos:'{{PA_MARCOS}}',mesaA:'{{PA_MESAA}}',mesaB:'{{PA_MESAB}}',mesaM:'{{PA_MESAM}}',mesaS:'{{PA_MESAS_F}}'},paFo={};
+const paCarga=()=>{if(paFo.acero)return;paA.src='{{PA_PINZAS}}';p1Im.src=p1P.firstChild.src=PA_F.plato1;p1P.lastChild.src=PA_F.plato2;p1Yo.src=PA_F.marcos;paF.querySelector('img').src=PA_F.llamada;p1Ho.firstChild.src='{{PA_CAMARERO}}';p1Pl.forEach(e=>{e.firstChild.src=PA_F.plato0;e.lastChild.src=PA_F.plato2});for(const[c,f]of[['.pl',PA_F.plato0],['.te','{{PA_TENEDOR}}'],['.cu','{{PA_CUCHILLO}}'],['.mo','{{PA_MONEDA}}']])[p1Rl,p5B,p5T].forEach(r=>r.querySelectorAll(c).forEach(e=>e.src=f));p5T.querySelector('.p2').src=PA_F.plato2;for(const k in PA_F){const i=paFo[k]={ar:1},va=(c,w,h)=>{i.ar=h/w;i.w=w;i.h=h;i.c=c},pl=()=>{const m=new Image();m.onload=()=>va(m,m.naturalWidth,m.naturalHeight);m.src=PA_F[k]};
  /* se descomprime fuera del hilo principal: si no, cada foto es un tirón */if(self.createImageBitmap)fetch(PA_F[k]).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>createImageBitmap(b,{premultiplyAlpha:'premultiply'})).then(b=>va(b,b.width,b.height)).catch(pl);else pl()}};
 /* ── imprimir tiquets: cada uno es un lienzo ── */
 let paGr;const paRu=()=>{if(paGr)return paGr;const c=paGr=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),d=g.createImageData(256,256);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=10}g.putImageData(d,0,0);return c};
@@ -97,11 +97,12 @@ function paMedir(){const m=W<H*1.05,ph=W<700,baj=!m&&H<480,tb=m&&!ph,pie=M.pad+4
  const an=W-2*M.pad;
  /* tiquets: se imprimen una vez a la resolución que toca */
  const K=lim(Math.min(devicePixelRatio||1,2)*(m?.72:.80)*Math.max(1,H/950),.62,1.6),Kk=[K.toFixed(2),paTq].join();if(G.K!==Kk&&paIk!==Kk){paIk=Kk;paImp('cuenta',PA_K.cuenta,{k:K,co:31,mx:38});paImp('tira',[],{k:.25,h:1500,liso:1});PA_I.X.forEach((w,i)=>paImp('x'+i,[[w[0],null,{b:1,s:1.5}],[w[1]],.35],{k:K,co:19,tw:480,mx:32}));p3Imprime(Math.min(devicePixelRatio||1,2),m);p4Imprime(K,m);p5Sello(K)}
- const Q=paQ,X=G.X,sc=k=>(k-1)*G.OO,zy=H-G.sy;G.sc=sc;const T=G.T=[];p1Medir(G);p2Medir(G);p3Medir(G);p4Medir(G);p5Medir(G);
+ const Q=paQ,X=G.X,sc=k=>(k-1)*G.OO,zy=H-G.sy;G.sc=sc;const T=G.T=[];p1Medir(G);p2Medir(G);p3Medir(G);p4Medir(G);
  /* la cuenta */
  {const ar=Q.cuenta.ar,fw=m?an:W*.46;paF.style.width=fw+'px';paF.style.left=(m?M.pad:M.pad+W*.018)+'px';paFp.style.fontSize=(m?Math.min(W*(tb?.036:.045),H*.024):lim(Math.min(W*.0195,H*(baj?.044:.036)),14.5,38))+'px';const bf=m?(ph?18:W*.028):lim(W*.0148,baj?15:18,32);paFb.style.fontSize=bf+'px';paFb.style.minHeight=(baj?44:bf*2.7)+'px';paFd.style.fontSize=bf*.88+'px';paFm.style.fontSize=Math.max(13,bf*.74)+'px';paF.firstElementChild.style.fontSize=parseFloat(paFp.style.fontSize)*.96+'px';paFm.style.display=baj?'none':'';
   /* el título: la negrita entera en su línea */let hf=m?Math.min(W*(tb?.098:.118),H*.062):lim(Math.min(W*.070,H*.125),26,150);for(let i=0;i<30;i++){paFh.style.fontSize=hf+'px';if(paFh.scrollWidth<=fw+1&&paF.offsetHeight<=(m?H*.50:H-pie*.4-M.pad-(baj?6:40)))break;hf*=.96}
-  const fh=paF.offsetHeight,ft=m?H-pie-12-fh:Math.max(M.pad+(baj?14:26),(H-pie*.5-fh)/2);paF.style.top=ft+'px';const hc=m?H*.84-G.sy:H-G.sy-(baj?8:H*.03),/* en vertical, que al final se vean el total y el sello */w=m?Math.min(hc/ar,(ft-12-G.sy)/(ar*.50),W*.84):Math.min(hc/ar,W*.375),h=w*ar,y=-H/2+G.sy+h/2+4;G.xc=m?0:W*.25;G.cu={x:sc(9)+G.xc,y,w,h,y2:m?Math.min(y,-H/2+ft-12-h/2):y};T.push({T:Q.cuenta,w,k:'cuenta',K:paKk([F11,{ct:.05,cb:.6,x:sc(9)+G.xc}],[F11+1.75,{y}],[F11+2.35,{y:G.cu.y2}])});T.push({T:Q.tira,w,k:'tira2',K:paKk([0,{ct:0,cb:0}])})}
+  const fh=paF.offsetHeight,ft=m?H-pie-12-fh:Math.max(M.pad+(baj?14:26),(H-pie*.5-fh)/2);paF.style.top=ft+'px';const hc=m?H*.84-G.sy:H-G.sy-(baj?8:H*.03),/* en vertical, que al final se vean el total y el sello */w=m?Math.min(hc/ar,(ft-12-G.sy)/(ar*.43),W*.84):Math.min(hc/ar,W*.375),h=w*ar,y=-H/2+G.sy+h/2+4;G.xc=m?0:W*.25;G.cu={x:sc(9)+G.xc,y,w,h,y2:m?Math.min(y,-H/2+ft-12-h/2):y};T.push({T:Q.cuenta,w,k:'cuenta',K:paKk([F11,{ct:.05,cb:.6,x:sc(9)+G.xc}],[F11+1.75,{y}],[F11+2.35,{y:G.cu.y2}])});T.push({T:Q.tira,w,k:'tira2',K:paKk([0,{ct:0,cb:0}])})}
+ p5Medir(G);
  /* títulos */
  const zt={l:m?{x:M.pad,y:H*.665,w:an,h:H-pie-14-H*.665}:{x:M.pad+W*.018,y:M.pad+30,w:W*.395,h:H-pie-M.pad-30},a:{x:M.pad,y:M.pad+(ph?34:baj?4:12),w:an,h:m?H*.225-M.pad-34:H*.245-M.pad-12},b:baj?{x:M.pad+4,y:H*.60,w:W/2-94-M.pad,h:H-10-H*.60}:{x:m?M.pad:W*.07,y:H*(m?.63:.645),w:m?an:W*.86,h:H-pie-10-H*(m?.63:.645)}},fz={l:ph?W*.098:tb?W*.084:lim(Math.min(W*.076,H*.138),24,170),a:ph?W*.082:tb?W*.072:lim(Math.min(W*.043,H*.078),22,92),b:ph?W*.112:tb?W*.096:lim(Math.min(W*.062,H*.112),24,130)},sb=ph?lim(W*.042,14,18):tb?W*.031:lim(Math.min(W*.0192,H*.0355),13.5,38);G.fz={};
  for(let v=0;v<2;v++)for(const g of paGs){const z=zt[g.t[4]];g.p.style.fontSize=sb+'px';g.m.style.fontSize=sb*(ph?.93:.92)+'px';g.e.style.width=z.w+'px';const ex=(g.t[1]?g.p.offsetHeight+sb*.55:0)+(g.t[5]?sb*1.55:0);const c=g.t[4],fi=paArma(g.h,g.t[0].replace(' § ',m?' ':' | '),z.w,z.h-ex,fz[c],17);if(c!=='l'||m)fz[c]=Math.min(fz[c],fi)}
@@ -114,29 +115,29 @@ const paPo2=(e,y,v=1)=>e.forEach(x=>{const k=v>0?y.toFixed(1)+'|'+v.toFixed(2):'
 const paTir=(t,n)=>{t=lim(t)*n;const k=Math.floor(t);return Math.min(1,(k+sua((t-k)*1.7))/n)};
 function paPinta(u,dt){const G=paM,m=G.m,ea=(a,d)=>sua((u-a)/d),eo=(a,d)=>oq((u-a)/d),ei=(a,d)=>{const t=lim((u-a)/d);return t*t};pa.style.opacity=paO;paTe+=dt;paDt=dt;
  /* ── la raya ── */
- let L=p1L4(u,eo);L=mix(L,-6,ei(KG-.02,.26));if(u>JB-.2)L=mix(-6,H/2,ea(JB+.05,.50));if(u>F11-.1){L=mix(H/2,G.sy,ea(F11,.5))}
+ let L=p1L4(u,eo);L=mix(L,-6,ei(KG-.02,.26));if(u>JB-.1)L=u<JC+.62?H+4:0;if(u>F11-.1)L=mix(0,G.sy,ea(F11,.5));
  p2Pinta(u,ea,eo,ei);let R=[0,L,W,H],bl=u<KG+.42?1:0;
- if(u>JB-.2){R=[0,mix(H+4,H/2,ea(JB+.05,.50)),W,H];bl=u>JB?1:0}p5Pinta(u,L,R[1]);
+ if(u>JC-.1){R=[0,mix(H+4,0,ea(JC+.02,.52)),W,H];bl=u>JC?1:0}p5Pinta(u,L,R[1]);
  if(u>F11){const t=ea(F11+.05,.55),w=G.cu.w,X2=W/2+G.xc;R=[mix(0,X2-w/2,t),L,mix(W,X2+w/2,t),H];bl=u<F11+.72?1-lim((u-F11-.62)/.10):0}
  paN.style.clipPath=`inset(0 0 ${Math.max(0,H-L).toFixed(1)}px 0)`;G.Ln=L;paB.style.visibility=bl>0?'visible':'hidden';paB.style.opacity=bl;paB.style.clipPath=`inset(${R[1].toFixed(1)}px ${(W-R[2]).toFixed(1)}px ${(H-R[3]).toFixed(1)}px ${R[0].toFixed(1)}px)`;if(G.tiro>0&&bl&&u<KT)paB.style.clipPath=p2Mantel();
  p1Pinta(u,ea,eo,ei);
  /* lo que ganas */
- paVa.forEach((e,i)=>{const k=ea(JB+.44+i*.46,.3)*(1-ea(F11-.18,.18));paPo2([e],e._y+(1-ea(JB+.44+i*.46,.4))*18*(i?-1:1)*-1,k);if(k>0)[...e.lastChild.children].forEach((q,j)=>{const a=ea(JB+.76+i*.46+j*.20,.26);if(q._a!==a){q._a=a;q.style.opacity=a;q.style.transform=a<1?`translateY(${((1-a)*.6).toFixed(2)}em)`:''}})});
+ paVa.forEach((e,i)=>{const b0=i?JC:JB,k=ea(b0+(i?.46:.34),.3)*(1-(i?ea(F11-.18,.18):ea(JC+.5,.05)));paPo2([e],e._y,k);if(k>0)[...e.lastChild.children].forEach((q,j)=>{const a=ea(b0+(i?.66:.54)+j*.24,.26);if(q._a!==a){q._a=a;q.style.opacity=a;q.style.transform=a<1?`translateY(${((1-a)*.6).toFixed(2)}em)`:''}})});
  /* ── títulos de las fases ── */
  for(const g of paGs){const b=g.t[3],a=g.t[2],e=lim((u-a)/.42),s=lim((u-b+.16)/.24);meLin(g.h,e,s);const o=sua((u-a-.22)/.28)*(1-sua(s*1.6)),q=(o*100|0);if(g._o!==q){g._o=q;for(const x of[g.p,g.m]){x.style.opacity=o;x.style.visibility=o>0?'visible':'hidden'}}}
  p3Pinta(u,dt);p4Pinta(u);
  /* ── final ── */
- {const t0=F11+2.12;[...paF.children].forEach((e,i)=>{const k=sua((u-t0-i*.14)/.36);e.style.opacity=k.toFixed(3);e.style.visibility=k>0?'visible':'hidden';e.style.transform=k<1?`translateY(${((1-k)*16).toFixed(1)}px)`:''})}
+ {const t0=F11+2.40;[...paF.children].forEach((e,i)=>{const k=sua((u-t0-i*.13-(i>2?.50:0))/.36);e.style.opacity=k.toFixed(3);e.style.visibility=k>0?'visible':'hidden';e.style.transform=k<1?`translateY(${((1-k)*16).toFixed(1)}px)`:''})}
  $('volver').style.color='#fff';if(u<HA-.2&&(paQu||u>KE+.6&&u<KG-.15))paCalienta();
  const ve=u<1.42;if(ve||u>KG-.05&&(u<JA+.42||u>F11-.02))paDib(u,dt);paG.style.visibility=ve||u>KG-.05?'visible':'hidden'}
 /* mientras se lee el contexto, se van subiendo los papeles y las fotos a la gráfica, de uno en uno: así el show no da tirones */
-function paCalienta(){if(!paW)paCrea();if(!paW)return;for(const k in paFo){const F=paFo[k];if(F.c&&!F.tx){paTex(F,0,k==='acero');return}}for(const k in paQ){const T=paQ[k];if(T.c&&!T.tx){paTex(T);return}}}
+function paCalienta(){if(!paW)paCrea();if(!paW)return;for(const k in paFo){const F=paFo[k];if(k==='marcos')continue;if(F.c&&!F.tx){paTex(F,0,k==='acero');return}}for(const k in paQ){const T=paQ[k];if(T.c&&!T.tx){paTex(T);return}}}
 /* ── la escena ── */
 const paSin=u=>u>KG-.06&&u<HA-.07;
 function paDib(u,dt){if(!paW)paCrea();const g=paW,G=paM,m=G.m,ea=(a,d)=>sua((u-a)/d);if(!g||!paFo.acero||!paFo.acero.c)return;
  /* si el aparato no llega, baja la resolución */paLe=paEs<1.5?16:mix(paLe,dt*1000||16,.06);if(paLe>27&&paCa>1&&!document.hidden){paCa-=.5;paLe=16}/* en el título los platos se ven solo por las letras y en marcha: con menos puntos sobra */const K=Math.min(devicePixelRatio||1,u<KA?Math.min(paCa,1.25):paCa),cw=Math.round(W*K),ch=Math.round(H*K);if(paG.width!==cw||paG.height!==ch){paG.width=cw;paG.height=ch}g.viewport(0,0,cw,ch);
  /* cámara: una parada por fase */const S=G.sc,via=[[HA,1],[HC,2],[HD,3],[HE,4],[HF,5],[HG,6]],X=G.X,lu=[0,0,X,0,X,X,0];let cx=u>KA?S(0):0,lx=0,cy=0,cs=1+.055*ea(KJ-.12,.6)*(1-ea(KT,.4));for(const[a,k]of via){const q=ea(a-.06,.68);cx=mix(cx,S(k),q);lx=mix(lx,lu[k],q)}if(u>JA+.6){cx=S(9);lx=X}
- /* en la mesa 7, hasta la libreta */for(const[a,b,f]of[[HB+.95,HC-.34,G.fm[0]],[HG+1.05,JA-.36,G.fm[1]]]){const n=ea(a,.85)*(1-ea(b,.3));cx+=n*f.w*(m?.265:.055);cy+=n*f.h*(m?-.02:-.035);cs+=n*(m?.10:.09)}
+ /* en la mesa 7, hasta la libreta */for(const[a,b,f]of[[HB+.95,HC-.34,G.fm[0]],[HG+1.05,JA-.36,G.fm[1]]]){const n=ea(a,.85)*(1-ea(b,.3));const se=f===G.fm[1];cx+=n*f.w*(m?(se?0:.265):se?.095:.055);cy+=n*f.h*(m?-.02:-.035);cs+=n*(m?.10:.09)}
  paR.sx+=(paR.x-paR.sx)*.06;paR.sy+=(paR.y-paR.sy)*.06;cx+=paR.sx*9;cy+=paR.sy*7+p3Golpe(u)+p5Golpe(u);
  const E=1,Wd=u<KA?2.6:mix(2.2,1,ea(HA,.6))+.7*(ea(HD-.06,.6)*(1-ea(HE-.06,.6)));
  const C={x:cx,y:cy,s:cs};G.cam=C;g.uniform4f(paU.uC,cx,cy,cs,H*1.75);g.uniform4f(paU.uV,W,H,lx,G.OO);g.uniform1f(paU.uE,E);g.uniform1f(paU.uW,Wd);g.uniform1f(paU.uA,1);g.uniform1f(paU.uQ,0);
@@ -157,4 +158,4 @@ function paPaso(dt){if(sec===3)paCarga();if(sec!==3||C<R.fin){pa.hidden=true;ret
  /* antes de empezar, a oscuras, se prepara lo que se ve primero; si la red no llega, se empieza igual */paEs+=dt;if(!paLi){if(Peli.on)Peli.t=0;if(!paW)paCrea();else for(const k of['acero','plato1']){const F=paFo[k];if(F.c&&!F.tx){paTex(F,0,k==='acero');break}}if(paEs>1.8||paFo.acero.tx&&paFo.plato1.tx&&paEs>.22){paLi=true;paEs=0}}paG.style.opacity=paLi?lim(paEs/.45):0;
  const o=peY()/(H*MU),k=quieto?1:1-Math.exp(-dt*10);paPo+=(o-paPo)*k;paQu=Math.abs(o-paPo)<.0015&&paEs>.8;if(Math.abs(o-paPo)<.0008)paPo=o;paPinta(paPo,dt);return true}
 window.ggPa=u=>{paCarga();li.hidden=me.hidden=yo.hidden=true;ggSec(3,R.fin);hacia=1;pa.hidden=false;paO=1;paQu=paLi=true;paG.style.opacity=1;paMedir();paV=9;peInicia(pa,guion3());Peli.on=false;Peli.par=true;paPo=u;pa.scrollTop=u*H*MU;for(let i=0;i<3;i++)paPinta(u,.02);pePaso(0)};
-window.ggPaL=()=>!!paFo.llamada&&Object.values(paFo).every(f=>f.c)&&paTq===1;window.ggPaC={KA,KB,KC,KD,KE,KF,KG,KH,KI,KJ,KT,CA,CB,CC,CD,CE,CF,CG,CP,HA,HB,HC,HD,HE,HF,HG,JA,JB,F11,PZ};window.ggPaP=u=>{paPo=u;paPinta(u,.02)};window.ggPaToca=i=>{paSel=i;for(let k=0;k<60;k++)paPinta(paPo,.03)};window.ggPaDonde=l=>l.map(i=>{const C=paM.cam,p=p3Pose(i,paPo),q=i>15?0:-p.w*.5;return[(p.x+Math.sin(-p.r)*q-C.x)*C.s+W/2,(p.y+Math.cos(p.r)*q-C.y)*C.s+H/2]});
+window.ggPaL=()=>!!paFo.llamada&&Object.values(paFo).every(f=>f.c)&&paTq===1;window.ggPaC={KA,KB,KC,KD,KE,KF,KG,KH,KI,KJ,KT,CA,CB,CC,CD,CE,CF,CG,CP,HA,HB,HC,HD,HE,HF,HG,JA,JB,JC,F11,PZ};window.ggPaP=u=>{paPo=u;paPinta(u,.02)};window.ggPaToca=i=>{paSel=i;for(let k=0;k<60;k++)paPinta(paPo,.03)};window.ggPaDonde=l=>l.map(i=>{const C=paM.cam,p=p3Pose(i,paPo),q=i>15?0:-p.w*.5;return[(p.x+Math.sin(-p.r)*q-C.x)*C.s+W/2,(p.y+Math.cos(p.r)*q-C.y)*C.s+H/2]});

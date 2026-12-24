@@ -13,7 +13,7 @@ for(const [i,q] of pos.entries()){if(m)await p.touchscreen.tap(q[0],q[1]);else a
 await p.keyboard.press('Space');await z(1500);o.push('sigue: '+await tx()+' · '+await p.evaluate(()=>ggPeli.on));
 /* adelante hasta el final */
 for(let i=0;i<10;i++){await (await p.$$('#pel button'))[2].click();await z(120)}await z(3500);
-o.push('final: '+await p.evaluate(()=>['paFb','paFd'].map(i=>{const e=document.getElementById(i),r=e.getBoundingClientRect(),c=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return e.textContent+' '+(c===e?'se pulsa':'TAPADO por '+(c&&(c.id||c.className)))+' → '+decodeURIComponent(e.href.split('text=')[1])}).join(' | ')));
+o.push('final: '+await p.evaluate(()=>['paFb','paFd'].map(i=>{const e=document.getElementById(i),r=e.getBoundingClientRect(),c=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return e.textContent+' '+(e.contains(c)?'se pulsa':'TAPADO por '+(c&&(c.id||c.className)))+' → '+decodeURIComponent(e.href.split('text=')[1])}).join(' | ')));
 const v=await p.$('#volver');if(m)await v.tap();else await v.click();await fin();o.push('vuelve a la portada, se esconde '+await p.evaluate(()=>document.getElementById('pa').hidden));
 /* segunda visita */
 await z(400);const h2=await p.$$('.hueco');if(m)await h2[3].tap();else await h2[3].click();await p.waitForFunction("!document.getElementById('pel').hidden",{timeout:40000});await z(1200);o.push('segunda vez, empieza en '+await p.evaluate(()=>ggPeli.t.toFixed(1)));
