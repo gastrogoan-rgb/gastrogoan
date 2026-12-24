@@ -156,3 +156,15 @@ Cada paso va numerado (1, 2, 3… hasta hoy) y tiene su mundo:
 - Retrato: `img/perfil.webp` (220×260, 4 KB; 0 = fondo, 20-255 = luz), hecho de p-mentalidad con recorte u2net y `perfil.py`. WebGL propio con gl.POINTS (`MIL`, `ptPinta`), un punto por celda al tresbolillo. Técnica de «Interactive Particles» (Bruno Imbrizi, Codrops; licencia libre, también comercial). El ratón aparta los puntos.
 - «|» en `ME_Z` fuerza el salto de línea. Pruebas: `encaja.mjs` (nada cortado ni pisado, 9 tamaños) y `tira.mjs` (fotos de la película en marcha).
 - Retoque del dueño (24/12, «muy bien»): el inicio de Mentalidad va en NEGRO con texto blanco; en verde solo el punto y lo que dice. Si el aparato va justo, el retrato baja de resolución solo (`MIL.q`), nunca de fluidez.
+
+## El libro · 1.ª toma (24/12): «Las crónicas de un chef marciano»
+- ⚠️ **NORMA DEL DUEÑO: si hace falta una imagen, se le PIDE** con el texto listo para ChatGPT/Gemini; las hace muy bien y rápido. No buscarlas ni generarlas aquí.
+- Copia **cardendenboy.com**: mesa clara, título gigante que se teclea (escribe «normal», borra, «marciano.»), el libro en 3D y objetos con historia alrededor; se abre, se escribe solo y acaba en el botón.
+- **Socram** = Marcos al revés: cocinero con casco de astronauta antiguo, sin cara. Cinco fotos (`img/libro/p-*.webp`, 820×1166) y cuatro objetos recortados con su sombra (`o-*.webp`, `objetos.py`). Marte es de la NASA (PIA00407, dominio público): la primera que se probó era de la ESA (CC BY-SA) y se descartó.
+- El libro (`libro.js`): WebGL propio, sin librerías. Hoja que se curva en 22 tramos con el borde de fuera por delante (`liHoja`), pliegue del lomo, sombra en la mesa. Cada página es un lienzo; la máquina escribe SOBRE el papel (`liTeclea`, Courier Prime, licencia OFL) y corrige con x encima (`~palabra~`; con `_` si son dos).
+- El golpe: «Se llamaba | Socram.» → pasa la hoja → «Marcos. | Casi todo lo que cuenta ~es mentira~ me pasó a mí.» Las dos palabras ocupan el mismo sitio por las dos caras.
+- En vertical la cámara enseña primero la foto (página izquierda) y luego va al texto.
+- **Botón «Quiero el mío»**: hoy abre WhatsApp con la reserva escrita, porque el libro no está terminado. Para venderlo: rellenar `LI.compra = {url, precio}` y pasa a «Comprar el libro · precio» sin nota.
+- Tapa: enderezada de la foto de la portada y vuelta a estampar (`tapa.py`). Provisional hasta que esté la definitiva.
+- PENDIENTE antes de publicar en el dominio: la página pesa ya 3,9 MB en un solo fichero; sacar las imágenes a ficheros aparte.
+- Pruebas: `encajal.mjs` (9 tamaños), `tiral.mjs` (en marcha, pc y móvil).

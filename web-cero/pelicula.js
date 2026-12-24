@@ -14,7 +14,7 @@ pelB[0].addEventListener('click',()=>peSalta(-1));pelB[1].addEventListener('clic
 /* si la persona coge la rueda, el dedo o las flechas, manda ella */
 for(const ev of['wheel','touchmove'])$('sec').addEventListener(ev,()=>{Peli.on=Peli.par=false},{passive:true});
 addEventListener('keydown',e=>{if(pel.hidden||e.target.closest('input,textarea'))return;if(e.key===' '&&!e.target.closest('button,a')){e.preventDefault();peSigue(!Peli.on)}else if(e.key==='ArrowRight')peSalta(1);else if(e.key==='ArrowLeft')peSalta(-1);else if(/^(ArrowDown|ArrowUp|PageDown|PageUp|Home|End)$/.test(e.key))Peli.on=Peli.par=false});
-function pePaso(dt){const v=(sec===0||sec===1)&&C>=R.fin&&hacia>0&&Peli.sc;pel.hidden=!v;/* en el móvil, entre el número y el año */if(v)pel.style.left=sec===0&&W<700?(M.pad+62+W-M.pad-foG.F*foG.c*2.40)/2+'px':'50%';if(!v){if(hacia<0)Peli.on=false;return}
+function pePaso(dt){const v=sec>=0&&sec<3&&C>=R.fin&&hacia>0&&Peli.sc;pel.hidden=!v;/* en el móvil, entre el número y el año */if(v)pel.style.left=sec===0&&W<700?(M.pad+62+W-M.pad-foG.F*foG.c*2.40)/2+'px':'50%';if(!v){if(hacia<0)Peli.on=false;return}
  if(Peli.on){Peli.t=Math.min(Peli.fin,Peli.t+dt);Peli.sc.scrollTop=pePos(Peli.t)*H;if(Peli.t>=Peli.fin)Peli.on=false}
  const q=peAhora()/Peli.fin;pelA.style.strokeDashoffset=1-q;const e=Peli.on?'si':q>.995?'fin':'no';if(pel.dataset.e!==e){pel.dataset.e=e;pelB[1].setAttribute('aria-label',e==='si'?'Pausar':e==='fin'?'Ver otra vez':'Seguir')}}
 window.ggPausa=()=>{Peli.on=false};window.ggPeli=Peli;
