@@ -4,7 +4,7 @@
 const YO={t:[['¿Quién','soy?'],['Soy','Marcos.']],
  notas:['marciano,|según mi libro','el del|delantal','no salgo|en la tele'],
  p:['Me apasionan la gastronomía, los negocios y todo lo que pasa detrás.',
-    'Un negocio gastronómico es mucho más que una cocina o una buena carta. Son personas, números y decisiones que tienen que funcionar en equilibrio.',
+    'Un negocio es mucho más que una buena carta: son personas, números y decisiones en equilibrio.',
     'No creo en hacer las cosas porque siempre se han hecho así. Creo en preguntar, probar, equivocarme y volver a construir.']};
 const yo=$('yo'),yoT=[$('yoT'),$('yoT2')],yoN=$('yoN'),yoX=$('yoX'),yoE=$('yoE'),yoL1=yo.firstElementChild;
 const letrea=(e,l)=>{e.innerHTML=l.map(p=>`<span class="yl">${[...p].map(x=>`<span class="q">${x}</span>`).join('')}</span>`).join(' ')};
@@ -18,7 +18,7 @@ const YT={cambia:[.05,.20],encoge:[.20,.34],p:[[.32,.45],[.46,.66],[.67,.92]]};
 
 function yoMedir(){const m=W<700,pad=M.pad;yo.style.setProperty('--alto',H+'px');for(const e of yoT){e.style.fontSize='100px';e.style.transform='none'}
  const g=Math.min((W-2*pad)/Math.max(...yoT.map(e=>e.offsetWidth))*100*(m?1:.92),H*(m?.30:.36));for(const e of yoT)e.style.fontSize=g+'px';
- const ch=Math.min(W-2*pad-(m?8:0),Math.max(1000,W*.66)),fin=m?g*.62:lim(Math.max(W*.074,H*.075),58,140),li=m?1.84:.95,hueco=m?26:H*.075;let f=m?17:lim(Math.max(W*.0160,H*.0165),16,28);yoX.style.width=ch+'px';
+ const ch=Math.min(W-2*pad-(m?8:0),Math.max(1000,W*.66)),fin=m?g*.62:lim(Math.max(W*.074,H*.075),58,140),li=m?1.84:.95,hueco=m?26:H*.075;let f=m?17:lim(Math.max(W*.0195,H*.0185),17,34);yoX.style.width=ch+'px';
  for(let i=0;i<14;i++){yoX.style.fontSize=f+'px';if(fin*li+hueco+yoX.offsetHeight<H-(m?182:84+H*.09))break;f*=.95}
  const y0=Math.max((H-fin*li-hueco-yoX.offsetHeight)/2+(m?16:H*.02),m?148:84);yoG={g,y0,yc:(H-g*li)/2,k:fin/g,an:yoT.map(e=>e.offsetWidth)};yoX.style.left=(W-ch)/2+'px';yoX.style.top=y0+fin*li+hueco+'px';yoN.style.fontSize=(m?25:lim(W*.0205,24,40))+'px';foMedir()}
 
@@ -46,6 +46,7 @@ function yoPaso(dt){if(sec!==0||C<R.fin)return false;
  if(b<0){/* las letras se apartan un poco del ratón */
   if(!quieto)yoQ.forEach((L,n)=>{if(yoT[n].style.visibility==='hidden')return;const f=yoG.g*mix(1,yoG.k,sua((yoS-.2)/.14));L.forEach((l,i)=>{const r=l.getBoundingClientRect(),dx=r.left+r.width/2-yoRx,dy=r.top+r.height/2-yoRy,d=Math.hypot(dx,dy)/f,p=Math.max(0,1-d/1.15)**2*.17,o=yoM[n][i];o[0]+=((d?dx/f/d:0)*p-o[0])*Math.min(1,dt*8);o[1]+=((d?dy/f/d:0)*p-o[1])*Math.min(1,dt*8)})});
   yoNota(dt);yoPinta();$('volver').style.color=''}
+ {const e=lim(1+foU*FU),f=yoL1.firstElementChild;/* la presentación se hunde mientras la cuenta atrás le pasa por encima */f.style.transform=e?`translateY(${(e*H*.55).toFixed(1)}px) scale(${(1-e*.18).toFixed(4)})`:'';f.style.opacity=1-e*.9}
  if(b>-1/FU-.1)foPinta(foU,dt);return true}
 yo.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){yoRx=e.clientX;yoRy=e.clientY}});yo.addEventListener('pointerleave',()=>{yoRx=-9e3});
 /* para enseñar un instante: ggYo(scroll de 0 a 1, segundos) · ggFo(posición) */

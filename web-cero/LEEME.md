@@ -116,3 +116,8 @@ Cada paso va numerado (1, 2, 3… hasta hoy) y tiene su mundo:
 - Paso 12: la frase va en la parte negra, no sobre él. Cierre: «Antes cocinaba platos.» → «Ahora cocino estrategias con sabor a éxito.» y botón «Volver al inicio» (pedido por él, además del de arriba).
 - Cursor redondo que invierte lo que toca: cuberto.com (`#cu`, solo con ratón).
 - `mirar.sh`/`fot.mjs` de la sesión enseñan instantes con `k<paso>-<0..1>`; `window.ggFR` da los tramos.
+
+## Trayectoria · 4.ª vuelta (24/12): «7,5, púlelo tú de arriba abajo»
+- Imágenes NUEVAS del dueño (local y food truck de remolque, con su lema «Gastronomic fast good»), etalonadas aquí: la food truck cálida y luminosa (para que el apagón del covid golpee) y el local de noche.
+- Pedido: nota «hacía burgers de pxxa madre 🍔», «Hoy puedo decir que soy…», nota «sí, el mismo» fuera de la cara.
+- Autocrítica aplicada: presentación más corta y más grande, y se hunde al entrar la cuenta atrás; máster con el mar de cifras de dualfroz.com (canvas `#nu`); el rótulo del local se enciende como un neón y dice «Y vuelvo a abrir.»; etiquetas de abajo sin repetir; cierre: el punto de «platos.» se vuelve verde, crece y llena la pantalla, y sobre él «Ahora cocino estrategias con sabor a éxito.».

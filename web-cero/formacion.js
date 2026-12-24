@@ -16,13 +16,13 @@ const wClip=(e,p)=>{if(p>=1)return'none';const P=(...a)=>'polygon('+a.map(([x,y]
 const wCub=(e,p,x,y)=>p>=1||(e==='u'?y>H*(1-p)-H*.34*Math.sin(3.1416*p)*(1-Math.abs(x/W*2-1)**2)*.5:e==='k'?y>H*(1-wK(Math.min(NC-1,Math.floor(x/W*NC)),p)):e==='f'?x>W*(1-wF(Math.min(NF-1,Math.floor(y/H*NF)),p)):e==='x'?x<p*(W+H*.7)-y*.7:Math.hypot(x-W/2,y-H/2)<p*Math.hypot(W,H)*.52);
 const wP=(k,u)=>EN[k]?sua((u-FR[k][0]+PRE)/DUR):u>=FR[k][0]?1:0,foVi=[];
 const FO=[{a:2012},
- {a:2012,t:['Grado','medio'],s:'Empiezo mi formación en la Escuela de Hostelería de Castelldefels.|Dos grados a la vez',n:'dormir,|ya dormiré'},
- {a:2015,t:['Grado','superior'],s:'Dirección de cocina.|Institut Martí Dot',n:'un escalón|más',izq:1},
+ {a:2012,t:['Grado','medio'],s:'Empiezo mi formación en la Escuela de Hostelería de Castelldefels.|Dos grados a la vez.',n:'dormir,|ya dormiré'},
+ {a:2015,t:['Grado','superior'],s:'Dirección de cocina.|Institut Martí Dot.',n:'un escalón|más',izq:1},
  {a:2017,m:['Aponiente','ABaC'],s:'Medio año aprendiendo de los grandes.'},
- {a:2018,t:['Máster'],s:'Administración de negocios gastronómicos.|CETT',n:'ahora,|los números'},
+ {a:2018,t:['Máster'],s:'Administración de negocios gastronómicos.|CETT.',n:'ahora,|los números'},
  {a:2018,t:['Cursos','sin parar.'],s:'Entre título y título, uno detrás de otro.',pi:['Pastelería','Cocina de vanguardia','Eventos','Gestión','Producto','Equipos','Costes','Procesos'],n:'cógelos|y lánzalos'},
  {a:2019,x:1},{a:2020,x:1},{a:2021,x:1},{a:2022,x:1},{a:2023,x:1},{a:2025,x:1},{a:0,x:1},{a:0,x:1}];FO[12].a=FO[13].a=new Date().getFullYear();
-const ETI=['Hace','Formación','Formación','Prácticas','Formación','Formación','Emprender','Covid','Emprender','Gestión','Mundo','Tres vías','Hoy',''];
+const ETI=['Hace','Formación','Formación','Prácticas','Números','Cursos','Emprender','Covid','El local','El cambio','Mundo','Tres vías','Hoy',''];
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],miles=n=>String(n).replace(/\B(?=(\d{3})+$)/g,'.');
 const fo=$('fo'),foA=$('foA'),foB=$('foB').children,foH=$('foH'),foK=$('foK'),foI=$('foI'),foD=$('foD'),foL=$('foL');let foU=-9,foG={},foT=0,foV=0,foUa=0;
 const FLE='<svg viewBox="0 0 54 40"><path pathLength="1" d="M50 2C51 22 34 33 6 30"/><path pathLength="1" d="M14 22 5 30 15 37"/></svg>';
@@ -51,7 +51,7 @@ function foPinta(u,dt){foT+=dt;const m=W<700,pad=M.pad;
  const cap=sua((u-1.5)/.2)*(1-sua((t0-.70)/.08)); foI.textContent=atras<=0?'Hoy':atras>=1?'Aquí empieza todo':'';foD.textContent='';foI.style.opacity=foD.style.opacity=cap;
  /* ── el fondo de cada paso y su número ── */
  for(let k=1;k<FO.length;k++){if(k===8)continue;const n=k+1,p=wP(k,u),fin=k===13?1e9:k===7?FR[8][0]+1.2:k===6?FR[7][0]+.02:EN[n]?FR[n][0]-PRE+DUR:FR[n][0],v=foVi[k]=p>0&&u<fin,e=foS[k].e;e.style.visibility=v?'visible':'hidden';if(!v)continue;e.style.clipPath=wClip(EN[k],p);const o=n<14&&EN[n]?wP(n,u):0;e.style.transform=o?(EN[n]==='u'?`translateY(${(-o*22).toFixed(2)}%)`:`scale(${(1+o*.12).toFixed(4)})`):''}
- const p=wP(i,u),co=(x,y)=>{if(i===7||i===8)return'#fff';if(i===12)return wCub(EN[i],p,x,y)?'#fff':BG[i-1]===NE?'#fff':'#111';return BG[wCub(EN[i],p,x,y)?i:Math.max(0,i-1)]===NE?'#fff':'#111'};let cI=co(pad+20,H-pad-20),cA=co(W-pad-60,H-pad-20),cV=co(pad+20,pad+8);if(i===6&&(u-FR[6][0])/FL[6]>.70||i===9&&(u-FR[9][0])/FL[9]<.16)cI=cA=cV='#fff';else if(i===9)cI=cA=cV='#111';
+ const p=wP(i,u),co=(x,y)=>{if(i===7||i===8)return'#fff';if(i===12)return wCub(EN[i],p,x,y)?'#fff':BG[i-1]===NE?'#fff':'#111';return BG[wCub(EN[i],p,x,y)?i:Math.max(0,i-1)]===NE?'#fff':'#111'};let cI=co(pad+20,H-pad-20),cA=co(W-pad-60,H-pad-20),cV=co(pad+20,pad+8);if(i===6&&(u-FR[6][0])/FL[6]>.70||i===9&&(u-FR[9][0])/FL[9]<.16)cI=cA=cV='#fff';else if(i===9||i===13&&(u-FR[13][0])/FL[13]>.50)cI=cA=cV='#111';
  foA.style.color=cA;foK.style.color=foL.style.color=cI;$('volver').style.color=cV;const kn=sua((t0-.86)/.12)*(1-sua((u-FR[13][0]+.1)/.3));foK.style.opacity=foL.style.opacity=kn;let ks=i;if(i>1)ks=i-1+sua((u-FR[i][0]+PRE)/.6);foK.firstChild.style.transform=`translateY(${(-ks/FO.length*100).toFixed(3)}%)`;foL.textContent=ETI[i];caPinta(u,dt);
  /* ── las etapas ── */
  foS.forEach((s,k)=>{if(!s||k>5)return;const [a,b]=FR[k],t=(u-a)/(b-a),ve=foVi[k];if(!ve){if(k===5)piVaciar();return}const sal=0;
