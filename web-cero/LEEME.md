@@ -147,3 +147,11 @@ Cada paso va numerado (1, 2, 3… hasta hoy) y tiene su mundo:
 - **20 parejas, cada una con dos frases** (`ME_P`: palabra mía · la contraria · lo que pienso · lo que me dicen). Abierto un lado, el rodillo sigue y la frase cambia con la pareja. Botones: «Lo que pienso | Lo que me dicen». Pendientes del visto bueno del dueño.
 - ⚠️ Fallo que tapaba la 1.ª toma: `.papel` (portada) quedaba por encima de la mitad izquierda en el ordenador y se comía clics y rueda. Ahora `pointer-events:none` (menos «Volver»). Al probar una pantalla nueva, pulsar DE VERDAD en las dos mitades.
 - Pruebas: `rodillo.mjs` (arranque, bucle, pausa, rueda, clics) y `caben.mjs` (40 frases en 7 tamaños, de 320 a 1920).
+
+## Mentalidad · 3.ª toma: «un punto que dice, parte y te dibuja» (24/12)
+- El dueño puntuó la 2.ª con un 5. **Descartado, no volver a proponer**: foto al entrar, texto que se enciende palabra a palabra, lente que tapa la frase, «raro», efecto ruleta/muelle, parejas marcadas en el centro.
+- **Un solo protagonista, el punto del logo**: cierra la frase → baja y dice algo DEBAJO (nunca encima) → se estira en línea y abre la pantalla en dos → la pantalla se cierra, vuelve a ser punto y estalla en ~17.000 que dibujan su perfil → acaba entre sus dedos y cierra las frases del final. En «una mente abierta» la cabeza se deshace al aire, sin parar.
+- Las palabras bajan a velocidad constante (`meCae`), se apagan abajo y vuelven por arriba. La película abre la derecha, vuelve, bajan, abre la izquierda.
+- Color por acto: verde del punto #4a6352 → verde claro/blanco → negro. La carta de la portada da la vuelta y su reverso verde llena la pantalla (tejer 27).
+- Retrato: `img/perfil.webp` (220×260, 4 KB; 0 = fondo, 20-255 = luz), hecho de p-mentalidad con recorte u2net y `perfil.py`. WebGL propio con gl.POINTS (`MIL`, `ptPinta`), un punto por celda al tresbolillo. Técnica de «Interactive Particles» (Bruno Imbrizi, Codrops; licencia libre, también comercial). El ratón aparta los puntos.
+- «|» en `ME_Z` fuerza el salto de línea. Pruebas: `encaja.mjs` (nada cortado ni pisado, 9 tamaños) y `tira.mjs` (fotos de la película en marcha).
