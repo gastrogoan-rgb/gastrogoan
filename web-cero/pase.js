@@ -48,7 +48,7 @@ function paCrea(){paW=paG.getContext('webgl2',{alpha:false,antialias:true});cons
  /* lámparas: una por parada; al viajar, la luz se queda atrás y llega otra */
  float la(vec2 p,float a){float s=0.;for(float k=-1.;k<2.;k+=1.){float x=mod(p.x-uV.z+uV.w*.5,uV.w)-uV.w*.5+k*uV.w;s+=exp(-(x*x)/(a*a));}return s;}
  void main(){float R=min(uV.y,uV.x*1.5);
- if(uM>10.5){/* el tapete: fieltro verde, con su borde ondulado mientras cae */float q=(vU.x*2.-1.)*1.6,e=uL.x-uL.y*q*q+sin(vU.x*24.)*uL.y*.12;if(vP.y>e)discard;float f=vn(vP*.9)*.5+vn(vP*vec2(.35,1.7))*.3+h2(floor(vP*1.3))*.35,l=exp(-dot((vP-vec2(uC2,-R*.05))/vec2(R*1.05,R*.74),(vP-vec2(uC2,-R*.05))/vec2(R*1.05,R*.74)));vec3 c=vec3(.165,.240,.192)*(.80+.34*f)*(.50+1.05*l)+vec3(.045,.040,.018)*l;c*=1.-.45*smoothstep(e-R*.16,e,vP.y)*step(.5,uL.y);float a=smoothstep(0.,.10,vU.x)*smoothstep(0.,.10,1.-vU.x);gl_FragColor=vec4(c*a,uL.y>.5?1.:a+(1.-a));return;}
+ if(uM>10.5){/* el tapete: fieltro verde, con su borde ondulado mientras cae */float q=(vU.x*2.-1.)*1.6,e=uL.x-uL.y*q*q+sin(vU.x*24.)*uL.y*.12;if(vP.y>e)discard;float f=texture2D(uT,vP/256.).r*1.15,l=exp(-dot((vP-vec2(uC2,-R*.05))/vec2(R*1.05,R*.74),(vP-vec2(uC2,-R*.05))/vec2(R*1.05,R*.74)));vec3 c=vec3(.165,.240,.192)*(.80+.34*f)*(.50+1.05*l)+vec3(.045,.040,.018)*l;c*=1.-.45*smoothstep(e-R*.16,e,vP.y)*step(.5,uL.y);float a=smoothstep(0.,.10,vU.x)*smoothstep(0.,.10,1.-vU.x);gl_FragColor=vec4(c*a,uL.y>.5?1.:a+(1.-a));return;}
  if(uM>9.5){/* un recorte, con la luz de la mesa */vec4 c=texture2D(uT,vU);gl_FragColor=vec4(c.rgb*uB.rgb,c.a)*uA;return;}
  if(uM>8.5){/* la misma mesa, dos fotos: cada trozo cambia cuando se va lo suyo */vec2 q=vec2(clamp(vU.x,.004,.996),vU.y);vec3 a=texture2D(uR,vec2(q.x/3.,q.y)).rgb,b=texture2D(uR,vec2((q.x+1.)/3.,q.y)).rgb,d=texture2D(uR,vec2((q.x+2.)/3.,q.y)).rgb;float k=(a.r*uP[0]+a.g*uP[1]+a.b*uP[2]+b.r*uP[3]+b.g*uP[4]+b.b*uP[5]+d.r*uP[6]+d.g*uP[7])/max(.01,a.r+a.g+a.b+b.r+b.g+b.b+d.r+d.g);vec2 e=smoothstep(vec2(0.),uL,vU)*smoothstep(vec2(0.),uL,1.-vU);gl_FragColor=vec4(mix(texture2D(uT,vU).rgb,texture2D(uS,vU).rgb,k)*uB.rgb*e.x*e.y,1.);return;}
  if(uM>7.5){/* oscuridad alrededor de una foto */vec2 a=smoothstep(vec2(0.),uL,vU)*smoothstep(vec2(0.),uL,1.-vU);gl_FragColor=vec4(0.,0.,0.,a.x*a.y*uA);return;}
@@ -132,6 +132,7 @@ function paPinta(u,dt){const G=paM,m=G.m,ea=(a,d)=>sua((u-a)/d),eo=(a,d)=>oq((u-
 /* mientras se lee el contexto, se van subiendo los papeles y las fotos a la gráfica, de uno en uno: así el show no da tirones */
 function paCalienta(){if(!paW)paCrea();if(!paW)return;for(const k in paFo){const F=paFo[k];if(F.c&&!F.tx){paTex(F,0,k==='acero');return}}for(const k in paQ){const T=paQ[k];if(T.c&&!T.tx){paTex(T);return}}}
 /* ── la escena ── */
+const paSin=u=>u>KG-.06&&u<HA-.07;
 function paDib(u,dt){if(!paW)paCrea();const g=paW,G=paM,m=G.m,ea=(a,d)=>sua((u-a)/d);if(!g||!paFo.acero||!paFo.acero.c)return;
  /* si el aparato no llega, baja la resolución */paLe=paEs<1.5?16:mix(paLe,dt*1000||16,.06);if(paLe>27&&paCa>1&&!document.hidden){paCa-=.5;paLe=16}/* en el título los platos se ven solo por las letras y en marcha: con menos puntos sobra */const K=Math.min(devicePixelRatio||1,u<KA?Math.min(paCa,1.25):paCa),cw=Math.round(W*K),ch=Math.round(H*K);if(paG.width!==cw||paG.height!==ch){paG.width=cw;paG.height=ch}g.viewport(0,0,cw,ch);
  /* cámara: una parada por fase */const S=G.sc,via=[[HA,1],[HC,2],[HD,3],[HE,4],[HF,5],[HG,6]],X=G.X,lu=[0,0,X,0,X,X,0];let cx=u>KA?S(0):0,lx=0,cy=0,cs=1+.055*ea(KJ-.12,.6)*(1-ea(KT,.4));for(const[a,k]of via){const q=ea(a-.06,.68);cx=mix(cx,S(k),q);lx=mix(lx,lu[k],q)}if(u>F10+.3){cx=S(9);lx=X}
@@ -139,7 +140,7 @@ function paDib(u,dt){if(!paW)paCrea();const g=paW,G=paM,m=G.m,ea=(a,d)=>sua((u-a
  paR.sx+=(paR.x-paR.sx)*.06;paR.sy+=(paR.y-paR.sy)*.06;cx+=paR.sx*9;cy+=paR.sy*7+p3Golpe(u);
  const E=1,Wd=u<KA?2.6:mix(2.2,1,ea(HA,.6))+.7*(ea(HD-.06,.6)*(1-ea(HE-.06,.6)));
  const C={x:cx,y:cy,s:cs};G.cam=C;g.uniform4f(paU.uC,cx,cy,cs,H*1.75);g.uniform4f(paU.uV,W,H,lx,G.OO);g.uniform1f(paU.uE,E);g.uniform1f(paU.uW,Wd);g.uniform1f(paU.uA,1);g.uniform1f(paU.uQ,0);
- /* acero */{const F=paFo.acero;paTex(F,0,true);g.uniform1f(paU.uM,2);const hw=W/2/cs+20,hh=H/2/cs+20,n=Math.ceil(Math.max(1100,H*1.06/F.ar)/G.OO),tw=G.OO*(n%2?n:n+1),th=tw*F.ar;paCu(cx,cy,hw,hh,0,0,[0,0,0,0],[(cx-hw)/tw+.5,(cy-hh)/th+.5,(cx+hw)/tw+.5,(cy+hh)/th+.5]);paTr()}
+ /* acero; en la mesa y en el tapete no se ve, así que ni se pinta */if(paSin(u)){g.clearColor(0,0,0,1);g.clear(g.COLOR_BUFFER_BIT)}else{const F=paFo.acero;paTex(F,0,true);g.uniform1f(paU.uM,2);const hw=W/2/cs+20,hh=H/2/cs+20,n=Math.ceil(Math.max(1100,H*1.06/F.ar)/G.OO),tw=G.OO*(n%2?n:n+1),th=tw*F.ar;paCu(cx,cy,hw,hh,0,0,[0,0,0,0],[(cx-hw)/tw+.5,(cy-hh)/th+.5,(cx+hw)/tw+.5,(cy+hh)/th+.5]);paTr()}
  if(u<KA){p1Platos(u);return}
  if(u<CA+.48)p2Dib(u,cx);if(u>CA&&u<HA+.8)p3Dib(u,cx);if(u>HA-.10&&u<F10+.7)p4Dib(u,cx,cs);
  /* la cuenta, de la impresora */if(u<F11)return;const L=[];for(const t of G.T){const p=paKf(t.K,u);

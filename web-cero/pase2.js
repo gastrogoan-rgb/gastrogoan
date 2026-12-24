@@ -30,7 +30,7 @@ const p2Mantel=()=>{const G=paM,t=lim(G.tiro/(H*1.3)),b=G.L4+G.tiro,A=Math.sin(M
 /* ── la mesa, en la escena ── */
 function p2Spr(n,x,y,z,r,al,so,ti){const g=paW,G=paM,f=G.mt,q=P2R.med[n],F=paFo.mesaS,X=f.x+(q[0]-.5)*f.w+x,Y=f.y+(q[1]-.5)*f.h+y,hw=q[2]*f.w/2,hh=q[3]*f.w/2,e=q.slice(4);paTex(F);if(so>0){g.uniform1f(paU.uM,6);g.uniform1f(paU.uA,so*al);g.uniform4f(paU.uZ,.004+z*.00001,Math.min(6,2.4+z*.012),0,0);const d=z*.5+7;paCu(X+d*.6,Y+d,hw,hh,r,0,[0,0,0,0],e);paTr()}g.uniform1f(paU.uM,10);g.uniform1f(paU.uA,al);g.uniform4f(paU.uB,...ti,1);paCu(X,Y,hw,hh,r,z,[0,0,0,0],e);paTr()}
 function p2Dib(u,cx){const g=paW,G=paM,f=G.mt,F=paFo,m=G.m,ea=(a,d)=>sua((u-a)/d);
- g.uniform1f(paU.uM,8);g.uniform1f(paU.uA,1);g.uniform2f(paU.uL,.12,.0001);paCu(f.x,0,Math.max(f.w/2+W*.22,W*.80),H*.9);paTr();if(!F.mesaA.c||!F.mesaB.c||!F.mesaM.c||!F.mesaS.c)return;
+ if(!paSin(u)){g.uniform1f(paU.uM,8);g.uniform1f(paU.uA,1);g.uniform2f(paU.uL,.12,.0001);paCu(f.x,0,Math.max(f.w/2+W*.22,W*.80),H*.9);paTr()}if(!F.mesaA.c||!F.mesaB.c||!F.mesaM.c||!F.mesaS.c)return;
  const s=p2Mes(u),fi=ea(KJ-.10,.45),en=ea(KG+.02,.5);/* la luz: de madrugada a servicio, y una vuelta por cada semana */const co=u>KI?Math.sin(s*Math.PI*8-Math.PI/2)*.5+.5:0,l=mix(.74,.98,s)+(u>KI&&s<1?co*.16*Math.sin(s*Math.PI):0)+fi*.20+Math.max(0,1-Math.abs(u-KJ-.12)/.16)*.16,ti=[l*mix(.88,1.06,s),l*mix(.95,1.0,s),l*mix(1.10,.94,s)].map(v=>v*mix(.35,1,en));
  const t=n=>{const v=P2V.find(q=>q[0]===n);return (u-KI-.05-2.2*v[1])/.46},P=P2R.orden.map(n=>sua(t(n)/(n[0]==='m'?.42:.24)));
  paTex(F.mesaA);paTex(F.mesaB,1);paTex(F.mesaM,2);g.uniform1f(paU.uM,9);g.uniform1fv(paU.uP,P);g.uniform4f(paU.uB,...ti,1);g.uniform2f(paU.uL,m?.001:.09,.05);paCu(f.x,f.y,f.w/2,f.h/2);paTr();

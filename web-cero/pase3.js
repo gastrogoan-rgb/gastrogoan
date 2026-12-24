@@ -19,6 +19,8 @@ function p3Dorso(n,K){const T=p3Hoja('d'+n,300,420,K,24,n?'#17181a':'#4a6352',n)
  for(let f=0;f<9;f++)for(let c=0;c<6;c++){const X=47+c*41.2,Y=48+f*40.5,dc=Math.abs(X-150),df=Math.abs(Y-210);if(Math.hypot(dc,df)<72)continue;const s=(Y>210?1:0)*Math.PI;if((f+c)%2)p3Ic(x,A[(f*2+c)%A.length],X,Y,25,a,s);else{x.save();x.translate(X,Y);x.rotate(Math.PI/4);x.fillStyle=a;x.fillRect(-4,-4,8,8);x.restore()}}
  x.beginPath();x.arc(150,210,62,0,7);x.lineWidth=2.5;x.stroke();x.beginPath();x.arc(150,210,54,0,7);x.lineWidth=1.2;x.stroke();p3Ic(x,A[0],150,208,72,a);return T}
 function p3Imprime(Kd,m){const Kg=lim(H*(m?.36:.58)/420*Kd,.8,1.7),Kp=Math.min(Kg,1.0);for(let i=0;i<32;i++)p3Cara(i,i<8||P3E.includes(i)?Kg:Kp);p3Dorso(0,Kp);p3Dorso(1,Kp)}
+/* el fieltro se dibuja una vez y se repite: calcularlo en cada fotograma cansaba a los móviles flojos */
+let p3Fi=null;const p3Fieltro=()=>{if(!p3Fi){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#808080';x.fillRect(0,0,256,256);for(let i=0;i<9000;i++){const a=Math.random()*7,l=2+Math.random()*7,X=Math.random()*256,Y=Math.random()*256;x.strokeStyle=`rgba(${Math.random()<.5?'255,255,255':'0,0,0'},${.05+Math.random()*.10})`;x.lineWidth=.6+Math.random()*.9;x.beginPath();x.moveTo(X,Y);x.quadraticCurveTo(X+Math.cos(a)*l,Y+Math.sin(a)*l,X+Math.cos(a+.7)*l*1.6,Y+Math.sin(a+.7)*l*1.6);x.stroke()}p3Fi={c}}paTex(p3Fi,0,true)};
 /* ── medidas ── */
 const p3Pon=(o,z,f,sb,al='l')=>{o.e.style.width=z.w+'px';o.p.style.fontSize=sb+'px';o.m.style.fontSize=sb*.92+'px';const ex=(o.p.textContent?o.p.offsetHeight+sb*.55:0)+(o.m.textContent?sb*1.55:0);const g=paArma(o.h,o.t.replace(' ¦ ',paM.m?' | ':' '),z.w,z.h-ex,f,16);o.e.style.left=z.x+'px';o.e.style.top=z.y+(z.h-o.e.offsetHeight)*(al==='t'?0:.5)+'px';o._o=-1;return g};
 function p3Medir(G){const {m,ph,baj,pie}=G,tb=m&&!ph,an=W-2*M.pad,x0=G.sc(0),sb=ph?lim(W*.047,15,20):tb?W*.033:lim(Math.min(W*.0195,H*.036),14,38);
@@ -49,7 +51,7 @@ function p3Pose(i,u){const c=paM.c3,n=i>15,j=i%16,PI=Math.PI;let p,ord=j;
 const p3Li=u=>u>CG+.55&&u<HA-.02;/* cuándo se pueden tocar */
 /* ── la escena ── */
 function p3Dib(u,cx){const g=paW,G=paM,c=G.c3,ea=(a,d)=>sua((u-a)/d);
- /* el tapete cae sobre la mesa */{const t=lim((u-CA-.02)/.44);g.uniform1f(paU.uM,11);g.uniform1f(paU.uC2,c.x0);g.uniform1f(paU.uA,1);g.uniform2f(paU.uL,mix(-H*.62,H*.85,t*t*(3-2*t)),t<1?H*.16*Math.sin(Math.min(1,t*1.5)*Math.PI):0);paCu(c.x0,0,W*.80,H*.62,0,0);paTr()}
+ /* el tapete cae sobre la mesa */{const t=lim((u-CA-.02)/.44);p3Fieltro();g.uniform1f(paU.uM,11);g.uniform1f(paU.uC2,c.x0);g.uniform1f(paU.uA,1);g.uniform2f(paU.uL,mix(-H*.62,H*.85,t*t*(3-2*t)),t<1?H*.16*Math.sin(Math.min(1,t*1.5)*Math.PI):0);paCu(c.x0,0,W*.80,H*.62,0,0);paTr()}
  if(u<CB)return;const L=[];for(let i=0;i<32;i++){const p=p3Pose(i,u);if(p&&p.y<H*.95&&p.y>-H*1.6&&Math.abs(p.x-cx)<W*.9)L.push([p.o,i,p])}L.sort((a,b)=>a[0]-b[0]);
  for(const[,i,p]of L){const T=paQ['c'+i];if(T)paPapel(T,p.w,{...PA0,ct:.03,cb:.05,...p},paSv>0?(i===paSel?.25:mix(.10,-.66,paSv)):.10)}}
 /* el golpe de la baraja y de las tres negras */
