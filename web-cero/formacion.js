@@ -15,7 +15,7 @@ const wClip=(e,p)=>{if(p>=1)return'none';const P=(...a)=>'polygon('+a.map(([x,y]
 const wCub=(e,p,x,y)=>p>=1||(e==='u'?y>H*(1-p)-H*.34*Math.sin(3.1416*p)*(1-Math.abs(x/W*2-1)**2)*.5:e==='k'?y>H*(1-wK(Math.min(NC-1,Math.floor(x/W*NC)),p)):e==='f'?x>W*(1-wF(Math.min(NF-1,Math.floor(y/H*NF)),p)):Math.hypot(x-foP[0],y-foP[1])<p*p*p*Math.hypot(W,H));
 const wP=(k,u)=>EN[k]?sua((u-FR[k][0]+PRE)/DUR):u>=FR[k][0]?1:0,foVi=[];
 const FO=[{a:2012},
- {a:2012,t:['Grado','*medio.'],s:'Empiezo mi formación en la Escuela de Hostelería de Castelldefels.|Dos grados a la vez.',n:'dormir,|ya dormiré'},
+ {a:2012,t:['Grado','*medio.'],s:'Empecé mi formación en la Escuela de Hostelería de Castelldefels.|Dos grados a la vez.',n:'dormir,|ya dormiría'},
  {a:2015,t:['Grado','*superior.'],s:'Dirección de cocina.|Institut Martí Dot.',n:'un escalón|más',izq:1},
  {a:2017,m:['Aponiente','ABaC','Hotel Arts'],s:'Un año aprendiendo de los grandes.'},
  {a:2018,t:['*Máster.'],s:'Administración de negocios gastronómicos.|CETT.'},
@@ -36,8 +36,8 @@ function foMedir(){fo.style.height=H*(1+FT*FU)+'px';const m=W<700,pad=M.pad,an=W
  foS.forEach((s,i)=>{if(!s)return;if(s.n)s.n.style.fontSize=(m?25:lim(W*.0205,24,40))+'px';if(s.s)s.s.style.fontSize=(m?19:lim(Math.max(W*.0225,H*.0205),20,40))+'px';
   if(s.h.length){const T=s.h[0].parentNode;T.style.fontSize='100px';const wd=Math.max(...s.h.map(h=>h.offsetWidth)),li=m?FO[i].t.length:1,cap=i===1?(m?Math.min(H*.155,(H-376)/4):H*.30):i===5?H*(m?.13:.25):H*(m?.19:.38);const g=s.g=Math.min(an/wd*100*(m?1:.94)*(i===2&&!m?.93:1),cap);T.style.fontSize=g+'px';s.lh=g*li;s.an=s.h[0].offsetWidth;s.ba=i===2?g*(m?.30:.62):0;s.y=i===5?(m?150:H*.17):(H-s.lh*(i===1?2:1)-s.ba-(s.s?s.s.offsetHeight+H*.05:0))/2+(m?6:H*.02);if(m&&i===1)s.y=Math.max(s.y,152);
    if(i===4)s.q[0].forEach(l=>{l.textContent=l._c=l._c||l.textContent;l.style.width='auto';l.style.width=l.offsetWidth/g+'em'})}
-  if(s.m.length){const z=s.g=Math.min(H*.158,W*(m?.30:.2));s.m.forEach(p=>p.style.fontSize=z+'px');s.m[0].parentNode.style.top=H*.085+'px'}
-  if(s.s){s.s.style.top=(s.m.length?H*.085+s.g*.98*5+H*.022:s.y+s.lh*(i===1?2:1)+s.ba+H*.045)+'px'}});
+  if(s.m.length){const z=s.g=Math.min(H*(m?.158:.147),W*(m?.30:.2));s.m.forEach(p=>p.style.fontSize=z+'px');s.m[0].parentNode.style.top=H*(m?.085:.075)+'px'}
+  if(s.s){s.s.style.top=(s.m.length?H*(m?.085:.075)+s.g*.98*5+H*.014:s.y+s.lh*(i===1?2:1)+s.ba+H*.045)+'px'}});
  const p=foS[5].e.querySelectorAll('.pi');p.forEach(x=>x.style.fontSize=(m?21:lim(W*.029,22,54))+'px');piVaciar();caMedir();{const h=foS[5].h[0],q=puntoDe(h,foS[5].g,1);foPt={6:[(W-foS[5].an)/2+q[0],foS[5].y+q[1],q[2]],10:G9()}}}
 
 function foPinta(u,dt){foT+=dt;const m=W<700,pad=M.pad;

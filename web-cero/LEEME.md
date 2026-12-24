@@ -132,3 +132,11 @@ Cada paso va numerado (1, 2, 3… hasta hoy) y tiene su mundo:
 - Datos del dueño: UN AÑO de prácticas (Aponiente, ABaC y Hotel Arts); fuera del 22 al 26 (el año avanza mientras se llena el panel); «mejor versión» ya es 2026; «Pero… saber cocinar no basta.»
 - Fotos ampliadas con Real-ESRGAN desde los ORIGINALES (`fotos-herramientas/`: sr.py amplía, monta.py suma el etalonaje aprobado y un grano fino): retrato 2737x2016, food truck y local 2400x1350. La cara no se ha retocado. En la pizarra se corrigió la errata de la IA («BUREERS» → «BURGERS»).
 - Caritas y burger: Fluent Emoji 3D (Microsoft, MIT) en `caras/`; iguales en todos los aparatos. Nada de emojis del sistema.
+
+## La película y Mentalidad · 1.ª toma (24/12)
+- **NORMA para los SEIS apartados (dueño): se entra y solo hay que mirar.** `pelicula.js`: el tiempo mueve el scroll según un guion por apartado (`guion0`, `guion1`: capítulos → [posición, segundos]); botones atrás / pausar-seguir / adelante; rueda, dedo o flechas y manda la persona; espacio pausa. Con «reducir movimiento» no arranca sola. Trayectoria 87 s, Mentalidad 53 s. Un apartado nuevo = su `guionN` + `peInicia(...)` + `peY()`.
+- **NORMA: la historia se cuenta en PASADO hasta llegar a hoy.**
+- **Mentalidad** (`mentalidad.js`). 1-2 copia de **minhpham.design**: la frase se enciende palabra a palabra y un círculo enseña OTRA frase debajo; aquí el círculo es el punto final verde, que crece y vuelve a ser punto; con ratón, la lente lo sigue. En la última solo cambia una palabra (único/raro). 3 copia de **mugaritz.com/about**: la página baja y se parte; al abrir un lado, su color cubre la pantalla y sale una frase a mano.
+- ⚠️ La **máquina de escribir está RESERVADA para El libro** (dueño): no usarla en otro sitio.
+- Frases propuestas por nosotros, pendientes de su visto bueno: las cuatro de debajo de la lente, los siete pares de palabras y las dos frases a mano.
+- Pruebas (en el scratchpad de la sesión): `peli.mjs` (película y botones, pc y móvil), `pisa.mjs` (que el reproductor no pise textos, 4 tamaños), `todoreal.mjs`.
