@@ -195,3 +195,18 @@ Es potente a la vista, pero **no se entiende paso a paso ni da ganas de comprar*
 - **Fuera «Cocina / Sala»** como resumen del programa: entran muchos más factores. El pase es donde se juntan cocina y sala, y hay una figura que supervisa que todo salga (jefe de cocina a un lado, maître al otro). Esa figura, en el negocio entero, es Marcos.
 - Ideas de otras webs: una frase narrada cada vez sobre una escena continua (ivress.co.jp, solo leída: no dejó pasar de la carga) y una marca siempre visible de dónde estás (aquí, un calendario: hoy · antes · día 1 · día 2 · cuatro semanas · final).
 - El guion nuevo está en el documento privado del método. Pedidas 9 fotos.
+
+### El Pase se rehace POR ETAPAS (24/12, noche). OK del dueño
+**No se pasa de etapa hasta que el dueño le ponga un 9.** Se publica cada una en la vista previa; por detrás sigue lo antiguo.
+1. **Qué es y para quién** (HECHA, `pase1.js`, pendiente de nota). Texto dictado por él. Cada frase hace lo que dice:
+   título = ventana a los platos que pasan y el último sale y es el punto final · «de arriba abajo» = barrido de escáner · a «falla» se le cae la última letra y las manos del cocinero la ponen · «es para ti si…» = cuatro hojas que se apilan (formato de truus.co): lista como una carta, «dar más» crece y «orden» se ordena, nota a mano, y a «excusas» le dan tres mordiscos a la vez que se acaba el plato. Sin culpar a nadie.
+2. **El cambio en 30 días**: «ahora te enseño cómo pasar, en 30 días, de ir tirando a ir a por todas». La foto de las facturas y la de la mesa puesta son la MISMA mesa.
+3. **Las áreas**: ⚠️ las de Kosno (documento privado), NO las seis genéricas. Baraja que se abre en abanico y se gira (formato de eduardbodak.com).
+4. **Fases 1-3**: cliente misterioso, reunión inicial, evaluación con nota.
+5. **Fases 4-6**: plan de acción, acompañamiento, cierre (vuelvo sin avisar).
+6. **Que quiera comprar**: lo que gana, la cuenta, la garantía y el botón.
+7. **Remate**: idiomas, tamaños y velocidad.
+- Lo que se quita al llegar a su etapa: la prueba de presión y las 32 piezas tal como están.
+- `fotos-herramientas/pinzas.py`: las mismas manos sin la hierba, con la punta de las pinzas rehecha. `camarero.webp` ya no se usa (se guarda por si vuelve).
+- **Arranque**: la escena se prepara a oscuras (`paLi`) y lo demás se sube a la gráfica solo en los momentos quietos (`paQu`), con las fotos descomprimidas fuera del hilo principal. Sin eso, un móvil flojo daba tirones de medio segundo.
+- **Pruebas**: `inspector.mjs W H idioma f etapa1` (solo esta etapa) · `pase.mjs` tarda algo más de un minuto en PC: un límite de 60 s la corta y parece que la página se cae.

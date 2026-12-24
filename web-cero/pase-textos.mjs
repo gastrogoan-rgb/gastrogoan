@@ -5,7 +5,7 @@ const X={precio:'950 €',app:'300 €',mant:'75 €'};/* ⚠️ precios: solo a
 const N='\u00a0',b={b:1};
 export const PASE={
 es:{
- C:{ti:'El *Pase.*',p1:'En cocina, el pase es donde el jefe mira cada plato *antes de que salga.*',p2:'Lo que no está bien, *vuelve.*',p3:'Yo hago lo mismo *con tu negocio.*',pq:'Es para ti *si…*',li:['Llenas, y a final de mes no queda nada.','Si tú no estás, no sale.','Cada día apagas el mismo fuego.','Cierras sin saber si has ganado.'],oj:'Que tu negocio gane dinero *sin que tú estés en todo.*',oe:'El objetivo',co:'Cocina',sa:'Sala'},
+ C:{ti:'El *Pase.*',su:'Proceso de transformación de negocios *gastronómicos.*',a:`En${N}un${N}mes miro_tu_negocio *de${N}arriba_abajo,*`,b:'te digo qué *fall~a~*',c:`y${N}lo${N}arreglamos *juntos.*`,pq:'Es para ti *si…*',h1:'Tienes un negocio *gastronómico.*',li:['Bar','Cafetería','Restaurante','Catering','Hotel…'],m:[['Sientes que puede','dar más'],['o que necesita','orden']],h3:`Te${N}comprometes con${N}el${N}cambio y${N}le${N}pones *tiempo${N}y${N}dinero.*`,n3:'las dos|cosas, ¿eh?',h4:'Tienes más *hambre* que *excusas.*'},
  T:[[`Entra un tiquet. *Mesa${N}7, una${N}persona.*`,'',''],
   [`El chef lo marcha. *Como${N}uno${N}más.*`,'Nadie sabe quién hay en la mesa 7.',''],
   ['La mesa 7 *soy yo.*','Como y pago como uno más, sin avisar a nadie. Y apunto lo que tú ya no ves.','Fase 1 · Cliente misterioso'],
@@ -39,7 +39,7 @@ es:{
  /* ⚠️ la garantía es una PROPUESTA: falta que el dueño la confirme */
  F:{e:'La garantía',h:'Si no está bien, *vuelve.*',p:'Si al cerrar tus tres prioridades no están en marcha, sigo contigo sin cobrarte hasta que lo estén.',b:'Marchar',d:'Antes, tengo dudas',m:'Después, si quieres, seguimos: '+X.mant+' + IVA al mes.',wb:'Hola Marcos, quiero El Pase para mi local.',wd:'Hola Marcos, tengo dudas sobre El Pase.'}},
 ca:{
- C:{ti:'El *Pase.*',p1:'A la cuina, el pase és on el cap mira cada plat *abans que surti.*',p2:'El que no està bé, *torna.*',p3:'Jo faig el mateix *amb el teu negoci.*',pq:'És per a tu *si…*',li:['Omples, i a final de mes no queda res.','Si tu no hi ets, no surt.','Cada dia apagues el mateix foc.','Tanques sense saber si has guanyat.'],oj:'Que el teu negoci guanyi diners *sense que hi siguis sempre.*',oe:'L’objectiu',co:'Cuina',sa:'Sala'},
+ C:{ti:'El *Pase.*',su:'Procés de transformació de negocis *gastronòmics.*',a:`En${N}un${N}mes miro_el_teu_negoci *de${N}dalt_a${N}baix,*`,b:'et dic què *fall~a~*',c:`i${N}ho${N}arreglem *junts.*`,pq:'És per a tu *si…*',h1:'Tens un negoci *gastronòmic.*',li:['Bar','Cafeteria','Restaurant','Càtering','Hotel…'],m:[['Sents que pot','donar més'],['o que necessita','ordre']],h3:`Et${N}compromets amb${N}el${N}canvi i${N}hi${N}poses *temps${N}i${N}diners.*`,n3:'les dues|coses, eh?',h4:'Tens més *gana* que *excuses.*'},
  T:[[`Entra un tiquet. *Taula${N}7, una${N}persona.*`,'',''],
   [`El xef el marxa. *Com${N}un${N}més.*`,'Ningú sap qui hi ha a la taula 7.',''],
   ['La taula 7 *soc jo.*','Menjo i pago com un més, sense avisar ningú. I apunto el que tu ja no veus.','Fase 1 · Client misteriós'],
@@ -72,7 +72,7 @@ ca:{
  V:[['A la butxaca',['Saps quant guanyes cada mes, no a final d’any.','Veus per on se t’escapen els diners i ho tanques.','Vens el que et deixa, no el que més es demana.']],['A la teva vida',['Deixes d’apagar focs i comences a dirigir.','Un equip que sap què fer sense preguntar-te.','Recuperes temps per als teus.']]],
  F:{e:'La garantia',h:'Si no està bé, *torna.*',p:'Si en tancar les teves tres prioritats no estan en marxa, continuo amb tu sense cobrar-te fins que ho estiguin.',b:'Marxant',d:'Abans, tinc dubtes',m:'Després, si vols, continuem: '+X.mant+' + IVA al mes.',wb:'Hola Marcos, vull El Pase per al meu local.',wd:'Hola Marcos, tinc dubtes sobre El Pase.'}},
 en:{
- C:{ti:'The *Pass.*',p1:'In a kitchen, the pass is where the head chef checks every plate *before it goes out.*',p2:'If it’s not right, *it goes back.*',p3:'I do the same *with your business.*',pq:'It’s for you *if…*',li:['You’re full, and there’s nothing left at month end.','If you’re not there, it doesn’t happen.','Every day you put out the same fire.','You close not knowing if you made money.'],oj:'A business that makes money *without you being everywhere.*',oe:'The goal',co:'Kitchen',sa:'Floor'},
+ C:{ti:'The *Pass.*',su:'A transformation process for *food businesses.*',a:`In${N}one${N}month I${N}look_at_your_business *from${N}top_to${N}bottom,*`,b:'tell you what’s *broke~n~*',c:`and${N}we${N}fix${N}it *together.*`,pq:'It’s for you *if…*',h1:'You run a *food business.*',li:['Bar','Café','Restaurant','Catering','Hotel…'],m:[['You feel it can','do more'],['or that it needs','order']],h3:`You’re${N}committed to${N}the${N}change and${N}you’ll${N}put${N}in *time${N}and${N}money.*`,n3:'both of|them, eh?',h4:'You have more *hunger* than *excuses.*'},
  T:[[`An order comes in. *Table${N}7, one${N}person.*`,'',''],
   [`The chef fires it. *Just${N}another${N}guest.*`,'Nobody knows who’s at table 7.',''],
   ['Table 7 *is me.*','I eat and pay like anyone else, without telling a soul. And I note what you no longer see.','Phase 1 · Mystery guest'],

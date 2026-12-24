@@ -1,0 +1,7 @@
+// cuánto tarda en prepararse El Pase y cuántos papeles quedan listos antes del show, con el procesador frenado x4
+import {createRequire} from 'node:module'; const pp=createRequire('/home/user/gastrogoan/')('puppeteer-core');
+const b=await (pp.default||pp).launch({executablePath:'/opt/pw-browsers/chromium-1194/chrome-linux/chrome',args:['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'],headless:true});
+const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));await p.setViewport({width:390,height:780,isMobile:true,hasTouch:true,deviceScaleFactor:2});await p.goto('http://localhost:8950/web-cero/');await p.waitForFunction("document.getElementById('logo').style.pointerEvents==='auto'",{timeout:40000});
+await p.emulateCPUThrottling(4);await p.evaluate(()=>{window.L=[];let a=performance.now();const f=t=>{const n=performance.now();L.push([ggPeli.t||0,n-a]);a=n;requestAnimationFrame(f)};requestAnimationFrame(f)});
+const h=await p.$$('.hueco');await h[3].tap();await p.waitForFunction("!document.getElementById('pel').hidden",{timeout:40000});await p.waitForFunction('ggPaL()');await new Promise(r=>setTimeout(r,30000));
+console.log(await p.evaluate(()=>{const g=L.filter(x=>x[0]>.05),o=g.map(x=>x[1]).sort((a,b)=>b-a);return 'peores saltos (ms): '+o.slice(0,8).map(x=>x.toFixed(0)).join(' ')+' en t='+g.slice().sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>x[0].toFixed(1)).join(' ')+' · mediana '+o[o.length>>1].toFixed(0)}));await b.close();

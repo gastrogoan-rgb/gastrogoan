@@ -1,13 +1,13 @@
 /* ══ EL PASE ══ La asesoría, contada como un pase de cocina (idea del dueño, 24/12). Es el apartado más importante de la web.
-   1 CONTEXTO · la pantalla se parte en dos: arriba la cocina (negro), abajo la sala (blanco). La raya es EL PASE: todo lo que se lee la cruza y el camarero lo lleva y lo trae.
+   1 QUÉ ES Y PARA QUIÉN · en pase1.js (etapa 1 del rehecho del 24/12: el dueño puntúa cada etapa antes de pasar a la siguiente).
    2 EL SHOW · el blanco se encoge y es el papel de un tiquet. La cámara viaja por el acero (referencia del dueño: 2025.oceanx.org, un barco que navega por paradas): entra el tiquet,
      el chef lo marcha, la mesa 7 se lo come (soy yo, el cliente misterioso), los dos días, las 32 piezas, las tres prioridades, el plan, las cuatro semanas y el dueño que cierra.
    3 LA CUENTA · lo que ganas, el precio como cuenta de restaurante y la garantía: «Si no está bien, vuelve».
    El método sale del ajedrez de Kosno, pero aquí se cuenta como un restaurante. Fotos: ChatGPT, del dueño (fotos-herramientas/pase.py).
    ⚠️ Precio, mantenimiento y app: en pase-textos.mjs. La garantía es una PROPUESTA pendiente de que el dueño la confirme. */
 const pa=$('pa'),paL=pa.firstElementChild,paG=$('paG'),paS=$('paS'),paN=$('paN'),paB=$('paB'),paA=$('paA'),paNo=$('paNo'),paF=$('paF'),paFh=$('paFh'),paFp=$('paFp'),paFb=$('paFb'),paFd=$('paFd'),paFm=$('paFm'),
- /* contexto */ KA=1.35,KB=2.65,KC=4.15,KD=5.5,KE=7.9,KT=9.2,
- /* paradas  */ F1=10,F2=F1+1.8,F3=F2+2.6,F4=F3+3.3,F5=F4+2.7,F6=F5+8.5,F7=F6+2.4,F8=F7+2.5,F9=F8+3.0,F10=F9+4.1,F11=F10+3.0,PZ=F11+3.0;
+ /* etapa 1  */ KA=1.80,KB=KA+1.62,KC=KB+2.86,KD=KC+1.78,KE=KD+1.72,KF=KE+1.42,KT=KF+2.05,
+ /* paradas  */ F1=KT+.8,F2=F1+1.8,F3=F2+2.6,F4=F3+3.3,F5=F4+2.7,F6=F5+8.5,F7=F6+2.4,F8=F7+2.5,F9=F8+3.0,F10=F9+4.1,F11=F10+3.0,PZ=F11+3.0;
 /* ── textos: en pase-textos.mjs, en los tres idiomas ── */
 const PA_I={{PA_TXT}},PA_C=PA_I.C,PA_K=PA_I.K,PA_3=PA_I[3],PA_W=PA_I.W,PA_NOTA=PA_I.nota,PA_P=PA_I.P,PA_V=PA_I.V;
 /* desde · hasta · sitio (l al lado · a arriba · b abajo); el texto va delante: título, apoyo, fase */
@@ -16,9 +16,7 @@ const PA_T=[[F1+.2,F2-.05,'l'],[F2+.35,F3-.25,'l'],[F3+1.0,F4-.2,'b'],[F4+.35,F5
 const PA_G=[[21,1,0],[22,4,1],[28,10,2]];
 /* ── piezas de la página ── */
 const paH=t=>{let n=0;return t.split(' ').map(p=>{if(p[0]==='*')n=1;const g=n;if(p.endsWith('*'))n=0;let x=p.replace(/\*/g,''),f='';if(/[^.]\.$/.test(x)&&g){x=x.slice(0,-1);f='<i class="pto"></i>'}return g?`<b>${x}${f}</b>`:x}).join(' ')};
-/* cada texto del contexto vive dos veces: blanco sobre negro y negro sobre blanco. La raya decide cuál se ve */
-const paUno=(p,c,h)=>{const e=document.createElement('div');e.className='pa-t '+c;e.innerHTML=h;p.append(e);return e},paDos=(c,h)=>[paN,paB].map(p=>paUno(p,c,h));
-const paTi=paDos('gr',paH(PA_C.ti)),paP=['p1','p2','p3'].map(k=>paDos('ce',paH(PA_C[k]))),paPq=[paUno(paN,'ce',paH(PA_C.pq))],paLi=PA_C.li.map(t=>[paUno(paB,'ce',t)]),paOj=[paUno(paB,'ce',paH(PA_C.oj))],paOe=[paUno(paN,'ce eq',PA_C.oe)],paCo=[paUno(paN,'eq',PA_C.co)],paSa=[paUno(paB,'eq',PA_C.sa)];
+const paUno=(p,c,h)=>{const e=document.createElement('div');e.className='pa-t '+c;e.innerHTML=h;p.append(e);return e};
 const paVa=PA_V.map(([t,l],i)=>paUno(i?paB:paN,'va',`<h4>${t}<i class="pto"></i></h4><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul>`));
 paS.innerHTML=PA_T.map(t=>`<div class="pa-g ${t[4]}"><em>${t[5]}</em><h3 aria-label="${t[0].replace(/\*/g,'')}"></h3><p>${t[1]}</p></div>`).join('')+'<div class="pa-g a"><em></em><h3></h3><p></p></div>';
 const paGs=[...paS.children].map((e,i)=>({e,m:e.children[0],h:e.children[1],p:e.children[2],t:PA_T[i]})),paPz=paGs.pop();
@@ -27,7 +25,8 @@ const paGs=[...paS.children].map((e,i)=>({e,m:e.children[0],h:e.children[1],p:e.
 let paV=0,paO=1,paPo=0,paM=null,paTe=0,paSel=-1,paSv=0,paDt=0;const paQ={},paR={x:0,y:0,sx:0,sy:0};
 /* ── fotos ── */
 const PA_F={acero:'{{PA_ACERO}}',plato0:'{{PA_PLATO0}}',plato1:'{{PA_PLATO1}}',plato2:'{{PA_PLATO2}}',manos:'{{PA_MANOS}}',mesa7:'{{PA_MESA7}}',cierre:'{{PA_CIERRE}}'},paFo={};
-const paCarga=()=>{if(paFo.acero)return;paA.src='{{PA_CAMARERO}}';for(const k in PA_F){const i=paFo[k]={im:new Image(),ar:1};i.im.onload=()=>{i.c=i.im;i.ar=i.im.naturalHeight/i.im.naturalWidth};i.im.src=PA_F[k]}};
+const paCarga=()=>{if(paFo.acero)return;paA.src='{{PA_PINZAS}}';p1Im.src=p1P.firstChild.src=PA_F.plato1;p1P.lastChild.src=PA_F.plato2;for(const k in PA_F){const i=paFo[k]={ar:1},va=(c,w,h)=>{i.ar=h/w;i.c=c},pl=()=>{const m=new Image();m.onload=()=>va(m,m.naturalWidth,m.naturalHeight);m.src=PA_F[k]};
+ /* se descomprime fuera del hilo principal: si no, cada foto es un tirón */if(self.createImageBitmap)fetch(PA_F[k]).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>createImageBitmap(b,{premultiplyAlpha:'premultiply'})).then(b=>va(b,b.width,b.height)).catch(pl);else pl()}};
 /* ── imprimir tiquets: cada uno es un lienzo ── */
 let paGr;const paRu=()=>{if(paGr)return paGr;const c=paGr=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),d=g.createImageData(256,256);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=10}g.putImageData(d,0,0);return c};
 function paImp(id,ls,o={}){const co=o.co||27,TW=o.tw||640,mx=o.mx||44,fs=o.fs||(TW-2*mx)/co/.6,lh=fs*1.46,K=o.k||1,neg=o.neg;let y=o.my==null?mx+4:o.my;const ops=[];
@@ -92,14 +91,8 @@ function paArma(p,t,an,al,f,min){let n=0;const W0=t.split(' '),w=W0.map((q,i)=>{
 const paCabe=(es,f,al,min=15)=>{for(let i=0;i<50;i++){es.forEach(e=>e.style.fontSize=f+'px');if(es[0].offsetHeight<=al&&es[0].scrollWidth<=es[0].clientWidth+1||f<=min)break;f*=.96}es.forEach(e=>e._h=e.offsetHeight);return f};
 /* ── medidas ── */
 function paMedir(){const m=W<H*1.05,ph=W<700,baj=!m&&H<480,tb=m&&!ph,pie=M.pad+44;pa.classList.toggle('ver',m);pa.style.setProperty('--alto',H+'px');paL.style.height=H*(1+PZ*MU)+'px';
- const G=paM={m,ph,baj,pie,sy:M.pad+(ph?38:baj?30:42),OO:Math.max(W*1.3,m?H*.55+W*.87:0),X:m?0:W*.225,L0:H*(m?.60:.61)};
- /* contexto */
- const an=W-2*M.pad;{let q=Math.min(W*.255,H*.60);for(let i=0;i<20;i++){paTi[0].style.fontSize=q+'px';if(paTi[0].scrollWidth<=paTi[0].clientWidth+1)break;q*=.96}paTi[1].style.fontSize=q+'px'}for(const e of paP)for(const x of e)x.style.left=x.style.right=(m?M.pad:W*.075)+'px';paTi.forEach(e=>e._h=e.offsetHeight);
- G.wA=m?Math.min(W*.80,H*.42):Math.min(W*.36,H*.72);paA.style.width=G.wA+'px';G.hA=G.wA*1238/860;G.ri=G.hA*.0205;G.fo=G.hA*.080;
- const fp=ph?W*.098:tb?W*.080:lim(W*.054,26,112),zp=G.L0-(ph?64:M.pad+34);let f=fp;for(const e of paP)f=Math.min(f,paCabe(e,f,zp*.86));for(const e of paP){e.forEach(x=>{x.style.fontSize=f+'px';x._h=x.offsetHeight})}
- for(const e of[paCo[0],paSa[0]]){e.style.textAlign=m?'center':'';e.style.fontSize=(ph?15:tb?W*.024:lim(W*.0135,15,26))+'px';e._h=e.offsetHeight}
- G.L1=H*(m?.24:.27);paCabe(paPq,ph?W*.115:tb?W*.10:lim(W*.062,30,120),G.L1*.62);G.zl=[G.L1+(ph?12:H*.022),H-pie-14];const hs=(G.zl[1]-G.zl[0])/4;let fl=ph?W*.066:tb?W*.054:lim(W*.034,19,68);for(const e of paLi)fl=paCabe(e,fl,hs*.92,14);for(const e of paLi){e[0].style.fontSize=fl+'px';e[0]._h=e[0].offsetHeight}G.hs=hs;
- G.L2=H*(m?.17:.16);paCabe(paOe,ph?W*.058:tb?W*.040:lim(W*.022,18,42),G.L2*.5);paCabe(paOj,ph?W*.125:tb?W*.112:lim(W*.075,30,150),(H-G.L2-pie)*.74);
+ const G=paM={m,ph,baj,pie,sy:M.pad+(ph?38:baj?30:42),OO:Math.max(W*1.3,m?H*.55+W*.87:0),X:m?0:W*.225};
+ const an=W-2*M.pad;p1Medir(G);
  /* lo que ganas */
  paVa.forEach((e,i)=>{const y0=i?H/2+(ph?14:H*.03):M.pad+(ph?34:baj?26:30),y1=i?H-pie-10:H/2-(ph?12:H*.03);let q=m?lim(W*(tb?.036:.051),14,46):lim(Math.min(W*.0215,H*.039),13,44);for(let k=0;k<30;k++){e.style.fontSize=q+'px';if(e.offsetHeight<=y1-y0)break;q*=.96}e._h=e.offsetHeight;e._y=y0+(y1-y0-e._h)/2});
  /* tiquets: se imprimen una vez a la resolución que toca */
@@ -133,32 +126,19 @@ function paMedir(){const m=W<H*1.05,ph=W<700,baj=!m&&H<480,tb=m&&!ph,pie=M.pad+4
  for(const g of paGs){const z=zt[g.t[4]];g.e.style.left=z.x+'px';const h=g.e.offsetHeight;g.e.style.top=(g.t[4]==='l'&&!m?z.y+(z.h-h)*.46:g.t[4]==='a'?z.y+Math.max(0,(z.h-h)*.5):z.y+Math.max(0,(z.h-h)*(m?.25:.6)))+'px'}
  {const z=zt.a;paPz.e.style.left=z.x+'px';paPz.e.style.width=z.w+'px';paPz.p.style.fontSize=sb+'px';paPz.m.style.fontSize=sb*.92+'px';G.za=z;G.fa=fz.a;paPz._i=-1}
  paNo.style.fontSize=(ph?lim(W*.048,15,21):tb?W*.040:lim(W*.0205,17,40))+'px';/* que quepa entre el cuchillo y el borde */tecla(paNo.firstChild,PA_NOTA,99);const nw=paNo.offsetWidth,nx=W*(m?.415:.19);if(nw>nx)paNo.style.fontSize=parseFloat(paNo.style.fontSize)*nx/nw+'px'}
-let paIk='',paTq=0;Promise.all(['400 40px TQ','500 40px TQ','40px MANO'].map(f=>document.fonts.load(f,'aÁ1'))).then(()=>{paTq=1;if(paV>0)paMedir()});
+let paIk='',paTq=0,paQu=true,paLi=false,paEs=0;Promise.all(['400 40px TQ','500 40px TQ','40px MANO'].map(f=>document.fonts.load(f,'aÁ1'))).then(()=>{paTq=1;if(paV>0)paMedir()});
 /* ── posición de la raya y del papel blanco ── */
 const paPo2=(e,y,v=1)=>e.forEach(x=>{const k=v>0?y.toFixed(1)+'|'+v.toFixed(2):'';if(x._k===k)return;x._k=k;x.style.visibility=v>0?'visible':'hidden';if(v>0){x.style.transform=`translateY(${y.toFixed(1)}px)`;x.style.opacity=v}});
 /* papel que sale a tirones, línea a línea */
 const paTir=(t,n)=>{t=lim(t)*n;const k=Math.floor(t);return Math.min(1,(k+sua((t-k)*1.7))/n)};
 function paPinta(u,dt){const G=paM,m=G.m,ea=(a,d)=>sua((u-a)/d),eo=(a,d)=>oq((u-a)/d),ei=(a,d)=>{const t=lim((u-a)/d);return t*t};pa.style.opacity=paO;paTe+=dt;paDt=dt;
  /* ── la raya ── */
- let L=H+4;L=mix(L,H/2,ea(.55,.55));L=mix(L,G.L0,ea(KA-.05,.5));L=mix(L,G.L1,ea(KD+.05,.5));L=mix(L,G.L2,ea(KE,.5));L=mix(L,G.sy,ea(KT-.05,.5));L=mix(L,-6,ea(F2-.15,.45));if(u>F10-.2)L=mix(-6,H/2,ea(F10+.12,.46));if(u>F11-.1){L=mix(H/2,G.sy,ea(F11,.5))}
+ let L=p1L4(u,ea,eo);L=mix(L,-6,ea(F2-.15,.45));if(u>F10-.2)L=mix(-6,H/2,ea(F10+.12,.46));if(u>F11-.1){L=mix(H/2,G.sy,ea(F11,.5))}
  let R=[0,L,W,H],bl=1;const X1=W/2+G.X;if(u>KT){const t=ea(KT+.05,.55);R=[mix(0,X1-G.wM/2,t),L,mix(W,X1+G.wM/2,t),H];bl=u<KT+.75?1-lim((u-KT-.62)/.10):0}
  if(u>F10-.2){const q=G.r28,t=ea(F10,.55);R=q&&u<F10+.6?[mix(q[0],0,t),mix(q[1],H/2,ea(F10+.20,.38)),mix(q[2],W,t),mix(q[3],H,t)]:[0,L,W,H];bl=u>F10-.02?1:0;if(u<F10+.6)L=Math.min(L,R[1])}
  if(u>F11){const t=ea(F11+.05,.55),w=G.cu.w,X2=W/2+G.xc;R=[mix(0,X2-w/2,t),L,mix(W,X2+w/2,t),H];bl=u<F11+.72?1-lim((u-F11-.62)/.10):0}
- paN.style.clipPath=`inset(0 0 ${Math.max(0,H-L).toFixed(1)}px 0)`;paN.style.visibility=L>-5?'visible':'hidden';paB.style.visibility=bl>0?'visible':'hidden';paB.style.opacity=bl;paB.style.clipPath=`inset(${R[1].toFixed(1)}px ${(W-R[2]).toFixed(1)}px ${(H-R[3]).toFixed(1)}px ${R[0].toFixed(1)}px)`;
- /* ── contexto ── */
- {const h=paTi[0]._h,t=ea(.05,.5),f=ei(KA-.10,.50);paPo2(paTi,H/2-h*.545+(1-t)*h*.18+f*H*1.1,u<KA+.45?t:0)}
- const lb=ea(1.0,.25)*(1-(m?ea(KA-.15,.1):ea(KD-.05,.2))),dy=m?paTi[0]._h*.62:G.ph?7:10;paPo2(paCo,L-paCo[0]._h-dy,lb);paPo2(paSa,L+dy,lb);
- /* el camarero: la bandeja (rim) marca dónde se apoya cada frase */
- {const fu=H+30,P=paP.map(e=>e[0]._h),gp=G.ph?14:H*.030,arr=G.L0,ab=Math.min(H-G.pie-10+gp,G.L0+(H-G.L0)*.5+P[2]/2+gp);let r=fu,y=[-1,-1,-1],v=[0,0,0];const a1=KA+.55;
-  /* 1 · la frase baja de cocina y se posa en el plato */if(u>KA+.05&&u<KB+.02){r=mix(fu,arr,eo(KA+.15,.55));const g=mix(-P[0]-20,arr-gp-P[0],sua(lim((u-KA-.1)/.5)));const re=u>a1?Math.sin(Math.min(1,(u-a1)/.35)*Math.PI*2)*Math.exp(-(u-a1)*9)*9:0;r+=re;y[0]=g+re;v[0]=1;const s=ei(KB-.42,.42);r+=s*(H-arr+P[0]+60);y[0]+=s*(H-arr+P[0]+60)}
-  /* 2 · sube desde la sala: vuelve a cocina */if(u>=KB+.02&&u<KC){const q=eo(KB+.05,.75),tp=G.ph?H*.40:H*.46;r=mix(H+P[1]+60,tp,q);y[1]=r-gp-P[1];v[1]=1;const s=ei(KC-.42,.42);y[1]-=s*(tp+40);r+=ea(KC-.36,.36)*(H-tp+60)}
-  /* 3 · sale por el pase y se queda en la sala */if(u>=KC&&u<KD+.1){const q=ea(KC,.42),b=ea(KC+.42,.55);r=mix(mix(fu,arr,eo(KC,.42)),ab,b);y[2]=mix(mix(-P[2]-20,arr-gp-P[2],q),ab-gp-P[2],b);v[2]=1;const s=ei(KD-.38,.42);r+=s*H*.8;y[2]+=s*H*.8}
-  paP.forEach((e,i)=>paPo2(e,y[i],v[i]));const vis=r<H+20;paA.style.visibility=vis?'visible':'hidden';if(vis)paA.style.transform=`translate(${((W-G.wA)/2).toFixed(1)}px,${(r-G.ri).toFixed(1)}px)`}
- /* para quién: cada frase sale del pase, como un tiquet */
- {const e=eo(KD+.2,.45),s=ei(KE-.1,.3);paPo2(paPq,mix(-paPq[0]._h-10,(G.L1+M.pad+12-paPq[0]._h)/2,e)-s*G.L1*1.2,u>KD+.15&&u<KE+.25?1:0);
-  paLi.forEach((q,i)=>{const h=q[0]._h,t0=KD+.45+(3-i)*.38,d=G.zl[0]+(i+.5)*G.hs-h/2,t=eo(t0,.5),x=ei(KE-.12+(3-i)*.05,.42);paPo2(q,mix(G.L1-h-6,d,t)+x*H,u>t0&&u<KE+.6?1:0)})}
- /* el objetivo */
- {const e=eo(KE+.30,.5),s=ea(KT-.12,.3),h=paOj[0]._h,z0=G.L2,z1=H-G.pie;paPo2(paOe,mix(-paOe[0]._h-8,(G.L2+(G.ph?26:M.pad*.4)-paOe[0]._h)/2,e)-s*G.L2,u>KE+.25&&u<KT+.3?1:0);paPo2(paOj,mix(L-h,z0+(z1-z0-h)/2,eo(KE+.38,.6))+ei(KT-.14,.34)*H,u>KE+.38&&u<KT+.3?1:0)}
+ paN.style.clipPath=`inset(0 0 ${Math.max(0,H-L).toFixed(1)}px 0)`;G.Ln=L;paB.style.visibility=bl>0?'visible':'hidden';paB.style.opacity=bl;paB.style.clipPath=`inset(${R[1].toFixed(1)}px ${(W-R[2]).toFixed(1)}px ${(H-R[3]).toFixed(1)}px ${R[0].toFixed(1)}px)`;
+ p1Pinta(u,ea,eo,ei);
  /* lo que ganas */
  paVa.forEach((e,i)=>{const k=ea(F10+.42+i*.5,.3)*(1-ea(F11-.18,.18));paPo2([e],e._y+(1-ea(F10+.42+i*.5,.4))*18*(i?-1:1)*-1,k);if(k>0)[...e.lastChild.children].forEach((q,j)=>{const a=ea(F10+.62+i*.5+j*.14,.28);if(q._a!==a){q._a=a;q.style.opacity=a;q.style.transform=a<1?`translateY(${((1-a)*.6).toFixed(2)}em)`:''}})});
  /* ── títulos sobre el acero ── */
@@ -169,19 +149,20 @@ function paPinta(u,dt){const G=paM,m=G.m,ea=(a,d)=>sua((u-a)/d),eo=(a,d)=>oq((u-
  {const t=u-F3-1.55,o=(1-ea(F4-.25,.2))*(t>0?1:0);paNo.style.opacity=o;if(o>0){tecla(paNo.firstChild,PA_NOTA,quieto?99:Math.floor(t/1.05*52));flecha(paNo,sua((t-.95)/.25))}}
  /* ── final ── */
  {const t0=F11+(m?2.15:1.55);[...paF.children].forEach((e,i)=>{const k=sua((u-t0-i*.13)/.4);e.style.opacity=k.toFixed(3);e.style.visibility=k>0?'visible':'hidden';e.style.transform=k<1?`translateY(${((1-k)*16).toFixed(1)}px)`:''})}
- $('volver').style.color='#fff';if(u<KT-.1)paCalienta();
- if(u>KT-.1&&(u<F10+.62||u>F11-.02))paDib(u,dt);paG.style.visibility=u>KT-.1?'visible':'hidden'}
+ $('volver').style.color='#fff';if(u<KT-.1&&(paQu||u>KF))paCalienta();
+ const ve=u<1.42;if(ve||u>KT-.1&&(u<F10+.62||u>F11-.02))paDib(u,dt);paG.style.visibility=ve||u>KT-.1?'visible':'hidden'}
 /* mientras se lee el contexto, se van subiendo los papeles y las fotos a la gráfica, de uno en uno: así el show no da tirones */
 function paCalienta(){if(!paW)paCrea();if(!paW)return;for(const k in paFo){const F=paFo[k];if(F.c&&!F.tx){paTex(F,0,k==='acero');return}}for(const k in paQ){const T=paQ[k];if(T.c&&!T.tx){paTex(T);return}}}
 /* ── la escena ── */
 function paDib(u,dt){if(!paW)paCrea();const g=paW,G=paM,m=G.m,ea=(a,d)=>sua((u-a)/d);if(!g||!paFo.acero||!paFo.acero.c)return;
- /* si el aparato no llega, baja la resolución */paLe=mix(paLe,dt*1000||16,.06);if(paLe>27&&paCa>1&&!document.hidden){paCa-=.5;paLe=16}const K=Math.min(devicePixelRatio||1,paCa),cw=Math.round(W*K),ch=Math.round(H*K);if(paG.width!==cw||paG.height!==ch){paG.width=cw;paG.height=ch}g.viewport(0,0,cw,ch);
+ /* si el aparato no llega, baja la resolución */paLe=paEs<1.5?16:mix(paLe,dt*1000||16,.06);if(paLe>27&&paCa>1&&!document.hidden){paCa-=.5;paLe=16}const K=Math.min(devicePixelRatio||1,paCa),cw=Math.round(W*K),ch=Math.round(H*K);if(paG.width!==cw||paG.height!==ch){paG.width=cw;paG.height=ch}g.viewport(0,0,cw,ch);
  /* cámara */const S=G.sc;let cx=0,cy=0,cs=1;const via=[[F2-.10,.62,2],[F3-.30,.80,3],[F4-.25,.60,4],[F5-.20,.55,5],[F7-.15,.55,6],[F8-.15,.55,7],[F9-.20,.70,8]];for(const[a,d,k]of via)cx=mix(cx,S(k),ea(a,d));if(u>F10+.3)cx=S(9);
  /* en la mesa 7, hasta la libreta; en el cierre, un poco más cerca */{const n=ea(F3+1.15,.85)*(1-ea(F4-.3,.3)),f=G.fm;cx+=n*f.w*(m?.265:.055);cy+=n*f.h*(m?-.02:-.035);cs+=n*(m?.10:.09);const q=ea(F9+.3,3.4)*(u<F10+.5?1:0);cs+=q*.045}
  paR.sx+=(paR.x-paR.sx)*.06;paR.sy+=(paR.y-paR.sy)*.06;cx+=paR.sx*9;cy+=paR.sy*7;for(const[i,[,,q]]of PA_G.entries()){const t=u-(F5+4.75+i*1.35)-.30;if(t>0&&t<.5)cy+=Math.sin(t*60)*Math.exp(-t*11)*(q===2?5:11)}
- /* luz: se enciende con un parpadeo, se abre con las 32 y el dueño la apaga */let E=u<F1?lim((u-KT-.05)/.25)*(.55+.45*Math.sign(Math.sin(u*70)+.4))*(u<KT+.42?1:0)+(u>=KT+.42?1:0):1;let Wd=1+1.5*ea(F5-.1,.5)*(1-ea(F7-.1,.5))+1.4*ea(F8-.1,.5)*(1-ea(F9-.2,.4));const lx=G.X*(1-ea(F5-.2,.5)*(1-ea(F7-.1,.5))-ea(F8-.1,.5)*(1-ea(F9-.2,.4)));let Ef=1;if(u>F9&&u<F10+.7){const a=u-F10+.55;if(a>0)Ef=a<.10?1:a<.16?.25:a<.22?.8:.10}
+ /* luz: se enciende con un parpadeo, se abre con las 32 y el dueño la apaga */let E=u<F1?lim((u-KT-.05)/.25)*(.55+.45*Math.sign(Math.sin(u*70)+.4))*(u<KT+.42?1:0)+(u>=KT+.42?1:0):1;let Wd=(u<KA?2.6:1)+1.5*ea(F5-.1,.5)*(1-ea(F7-.1,.5))+1.4*ea(F8-.1,.5)*(1-ea(F9-.2,.4));const lx=u<KA?0:G.X*(1-ea(F5-.2,.5)*(1-ea(F7-.1,.5))-ea(F8-.1,.5)*(1-ea(F9-.2,.4)));if(u<KA)E=1;let Ef=1;if(u>F9&&u<F10+.7){const a=u-F10+.55;if(a>0)Ef=a<.10?1:a<.16?.25:a<.22?.8:.10}
  const C={x:cx,y:cy,s:cs};G.cam=C;g.uniform4f(paU.uC,cx,cy,cs,H*1.75);g.uniform4f(paU.uV,W,H,lx,G.OO);g.uniform1f(paU.uE,E);g.uniform1f(paU.uW,Wd);g.uniform1f(paU.uA,1);g.uniform1f(paU.uQ,0);
  /* acero */{const F=paFo.acero;paTex(F,0,true);g.uniform1f(paU.uM,2);const hw=W/2/cs+20,hh=H/2/cs+20,n=Math.ceil(Math.max(1100,H*1.06/F.ar)/G.OO),tw=G.OO*(n%2?n:n+1),th=tw*F.ar;paCu(cx,cy,hw,hh,0,0,[0,0,0,0],[(cx-hw)/tw+.5,(cy-hh)/th+.5,(cx+hw)/tw+.5,(cy+hh)/th+.5]);paTr()}
+ if(u<KA){p1Platos(u);return}
  /* las dos mesas */for(const[f,F]of[[G.fm,paFo.mesa7],[G.fc,paFo.cierre]]){if(!F.c||Math.abs(f.x-cx)>f.w/2+W*.85)continue;g.uniform1f(paU.uM,8);g.uniform2f(paU.uL,.22,.001);paCu(f.x,0,f.w/2+W*.26,H*.9,0,0);paTr();paTex(F);g.uniform1f(paU.uM,7);g.uniform1f(paU.uE,F===paFo.cierre?Ef:1);g.uniform2f(paU.uL,.10,.05);paCu(f.x,f.y,f.w/2,f.h/2);paTr();g.uniform1f(paU.uE,E);
   /* abajo se funde a negro: ahí va el texto */const y0=-H/2+H*(m?.555:.560),y1=-H/2+H*(m?.65:.70);g.uniform1f(paU.uM,8);g.uniform2f(paU.uL,.22,(y1-y0)/(H*1.2));paCu(f.x,y0+H*.6,f.w/2+W*.26,H*.6);paTr()}
  /* donde el título va arriba, el acero se apaga por arriba */{const k=Math.max(ea(F5-.1,.4)*(1-ea(F7-.2,.4)),ea(F8-.1,.4)*(1-ea(F9-.2,.4)));if(k>0){g.uniform1f(paU.uM,8);g.uniform1f(paU.uA,.80*k);g.uniform2f(paU.uL,.0001,.62);paCu(cx,cy-H*.52,W*.7,H*.52);paTr();g.uniform1f(paU.uA,1)}}
@@ -212,12 +193,13 @@ function paPieza(i,u){const G=paM,h=G.g[i],n=i>15,p={...PA0,x:h.x,y:h.y,r:h.r,cb
 pa.addEventListener('click',e=>{if(!paM||!paM.cam||e.target.closest('a,button'))return;const u=paPo;if(u<F5+1.2||u>F5+4.45){return}const C=paM.cam,x=(e.clientX-W/2)/C.s+C.x,y=(e.clientY-H/2)/C.s+C.y,hw=paM.wg*.56,hh=paM.wg*paM.ar*.66,n=u>F5+3.1?32:16;let k=-1;for(let i=0;i<n;i++){const g=paM.g[i];if(Math.abs(x-g.x)<hw&&Math.abs(y-g.y)<hh)k=i}if(k>=0){Peli.on=false;Peli.par=true;if(k!==paSel){paSel=k;paPz._i=-1;paSv=Math.min(paSv,.02)}}else if(paSel>=0)paSel=-1});
 pa.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){paR.x=e.clientX/W*2-1;paR.y=e.clientY/H*2-1;if(paM&&paM.cam){const u=paPo;pa.style.cursor=u>F5+1.2&&u<F5+4.45?'pointer':''}}});
 /* ── guion ── */
-const guion3=()=>{const U=(...h)=>h.map(([u,s])=>[u*MU,s]),q=(a,s,h)=>[[a,s],[a,h]];return[U(...q(1.18,2.9,1.2)),U(...q(KA+.95,1.7,2.5)),U(...q(KB+.92,1.9,1.3)),U(...q(KC+1.0,2.1,1.4)),U(...q(KD+2.15,4.4,1.5)),U(...q(KE+1.02,1.8,2.1)),
+const guion3=()=>{const U=(...h)=>h.map(([u,s])=>[u*MU,s]),q=(a,s,h)=>[[a,s],[a,h]];return[...p1Guion(U,q),
  U([KT+.62,1.4],...q(F1+1.25,2.6,1.3)),U(...q(F2+2.15,4.4,.6)),U([F3+1.2,2.4],[F3+2.75,3.4],[F3+2.75,1.9]),U(...q(F4+2.0,3.2,2.0)),U(...q(F5+2.0,3.4,1.3),...q(F5+4.0,2.8,1.3)),U(...q(F5+5.55,2.4,.8),...q(F5+6.9,2.0,.8),...q(F5+8.2,2.0,.8)),
  U(...q(F6+1.75,2.8,1.8)),U(...q(F7+1.95,3.4,2.8)),U(...q(F8+2.65,4.2,1.0)),U(...q(F9+1.7,3.4,1.0),...q(F9+3.25,2.4,2.2)),U(...q(F10+2.2,3.4,3.2)),U([F11+1.7,3.0],[F11+1.7,1.2],[PZ,2.4],[PZ,1])]};
-function paPaso(dt){if(sec!==3||C<R.fin){pa.hidden=true;return false}
+function paPaso(dt){if(sec===3)paCarga();if(sec!==3||C<R.fin){pa.hidden=true;return false}
  if(hacia<0){if(paV<=0){pa.hidden=true;return false}paO=Math.max(0,paO-dt/.35);pa.style.opacity=paO;if(paO<=0){paV=0;paO=1;pa.scrollTop=0;pa.hidden=true;return false}return true}
- pa.hidden=false;if(paV===0){paCarga();pa.scrollTop=0;paPo=0;paSel=-1;paMedir();peInicia(pa,guion3());pa.focus({preventScroll:true})}paV+=dt;
- const o=peY()/(H*MU),k=quieto?1:1-Math.exp(-dt*10);paPo+=(o-paPo)*k;if(Math.abs(o-paPo)<.0008)paPo=o;paPinta(paPo,dt);return true}
-window.ggPa=u=>{paCarga();li.hidden=me.hidden=yo.hidden=true;ggSec(3,R.fin);hacia=1;pa.hidden=false;paO=1;paMedir();paV=9;peInicia(pa,guion3());Peli.on=false;Peli.par=true;paPo=u;pa.scrollTop=u*H*MU;for(let i=0;i<3;i++)paPinta(u,.02);pePaso(0)};
-window.ggPaL=()=>!!paFo.cierre&&Object.values(paFo).every(f=>f.c)&&paTq===1;window.ggPaC={KA,KB,KC,KD,KE,KT,F1,F2,F3,F4,F5,F6,F7,F8,F9,F10,F11,PZ};window.ggPaToca=i=>{paSel=i;for(let k=0;k<60;k++)paPinta(paPo,.03)};window.ggPaDonde=l=>l.map(i=>{const C=paM.cam,g=paM.g[i];return[(g.x-C.x)*C.s+W/2,(g.y-C.y)*C.s+H/2]});
+ pa.hidden=false;if(paV===0){paCarga();pa.scrollTop=0;paPo=0;paSel=-1;paLi=false;paEs=0;paMedir();peInicia(pa,guion3());pa.focus({preventScroll:true})}paV+=dt;
+ /* antes de empezar, a oscuras, se prepara lo que se ve primero; si la red no llega, se empieza igual */paEs+=dt;if(!paLi){if(Peli.on)Peli.t=0;if(!paW)paCrea();else for(const k of['acero','plato1']){const F=paFo[k];if(F.c&&!F.tx){paTex(F,0,k==='acero');break}}if(paEs>1.8||paFo.acero.tx&&paFo.plato1.tx&&paEs>.22){paLi=true;paEs=0}}paG.style.opacity=paLi?lim(paEs/.45):0;
+ const o=peY()/(H*MU),k=quieto?1:1-Math.exp(-dt*10);paPo+=(o-paPo)*k;paQu=Math.abs(o-paPo)<.0015&&paEs>.8;if(Math.abs(o-paPo)<.0008)paPo=o;paPinta(paPo,dt);return true}
+window.ggPa=u=>{paCarga();li.hidden=me.hidden=yo.hidden=true;ggSec(3,R.fin);hacia=1;pa.hidden=false;paO=1;paQu=paLi=true;paG.style.opacity=1;paMedir();paV=9;peInicia(pa,guion3());Peli.on=false;Peli.par=true;paPo=u;pa.scrollTop=u*H*MU;for(let i=0;i<3;i++)paPinta(u,.02);pePaso(0)};
+window.ggPaL=()=>!!paFo.cierre&&Object.values(paFo).every(f=>f.c)&&paTq===1;window.ggPaC={KA,KB,KC,KD,KE,KF,KT,F1,F2,F3,F4,F5,F6,F7,F8,F9,F10,F11,PZ};window.ggPaToca=i=>{paSel=i;for(let k=0;k<60;k++)paPinta(paPo,.03)};window.ggPaDonde=l=>l.map(i=>{const C=paM.cam,g=paM.g[i];return[(g.x-C.x)*C.s+W/2,(g.y-C.y)*C.s+H/2]});

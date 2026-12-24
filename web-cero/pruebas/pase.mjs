@@ -3,10 +3,10 @@ import {createRequire} from 'node:module'; const pp=createRequire('/home/user/ga
 const m=process.argv[2]==='m',L=process.argv[3]||'es';const b=await (pp.default||pp).launch({executablePath:'/opt/pw-browsers/chromium-1194/chrome-linux/chrome',args:['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'],headless:true});
 const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));p.on('requestfailed',r=>console.log('FALLA',r.url().slice(-60)));await p.setViewport(m?{width:390,height:780,isMobile:true,hasTouch:true}:{width:1100,height:620});await p.goto('http://localhost:8950/web-cero/'+(L==='es'?'':L+'/'));
 const z=t=>new Promise(r=>setTimeout(r,t)),fin=()=>p.waitForFunction("document.getElementById('logo').style.pointerEvents==='auto'",{timeout:40000});await fin();await z(500);
-const h=await p.$$('.hueco');if(m)await h[3].tap();else await h[3].click();await p.waitForFunction("!document.getElementById('pel').hidden",{timeout:40000});await p.waitForFunction('ggPaL()');const o=[];
+const h=await p.$$('.hueco');if(m)await h[3].tap();else await h[3].click();await p.waitForFunction("!document.getElementById('pel').hidden",{timeout:40000});await p.waitForFunction('ggPaL()');await p.waitForFunction('ggPeli.t>.3',{timeout:20000});const o=[];
 o.push('arranca sola '+await p.evaluate(()=>ggPeli.on));
 /* hasta las 32 */
-await p.evaluate(()=>{ggPeli.t=ggPeli.hi[10]+6.5;ggPeli.on=true});await z(900);
+await p.evaluate(()=>{ggPeli.t=ggPeli.hi[11]+6.5;ggPeli.on=true});await z(900);
 const tx=()=>p.evaluate(()=>[...document.querySelectorAll('#paS .pa-g')].filter(e=>getComputedStyle(e.children[1]).visibility==='visible').map(e=>e.innerText.replace(/\s+/g,' ').trim()).join(' || '));
 const pos=await p.evaluate(()=>ggPaDonde([4,21,12]));
 for(const [i,q] of pos.entries()){if(m)await p.touchscreen.tap(q[0],q[1]);else await p.mouse.click(q[0],q[1]);await z(900);o.push('toca '+i+': '+await tx()+' · en marcha '+await p.evaluate(()=>ggPeli.on));if(i===0)await p.screenshot({path:`sal/pase_${m?'m':'p'}_${L}.png`})}
