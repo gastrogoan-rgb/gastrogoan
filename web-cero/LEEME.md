@@ -177,3 +177,13 @@ Cada paso va numerado (1, 2, 3… hasta hoy) y tiene su mundo:
 - **Tumbado**: `esMo()` = móvil de pie; `esBajo()` = tumbado de menos de 480 px de alto, con sus medidas. Nunca mirar solo `W<700`.
 - **Pruebas** en `pruebas/` (servir la raíz del repo en el puerto 8950): `inspector.mjs W H idioma` recorre todas las pantallas y canta texto cortado, pisado, pequeño o bajo el reproductor; `peli.mjs apartado [m]`; `idi.mjs pc|m apartado`; `carga.mjs`. El 24/12: limpio en 22 tamaños, de 280×653 a 3440×1440.
 - Pendiente del dueño: años de Trayectoria, visto bueno a las frases, libro terminado y portada definitiva. Después: Asesoría, App, Le Petit Comité, legal y paso a gastrogoan.com (quitar `noindex` y revisar `hreflang`).
+
+## 24/12 · EL PASE (Asesoría): la sección más importante de la web
+- **Nombre elegido por el dueño: «El Pase».** Su orden: primero una toma de contacto escrita (qué es, para quién, objetivo) y, sin botón de por medio, sale un tiquet y empieza el show; al final lo que ganas, el precio, la garantía y el año de app incluido.
+- **Contexto**: pantalla partida (cocina negra / sala blanca). La raya es el pase; cada texto está dos veces (`paN`, `paB`) y la raya decide cuál se ve. El camarero (`paA`) lleva y trae las frases. El blanco se encoge y ES el papel del tiquet.
+- **Show** (`pase.js`, WebGL propio, medidas en píxeles de pantalla): 9 paradas en una fila (`G.sc(k)`) y la cámara viaja (idea de 2025.oceanx.org). Papeles con perfil curvo de verdad (`paPapel`), acero con luz puesta por nosotros, fotos recortadas con su sombra (`paFoto`). Movimientos con fotogramas clave (`paKk`/`paKf`); `paCae` = llega volando y se posa.
+- **Textos y precios**: SOLO en `pase-textos.mjs`, en es · ca · en. El montaje se para si un idioma no tiene la misma forma o si una línea no cabe en su tiquet. En inglés se llama «The Pass».
+- ⚠️ **La garantía es una PROPUESTA** («Si al cerrar tus tres prioridades no están en marcha, sigo contigo sin cobrarte hasta que lo estén»): falta que el dueño la confirme. Precio 950 € + IVA con la app dentro (valorada en 300 €): también por confirmar.
+- El método completo (32 piezas, prueba de presión, 3 prioridades) está en un documento PRIVADO del dueño, no aquí: el repositorio es público. El ajedrez es de Kosno; aquí se cuenta como restaurante.
+- **Fotos**: ChatGPT, del dueño. `fotos-herramientas/pase.py` quita la luz del acero, tapa sus manchas y calza los tres platos en el mismo círculo.
+- **Pruebas**: `pruebas/pase.mjs pc|m [idioma]` (toca piezas, sigue, botones, volver) y el inspector, que ya recorre 23 momentos de El Pase. `ggPa(u)` enseña un momento; `ggPaC` son las paradas.
