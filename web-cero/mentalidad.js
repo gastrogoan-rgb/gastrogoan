@@ -43,7 +43,7 @@ function meMedir(){const ph=W<700,al=W<H*1.05,o=me.getBoundingClientRect();me.st
  /* 2 · las dos columnas */
  const gx=Math.max(10,W*.022),a2=W/2-M.pad-gx,yb=H-M.pad-(ph?112:122),mx=meW.map((l,i)=>{meU[i].style[i?'left':'right']=W/2+gx+'px';meU[i].style.fontSize='100px';return Math.max(...l.map(e=>e.offsetWidth))}),fz=Math.min(a2/Math.max(...mx)*100,H/(al?9:7.4)),R=fz*(al?1.5:1.24);meU.forEach(u=>u.style.fontSize=fz+'px');
  G.R=R*Math.max(1,(yb+R*2)/(NP*R));G.yb=yb;G.fz=fz;{const f1=yb/H*100;meU.forEach(u=>u.style.webkitMaskImage=u.style.maskImage=`linear-gradient(transparent 0,#000 ${ph?17:20}%,#000 ${(f1-(ph?17:22)).toFixed(1)}%,transparent ${f1.toFixed(1)}%)`)}
- G.a2=a2;meF.forEach((p,i)=>{p.style.width=a2-(ph?0:W*.02)+'px';p.style[i?'left':'right']=M.pad+(ph?0:W*.006)+'px';p._k=null;meMano(i)});meBn.style.bottom=M.pad+44+(ph?12:16)+'px';ptMide()}
+ G.a2=a2;meF.forEach((p,i)=>{p.style.width=a2-(ph?0:W*.02)+'px';p.style[i?'left':'right']=M.pad+(ph?0:W*.006)+'px';p._k=null;meMano(i)});meBn.style.bottom=M.pad+44+(ph?12:16)+'px';meE.style.fontSize=(ph?16:lim(W*.0115,16,28))+'px';ptMide()}
 /* las tres frases a mano de un lado, del cuerpo que quepa */
 function meMano(i){const p=meF[i],t=ME_F[i][meJ[i]%3];p.innerHTML=t.map(x=>`<p>${[...x].map(c=>c===' '?' ':`<i>${c}</i>`).join('')}</p>`).join('');let f=meG.a2*(meG.ph?.165:W<H?.145:.108);for(let k=0;k<30;k++){p.style.fontSize=f+'px';if(p.offsetHeight<meG.yb*.80&&p.scrollWidth<=p.clientWidth+1)break;f*=.95}p.style.top=(meG.yb-p.offsetHeight)/2+M.pad*.4+'px';p._c=[...p.querySelectorAll('i')];p._n=-1}
 /* líneas que suben desde su renglón y salen por arriba */
@@ -78,7 +78,7 @@ function mePinta(u,dt){const G=meG,H2=H/2,x=u-A0,k=lim(Math.floor(x/A1),0,3),l=x
  const ee=sua((z-6.75)/.4);meE.style.opacity=ee;meE.style.visibility=ee>0?'visible':'hidden';meE.style.transform=ee<1?`translateY(${(1-ee)*14}px)`:'';ptPinta(z,W/2,H2)}
 /* ── MILES DE PUNTOS: el retrato ── */
 const MIL={g:null,n:0,im:null,m:[-9e3,-9e3,0],mm:[-9e3,-9e3,0]};
-{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);MIL.im={w:i.width,h:i.height,d:x.getImageData(0,0,i.width,i.height).data};if(meG)ptMide()};i.src='{{PERFIL}}'}
+{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);MIL.im={w:i.width,h:i.height,d:x.getImageData(0,0,i.width,i.height).data};if(meG)ptMide()};MIL.pide=()=>{MIL.pide=()=>{};i.src='{{PERFIL}}'}}
 me.addEventListener('pointermove',e=>{MIL.m=[e.clientX,e.clientY,e.pointerType==='mouse'?1:0]});me.addEventListener('pointerleave',()=>MIL.m[2]=0);
 function ptCrea(){const g=MIL.g=mePt.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:true});if(!g)return;const sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))console.error(g.getShaderInfoLog(o));return o},p=MIL.p=g.createProgram();
  g.attachShader(p,sh(g.VERTEX_SHADER,`precision highp float;attribute vec3 aP;attribute vec3 aR;uniform vec4 uB;uniform vec2 uV,uD;uniform float uF,uO,uT,uC,uK;uniform vec3 uM;varying float vS;
@@ -107,8 +107,8 @@ const guion1=()=>{const U=(...h)=>h.map(([u,s])=>[u*MU,s]),lee=[2.1,1.8,2.7,2.7]
 /* un paso de reloj; true mientras esta página manda */
 function mePaso(dt){if(sec!==1||C<R.fin){me.hidden=true;return false}
  if(hacia<0){if(meV<=0){me.hidden=true;return false}meO=Math.max(0,meO-dt/.35);me.style.opacity=meO;if(meO<=0){meV=0;meO=1;me.scrollTop=0;me.hidden=true;$('volver').style.color='';return false}return true}
- me.hidden=false;if(meV===0){me.scrollTop=0;meP=0;meA=0;meQ=null;meCae=0;meJ=[0,0];meZt=[0,0];meMedir();peInicia(me,guion1());me.focus({preventScroll:true})}meV+=dt;
+ me.hidden=false;if(meV===0){MIL.pide();me.scrollTop=0;meP=0;meA=0;meQ=null;meCae=0;meJ=[0,0];meZt=[0,0];meMedir();peInicia(me,guion1());me.focus({preventScroll:true})}meV+=dt;
  const o=peY()/(H*MU),k=quieto?1:1-Math.exp(-dt*10);meP+=(o-meP)*k;if(Math.abs(o-meP)<.0008)meP=o;mePinta(meP,dt);return true}
 /* para las pruebas: ggMe(posición, lado abierto) */
-window.ggMe=(u,ab=null)=>{ggSec(1,R.fin);hacia=1;me.hidden=false;meO=1;meMedir();meV=9;peInicia(me,guion1());Peli.on=false;Peli.par=true;meQ=ab;meA=ab||0;meP=u;me.scrollTop=u*H*MU;meTi=8;for(let i=0;i<60;i++)mePinta(u,.1);pePaso(0)};
+window.ggMe=(u,ab=null)=>{$('li').hidden=true;ggSec(1,R.fin);hacia=1;me.hidden=false;meO=1;MIL.pide();meMedir();meV=9;peInicia(me,guion1());Peli.on=false;Peli.par=true;meQ=ab;meA=ab||0;meP=u;me.scrollTop=u*H*MU;meTi=8;for(let i=0;i<60;i++)mePinta(u,.1);pePaso(0)};
 window.ggMeC=[A0,A1,B0,C0,MT];
