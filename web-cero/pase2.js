@@ -20,8 +20,8 @@ function p2Medir(G){const {m,ph,pie}=G,tb=m&&!ph,an=W-2*M.pad,Q=paQ,alt=H-pie-(p
 /* cuánto mes ha pasado (0..1) */
 const p2Mes=u=>{const t=lim((u-KI-.05)/2.2);return mix(t,sua(t),.35)};
 function p2Pinta(u,ea,eo,ei){const G=paM,P=G.p2;
- /* el tirón del mantel */{const t=lim((u-KG-.04)/.36);G.tiro=t>0?t*t*H*1.3:0;p1Fo.style.opacity=Math.min(1,t*5)}
- /* el plato se queda; al final lo dibuja la escena */if(u>=KG-.001&&u<KT+.4){const q=ea(KG+.16,.56),w=u-KG-.05,x=mix(P.X,P.x,q),y=mix(P.Y,P.y,q),r=w>0?Math.sin(w*34)*.09*Math.exp(-w*6):0;G.pl={x,y,D:mix(P.D,P.d,q),r};p1P.style.transform=`translate(${(x-P.X).toFixed(1)}px,${(y-P.Y+(w>0?Math.sin(w*40)*7*Math.exp(-w*7):0)).toFixed(1)}px) rotate(${r.toFixed(3)}rad) scale(${(G.pl.D/P.D).toFixed(4)})`;p1P.style.opacity=1-ea(KG+.60,.10)}else p1P.style.opacity=1;
+ /* el tirón del mantel */{const t=lim((u-KG-.04)/.36);G.tiro=t>0?t*t*H*1.3:0;p1Fo.style.opacity=u<KT?Math.min(1,t*5):0}
+ /* el plato se queda; al final lo dibuja la escena */if(u>=KG-.12&&u<KT+.9){const q=ea(KG+.16,.56),w=u-KG-.05,x=mix(P.X,P.x,q),y=mix(P.Y,P.y,q),r=w>0?Math.sin(w*34)*.09*Math.exp(-w*6):0;G.pl={x,y,D:mix(P.D,P.d,q),r};p1P.style.transform=`translate(${(x-P.X).toFixed(1)}px,${(y-P.Y+(w>0?Math.sin(w*40)*7*Math.exp(-w*7):0)).toFixed(1)}px) rotate(${r.toFixed(3)}rad) scale(${(G.pl.D/P.D).toFixed(4)})`;p1P.style.opacity=1-ea(KG+.60,.10)}else p1P.style.opacity=1;
  const d=u>KG&&u<KT+.4,s=ei(KT-.06,.28);
  meLin(p2a,d?lim((u-KG-.62)/.46):0,lim((u-KH+.06)/.22));meLin(p2b,d?lim((u-KH-.20)/.40):0,lim((u-KJ+.14)/.20));meLin(p2c,d?lim((u-KJ-.04)/.40):0,s);
  {const k=d&&u>KH+.02?eo(KH+.04,.36)*(1-s):0,n=1+Math.floor(p2Mes(u)*29.0001);p1Vi(p2d,k>0);if(k>0){p2d.style.opacity=Math.min(1,k*1.4);p2d.style.transform=k<1?`translateY(${((1-k)*(s?-1:1)*.5).toFixed(3)}em)`:'';if(p2d._n!==n){p2d._n=n;p2d.lastChild.textContent=n}}}}

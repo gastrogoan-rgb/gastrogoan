@@ -204,9 +204,10 @@ Es potente a la vista, pero **no se entiende paso a paso ni da ganas de comprar*
    - Las dos fotos del dueño (caos y mesa puesta) son la misma mesa: `fotos-herramientas/mesas.py` las calza (0,8 px), recorta cada objeto y reparte la mesa por trozos. En pantalla, cada trozo cambia de foto cuando su objeto se va (shader `uM 9`), y el objeto vuela (`uM 10`).
    - Los papeles sueltos son tiquets nuestros (`X` en `pase-textos.mjs`) y sirven también en «orden».
    - `fotos-herramientas/reloj.py`: endereza tenedor y cuchillo, y hace la moneda con el plato vacío.
-3. **Las áreas**: ⚠️ las de Kosno (documento privado), NO las seis genéricas. Baraja que se abre en abanico y se gira (formato de eduardbodak.com).
-4. **Fases 1-3**: cliente misterioso, reunión inicial, evaluación con nota.
-5. **Fases 4-6**: plan de acción, acompañamiento, cierre (vuelvo sin avisar).
+3. **Las áreas, en cartas** (`pase3.js`, HECHA, pendiente de nota). Un tapete verde cae sobre la mesa y encima la baraja (formato de eduardbodak.com: carta crema, palo en las dos esquinas, dorso con filigrana, giro en perspectiva). «Miro tu negocio en 32 puntos»: 16 blancas que dependen de él (las 8 del recorrido del cliente, de una en una; las 8 que lo sostienen, de golpe) y 16 negras que le vienen de fuera. Remate: «No eliges las cartas que te tocan. Eliges cómo juegas las tuyas.» Al final se puede tocar cualquiera. Las áreas son las de Kosno (documento privado); el ajedrez se queda allí.
+4 y 5. **Las seis fases** (`pase4.js`, HECHAS, pendientes de nota), con sus textos: cliente misterioso (la mesa 7 y las notas en la libreta) · reunión inicial (lo que me cuentas y lo que he visto se cruzan, flash y dos fotos instantáneas) · evaluación (las mismas 16 cartas con nota a mano y la media, marcada EJEMPLO) · plan de acción (calendario de cuatro semanas; lo que peor nota saca es lo urgente) · acompañamiento (chat, videollamada con su foto y visita) · cierre (la misma mesa: las notas del primer día, tachadas y cambiadas).
+   - ⚠️ Las notas de ejemplo (`P4N`) y su media (tiquet `fin`) van a mano: si se cambia una, recalcular la otra.
+   - Se quitó lo antiguo: tiquet de la mesa 7, los dos días, las 32 piezas de tiquet, la prueba de presión, las tres prioridades y las cuatro semanas.
 6. **Que quiera comprar**: lo que gana, la cuenta, la garantía y el botón.
 7. **Remate**: idiomas, tamaños y velocidad.
 - Lo que se quita al llegar a su etapa: la prueba de presión y las 32 piezas tal como están.
@@ -214,3 +215,6 @@ Es potente a la vista, pero **no se entiende paso a paso ni da ganas de comprar*
 - **Arranque**: la escena se prepara a oscuras (`paLi`) y lo demás se sube a la gráfica solo en los momentos quietos (`paQu`), con las fotos descomprimidas fuera del hilo principal. Sin eso, un móvil flojo daba tirones de medio segundo.
 - **Pruebas**: `inspector.mjs W H idioma f etapa1` (solo las etapas 1 y 2) · `pase.mjs` tarda algo más de un minuto en PC: un límite de 60 s la corta y parece que la página se cae.
 - ⚠️ El montaje pone `../` a las fotos en ca y en buscando su nombre con huella: una expresión como `(a/12)` en el código rompía esos dos idiomas y en castellano no se veía. Probar SIEMPRE los tres.
+- ⚠️ **Un fallo en un solo fotograma congelaba la web entera** (se pedía la posición del plato antes de calcularla, justo antes del tirón del mantel). Ya no puede pasar: `vuelta()` atrapa el error y sigue. Y hay prueba: `pruebas/roto.mjs W H idioma` recorre más de 2.000 instantes, seguidos y en frío. **Pasarla siempre antes de publicar.**
+- `rend.mjs [salta a] [mide desde] [ms]`: medir llegando desde antes; si se salta directo, las cartas no están preparadas y salen tirones que nadie ve.
+- El Pase entero dura 143 s (24/12).
