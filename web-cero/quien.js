@@ -31,7 +31,7 @@ function yoPinta(){const v=yoV,s=yoF,G=yoG,m=esMo(),q=yoS,cam=(q-YT.cambia[0])/(
  yoT.forEach((h,n)=>{h.style.transform=`translate(${(W-G.an[n]*k)/2}px,${y}px) scale(${k})`;h.style.opacity=s;h.style.visibility=(n?cam>0:cam<1)?'visible':'hidden';const L=yoQ[n];L.forEach((l,i)=>{const r=i/L.length*.5,c=n?sua((cam-.28-r*.75)/.35):1-sua((cam-r*.75)/.35),t=Math.min(n?1:E(tramo(v,.05+i*.035,.8)),c),mv=yoM[n][i];l.style.opacity=t;l.style.transform=`translate(${mv[0].toFixed(3)}em,${(mv[1]+(1-t)*(n||v<1.4?.42:-.42)).toFixed(3)}em)`;l.style.filter=t>.995?'':`blur(${((1-t)*.09).toFixed(3)}em)`})});
  yoP.forEach((P,i)=>{const [d,h]=YT.p[i],n=P.length;P.forEach((w,j)=>{const u=lim(((q-d)/(h-d)*(n+4)-j)/4);w.style.opacity=u*s;w.style.transform=u>=1?'':`translateY(${(1-u)*.45}em)`})});
  /* la nota va SIEMPRE por delante y fuera de las letras: la flecha está anclada a su borde izquierdo */
- const fz=parseFloat(yoN.style.fontSize),nw=yoN.offsetWidth,nh=yoN.offsetHeight,an=mix(G.an[0],G.an[1],sua(cam)),nx=m?W-M.pad-nw-2:Math.min((W+an*k)/2+fz*1.75,W-M.pad-nw-fz*.5),libre=nx-fz*1.6>(W+an*k)/2,ny=y-nh*(m?1.98:libre?.85:2.0);yoN.style.transform=`translate(${nx}px,${Math.max(ny,m?44:18)}px) rotate(${m?4:11}deg)`;
+ const fz=parseFloat(yoN.style.fontSize),nw=yoN.offsetWidth,nh=yoN.offsetHeight,an=mix(G.an[0],G.an[1],sua(cam)),nx=m?W-M.pad-nw-2:Math.min((W+an*k)/2+fz*1.75,W-M.pad-nw-fz*.5),libre=nx-fz*1.6>(W+an*k)/2,ny=y-nh*(m?1.98:libre?.85:2.0);yoN.style.transform=`translate(${nx}px,${Math.max(ny,m?44:esBajo()?30:18)}px) rotate(${m?4:11}deg)`;yoN.style.visibility=esBajo()&&e>.4?'hidden':'';
  yoE.style.opacity=E(tramo(v,1.5,.8))*(1-lim(q/.04))*s}
 
 /* la nota: se teclea, dibuja la flecha, espera, se va y llega otra */

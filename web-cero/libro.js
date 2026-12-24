@@ -32,7 +32,7 @@ const liTapa=new Image();
 /* izquierdas (I) y derechas (D) */
 const liBorde=x=>{/* el papel se tuesta un poco hacia los bordes */const g=x.createRadialGradient(PW/2,PH/2,PW*.45,PW/2,PH/2,PW*.95);g.addColorStop(0,'rgba(120,96,60,0)');g.addColorStop(1,'rgba(120,96,60,.085)');x.fillStyle=g;x.fillRect(0,0,PW,PH)};
 function liIzq(i){liCarga();if(!LIM[i].complete||!LIM[i].naturalWidth)return null;const[c,x]=liTela();liPapel(x);liBorde(x);/* lámina impresa, con su margen de papel */const m=58,w=PW-m*2,h=PH-m*2-34,k=Math.max(w/LIM[i].naturalWidth,h/LIM[i].naturalHeight),sw=w/k,sh=h/k;x.drawImage(LIM[i],(LIM[i].naturalWidth-sw)/2,(LIM[i].naturalHeight-sh)/2,sw,sh,m,m,w,h);return c}
-function liDer(i){const[c,x]=liTela();liPapel(x);liBorde(x);const o={c,x,n:0,o:LO[i],i};{x.fillStyle='rgba(20,20,20,.55)';x.font='30px CP';x.textAlign='center';x.fillText('· '+(7+i*2)+' ·',PW/2,PH-84);x.textAlign='left'}return o}
+function liDer(i){const[c,x]=liTela();liPapel(x);liBorde(x);const o={c,x,n:0,o:LO[i],i};{x.fillStyle='rgba(20,20,20,.55)';x.font='30px CP';x.textAlign='center';x.fillText('– '+(7+i*2)+' –',PW/2,PH-84);x.textAlign='left'}return o}
 /* teclea hasta la pulsación n; devuelve si ha cambiado algo */
 function liTeclea(p,n){if(n===p.n)return false;const x=p.x;if(n<p.n){liPapel(x);const q=liDer(p.i);x.save();x.setTransform(1,0,0,1,0,0);x.drawImage(q.c,0,0);x.restore();p.n=0}{x.font='57px CP';x.fillStyle='#17181a';for(let k=p.n;k<n;k++){const o=p.o[k];if(!o)continue;x.globalAlpha=o[3];x.fillText(o[0],o[1],o[2])}x.globalAlpha=1}p.n=n;return true}
 /* ── 3D ── */
@@ -70,12 +70,12 @@ function liHoja(t,pz,an,h,gor,cur,ta,tb,N=22,cd=null,ci=null,des=0,solo=false){c
  if(gor>.004){for(let i=0;i<N;i++){const a=P[i],b=P[i+1];for(const s of[-1,1])liPon([a[0]-a[2]*o,s*y,a[1]-a[3]*o],[b[0]-b[2]*o,s*y,b[1]-b[3]*o],[b[0]+b[2]*o,s*y,b[1]+b[3]*o],[a[0]+a[2]*o,s*y,a[1]+a[3]*o],[0,s,0])}const e=P[N];liPon([e[0]-e[2]*o,-y,e[1]-e[3]*o],[e[0]-e[2]*o,y,e[1]-e[3]*o],[e[0]+e[2]*o,y,e[1]+e[3]*o],[e[0]+e[2]*o,-y,e[1]+e[3]*o],[Math.cos(Math.PI*t),0,Math.sin(Math.PI*t)]);liSuelta(1,null,TELA)}}
 /* ── medidas ── */
 function liMedir(){const ph=W<700,al=W<H*1.05,m=al;li.style.setProperty('--alto',H+'px');liL.style.height=H*(1+LT*MU)+'px';
- const pie=M.pad+44,f=m?Math.min(W*.142,H*.088):lim((W-2*M.pad)/16.4,34,190);liT.style.fontSize=f+'px';liT.innerHTML=liPinta(liK[liK.length-1],m);let k=f;if(!m){const w=liT.firstElementChild.offsetWidth;k=f*(W-2*M.pad)/w*.995;liT.style.fontSize=k+'px'}const th=liT.offsetHeight;
+ const pie=M.pad+44,f=m?Math.min(W*.142,H*.088):lim((W-2*M.pad)/16.4,34,190);liT.style.fontSize=f+'px';liT.innerHTML=liPinta(liK[liK.length-1],m);let k=f;{const w=liT.firstElementChild.offsetWidth,q=(W-2*M.pad)/w*.99;if(!m||q<1){k=f*q;liT.style.fontSize=k+'px'}}const th=liT.offsetHeight;
  const S=c=>c,op=m?{S:Math.min(W*.90,(H-pie-M.pad-46)/HP*.94)}:{S:Math.min(W*.88/2.08,(H-pie-M.pad*2)/HP*.90)},oy=m?(pie-M.pad-34)/2:(pie-M.pad*.4)/2;
  const bh=m?Math.min(H-pie-th-M.pad-64,W*.90):(H-pie-th-M.pad-26)*.90;
  liM={m,ph,th,mesa:[.5,0,.52,0,bh/HP/.93,0,-(H/2-pie-bh*(m?.55:.545)-(m?4:14))],izq:[m?-.5:0,0,m?.10:.16,0,op.S,0,oy],der:[m?.5:0,0,m?.10:.16,0,op.S,0,oy],fin:m?[.5,0,.30,.13,Math.min(H*.355/HP,W*.52),0,H*.225]:[.5,0,.36,.17,Math.min(H*.70/HP,W*.34),-W*.235,H*.015]};
  /* lo que hay en la mesa: ancho, x, y y por dónde entra. El último es de la despedida */
- liM.ob=m?[[W*.50,-W*.24,H*.685,-1,1],[W*.40,W*.70,H*.255,1,-1],[W*.54,W*.70,H*.735,1,1],[W*.17,W*.045,H*.345,-1,-1],[W*.42,W*.74,H*.335,1,0]]:[[H*.62,-H*.13,H*.42,-1,.6],[H*.42,W*.735,H*.185,1,-.8],[H*.55,W*.715,H*.555,1,.7],[H*.135,W*.215,H*.235,-1,-1],H<480?[H*.36,W-H*.11,H*.70,1,.5]:[H*.44,W-H*.215,H*.69,1,.5]];liPl.forEach((e,i)=>{const p=liM.ob[i];e.style.width=p[0]+'px'});
+ liM.ob=m?[[W*.50,-W*.24,H*.685,-1,1],[W*.40,W*.70,H*.255,1,-1],[W*.54,W*.70,H*.735,1,1],[W*.17,W*.045,H*.345,-1,-1],[W*.42,W*.74,H*.335,1,0]]:[[H*.62,-H*.13,H*.42,-1,.6],[H*.42,W*.735,H*.20,1,-.8],[H*.55,W*.715,H*.555,1,.7],[H*.135,W*.215,H*.235,-1,-1],H<480?[H*.36,W-H*.11,H*.70,1,.5]:[H*.44,W-H*.215,H*.69,1,.5]];liPl.forEach((e,i)=>{const p=liM.ob[i];e.style.width=p[0]+'px'});
  /* cierre */
  const x0=m?M.pad:W*.51,an=W-M.pad-x0,g=meArma(liH,'Para los que |*tampoco encajan.*',an,H*(m?.20:H<480?.27:.36),m?W*.125:W*.074,20);liF.style.left=x0+'px';liF.style.width=an+'px';liX.style.fontSize=(m?lim(W*.048,16,24):lim(W*.0165,17,44))+'px';liB.style.fontSize=(m?17:lim(W*.0125,17,30))+'px';liF.style.top='0';const fh=liF.offsetHeight;const ft=m?Math.min(H*.55,H-pie-18-fh):Math.min(H*.47-fh/2,H-pie-14-fh);liF.style.top=ft+'px';if(m){/* el libro, en el hueco que queda encima */const y0=M.pad+26,ar=ft-10-y0,S2=Math.min(ar/(HP*1.13),W*.54);liM.fin[4]=S2;liM.fin[6]=H/2-(y0+ar/2)}
  const q=lim(op.S*HP*Math.min(devicePixelRatio||1,2)/PH*1.04,.42,1.1);if(Math.abs(q-liQ)>.04||!liPg.length){liQ=q;liPg=[];if(gg)for(const k in liTx)if(k!=='tapa'){gg.deleteTexture(liTx[k]);delete liTx[k]}}}
@@ -112,5 +112,5 @@ function liPaso(dt){if(sec!==2||C<R.fin){li.hidden=true;return false}
  if(hacia<0){if(liV<=0){li.hidden=true;return false}liO=Math.max(0,liO-dt/.35);li.style.opacity=liO;if(liO<=0){liV=0;liO=1;li.scrollTop=0;li.hidden=true;return false}return true}
  li.hidden=false;if(liV===0){li.scrollTop=0;liPo=0;liPg.forEach(p=>p&&(p.n>0)&&liTeclea(p,0));liMedir();peInicia(li,guion2());li.focus({preventScroll:true})}liV+=dt;
  const o=peY()/(H*MU),k=quieto?1:1-Math.exp(-dt*10);liPo+=(o-liPo)*k;if(Math.abs(o-liPo)<.0008)liPo=o;liPintaTodo(liPo,dt);return true}
-window.ggLi=u=>{me.hidden=yo.hidden=true;ggSec(2,R.fin);hacia=1;li.hidden=false;liO=1;liMedir();liV=9;peInicia(li,guion2());Peli.on=false;Peli.par=true;liPo=u;li.scrollTop=u*H*MU;for(let i=0;i<3;i++)liPintaTodo(u,.02);pePaso(0)};
+window.ggLi=u=>{liCarga();me.hidden=yo.hidden=true;ggSec(2,R.fin);hacia=1;li.hidden=false;liO=1;liMedir();liV=9;peInicia(li,guion2());Peli.on=false;Peli.par=true;liPo=u;li.scrollTop=u*H*MU;for(let i=0;i<3;i++)liPintaTodo(u,.02);pePaso(0)};
 window.ggLiC=[L0,LP,LE,LT];

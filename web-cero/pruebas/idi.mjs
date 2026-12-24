@@ -1,0 +1,11 @@
+// cambiar de idioma pulsando, abrir cada apartado en su idioma, y que no quede castellano suelto
+import {createRequire} from 'node:module'; const pp=createRequire('/home/user/gastrogoan/')('puppeteer-core');
+const m=process.argv[2]==='m',S=+process.argv[3];const b=await (pp.default||pp).launch({executablePath:'/opt/pw-browsers/chromium-1194/chrome-linux/chrome',args:['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'],headless:true});
+const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));p.on('requestfailed',r=>console.log('FALLA',r.url().slice(-60)));p.on('response',r=>{if(r.status()>=400)console.log(r.status(),r.url().slice(-60))});
+await p.setViewport(m?{width:390,height:740,isMobile:true,hasTouch:true}:{width:1000,height:600});await p.goto('http://localhost:8950/web-cero/');const z=t=>new Promise(r=>setTimeout(r,t)),fin=()=>p.waitForFunction("document.getElementById('logo').style.pointerEvents==='auto'",{timeout:40000});
+await fin();await z(700);const o=[];
+for(const l of ['en','ca']){const a=await p.$('#idi a[lang='+l+']');await Promise.all([p.waitForNavigation(),m?a.tap():a.click()]);await fin();o.push(l+' '+new URL(p.url()).pathname+' lang='+await p.evaluate(()=>document.documentElement.lang))}
+const h=await p.$$('.hueco');if(m)await h[S].tap();else await h[S].click();await p.waitForFunction("!document.getElementById('pel').hidden",{timeout:40000});await z(1500);
+o.push('en marcha: '+await p.evaluate(()=>ggPeli.on)+' · '+await p.evaluate(()=>[...document.querySelectorAll('#yoT,#meT p,#liT')].map(e=>e.innerText.replace(/\s+/g,' ').trim()).filter(Boolean)[0]));
+const es=await p.evaluate(()=>{const t=document.getElementById('todo').innerText+' '+[...document.querySelectorAll('[aria-label]')].map(e=>e.getAttribute('aria-label')).join(' ');return (t.match(/\b(el libro|soy|años|que ayude|cocinar|Volver|quiero|siempre|¿|ñ|también|mesa|Asesoría|mundo|gracias)\b/gi)||[]).join(',')});o.push('castellano suelto: '+(es||'nada'));
+const v=await p.$('#volver');if(m)await v.tap();else await v.click();await fin();await z(500);const e=await p.$('#idi a[lang=es]');await Promise.all([p.waitForNavigation(),m?e.tap():e.click()]);await fin();o.push('vuelve a '+new URL(p.url()).pathname);console.log((m?'móvil':'pc')+' apartado '+S+': '+o.join(' | '));await b.close();

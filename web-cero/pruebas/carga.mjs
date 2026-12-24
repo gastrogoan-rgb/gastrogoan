@@ -1,0 +1,7 @@
+// cuánto baja antes de enseñar la portada y qué pasa si se toca enseguida
+import {createRequire} from 'node:module'; const pp=createRequire('/home/user/gastrogoan/')('puppeteer-core');
+const b=await (pp.default||pp).launch({executablePath:'/opt/pw-browsers/chromium-1194/chrome-linux/chrome',args:['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'],headless:true});
+const S=+process.argv[2];const p=await b.newPage();const F=[];const t0=Date.now();p.on('pageerror',e=>console.log('ERR',e.message));p.on('requestfailed',r=>console.log('FALLA',r.url().slice(-50)));p.on('response',async r=>{const n=(await r.buffer().catch(()=>[])).length;F.push([((Date.now()-t0)/1000).toFixed(1),r.url().split('/').pop().slice(0,34),Math.round(n/1024)])});
+await p.setViewport({width:1200,height:700});await p.goto('http://localhost:8950/web-cero/index.html');await p.waitForFunction("document.getElementById('logo').style.pointerEvents==='auto'",{timeout:40000});const ini=F.reduce((a,f)=>a+f[2],0);
+const h=await p.$$('.hueco');await h[S].click();await p.waitForFunction("!document.getElementById('pel').hidden",{timeout:40000});await new Promise(r=>setTimeout(r,S===2?7500:1500));await p.screenshot({path:'sal/ca_'+S+'.png'});await new Promise(r=>setTimeout(r,2500));
+if(S===0)console.log(F.map(f=>f.join(' ')).join(' | '));console.log('sección',S,'· antes de la portada:',ini,'KB · en total',F.reduce((a,f)=>a+f[2],0),'KB');await b.close();

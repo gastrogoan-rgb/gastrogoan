@@ -23,9 +23,9 @@ jobs:
         run: |
           node web-cero/build.mjs
           mkdir -p salida
-          cp -r web-cero/index.html web-cero/a salida/
+          cp -r web-cero/index.html web-cero/a web-cero/ca web-cero/en salida/
           # el HTML siempre fresco; las fotos llevan su huella en el nombre y se guardan para siempre
-          printf '/*\n  X-Robots-Tag: noindex\n/\n  Cache-Control: no-cache\n/a/*\n  Cache-Control: public, max-age=31536000, immutable\n' > salida/_headers
+          printf '/*\n  X-Robots-Tag: noindex\n/\n  Cache-Control: no-cache\n/ca/\n  Cache-Control: no-cache\n/en/\n  Cache-Control: no-cache\n/a/*\n  Cache-Control: public, max-age=31536000, immutable\n' > salida/_headers
       - name: Publicar en gastrogoan-nueva.pages.dev
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

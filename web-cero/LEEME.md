@@ -168,3 +168,12 @@ Cada paso va numerado (1, 2, 3… hasta hoy) y tiene su mundo:
 - Tapa: enderezada de la foto de la portada y vuelta a estampar (`tapa.py`). Provisional hasta que esté la definitiva.
 - PENDIENTE antes de publicar en el dominio: la página pesa ya 3,9 MB en un solo fichero; sacar las imágenes a ficheros aparte.
 - Pruebas: `encajal.mjs` (9 tamaños), `tiral.mjs` (en marcha, pc y móvil).
+
+## Cierre del 24/12: «Sobre mí» completo (Trayectoria, Mentalidad, El libro) en es · ca · en
+- **El libro**: acaba en «Al final volvió a su mundo…» (el dueño quitó «Se llamaba Socram / Marcos»). Botón «Prerreservar · 22,90 €» (precio confirmado por él) → WhatsApp; debajo, «Está casi a punto.» Para cobrar: poner el enlace en `LI.compra`.
+- **Libro real**: páginas con perfil curvo desde el lomo (`liPer`), cantos con hojas, lomo redondeado (`liLomo`), cinta (`liCinta`), láminas con margen de papel, luz de ventana. La hoja en el aire nunca baja de lo que tiene debajo; la del retrato se pinta sobre la tapa sin profundidad (si no, sale a rayas).
+- **Idiomas** (`idiomas.mjs`): filas [castellano EXACTO, catalán, inglés]. `build.mjs` monta `/`, `/ca/` y `/en/`. ⚠️ Si se cambia un texto en castellano y no su fila, **el montaje se para y dice cuál**. Apóstrofos siempre curvos (’). El libro se anuncia «escrito en castellano» en ca/en. Selector `#idi`, abajo a la derecha.
+- **Fotos aparte**: van a `a/` con la huella en el nombre y caché para siempre; el HTML pesa ~360 KB por idioma (antes 3,9 MB). `index.html`, `a/`, `ca/` y `en/` se generan y NO se guardan en git: para verlo, `node web-cero/build.mjs`. La portada arranca con las fotos en blanco y negro; el color llega después (`colores`) y el libro al abrirlo (`liCarga`).
+- **Tumbado**: `esMo()` = móvil de pie; `esBajo()` = tumbado de menos de 480 px de alto, con sus medidas. Nunca mirar solo `W<700`.
+- **Pruebas** en `pruebas/` (servir la raíz del repo en el puerto 8950): `inspector.mjs W H idioma` recorre todas las pantallas y canta texto cortado, pisado, pequeño o bajo el reproductor; `peli.mjs apartado [m]`; `idi.mjs pc|m apartado`; `carga.mjs`. El 24/12: limpio en 22 tamaños, de 280×653 a 3440×1440.
+- Pendiente del dueño: años de Trayectoria, visto bueno a las frases, libro terminado y portada definitiva. Después: Asesoría, App, Le Petit Comité, legal y paso a gastrogoan.com (quitar `noindex` y revisar `hreflang`).

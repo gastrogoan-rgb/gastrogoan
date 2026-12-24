@@ -1,9 +1,18 @@
 // Monta web-cero/index.html en un solo fichero (fuentes e imágenes dentro) a partir de index.src.html.
-import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import {fileURLToPath} from 'node:url';
+import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import {fileURLToPath} from 'node:url'; import {IDIOMAS,T} from './idiomas.mjs';
 const D=path.dirname(fileURLToPath(import.meta.url)),A=path.join(D,'a');fs.mkdirSync(A,{recursive:true});
 const b=(f,t)=>{const c=fs.readFileSync(path.join(D,f));if(t==='image/webp'&&c.length>6000){const n=path.basename(f,'.webp')+'-'+crypto.createHash('sha1').update(c).digest('hex').slice(0,8)+'.webp';fs.writeFileSync(path.join(A,n),c);return 'a/'+n}return `data:${t};base64,`+c.toString('base64')};
 let h=fs.readFileSync(path.join(D,'index.src.html'),'utf8');
 const r={MATTER:fs.readFileSync(path.join(D,'matter.min.js'),'utf8').replace(/<\/script/g,'<\\/script'),LIBRO:fs.readFileSync(path.join(D,'libro.js'),'utf8'),MENTALIDAD:fs.readFileSync(path.join(D,'mentalidad.js'),'utf8'),PELICULA:fs.readFileSync(path.join(D,'pelicula.js'),'utf8'),CAMINO:fs.readFileSync(path.join(D,'camino.js'),'utf8'),FORMACION:fs.readFileSync(path.join(D,'formacion.js'),'utf8'),QUIEN:fs.readFileSync(path.join(D,'quien.js'),'utf8'),MANO:b('mano.woff2','font/woff2'),SG4:b('../fonts/schibsted-grotesk-400-normal.woff2','font/woff2'),SG7:b('../fonts/schibsted-grotesk-700-normal.woff2','font/woff2'),FOTOS:[['trayectoria',.724,.40,.5,.40,1.09,1.36],['mentalidad',.387,.5,.56,.45,1,1.22],['libro',.514,.5,.5,.58,1,1.16],['asesoria',.545,.5,.5,.52,1,1.14],['app',.436,.56,.452,.57,1,1.42,1.3],['petit',.573,.68,.565,.6,1,1.32]].map(([n,x,y,x2,y2,z,z2,zp=1.02],i)=>`${i}:{bn:'${b(`img/p-${n}-bn.webp`,'image/webp')}',color:'${b(`img/p-${n}.webp`,'image/webp')}',f:[${x},${y}],f2:[${x2},${y2}],zz:[${z},${z2}],zp:${zp}}`).join(','),IMG:['asesoria','app-oscura','petit'].map(n=>`'${b(`img/${n}.webp`,'image/webp')}'`).join(',')};
 const si=f=>fs.existsSync(path.join(D,f))?b(f,'image/webp'):'';Object.assign(r,{TAPA:si('img/libro/tapa.webp'),MARTE:si('img/libro/marte.webp'),CASCO:si('img/libro/o-casco.webp'),COHETE:si('img/libro/o-cohete.webp'),ESPETO:si('img/libro/o-espeto.webp'),MALETA:si('img/libro/o-maleta.webp'),PAGINAS:JSON.stringify(['socram','planeta','espeto','cocina','vuelta'].map(n=>si(`img/libro/p-${n}.webp`))),COURIER:b('courier.woff2','font/woff2'),PERFIL:si('img/perfil.webp'),APURO:si('caras/apuro.webp'),BURGER:si('caras/burger.webp'),GUINO:si('caras/guino.webp'),TRUCK:si('img/truck.webp'),LOCAL:si('img/local.webp'),BANDERAS:JSON.stringify(Object.fromEntries(['no','ch','se','dk','nl'].map(k=>[k,b(`banderas/${k}.svg`,'image/svg+xml')])))});
 for(const k in r)h=h.split(`{{${k}}}`).join(r[k]);
-fs.writeFileSync(path.join(D,'index.html'),h);console.log(Math.round(h.length/1024)+' KB + '+fs.readdirSync(A).length+' fotos');
+/* un HTML por idioma: / (castellano), /ca/ y /en/ */
+const WEB='https://gastrogoan.com',nom={es:'Castellano',ca:'Català',en:'English'},ruta=(de,a)=>de==='es'?(a==='es'?'./':a+'/'):a==='es'?'../':a===de?'./':'../'+a+'/';let kb=0;const mal=[];
+IDIOMAS.forEach((l,n)=>{let q=h;
+ if(n)for(const f of T){if(q.includes(f[0]))q=q.split(f[0]).join(f[n]);else mal.push(l+' · '+f[0].slice(0,90))}
+ q=q.replace('{{IDIOMAS}}',IDIOMAS.map(a=>`<a href="${ruta(l,a)}" lang="${a}" hreflang="${a}" aria-label="${nom[a]}"${a===l?' aria-current="true"':''}>${a}</a>`).join(''));
+ q=q.replace('{{ALTERNAS}}',IDIOMAS.map(a=>`<link rel="alternate" hreflang="${a}" href="${WEB}/${a==='es'?'':a+'/'}">`).join('')+`<link rel="alternate" hreflang="x-default" href="${WEB}/">`);
+ if(n)q=q.replaceAll('"a/','"../a/').replaceAll("'a/","'../a/").replaceAll('(a/','(../a/');
+ const d=n?path.join(D,l):D;fs.mkdirSync(d,{recursive:true});fs.writeFileSync(path.join(d,'index.html'),q);kb=q.length});
+if(mal.length){console.error('SIN TRADUCIR (el texto en castellano ha cambiado; ponlo al día en idiomas.mjs):\n  '+mal.join('\n  '));process.exit(1)}
+console.log(Math.round(kb/1024)+' KB por idioma + '+fs.readdirSync(A).length+' fotos');
