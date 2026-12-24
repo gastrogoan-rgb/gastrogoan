@@ -198,15 +198,19 @@ Es potente a la vista, pero **no se entiende paso a paso ni da ganas de comprar*
 
 ### El Pase se rehace POR ETAPAS (24/12, noche). OK del dueño
 **No se pasa de etapa hasta que el dueño le ponga un 9.** Se publica cada una en la vista previa; por detrás sigue lo antiguo.
-1. **Qué es y para quién** (HECHA, `pase1.js`, pendiente de nota). Texto dictado por él. Cada frase hace lo que dice:
-   título = ventana a los platos que pasan y el último sale y es el punto final · «de arriba abajo» = barrido de escáner · a «falla» se le cae la última letra y las manos del cocinero la ponen · «es para ti si…» = cuatro hojas que se apilan (formato de truus.co): lista como una carta, «dar más» crece y «orden» se ordena, nota a mano, y a «excusas» le dan tres mordiscos a la vez que se acaba el plato. Sin culpar a nadie.
-2. **El cambio en 30 días**: «ahora te enseño cómo pasar, en 30 días, de ir tirando a ir a por todas». La foto de las facturas y la de la mesa puesta son la MISMA mesa.
+1. **Qué es y para quién** (`pase1.js`; al dueño le gustó: «genial, mucho mejor», pidió más potencia y más visual). Texto dictado por él. Cada frase hace lo que dice:
+   título = ventana a los platos que pasan y el último es el punto final · «de arriba abajo» = barrido de escáner · «falla» = rótulo gigante que parpadea; cae la letra, golpe, se va la luz; las manos la ponen y vuelve · «es para ti si…» = cuatro hojas que se apilan (formato de truus.co): el camarero con los negocios apilados en la bandeja (la mano cede con el peso) · «dar más» crece hasta que se entra por el palo de la «d» y, dentro, el caos (platos sucios, papeles, letras) se ordena de golpe · el plato es un reloj (tenedor y cuchillo de agujas), se lanza como moneda y sale de oro · a «excusas» le dan tres mordiscos. Sin culpar a nadie.
+2. **El cambio en 30 días** (`pase2.js`, HECHA, pendiente de nota). La hoja blanca es un MANTEL: se tira de él y el plato se queda. Debajo, la mesa de cualquier cierre. «Ahora te enseño cómo pasar, en 30 días, / de ir tirando / a ir a por todas.» Corren los días y cada cosa del caos se va: **debajo ya estaba la mesa puesta**.
+   - Las dos fotos del dueño (caos y mesa puesta) son la misma mesa: `fotos-herramientas/mesas.py` las calza (0,8 px), recorta cada objeto y reparte la mesa por trozos. En pantalla, cada trozo cambia de foto cuando su objeto se va (shader `uM 9`), y el objeto vuela (`uM 10`).
+   - Los papeles sueltos son tiquets nuestros (`X` en `pase-textos.mjs`) y sirven también en «orden».
+   - `fotos-herramientas/reloj.py`: endereza tenedor y cuchillo, y hace la moneda con el plato vacío.
 3. **Las áreas**: ⚠️ las de Kosno (documento privado), NO las seis genéricas. Baraja que se abre en abanico y se gira (formato de eduardbodak.com).
 4. **Fases 1-3**: cliente misterioso, reunión inicial, evaluación con nota.
 5. **Fases 4-6**: plan de acción, acompañamiento, cierre (vuelvo sin avisar).
 6. **Que quiera comprar**: lo que gana, la cuenta, la garantía y el botón.
 7. **Remate**: idiomas, tamaños y velocidad.
 - Lo que se quita al llegar a su etapa: la prueba de presión y las 32 piezas tal como están.
-- `fotos-herramientas/pinzas.py`: las mismas manos sin la hierba, con la punta de las pinzas rehecha. `camarero.webp` ya no se usa (se guarda por si vuelve).
+- `fotos-herramientas/pinzas.py`: las mismas manos sin la hierba, con la punta de las pinzas rehecha. `camarero.webp` es el de la bandeja.
 - **Arranque**: la escena se prepara a oscuras (`paLi`) y lo demás se sube a la gráfica solo en los momentos quietos (`paQu`), con las fotos descomprimidas fuera del hilo principal. Sin eso, un móvil flojo daba tirones de medio segundo.
-- **Pruebas**: `inspector.mjs W H idioma f etapa1` (solo esta etapa) · `pase.mjs` tarda algo más de un minuto en PC: un límite de 60 s la corta y parece que la página se cae.
+- **Pruebas**: `inspector.mjs W H idioma f etapa1` (solo las etapas 1 y 2) · `pase.mjs` tarda algo más de un minuto en PC: un límite de 60 s la corta y parece que la página se cae.
+- ⚠️ El montaje pone `../` a las fotos en ca y en buscando su nombre con huella: una expresión como `(a/12)` en el código rompía esos dos idiomas y en castellano no se veía. Probar SIEMPRE los tres.
