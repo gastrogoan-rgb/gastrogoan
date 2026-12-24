@@ -187,3 +187,11 @@ Cada paso va numerado (1, 2, 3… hasta hoy) y tiene su mundo:
 - El método completo (32 piezas, prueba de presión, 3 prioridades) está en un documento PRIVADO del dueño, no aquí: el repositorio es público. El ajedrez es de Kosno; aquí se cuenta como restaurante.
 - **Fotos**: ChatGPT, del dueño. `fotos-herramientas/pase.py` quita la luz del acero, tapa sus manchas y calza los tres platos en el mismo círculo.
 - **Pruebas**: `pruebas/pase.mjs pc|m [idioma]` (toca piezas, sigue, botones, volver) y el inspector, que ya recorre 23 momentos de El Pase. `ggPa(u)` enseña un momento; `ggPaC` son las paradas.
+
+### El Pase, 1.ª versión: nota del dueño, 5 (24/12, tarde)
+Es potente a la vista, pero **no se entiende paso a paso ni da ganas de comprar**. Lo que pidió para llegar al 9:
+- Norma nueva: la cabeza del cliente (está en CLAUDE.md). Primero entender, después querer comprar.
+- Abrir con un texto DIRECTO que diga qué es la consultoría; después, transición «ahora te cuento cómo funciona» y narrarlo de tú a tú: «me contratas, cerramos un día, voy a tu local y pruebo lo que ofreces…».
+- **Fuera «Cocina / Sala»** como resumen del programa: entran muchos más factores. El pase es donde se juntan cocina y sala, y hay una figura que supervisa que todo salga (jefe de cocina a un lado, maître al otro). Esa figura, en el negocio entero, es Marcos.
+- Ideas de otras webs: una frase narrada cada vez sobre una escena continua (ivress.co.jp, solo leída: no dejó pasar de la carga) y una marca siempre visible de dónde estás (aquí, un calendario: hoy · antes · día 1 · día 2 · cuatro semanas · final).
+- El guion nuevo está en el documento privado del método. Pedidas 9 fotos.

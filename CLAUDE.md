@@ -260,6 +260,7 @@ Publicadas y verificadas con una reserva real. Copia de referencia en `database.
 
 ## Convenciones de trabajo
 
+- **NORMA DE LA CABEZA DEL CLIENTE (dicha por el dueño el 24/12, para la web y todo lo que venda): primero que nos ENTIENDA, después que nos quiera COMPRAR.** Antes de diseñar nada se escribe, en orden, qué se está preguntando el cliente (¿qué es?, ¿es para mí?, ¿qué pasa si digo que sí?, ¿qué gano?, ¿cuánto cuesta?, ¿y si no funciona?, ¿qué hago ahora?) y cada pantalla contesta UNA. Se le habla de tú, narrando lo que le va a pasar a él, en orden de calendario. Ninguna metáfora va antes de la explicación directa. Y si hace falta una foto o un objeto, **se le pide al dueño con el texto listo para ChatGPT**: prefiere crearlo bien a que se haga mal.
 - **NORMA DEL PANEL DE ADMIN (dicha por el dueño el 12/11): todo lo que se trabaje del panel de admin va en `admin.gastrogoan.com`, que es donde está todo.** Nada de dejarlo en un fichero suelto que no se publica. Qué fichero edita cada parte: licencias, altas y cobros → `generador-licencias.html` (se publica como `app.html`); portada del panel y Plan 360° → `admin-panel/index.html` y `admin-panel/plan360.html`. Después de CUALQUIER cambio: `bash deploy/actualizar.sh`, commit y merge a `main`, y decirle al dueño qué ver y en qué sección. Un cambio de admin no está hecho hasta que se ve en el dominio.
 - **Idioma**: todo en español — mensajes de commit, comentarios de código, conversación.
 - **Comentarios**: explican **por qué**, no qué. Suelen documentar el bug que motivó el código.
