@@ -24,6 +24,8 @@ jobs:
           node web-cero/build.mjs
           mkdir -p salida
           cp -r web-cero/index.html web-cero/a web-cero/ca web-cero/en salida/
+          # sin esta página, lo que no existe devolvería la portada como si fuera una foto (y se quedaría guardada)
+          printf '<!doctype html><meta charset=utf-8><title>GastroGoan</title><meta http-equiv=refresh content="0;url=/">' > salida/404.html
           # el HTML siempre fresco; las fotos llevan su huella en el nombre y se guardan para siempre
           printf '/*\n  X-Robots-Tag: noindex\n/\n  Cache-Control: no-cache\n/ca/\n  Cache-Control: no-cache\n/en/\n  Cache-Control: no-cache\n/a/*\n  Cache-Control: public, max-age=31536000, immutable\n' > salida/_headers
       - name: Publicar en gastrogoan-nueva.pages.dev
