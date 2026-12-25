@@ -248,7 +248,8 @@ await caso('PEDIDO delivery: pide dirección y código postal, rechaza un CP fue
   await clic('#wz-next'); await w(150);
   assert.equal(await paso(), 2, 'sin dirección ni CP no avanza');
   await page.type('#o-name', 'Laura Gómez'); await page.type('#o-phone', '611 22 33 44'); await page.type('#o-address', 'Calle Alcalá 100'); await page.type('#o-cp', '99999');
-  await page.evaluate(() => { document.getElementById('o-time').value = '21:00'; });
+  // Para mañana, no para hoy: de noche ya no quedan horas y la web, con razón, no deja seguir (fallaba en GitHub pasadas las 21:00, 26/12).
+  await page.evaluate(() => { document.getElementById('o-date').value = addDaysStr(todayStr(), 1); updateOrderSlots(); document.getElementById('o-time').value = '21:00'; });
   await clic('#wz-next'); await w(200);
   assert.equal(await paso(), 2, 'un CP fuera de zona no deja avanzar');
   await page.$eval('#o-cp', e => e.value = ''); await page.type('#o-cp', '28001');
