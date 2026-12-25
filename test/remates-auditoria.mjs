@@ -150,6 +150,30 @@ await caso('Web pública: «Entrega sin contacto» al lado de su casilla, no deb
   const r = await c.evaluate(() => { const i = document.getElementById('o-sincontacto').getBoundingClientRect(), t = document.querySelector('.ent-sc span').getBoundingClientRect(); return {dy: Math.abs(i.top + i.height / 2 - t.top - t.height / 2), dx: t.left - i.right}; });
   assert.ok(r.dy < 6 && r.dx > 0 && r.dx < 20, JSON.stringify(r));
 });
+/* El selector con varios negocios y sucursales, en móvil: cada fila entera en su caja, con su flecha y su papelera a la derecha del nombre. */
+const sel = await nav.newPage(); sel.on('pageerror', e => errs.push('selector: ' + String(e.message || e).slice(0, 200)));
+await sel.setRequestInterception(true); sel.on('request', r => /firebase|gstatic|googleapis|workers\.dev/.test(r.url()) ? r.abort() : r.continue());
+await sel.setViewport({width: 390, height: 844, isMobile: true, hasTouch: true});
+await sel.goto(`http://127.0.0.1:${PUERTO}/dist/index.html`, {waitUntil: 'domcontentloaded'});
+await sel.evaluate(async () => {
+  await dbReadyPromise; const u = ggOwnerUser('jefe'), ownerId = ggOwnerId('jefe');
+  localStorage.setItem('gastrogoan_owner_login', JSON.stringify({user: u, authKey: 'ak', pinHash: hashPin('1234', u)}));
+  localStorage.setItem('gastrogoan_access_session', JSON.stringify({type: 'owner', ts: Date.now()}));
+  saveBusinessSlots([['a', 'Le Petit Comité Catering y Eventos'], ['b', 'Hamburguesería GG Burger'], ['b1', 'GG Burger Badalona', 'b'], ['b2', 'GG Burger Sant Cugat del Vallès', 'b'], ['c', 'El Racó'], ['d', 'Bar Lolo']]
+    .map(([id, name, parentId], i) => ({id, name, code: 'ABCDEFGH'[i].repeat(8), ownerId, ...(parentId ? {parentId} : {})})));
+  _bsOpenGroups.add('b'); showBusinessSelectScreen();
+});
+for(const ancho of [390, 320]) await caso(`Selector de negocio a ${ancho} px: ninguna fila aplastada; la flecha y la papelera, al lado del nombre`, async () => {
+  await sel.setViewport({width: ancho, height: 800, isMobile: true, hasTouch: true}); await espera(700);
+  const r = await sel.evaluate(() => [...document.querySelectorAll('#business-select-screen .bs-item,#business-select-screen .bs-sub-item,#business-select-screen .bs-group-header')].map(f => {
+    const c = f.getBoundingClientRect(), n = f.querySelector('.gg-fila-nombre').getBoundingClientRect(), x = f.querySelector('.gg-fila-extra').getBoundingClientRect(), mal = [];
+    [...f.querySelectorAll('span,i,button')].filter(e => e.offsetParent).forEach(e => { const g = document.createRange(); g.selectNodeContents(e); const q = [e.getBoundingClientRect(), g.getBoundingClientRect()]; if(q.filter(k => k.width).some(k => k.right > c.right + 1 || k.bottom > c.bottom + 1 || k.top < c.top - 1)) mal.push(e.className); });
+    if(x.top >= n.bottom - 2) mal.push('en segunda línea'); if(x.left < n.right - 1) mal.push('encima del nombre');
+    const s = f.querySelector('.gg-fila-nombre'); if(s.scrollWidth > s.clientWidth + 1 && s.clientWidth) mal.push('nombre cortado');
+    return mal.length ? f.innerText.replace(/\s+/g, ' ').trim() + ': ' + mal.join(', ') : '';
+  }));
+  assert.equal(r.length, 7); assert.deepEqual(r.filter(Boolean), []);
+});
 await caso('Sin errores de JavaScript', () => assert.deepEqual(errs, []));
 console.log(fallos ? `\n❌ ${fallos} caso(s) fallaron` : '\n✅ todos los casos pasaron'); if(fallos) process.exitCode = 1;
 await nav.close();

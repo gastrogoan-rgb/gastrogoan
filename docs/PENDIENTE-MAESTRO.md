@@ -1,8 +1,34 @@
 # Pendiente maestro de GastroGoan
 
-**Un solo sitio para todo lo que queda por hacer.** Actualizado el **18/12/2026** (viernes). Meta: app terminada según `docs/PLAN-DE-TRABAJO-APP.md` y empezar a vender.
+**Un solo sitio para todo lo que queda por hacer.** Actualizado el **25/12/2026** (viernes). Meta: app terminada según `docs/PLAN-DE-TRABAJO-APP.md` y empezar a vender.
 Quién: **Yo** = Claude · **Juntos** = hacen falta tus cuentas · **Tú** = solo tú puedes. Marca `[x]` al terminar y ponle la fecha.
 Los demás pendientes antiguos siguen en `docs/PENDIENTES.md`, `docs/PENDIENTE.md` y `reports/`; este manda cuando haya duda.
+
+## AUDITORÍA COMPLETA 25/12/2026 (rama `claude/auditoria-app-2512`, SIN publicar)
+
+Recorrida entera (acceso, selector, portada, Cocina, Sala, Gestión, página pública) y probada con varios aparatos y cortes de red de verdad. Lo que no se puede volver a romper está en `CLAUDE.md`, apartado «Auditoría completa (25/12)».
+
+**Arreglado, de más a menos grave:**
+- [x] La tablet que volvía de un corte de wifi **pisaba lo que habían hecho las demás** (comandas, reservas, notas, turnos y stock). En la prueba de caña se descontaban 33 de 76 unidades vendidas; ahora, 76 de 76.
+- [x] Al volver internet la app podía seguir **desconectada hasta 5 minutos** (cocina sin recibir comandas). Ahora vuelve en segundos.
+- [x] Cierre de caja de madrugada: faltaban descuentos y anulaciones de la noche, lo de Glovo/Uber caía en el día siguiente y, con un día de descanso por medio, un cierre olvidado dejaba ventas fuera para siempre.
+- [x] Editar y recargar al instante perdía el cambio; con el disco del aparato lleno dejaba de guardar **sin avisar**.
+- [x] IVA del ticket descuadrado 1 céntimo en algunas cuentas partidas.
+- [x] Panel: comparaba la semana a medias con la semana entera (−51 % cuando era −9,9 %) y el food cost pesaba por unidades, no por euros.
+- [x] 1/1/2027: índice de módulos corregido y aviso donde se usen tablas oficiales de 2026.
+- [x] Tesorería, Beneficio y Cuenta de Resultados: 10 veces más rápidas.
+- [x] Página pública: nombres cortados en el móvil, «13,50 € desde», rótulo tapado, casilla descolocada.
+- [x] Demo: «Reimprimir», «Factura» y «Anular» no hacían nada.
+- [x] Selector de negocio en el móvil, con varios locales: al primero le desaparecían la flecha y la papelera, y cada sucursal ocupaba el doble de alto.
+- [x] La batería daba por buenas pruebas con casos en rojo.
+
+**Decisiones del dueño (no se ha tocado nada):**
+- [ ] **Código `GGGG`**: en una tablet donde el dueño haya entrado alguna vez, quien lo sepa puede cambiarle el PIN y dejarle fuera, y el código sale en el manual del cliente. Propuesta: quitarlo, porque ya existe recuperar el acceso por email.
+- [ ] **PIN de empleado sin límite de intentos** (4 cifras). Propuesta: espera corta tras 5 fallos.
+- [ ] **Tablas oficiales de 2027** (Seguridad Social, salario mínimo, módulos): cargarlas cuando se publiquen.
+- [ ] **Dos pestañas a la vez y sin internet**: hoy avisa y pregunta antes de cerrar; quitar el riesgo del todo es un cambio mayor.
+
+**Límites conocidos:** hasta que un aparato se actualice sigue pisando como antes; si dos aparatos cambian LO MISMO a la vez gana la nube y se avisa (decisión C2/T6).
 
 ## ESTADO 18/12/2026 (lo primero que hay que leer; manda sobre todo lo de abajo)
 
@@ -14,7 +40,7 @@ Los demás pendientes antiguos siguen en `docs/PENDIENTES.md`, `docs/PENDIENTE.m
 - [x] **Publicado el 18/12 noche (sello 21:14)**: revisión independiente de cobros/reservas (4 fallos), producción que suma al stock, repaso de copias viejas (5 arreglos + aviso de «nube distinta»), gitleaks/Semgrep. Batería: sin fallos nuevos; emulador: solo el caso conocido de Plan 360. **Tuyo**: comprobar la web de pedidos con una demo.
 - [x] **Producción en Distribución del trabajo** (18/12, en la rama y en batería): botón «Producción» junto a «Añadir» (plato, elaboración o menú, cantidad, día o cada semana), receta a un toque y «Hoja de producción» imprimible. Pendiente a futuro: que al marcarla hecha sume al stock de la elaboración.
 - [~] **Web nueva** (25/12): hecha desde cero en `web-cero/` (ver su `LEEME.md`), en la vista previa gastrogoan-nueva.pages.dev, NO en gastrogoan.com. Las seis secciones están montadas en es/ca/en: Trayectoria, Mentalidad, El libro, El Pase, App y Le Petit Comité. **Falta**: que el dueño vea App y Le Petit Comité en un móvil de verdad, sus «cositas» de El Pase, los años por confirmar de la trayectoria, textos legales y Google, y pasarla a gastrogoan.com cuando él lo diga.
-- [ ] **Panel de Control, dos fallos** (vistos el 25/12 al montar la app dentro de la web, sin arreglar): la cifra «Resultado de hoy» sale diminuta, y en pantallas de unos 1000 px «Semana | Mes» se monta sobre el selector de fechas.
+- [x] **Panel de Control, dos fallos** (vistos el 25/12 al montar la app dentro de la web; arreglados en la rama de la auditoría): la cifra «Resultado de hoy» sale diminuta, y en pantallas de unos 1000 px «Semana | Mes» se monta sobre el selector de fechas.
 - [x] Control Center: tandas registradas el 18/12.
 - [x] `plan360.mjs` (Mantenimiento): no depende de la hora (pasa con el reloj en 00:20, 12:00 y 23:50); falló solo con la máquina cargada por la batería. Si vuelve a fallar bajo carga, subir su espera.
 - [x] Firma mensual del fichaje por el empleado (hecha 18/12, en batería; geolocalización DESCARTADA: LOPDGDD art. 90). Combos con 2×1 en el mismo plato: hoy no se combinan.

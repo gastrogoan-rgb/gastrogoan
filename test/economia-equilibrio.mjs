@@ -39,10 +39,10 @@ const poner = (page, vals) => page.evaluate(async v => {
 const txt = (page, id) => page.evaluate(i => document.getElementById(i).textContent.replace(/\s+/g, ' ').trim(), id);
 await caso('Las cuentas a mano: 3.000 € de fijos, ticket 20 €, food cost 30 % + 10 % otros → contribución 12 € → 250 cubiertos, 10 al día, 5.000 € de ventas mínimas', async () => {
   const {page, errs} = await abrir(1280, 900);
-  assert.match(await txt(page, 'pe-fijos-desglose'), /2000,00.*1000,00/);
+  assert.match(await txt(page, 'pe-fijos-desglose'), /2\.000,00.*1\.000,00/);
   await poner(page, {'pe-ticket': '20', 'pe-cubiertos': '300', 'pe-dias': '25', 'pe-fc': '30', 'pe-otros': '10'});
   assert.match(await txt(page, 'pe-r1'), /8,00/); assert.match(await txt(page, 'pe-r2'), /12,00/);
-  assert.match(await txt(page, 'pe-r3'), /250/); assert.match(await txt(page, 'pe-r4'), /10/); assert.match(await txt(page, 'pe-r5'), /5000,00/);
+  assert.match(await txt(page, 'pe-r3'), /250/); assert.match(await txt(page, 'pe-r4'), /10/); assert.match(await txt(page, 'pe-r5'), /5\.000,00/);
   assert.match(await txt(page, 'pe-r6'), /\+50/); assert.match(await txt(page, 'pe-r7'), /16,7/);
   assert.match(await txt(page, 'pe-r8'), /\+600,00/, 'resultado = 300 × 12 − 3.000 = +600');
   assert.match(await txt(page, 'pe-r9'), /334/, 'beneficio 15 %: 3.000 / (12 − 0,15 × 20) = 333,3 → 334');

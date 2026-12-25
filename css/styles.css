@@ -8232,3 +8232,19 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
 .fj-chip-firma{font:500 11px/1 var(--mono);letter-spacing:.04em;padding:4px 7px;border:1px solid var(--line,#E7E2D9);margin-left:8px;white-space:nowrap;vertical-align:middle;color:var(--muted)}
 .fj-chip-firma.firmada{color:var(--olive);border-color:var(--olive)}
 .fj-chip-firma.cambiada{color:#8A3B2B;border-color:#8A3B2B}
+
+/* SELECTOR DE NEGOCIO CON VARIOS LOCALES EN MÓVIL (25/12, test/remates-auditoria.mjs). Es la excepción a «el nombre se lleva toda la primera línea» de .gg-fila:
+   aquí a la derecha solo hay una flecha y una papelera, y mandarlas a una segunda línea doblaba el alto de cada sucursal. Y como la lista tiene tope de alto,
+   aplastaba las filas largas: al primer negocio le desaparecían la flecha y la papelera. El nombre, si es largo, baja de renglón entero. */
+#business-select-screen .bs-list > *{flex-shrink:0}
+@media (max-width:760px){
+  #business-select-screen .bs-item.gg-fila,#business-select-screen .bs-sub-item.gg-fila{flex-wrap:nowrap}
+  #business-select-screen .bs-item.gg-fila > .gg-fila-nombre,#business-select-screen .bs-sub-item.gg-fila > .gg-fila-nombre{flex:1 1 0;min-width:0}
+  #business-select-screen .bs-item.gg-fila > .gg-fila-extra,#business-select-screen .bs-sub-item.gg-fila > .gg-fila-extra{flex:0 0 auto;flex-wrap:nowrap}
+}
+@media (max-width:360px){
+  #business-select-screen .bs-sub-item.gg-fila .gg-fila-nombre > .ti,#business-select-screen .bs-group-header > .ti-building{display:none}
+  #business-select-screen .bs-sub-item.gg-fila{padding-left:16px;padding-right:8px}
+  #business-select-screen .bs-group-header{padding-left:12px;padding-right:10px;gap:6px}
+  #business-select-screen .bs-group-header .bs-item-name{min-width:0}
+}

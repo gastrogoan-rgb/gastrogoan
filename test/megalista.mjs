@@ -83,7 +83,7 @@ for(const ancho of [1280, 360]){
     });
     assert.ok(r.celdas.indexOf('ml-iva') === r.celdas.indexOf('ml-compra') + 1, 'el IVA debe ir justo después de la compra: ' + r.celdas);
     if(ancho > 760) assert.ok(/Compra \(sin IVA\)/i.test(r.cab.join('|')) && r.cab.indexOf(r.cab.find(x => /^IVA/.test(x))) === r.cab.findIndex(x => /Compra/.test(x)) + 1, 'cabeceras: ' + r.cab);
-    assert.ok(/1000 g × 0,90 €/.test(r.compra) && /0,0009 €\/g/.test(r.compra), r.compra);
+    assert.ok(/1\.000 g × 0,90 €/.test(r.compra) && /0,0009 €\/g/.test(r.compra), r.compra);
     assert.equal(r.iva, '4');
   });
 

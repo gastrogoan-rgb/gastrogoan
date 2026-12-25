@@ -115,7 +115,7 @@ await caso('Gestión Económica › Ventas enseña la tarjeta «Objetivos» del 
   await page.evaluate(() => { currentFolder = 'gestion'; ownerUnlocked = true; navigate('economia'); GE.tab('ventas'); }); await w(900);
   const filas = await page.evaluate(() => [...document.querySelectorAll('#ge-objetivos .ob-fila')].map(f => ({k: f.dataset.k, txt: f.innerText.replace(/\s+/g, ' ').trim(), cls: f.className})));
   assert.deepEqual(filas.map(f => f.k), ['ventas', 'resultado', 'foodCost', 'tickets']);
-  const v = filas[0]; assert.match(v.txt, /6000,00 € de 12\.000,00 €/); assert.match(v.txt, /50 %/); assert.match(v.txt, /En camino/i); assert.match(v.txt, /Ritmo previsto: 12\.400,00 €/);
+  const v = filas[0]; assert.match(v.txt, /6\.000,00 € de 12\.000,00 €/); assert.match(v.txt, /50 %/); assert.match(v.txt, /En camino/i); assert.match(v.txt, /Ritmo previsto: 12\.400,00 €/);
   assert.match(filas[2].txt, /Llevas 30 % · tope 28 %/); assert.match(filas[2].txt, /Justo/i);
   assert.match(filas[3].txt, /3 de 8/); assert.match(filas[3].txt, /Por debajo/i);
   assert.ok(/ob-ok/.test(v.cls) && /ob-rojo/.test(filas[3].cls));
