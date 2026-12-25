@@ -504,6 +504,10 @@
   .opt:has(input:checked){border-color:var(--ink);background:var(--green-l);box-shadow:inset 3px 0 0 var(--olive)}
   .opt input{flex:none;width:20px;height:20px}
   .opt .o-n{flex:1;min-width:0;font-size:14.5px;color:var(--ink);overflow-wrap:break-word}
+  .opt .o-alg{display:block;font-size:12px;color:var(--muted);line-height:1.4}
+  .opt .o-alg.es-evitado{color:var(--red);font-weight:600}
+  .o-alg-nota{margin:10px 0 0;font-size:12.5px;line-height:1.45;color:var(--muted)}
+  .slots-vacio .btn{margin:10px 0 0;display:block}
   .opt .o-p{flex:none;font-family:'IBM Plex Mono',monospace;font-size:12.5px;color:var(--muted)}
   .opt.off{opacity:.5;cursor:not-allowed}
   .sh-f .btn{width:100%}
@@ -1321,6 +1325,7 @@ const I18N = {
     'referral.label':'¿Cómo nos conociste? (opcional)','referral.placeholder':'Elige una opción',
     'referral.instagram':'Instagram','referral.facebook':'Facebook','referral.tiktok':'TikTok','referral.google':'Google',
     'referral.friend':'Recomendación de un amigo','referral.returning':'Ya había venido antes','referral.other':'Otro',
+    'novedades.label':'Quiero recibir novedades y ofertas de %s por WhatsApp o email. Opcional: puedes darte de baja cuando quieras.','novedades.local':'este restaurante','modifiers.sinAlerg':'Si tienes alguna alergia, pregunta al restaurante por los extras que no indican alérgenos.','wz.o.verManana':'Ver mañana','wz.o.verDia':'Ver %s',
     'privacy.consentLabel':'Acepto que mis datos se usen para gestionar mi reserva/pedido.',
     'privacy.linkText':'Ver más', 'common.close':'Cerrar', 'common.cancel':'Cancelar', 'common.confirm':'Confirmar', 'common.sending':'Enviando...', 'confirm.loseCart':'Si cambias de servicio perderás lo que llevas añadido al pedido. ¿Continuar?', 'aria.removeItem':'Quitar %s', 'aria.addItem':'Añadir %s',
     'privacy.mustAccept':'Tienes que aceptar el aviso de privacidad para continuar.',
@@ -1412,6 +1417,7 @@ const I18N = {
     'referral.label':'How did you hear about us? (optional)','referral.placeholder':'Choose an option',
     'referral.instagram':'Instagram','referral.facebook':'Facebook','referral.tiktok':'TikTok','referral.google':'Google',
     'referral.friend':'Friend\'s recommendation','referral.returning':'I\'ve been before','referral.other':'Other',
+    'novedades.label':'I want to receive news and offers from %s by WhatsApp or email. Optional: you can unsubscribe at any time.','novedades.local':'this restaurant','modifiers.sinAlerg':'If you have an allergy, ask the restaurant about extras that do not list allergens.','wz.o.verManana':'See tomorrow','wz.o.verDia':'See %s',
     'privacy.consentLabel':'I agree that my data will be used to manage my reservation/order.',
     'privacy.linkText':'Read more', 'common.close':'Close', 'common.cancel':'Cancel', 'common.confirm':'Confirm', 'common.sending':'Sending...', 'confirm.loseCart':'Switching service will clear what you\'ve added to your order. Continue?', 'aria.removeItem':'Remove %s', 'aria.addItem':'Add %s',
     'privacy.mustAccept':'You need to accept the privacy notice to continue.',
@@ -1503,6 +1509,7 @@ const I18N = {
     'referral.label':'Com ens has conegut? (opcional)','referral.placeholder':'Tria una opció',
     'referral.instagram':'Instagram','referral.facebook':'Facebook','referral.tiktok':'TikTok','referral.google':'Google',
     'referral.friend':'Recomanació d\'un amic','referral.returning':'Ja havia vingut abans','referral.other':'Altre',
+    'novedades.label':'Vull rebre novetats i ofertes de %s per WhatsApp o correu. Opcional: et pots donar de baixa quan vulguis.','novedades.local':'aquest restaurant','modifiers.sinAlerg':'Si tens alguna al·lèrgia, pregunta al restaurant pels extres que no indiquen al·lèrgens.','wz.o.verManana':'Veure demà','wz.o.verDia':'Veure %s',
     'privacy.consentLabel':'Accepto que les meves dades s\'usin per gestionar la meva reserva/comanda.',
     'privacy.linkText':'Veure més', 'common.close':'Tancar', 'common.cancel':'Cancel·lar', 'common.confirm':'Confirmar', 'common.sending':'Enviant...', 'confirm.loseCart':'Si canvies de servei perdràs el que portes afegit a la comanda. Continuar?', 'aria.removeItem':'Treure %s', 'aria.addItem':'Afegir %s',
     'privacy.mustAccept':'Has d\'acceptar l\'avís de privacitat per continuar.',
@@ -3038,7 +3045,12 @@ function wzValidarDatosPedido(p){
   if(isDelivery){ need('o-address'); need('o-cp'); }
   const ph = wzVal('o-phone');
   if(!ph || !telefonoValido(ph)){ markFieldInvalid('o-phone'); ok = false; }
-  if(!ok){ showInlineError(ph && !telefonoValido(ph) && wzVal('o-name') ? t('wz.err.phone') : t('error.campos')); return false; }
+  if(!ok){
+    // Lo ÚNICO que falta es la hora y ese día ya no quedan: decirlo, en vez de «completa los campos obligatorios» con todo relleno (26/12).
+    const sinHoras = !wzVal('o-time') && wzVal('o-date') && document.querySelector('#o-slots .slots-vacio');
+    showInlineError(ph && !telefonoValido(ph) && wzVal('o-name') ? t('wz.err.phone') : sinHoras && !ids.some(id => id !== 'o-time' && id !== 'o-email' && !wzVal(id)) ? sinHoras.querySelector('span').textContent : t('error.campos'));
+    return false;
+  }
   const em = wzVal('o-email');
   if(em && !isValidEmail(em)){ markFieldInvalid('o-email'); showInlineError(t('error.email.invalido')); return false; }
   const date = wzVal('o-date'), time = wzVal('o-time');
@@ -3064,6 +3076,14 @@ function wzValidarDatosPedido(p){
     }
   }
   return true;
+}
+/* «Quiero recibir novedades» (26/12): opcional, SIN marcar y aparte de la casilla obligatoria. Sin tocarla no se manda nada; es la única forma de que la web
+   dé permiso de publicidad, y la app guarda cuándo y por dónde lo dio (aplicarPermisoDeNovedades, js/core.js). */
+function novedadesCheckHtml(id){
+  return `<label style="display:flex;align-items:flex-start;gap:8px;font-weight:400;font-size:12.5px;margin:10px 0 0;cursor:pointer">
+          <input type="checkbox" id="${id}" class="consent-check">
+          <span>${escapeHtml(t('novedades.label').replace('%s', ((DB.business || {}).name || '').trim() || t('novedades.local')))}</span>
+        </label>`;
 }
 /* Resumen de la última pantalla: lo que el cliente va a enviar, con «Cambiar» en cada bloque. */
 function wzResumen(){
@@ -3117,12 +3137,25 @@ function updateOrderSlots(preseleccionar){
     if(cola && (quedanHoy || date > addDaysStr(hoy, 1))) todos = todos.filter(sl => sl > cola.cierra);
   }
   const inp = wzEl('o-time');
-  if(!todos.length){ if(inp) inp.value = ''; box.innerHTML = `<p class="slots-vacio">${getTurnosForDate(date) === null ? sinHorarioTxt() : escapeHtml(t('wz.o.sinHoras'))}</p>`; return; }
+  if(!todos.length){ if(inp) inp.value = ''; const sinHorario = getTurnosForDate(date) === null, otro = sinHorario ? '' : proximoDiaConHoras(date, viables);
+    box.innerHTML = `<div class="slots-vacio"><span>${sinHorario ? sinHorarioTxt() : escapeHtml(t('wz.o.sinHoras'))}</span>${otro ? `<button type="button" class="btn" onclick="pedidoDia('${otro}')">${escapeHtml(otro === addDaysStr(hoy, 1) ? t('wz.o.verManana') : t('wz.o.verDia').replace('%s', fechaLegible(otro)))}</button>` : ''}</div>`; return; }
   // Sin campo manual: solo se puede elegir una hora que SEA viable. Si la que había ya no lo es (o no había ninguna), la primera.
   if(inp && !todos.includes(inp.value)) inp.value = todos[0];
   const cur = inp ? inp.value : '';
   const lista = todos;
   box.innerHTML = lista.map((sl, i) => `<button type="button" class="${sl === cur ? 'on' : ''}${i === 0 ? ' asap' : ''}" aria-pressed="${sl === cur}" onclick="pedidoHora('${sl}')">${i === 0 ? `<span class="a">${escapeHtml(t('wz.o.asap'))}</span> ` : ''}${sl}</button>`).join('');
+}
+// El siguiente día en el que se puede pedir (hasta dos semanas), para ofrecerlo con un toque cuando el elegido ya no tiene horas.
+function proximoDiaConHoras(desde, viables){
+  const base = desde < todayStr() ? todayStr() : desde;
+  for(let i = 1; i <= 14; i++){ const d = addDaysStr(base, i); if(viables(d).length) return d; }
+  return '';
+}
+function pedidoDia(d){
+  const inp = wzEl('o-date'); if(!inp) return;
+  inp.value = d; clearFieldInvalid(['o-date', 'o-time']);
+  inp.dispatchEvent(new Event('change', {bubbles: true}));   // el mismo camino que si lo hubiera elegido él (horario, antelación y cierre de ese día)
+  updateOrderSlots();
 }
 function pedidoHora(sl){
   const inp = wzEl('o-time'); if(!inp) return;
@@ -4155,6 +4188,7 @@ function renderReservaForm(){
           <input type="checkbox" id="r-privacy-consent" class="consent-check">
           <span>${t('privacy.consentLabel')} <a href="#" onclick="showPrivacyNotice();return false">${t('privacy.linkText')}</a></span>
         </label>
+        ${novedadesCheckHtml('r-novedades')}
       </section>
 
       ${wzNavHtml('<button type="button" class="btn btn-primary" id="r-submit" onclick="submitReserva()" style="display:none"></button>')}
@@ -4356,6 +4390,7 @@ function submitReserva(){
     // renderReservationManageView) sin tener que llamar por teléfono.
     resToken: genClientRef()
   };
+  if((document.getElementById('r-novedades') || {}).checked) req.novedades = true;
   if(matchedTable) req.tableId = matchedTable.id;
   if(matchedTable && matchedTable.extra && matchedTable.extra.length) req.mesasExtra = matchedTable.extra;
 
@@ -4842,9 +4877,10 @@ function openModifierModal(platoId){
       ${(plato.modificadores || []).map(m => `
         <label class="opt">
           <input type="checkbox" class="mod-check" value="${escapeHtml(m.id)}" onchange="modSheetTotal()">
-          <span class="o-n">${escapeHtml(trItem(m))}</span>
+          <span class="o-n">${escapeHtml(trItem(m))}${(m.allergens || []).length ? `<small class="o-alg${m.allergens.some(a => entEvitar.has(a)) ? ' es-evitado' : ''}">${escapeHtml(t('allergens.title'))}: ${m.allergens.map(a => escapeHtml(allergenLabel(a))).join(', ')}</small>` : ''}</span>
           ${m.precio ? `<span class="o-p">+${fmtMoney(m.precio)}</span>` : ''}
         </label>`).join('')}
+      ${(plato.modificadores || []).some(m => !m.alergRev && !(m.allergens || []).length) ? `<p class="o-alg-nota">${escapeHtml(t('modifiers.sinAlerg'))}</p>` : ''}
     </div>
     <div class="sh-f"><button type="button" class="btn btn-primary" id="mod-add" onclick="confirmAddWithModifiers()"></button></div>
   `);
@@ -5007,6 +5043,7 @@ function renderOrderForm(){
           <input type="checkbox" id="o-privacy-consent" class="consent-check">
           <span>${t('privacy.consentLabel')} <a href="#" onclick="showPrivacyNotice();return false">${t('privacy.linkText')}</a></span>
         </label>
+        ${novedadesCheckHtml('o-novedades')}
       </section>
 
       ${wzNavHtml(`<button type="button" class="btn btn-primary" id="o-submit" onclick="submitOrder()" style="display:none">${t('order.submit')}</button>`)}
@@ -5551,6 +5588,7 @@ async function submitOrder(){
   const instr = (document.getElementById('o-instr') || {}).value;
   if(instr && instr.trim()) req.instrucciones = instr.trim().slice(0, 300);
   if((document.getElementById('o-sincontacto') || {}).checked) req.sinContacto = true;
+  if((document.getElementById('o-novedades') || {}).checked) req.novedades = true;
 
   req.total = total;
   guardarResumenPedido(req);

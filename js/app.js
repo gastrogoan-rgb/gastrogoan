@@ -91,6 +91,7 @@ function getAllDishAllergens(){
     (m.grupos||[]).forEach(g => (g.opciones||[]).forEach(o => {
       const r = o.recipeId ? getRecipe(o.recipeId) : null;
       anotar(o.nombre || (r && r.name), lineAllergens({recipeId: o.recipeId, platoId: o.platoId}));
+      (o.modificadores || []).forEach(m => { if((m.allergens || []).length) anotar((o.nombre || (r && r.name)) + ' + ' + m.nombre, m.allergens); });
     }));
   });
   // Un plato manual de Carta sin recipeId (típicamente una bebida) no tiene
@@ -102,6 +103,7 @@ function getAllDishAllergens(){
     (c.secciones||[]).forEach(sec => (sec.platos||[]).forEach(p => {
       // Con el nombre de la CARTA, que puede no ser el del escandallo: es el que se busca cuando un cliente pregunta.
       anotar(p.nombre, platoAllergens(p));
+      (p.modificadores || []).forEach(m => { if((m.allergens || []).length) anotar(p.nombre + ' + ' + m.nombre, m.allergens); });   // lo que añade cada extra
     }));
   });
   return [...porNombre.values()].sort((a,b) => a.name.localeCompare(b.name));
@@ -167,9 +169,10 @@ function lpAlergSecciones(){
   (DB.cartas || []).forEach(c => {
     if((c.area || (isBebidaCarta(c) ? 'sala' : 'cocina')) !== area) return;
     (c.secciones || []).forEach(sec => {
-      const platos = (sec.platos || []).map(p => { const k = String(p.nombre || '').trim().toLowerCase(), r = p.recipeId ? getRecipe(p.recipeId) : null; usados.add(k); if(r) usados.add(String(r.name || '').trim().toLowerCase());
+      const platos = (sec.platos || []).flatMap(p => { const k = String(p.nombre || '').trim().toLowerCase(), r = p.recipeId ? getRecipe(p.recipeId) : null; usados.add(k); if(r) usados.add(String(r.name || '').trim().toLowerCase());
         // Por el plato, no por el nombre: rebautizado en la carta («Merluza a la romana» → «Merluza de la casa») salía «Sin alérgenos declarados» (25/12).
-        return {name: p.nombre, allergens: [...new Set([...platoAllergens(p), ...(mapa.get(k) || [])])]}; }).filter(p => p.name);
+        const extras = (p.modificadores || []).filter(m => (m.allergens || []).length).map(m => { const n = p.nombre + ' + ' + m.nombre; usados.add(n.trim().toLowerCase()); return {name: n, allergens: m.allergens}; });
+        return [{name: p.nombre, allergens: [...new Set([...platoAllergens(p), ...(mapa.get(k) || [])])]}, ...extras]; }).filter(p => p.name);
       if(platos.length) secs.push({key: c.id + ':' + sec.id, nombre: (tItem ? tItem(sec) : sec.nombre), carta: tItem ? tItem(c) : c.nombre, platos});
     });
   });

@@ -9324,7 +9324,7 @@ function revisarPreciosPedidoPublico(reqItems, tipo){
     const modsPlato = Array.isArray(plato.modificadores) ? plato.modificadores : [];
     const mods = modsEnviados.map(m => {
       const propio = modsPlato.find(x => (m.id != null && x.id === m.id) || (x.nombre && x.nombre === m.nombre));
-      return {nombre: propio ? propio.nombre : m.nombre, precio: propio ? (Number(propio.precio) || 0) : 0};
+      return modCopia({nombre: propio ? propio.nombre : m.nombre, precio: propio ? (Number(propio.precio) || 0) : 0, allergens: propio && propio.allergens});
     });
     const extras = mods.reduce((s, m) => s + m.precio, 0);
     let base = Number(plato.precio) || 0;
@@ -9615,6 +9615,24 @@ function marcarSenalParaDevolver(r){
   logAudit('edit', t('audit.reservationDepositNeedsRefund').replace('${name}', r.clientName||'?').replace('${amount}', fmtMoney(r.depositPagoImporte||0)), 'critical');
   try{ showToast(t('msg.reservationDepositNeedsRefund').replace('${amount}', fmtMoney(r.depositPagoImporte||0))); }catch(e){}
   return true;
+}
+/* El cliente marcó en la web «quiero recibir novedades» (casilla opcional, sin marcar): se apunta en SU ficha, con cuándo y por dónde. Si aún no tenía ficha
+   se crea con lo que acaba de escribir. Sin la casilla no se toca nada: ni se da permiso ni se quita. */
+function aplicarPermisoDeNovedades(req, cliente, nombre, telefono, email){
+  if(!req || req.novedades !== true || !String(telefono || '').trim()) return cliente || null;
+  let c = cliente;
+  if(!c){
+    const base = String(nombre || '').trim().slice(0, 80); if(!base) return null;
+    // Dos clientes no pueden llamarse igual (misma regla que la ficha): el teléfono los distingue.
+    const repetido = (DB.clients || []).some(x => String(x.name || '').trim().toLowerCase() === base.toLowerCase());
+    c = {id: genId(), name: repetido ? base + ' · ' + String(telefono).replace(/\D/g, '').slice(-4) : base, phone: String(telefono).trim().slice(0, 30), email: String(email || '').trim().slice(0, 120), cp: '', cumpleanos: '', ultimoContacto: todayStr(), points: 0, allergies: '', notes: ''};
+    if(!Array.isArray(DB.clients)) DB.clients = [];
+    DB.clients.push(c);
+  }
+  if(!c.email && email) c.email = String(email).trim().slice(0, 120);
+  c.marketingConsent = true;
+  c.consentimiento = {fecha: new Date().toISOString(), origen: 'web'};
+  return c;
 }
 function aplicarPagoConfirmado(req){
   dejarDeEsperarPago(req.orderRef);
@@ -10297,7 +10315,7 @@ function initPublicRequestsListener(){
         // canal con más volumen), así que ni el aviso de alergias al sentar
         // la mesa ni los puntos de fidelidad se disparaban para un cliente
         // recurrente que reservaba por la web en vez de llamar o venir en persona.
-        const matchedClient = req.clientPhone ? findClientByPhone(req.clientPhone) : null;
+        const matchedClient = aplicarPermisoDeNovedades(req, req.clientPhone ? findClientByPhone(req.clientPhone) : null, req.clientName, req.clientPhone, req.clientEmail);
         // La web pública ya emparejó y reservó una mesa concreta de forma
         // atómica (reserveTableAtomic) antes de mandar la solicitud — aquí
         // solo se revalida que siga libre (p.ej. por si alguien la ocupó
@@ -10538,7 +10556,7 @@ function initPublicRequestsListener(){
         // Código promocional: lo valida y lo calcula la APP con las reglas del negocio (no el navegador).
         const promo = typeof entAplicarCodigo === 'function' ? entAplicarCodigo(req.codigo, subtotalRevisado, costeEnvioRevisado) : null;
         const newOrderId = genId();
-        const matchedClientPedido = req.clienteTelefono ? findClientByPhone(req.clienteTelefono) : null;
+        const matchedClientPedido = aplicarPermisoDeNovedades(req, req.clienteTelefono ? findClientByPhone(req.clienteTelefono) : null, req.clienteNombre, req.clienteTelefono, req.clienteEmail);
         DB.tpvOrders.push({
           id: newOrderId, tableId: null, tipo: req.tipo === 'delivery' ? 'delivery' : 'takeaway',
           clienteNombre: req.clienteNombre || '', clienteTelefono: req.clienteTelefono || '', clienteEmail: req.clienteEmail || '',
@@ -10859,13 +10877,21 @@ function allergensForRecipe(recipe){
 // a mano en openPlatoAllergensModal, js/menu.js).
 function lineAllergens(line){
   if(!line) return [];
+  const extras = modsAllergens(line.modificadores), base = lineAllergensBase(line);
+  return extras.length ? [...new Set([...base, ...extras])] : base;
+}
+// Los de los extras elegidos («extra de queso» → lácteos): viajan dentro de cada extra de la línea (ver modCopia).
+function modsAllergens(mods){ return Array.isArray(mods) ? mods.flatMap(m => (m && Array.isArray(m.allergens)) ? m.allergens : []) : []; }
+// Lo que se guarda de un extra en la comanda.
+function modCopia(m){ const c = {nombre: m.nombre, precio: m.precio}; if(Array.isArray(m.allergens) && m.allergens.length) c.allergens = m.allergens.slice(); return c; }
+function lineAllergensBase(line){
   if(line.recipeId){ const r = getRecipe(line.recipeId); if(r) return allergensForRecipe(r); }
   if(line.platoId != null && typeof findCartaPlatoById === 'function'){
     const p = findCartaPlatoById(line.platoId);
     if(p) return platoAllergens(p);
   }
   // Un menú sin desglosar lleva los platos elegidos en `menuSelections`: sin mirarlos, la comanda de cocina salía sin ningún aviso (25/12).
-  if(Array.isArray(line.menuSelections)) return [...new Set(line.menuSelections.flatMap(sel => lineAllergens({recipeId: sel.recipeId, platoId: sel.platoId})))];
+  if(Array.isArray(line.menuSelections)) return [...new Set(line.menuSelections.flatMap(sel => lineAllergens({recipeId: sel.recipeId, platoId: sel.platoId, modificadores: sel.modificadores})))];
   return [];
 }
 // Alérgenos de un plato de Carta: los de su escandallo y su ficha, o los marcados a mano si no tiene.

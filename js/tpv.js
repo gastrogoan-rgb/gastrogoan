@@ -1649,7 +1649,7 @@ function openMenuConfigModal(orderId, menuId, conservar){
             ${o.modificadores.map(mod => `
               <label class="tp-mp-mod">
                 <input type="checkbox" class="menu-mod-${g.id}" data-opcion="${o.id}" data-mod-id="${mod.id}" onchange="tpvMenuRefrescar()">
-                ${escapeHtml(tItem(mod))}${mod.precio ? ` <span class="tp-mp-p">+${fmtMoney(mod.precio)}</span>` : ''}
+                ${escapeHtml(tItem(mod))}${mod.precio ? ` <span class="tp-mp-p">+${fmtMoney(mod.precio)}</span>` : ''}${(mod.allergens || []).length ? modAlergResumen(mod) : ''}
               </label>
             `).join('')}
           </div>` : ''}`;
@@ -1758,7 +1758,7 @@ function confirmAddMenuToOrder(orderId, menuId){
        ("quedan 8 merluzas"), que es donde está el límite de verdad en una
        cocina: cuando se acaba la merluza no se deja de vender el menú, se deja
        de ofrecer merluza. */
-    return {grupoNombre: g.nombre, opcionNombre: o.nombre, grupoId: g.id, opcionId: o.id, recipeId: o.recipeId ?? null, suplemento: o.suplemento||0, modificadores: selectedMods.map(mod => ({nombre: mod.nombre, precio: mod.precio}))};
+    return {grupoNombre: g.nombre, opcionNombre: o.nombre, grupoId: g.id, opcionId: o.id, recipeId: o.recipeId ?? null, suplemento: o.suplemento||0, modificadores: selectedMods.map(modCopia)};
   });
   const price = m.precio + suplementoTotal + extrasTotal;
   const notas = selections.map(s => {
@@ -4101,7 +4101,7 @@ function openAddItemModal(orderId, secId, platoId){
           ${mods.map(m => `
             <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
               <input type="checkbox" class="add-item-mod" value="${m.id}" style="width:auto">
-              ${escapeHtml(tItem(m))}${m.precio ? ` <span style="color:var(--ink);font-weight:600">+${fmtMoney(m.precio)}</span>` : ''}
+              ${escapeHtml(tItem(m))}${m.precio ? ` <span style="color:var(--ink);font-weight:600">+${fmtMoney(m.precio)}</span>` : ''}${(m.allergens || []).length ? modAlergResumen(m) : ''}
             </label>
           `).join('')}
         </div>
@@ -4153,7 +4153,7 @@ function confirmAddOrderItem(orderId, secId, platoId){
     line = {
       lineId: genId(),
       platoId: p.id, recipeId: p.recipeId ?? null, name, price: platoPriceForOrder(p, order) + extra, qty:1, tanda, vale,
-      notas, modificadores: selectedMods.map(m=>({nombre:m.nombre, precio:m.precio}))
+      notas, modificadores: selectedMods.map(modCopia)
     };
     if(isSeccionBebida(secId)) line.bebida = true;
     applyActivePromoToLine(line, p.nombre);

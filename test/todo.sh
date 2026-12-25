@@ -177,6 +177,7 @@ lanzar; node test/pago-dos-tablets.mjs > "$SALIDA/pago-dos-tablets.txt" 2>&1 & P
 lanzar; node test/vales-dos-aparatos.mjs > "$SALIDA/vales-dos-aparatos.txt" 2>&1 & PVDA=$!
 lanzar; node test/senal-devolver.mjs > "$SALIDA/senal-devolver.txt" 2>&1 & PSDEV=$!
 lanzar; node test/senal-caduca.mjs > "$SALIDA/senal-caduca.txt" 2>&1 & PSCAD=$!
+lanzar; node test/extras-novedades.mjs > "$SALIDA/extras-novedades.txt" 2>&1 & PEXNO=$!
 lanzar; node test/anular-linea-pagada.mjs > "$SALIDA/anular-linea-pagada.txt" 2>&1 & PALP=$!
 lanzar; node test/cifrado-aparte.mjs > "$SALIDA/cifrado-aparte.txt" 2>&1 & PCIFA=$!
 lanzar; node test/huella-enlace.mjs > "$SALIDA/huella-enlace.txt" 2>&1 & PHUE=$!
@@ -789,6 +790,7 @@ espera $PQRA "QR antiguo ?mesa= cerrado (GG-032): la web no abre el autopedido y
 espera $PCIFA "Clave de cifrado en su propio nodo (C1): info deja de llevarla cuando el propietario puede publicarla aparte; reglas con owners, ownerKeys y cifrado" "$SALIDA/cifrado-aparte.txt" "los casos de la clave de cifrado aparte pasaron"
 espera $PALP "Anular una línea ya pagada online (GG-033): el dinero a devolver queda en Pagos sin pedido" "$SALIDA/anular-linea-pagada.txt" "los casos de anular una línea pagada pasaron"
 espera $PSDEV "Señal de reserva a devolver (GG-038): cancelación del cliente y borrado marcan la señal pagada" "$SALIDA/senal-devolver.txt" "los casos de señal a devolver pasaron"
+espera $PEXNO "Extras con alérgenos, «Ver mañana» en los pedidos de noche y casilla opcional de novedades" "$SALIDA/extras-novedades.txt" "noche sin callejón y novedades con permiso"
 espera $PSCAD "Señal sin pagar: a los 30 minutos se libera la mesa y el pago tardío recupera la reserva o se devuelve" "$SALIDA/senal-caduca.txt" "el pago tardío tiene salida"
 espera $PVDA "Vales regalo en dos aparatos (GG-034): los canjes se unen y el saldo no se recupera" "$SALIDA/vales-dos-aparatos.txt" "los casos de vales con dos aparatos pasaron"
 espera $PPDT "Pago con tarjeta en dos tablets (GG-037): la comisión no se duplica al sincronizar" "$SALIDA/pago-dos-tablets.txt" "los casos de pago con dos tablets pasaron"
