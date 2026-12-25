@@ -7,19 +7,23 @@ Se le pide trabajo escribiendo rodaje/encargo.json y subiéndolo:
   granja.py reparte            → la lista de tandas para la matriz
   granja.py calcula '<tanda>'  → hace la suya y deja los ficheros en rodaje/salida/
 """
-import json, os, subprocess, sys
+import json, math, os, subprocess, sys
 D = os.path.dirname(os.path.abspath(__file__))
 def reparte():
     e = json.load(open(D + '/encargo.json')); T = []
     for i, t in enumerate(e['trabajos']):
         if 'cuadros' in t:
+            if isinstance(t['cuadros'], str):   # lista de cuadros clave (GG_CLAVES de la escena): se parte a partes iguales
+                N = len(json.load(open(D + '/' + t['cuadros']))); n = math.ceil(N / t.get('partes', 20))
+                for x in range(0, N, n): T.append({**t, 'cuadros': '%s:%d:%d' % (t['cuadros'], x, min(N, x + n)), 'id': '%s_%s_%05d' % (t['escena'], t.get('toma', ''), x)})
+                continue
             a, b = t['cuadros']; n = t.get('trozo', 40)
             for x in range(a, b + 1, n): T.append({**t, 'cuadros': [x, min(b, x + n - 1)], 'id': '%s_%s_%05d' % (t['escena'], t.get('toma', ''), x)})
         else: T.append({**t, 'id': '%s_%s%s' % (t['escena'], t.get('toma', ''), t.get('nombre', ''))})
     print(json.dumps(T, separators=(',', ':')))
 def calcula(t):
     t = json.loads(t); o = D + '/salida'; os.makedirs(o, exist_ok=True); v = dict(os.environ, GG_CALIDAD=t.get('calidad', 'final'), GG_TOMA=t.get('toma', ''), GG_SALIDA='%s/%s.png' % (o, t['id']), PYTHONPATH=D, PYTHONWARNINGS='ignore', **{k: str(x) for k, x in t.get('env', {}).items()})
-    if 'cuadros' in t: v['GG_CUADROS'] = '%d,%d,%d' % (*t['cuadros'], t.get('paso', 1)); v['GG_SALIDA'] = '%s/%s_%s.png' % (o, t['escena'], t.get('toma', ''))
+    if 'cuadros' in t: v['GG_CUADROS'] = t['cuadros'] if isinstance(t['cuadros'], str) else '%d,%d,%d' % (*t['cuadros'], t.get('paso', 1)); v['GG_SALIDA'] = '%s/%s_%s.png' % (o, t['escena'], t.get('toma', ''))
     subprocess.run([sys.executable, D + '/letras.py'], env=v, check=True); r = subprocess.run([sys.executable, '%s/escenas/%s.py' % (D, t['escena'])], env=v, cwd=os.path.dirname(D))
     if not t.get('crudo'):
         for f in os.listdir(o):
@@ -46,7 +50,7 @@ def monta(carpeta):
                 im = cv2.imread(F[x])
                 if ant is not None and pasos[i - 1] > p:
                     m = pasos[i - 1] // p; FL = flujos(ant, im)
-                    if m > 4: print('¡FALTAN cuadros!', n, k[i - 1], x)
+                    if m > 8: print('¡FALTAN cuadros!', n, k[i - 1], x)
                     for z in range(1, m): ff.stdin.write(medio(ant, im, FL, z / m).tobytes())
                 ff.stdin.write(im.tobytes()); ant = im
             ff.stdin.close(); ff.wait()

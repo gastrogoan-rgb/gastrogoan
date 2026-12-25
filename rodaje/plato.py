@@ -15,7 +15,7 @@ from mathutils import Vector, Quaternion, Matrix, Euler, noise
 RODAJE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(RODAJE)
 CACHE = os.environ.get('GG_CACHE', '/tmp/claude-0/b3d/cache'); LETRAS = CACHE + '/letras/'
 CALIDAD = os.environ.get('GG_CALIDAD', 'borrador'); TOMA = os.environ.get('GG_TOMA', ''); SALIDA = os.environ.get('GG_SALIDA', '/tmp/claude-0/b3d/out/prueba.png')
-CAL = {'borrador': (640, 360, 28, .10), 'medio': (1120, 630, 72, .04), 'final': (1920, 1080, 150, .018), 'video': (1600, 900, 36, .045), 'guion': (640, 360, 16, .12)}[CALIDAD]
+CAL = {'borrador': (640, 360, 28, .10), 'medio': (1120, 630, 72, .04), 'final': (1920, 1080, 150, .018), 'video': (1600, 900, 22, .05), 'guion': (640, 360, 16, .12)}[CALIDAD]
 ES_FINAL = CALIDAD == 'final'; RES = '2k' if ES_FINAL else '1k'
 CALIDO = (1, .58, .26); VELA = (1, .54, .20); SOL = (1, .78, .52); LUNA = (.42, .58, 1); DIA = (.86, .93, 1); BLANCA = (1, .95, .88)
 TINTA = (.0056, .0056, .0056); VERDE_CLARO = (.451, .760, .521); VERDE_PUNTO = (.068, .124, .084); VERDE_CASA = (.036, .068, .046); VERDE_LUZ = (.105, .80, .30)   # #111 · #b3e2bf · #4a6352 · #35493b en lineal
@@ -31,7 +31,7 @@ def inicio(exposicion=0., contraste='AgX - Medium High Contrast', mundo=(.004, .
     if CALIDAD in ('video', 'guion'):   # en una película mandan los fotogramas por minuto: menos rebotes, y la limpieza hace el resto
         c.max_bounces = 6; c.diffuse_bounces = 2; c.glossy_bounces = 4; c.transmission_bounces = 6; c.transparent_max_bounces = 8; c.sample_clamp_indirect = 4; c.blur_glossy = 1.
         if os.environ.get('GG_MUESTRAS'): c.samples = int(os.environ['GG_MUESTRAS'].split(',')[0]); c.adaptive_threshold = float(os.environ['GG_MUESTRAS'].split(',')[1])
-    r = S.render; r.resolution_x, r.resolution_y = (CAL[1], CAL[0]) if vertical else (CAL[0], CAL[1]); r.image_settings.file_format = 'PNG'; r.image_settings.color_depth = '16'
+    r = S.render; r.resolution_x, r.resolution_y = ((720, 1280) if CALIDAD == 'video' else (CAL[1], CAL[0])) if vertical else (CAL[0], CAL[1]); r.image_settings.file_format = 'PNG'; r.image_settings.color_depth = '16'
     S.view_settings.view_transform = 'AgX'; S.view_settings.exposure = exposicion
     try: S.view_settings.look = contraste
     except Exception as e: print('look:', e)
@@ -409,7 +409,7 @@ def reflejo(imagen, pos, ancho, rot=(90, 0, 180), fuerza=1.):
     im = _abre(imagen); o = plano('reflejo', ancho, ancho * im.size[1] / im.size[0], pos, rot, foto_mat(imagen, fuerza, 1)); o.visible_camera = o.visible_diffuse = o.visible_shadow = o.visible_transmission = o.visible_volume_scatter = False; return o
 
 # ───────────────────────────── película: la cámara recorre el decorado sin parar ─────────────────────────────
-FPS = 24
+FPS = 24; D_ = os.path.dirname(os.path.abspath(__file__))
 def suave(x): x = max(0., min(1., x)); return x * x * x * (x * (x * 6 - 15) + 10)
 def tramo(t, *paradas):
     """valor que cambia con el tiempo: tramo(t, (0, 1), (2, 5), …) va de un valor al siguiente con suavidad (sirve con números y con colores)"""
@@ -440,11 +440,24 @@ def en_pantalla(c, p):
     r = S.render; w, h = r.resolution_x, r.resolution_y; q = c.rotation_quaternion.inverted() @ (Vector(p) - c.location) if c.rotation_mode == 'QUATERNION' else c.rotation_euler.to_matrix().inverted() @ (Vector(p) - c.location); m = max(w, h); k = c.data.lens / 36 * m
     if q.z >= -1e-4: return None
     return (.5 + q.x / -q.z * k / w, .5 - q.y / -q.z * k / h)
-def rueda_video(mueve, color='neutro', haces=None, velo=None, borroso=None, paradas=(), **aj):
-    """mueve(t) coloca cámara, luces y objetos en el segundo t y devuelve [(cosa, 'propiedad')…] con lo que se mueve (para el desenfoque de movimiento). GG_CUADROS=primero,último,paso. haces(t) → (x, y, fuerza) del sol en la imagen. velo(t) = cuánto se funde a crema. borroso(t) = si ese cuadro lleva desenfoque de movimiento. GG_CUADROS=a,b,0 → solo los cuadros que hacen falta: paso(t) lo decide «paradas» = [(desde, hasta, cada cuántos)…]"""
+def _lista():
+    """qué cuadros tocan: GG_CUADROS=primero,último,paso · o GG_CUADROS=fichero.json:desde:hasta (trozo de la lista de cuadros clave)"""
+    q = os.environ['GG_CUADROS']
+    if '.json' in q: import json; f, i, j = q.rsplit(':', 2); return json.load(open(f if os.path.isabs(f) else os.path.join(D_, f)))[int(i):int(j)]
+    a, b, p = (int(x) for x in q.split(',')); return list(range(a, b + 1, p))
+def claves(c, en, fin, puntos, salta=(), aparte=None, tope=15, pasos=(8, 6, 4, 3, 2)):
+    """cuadros que hay que calcular de verdad; los de en medio los saca la granja siguiendo el movimiento. Deja huecos solo donde nada se mueve más de «tope» píxeles (en 1600) entre dos cuadros. salta = segundos en que algo aparece o desaparece. aparte(t0, t1) = True si ahí hay que ir cuadro a cuadro"""
+    k = 1600 / max(S.render.resolution_x, S.render.resolution_y); W, H = S.render.resolution_x * k, S.render.resolution_y * k; P = []; n = round(fin * FPS); C = {f for s in salta for f in (math.floor(s * FPS), math.floor(s * FPS) + 1)}; L = [0]
+    for f in range(n + 1): pon_camara(c, en(f / FPS)); P.append([en_pantalla(c, p) for p in puntos])
+    def mueve(a, b): return max([math.hypot((x[0] - y[0]) * W, (x[1] - y[1]) * H) for x, y in zip(P[a], P[b]) if x and y and (-.03 < x[0] < 1.03 and -.03 < x[1] < 1.03 or -.03 < y[0] < 1.03 and -.03 < y[1] < 1.03)] or [0])
+    while L[-1] < n:
+        a = L[-1]; L.append(next((a + p for p in pasos if a + p <= n and not any(a < q < a + p for q in C) and not (aparte and aparte(a / FPS, (a + p) / FPS)) and mueve(a, a + p) <= tope), a + 1))
+    return L
+def rueda_video(mueve, color='neutro', haces=None, velo=None, borroso=None, **aj):
+    """mueve(t) coloca cámara, luces y objetos en el segundo t y devuelve [(cosa, 'propiedad')…] con lo que se mueve (para el desenfoque de movimiento). GG_CUADROS=primero,último,paso. haces(t) → (x, y, fuerza) del sol en la imagen. velo(t) = cuánto se funde a crema. borroso(t) = si ese cuadro lleva desenfoque de movimiento"""
     import revela, cv2, numpy as np
     from concurrent.futures import ThreadPoolExecutor
-    a, b, paso = (int(x) for x in os.environ['GG_CUADROS'].split(',')); base = SALIDA[:-4]; os.makedirs(os.path.dirname(SALIDA), exist_ok=True); S.render.fps = FPS; S.render.use_motion_blur = CALIDAD != 'guion'; S.render.motion_blur_shutter = .5; S.render.use_persistent_data = True; S.render.threads_mode = 'FIXED'; S.render.threads = os.cpu_count() or 4; H = {}
+    lista = _lista(); a, b = lista[0], lista[-1]; base = SALIDA[:-4]; os.makedirs(os.path.dirname(SALIDA), exist_ok=True); S.render.fps = FPS; S.render.use_motion_blur = CALIDAD != 'guion'; S.render.motion_blur_shutter = .5; S.render.use_persistent_data = True; S.render.threads_mode = 'FIXED'; S.render.threads = os.cpu_count() or 4; H = {}
     for f in range(a - 1, b + 2):
         for o, q in mueve(f / FPS): o.keyframe_insert(q, frame=f)
         H[f] = haces(f / FPS) if haces else None
@@ -452,10 +465,7 @@ def rueda_video(mueve, color='neutro', haces=None, velo=None, borroso=None, para
     def revelar(f, crudo):
         im = cv2.imread(crudo, cv2.IMREAD_UNCHANGED); x = revela.revela(im[..., :3][..., ::-1].astype(np.float32) / 65535, color, dict(aj, grano=0, haces=H[f])); q = velo(f / FPS) if velo else 0; x = x * (1 - q) + np.array([.980, .965, .933], np.float32) * q if q else x; cv2.imwrite('%s_%05d.jpg' % (base, f), (x[..., ::-1] * 255 + .5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 97, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444]); os.remove(crudo)
     t0 = time.time(); n = 0
-    def toca(f):
-        if paso: return (f - a) % paso == 0
-        p = next((n for x, y, n in paradas if x * FPS <= f <= y * FPS), 1); return f % p == 0 or any(f in (math.ceil(x * FPS), math.floor(y * FPS)) for x, y, n in paradas)
-    for f in [f for f in range(a, b + 1) if toca(f)]:
+    for f in lista:
         if borroso and CALIDAD != 'guion': S.render.use_motion_blur = bool(borroso(f / FPS))
         S.frame_set(f); mueve(f / FPS); crudo = '%s_%05d_crudo.png' % (base, f); S.render.filepath = crudo; bpy.ops.render.render(write_still=True); L.append(ex.submit(revelar, f, crudo)); n += 1; print('· cuadro %d · %.1f s de media' % (f, (time.time() - t0) / n), flush=True)
     [x.result() for x in L]; print('LISTO', n, 'cuadros')

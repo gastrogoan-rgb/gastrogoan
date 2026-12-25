@@ -1,6 +1,3 @@
-{"id": "sm-tiempos-1", "trabajos": [
- {"escena": "sm", "toma": "pc", "calidad": "video", "cuadros": [508, 508], "paso": 1, "trozo": 2, "env": {"GG_MUESTRAS": "20,.06"}, "_": "a"},
- {"escena": "sm", "toma": "pc", "calidad": "video", "cuadros": [420, 422], "paso": 1, "trozo": 3},
- {"escena": "sm", "toma": "pc", "calidad": "video", "cuadros": [1000, 1002], "paso": 1, "trozo": 3},
- {"escena": "sm", "toma": "pc", "calidad": "video", "cuadros": [1848, 1850], "paso": 1, "trozo": 3},
- {"escena": "sm", "toma": "mo", "calidad": "video", "cuadros": [1604, 1606], "paso": 1, "trozo": 3}]}
+{"id": "sm-pelicula-1", "trabajos": [
+ {"escena": "sm", "toma": "pc", "calidad": "video", "cuadros": "claves/sm_pc.json", "partes": 40},
+ {"escena": "sm", "toma": "mo", "calidad": "video", "cuadros": "claves/sm_mo.json", "partes": 30}]}
