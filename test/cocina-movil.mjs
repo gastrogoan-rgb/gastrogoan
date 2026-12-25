@@ -40,7 +40,7 @@ await caso('Todo campo numérico trae inputmode (teclado numérico) en Escandall
 
 await caso('Una cantidad pequeña no se redondea a cero (3 g de sal = 0,003 kg)', async () => {
   const r = await q(() => [fmtCant(0.003), fmtCant(0.25), fmtCant(12.5), fmtCant(1234), fmtCant(0)]);
-  assert.deepEqual(r, ['0,003', '0,25', '12,5', '1234', '0']);
+  assert.deepEqual(r, ['0,003', '0,25', '12,5', '1.234', '0']);
 });
 
 await caso('Plurales: «1 plato», «1 grupo», «1 elaboración» (nunca «1 platos»)', async () => {

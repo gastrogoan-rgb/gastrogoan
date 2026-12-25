@@ -18,6 +18,9 @@ lanzar(){  # espera a que haya hueco antes de arrancar la siguiente
   while [ "$(jobs -rp | wc -l)" -ge "$TANDA" ]; do sleep 1; done
 }
 rm -rf "$SALIDA"; mkdir -p "$SALIDA"
+# 25/12: dos pruebas escribían en el mismo «calendario.txt» y la segunda podía tapar un fallo de la primera. Cada una, su archivo.
+REPES="$(grep '^lanzar;' "${BASH_SOURCE[0]}" | grep -oE '\$SALIDA/[^"]+' | sort | uniq -d)"
+[ -z "$REPES" ] || { echo "❌ dos pruebas escriben en el mismo archivo de resultados: $REPES"; exit 1; }
 
 limpiar(){ [ -n "${PID_WEB:-}" ] && kill "$PID_WEB" 2>/dev/null; }
 trap limpiar EXIT
@@ -86,7 +89,7 @@ lanzar; node test/conexiones.mjs           > "$SALIDA/conexiones.txt" 2>&1 & P42
 lanzar; node test/categorias-ingrediente-seed.mjs > "$SALIDA/catingseed.txt" 2>&1 & P43=$!
 lanzar; node test/limpieza-ux.mjs           > "$SALIDA/limpiezaux.txt" 2>&1 & P44=$!
 lanzar; node test/email-reservas.mjs        > "$SALIDA/emailreservas.txt" 2>&1 & P45=$!
-lanzar; node test/calendario-reservas.mjs   > "$SALIDA/calendario.txt" 2>&1 & P46=$!
+lanzar; node test/calendario-reservas.mjs   > "$SALIDA/calendario-reservas.txt" 2>&1 & P46=$!
 lanzar; node test/carrera-sync-carta.mjs    > "$SALIDA/carrerasync.txt" 2>&1 & P49=$!
 lanzar; node test/carrera-sync-employees.mjs > "$SALIDA/carrerasyncemp.txt" 2>&1 & P50=$!
 lanzar; node test/carrera-sync-dinero.mjs    > "$SALIDA/carrerasyncdinero.txt" 2>&1 & P51=$!
@@ -483,7 +486,7 @@ espera $P42 "conexiones: alérgenos, menús, fidelidad, lápidas" "$SALIDA/conex
 espera $P43 "categorías de Mega Lista, seleccionables al editar"  "$SALIDA/catingseed.txt" "casos pasaron"
 espera $P44 "limpieza: lavado de manos y limpieza puntual"  "$SALIDA/limpiezaux.txt" "casos pasaron"
 espera $P45 "email de reservas: mensaje y aviso al modificar"  "$SALIDA/emailreservas.txt" "casos pasaron"
-espera $P46 "calendario interactivo de reservas"  "$SALIDA/calendario.txt" "casos pasaron"
+espera $P46 "calendario interactivo de reservas"  "$SALIDA/calendario-reservas.txt" "casos pasaron"
 espera $P47 "página de confirmación unificada"  "$SALIDA/confirmacion.txt" "casos pasaron"
 espera $P48 "avisar al cliente al cancelar/editar una reserva"  "$SALIDA/avisocambio.txt" "casos pasaron"
 espera $P49 "la nube en retraso no deshace ediciones de carta/menú"  "$SALIDA/carrerasync.txt" "casos pasaron"

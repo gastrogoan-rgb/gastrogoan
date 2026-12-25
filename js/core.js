@@ -2492,7 +2492,7 @@ function renderVisionGlobal(){
   const pestanas = periodos.map(p => `<button class="btn btn-fino ${p===vgPeriodo?'is-on':''}" aria-pressed="${p===vgPeriodo}" onclick="vgSetPeriodo('${p}')">${t('bs.globalPeriod.'+p)}</button>`).join('');
   // Una cifra = rótulo en mono mayúsculas + valor en mono (mismo lenguaje que las tarjetas de Gestión Económica).
   const celda = (lab, val, st) => `<div class="vg-cifra"><div class="l">${lab}</div><div class="v" style="${st||''}">${val}</div></div>`;
-  const pie = k => `<i class="ti ti-calendar-event"></i> ${t('bs.globalBookingsToday')}: <b>${k.reservasHoy}</b>${k.paxHoy ? ` (${k.paxHoy} pax)` : ''} <span class="vg-sep">·</span> <span style="${k.stockBajo ? 'color:var(--red)' : ''}"><i class="ti ti-package"></i> ${t('bs.globalLowStock')}: <b>${k.stockBajo}</b></span>`;
+  const pie = k => `<span style="white-space:nowrap"><i class="ti ti-calendar-event"></i> ${t('bs.globalBookingsToday')}: <b>${k.reservasHoy}</b>${k.paxHoy ? ` (${k.paxHoy} pax)` : ''}</span> <span class="vg-sep">·</span> <span style="white-space:nowrap${k.stockBajo ? ';color:var(--red)' : ''}"><i class="ti ti-package"></i> ${t('bs.globalLowStock')}: <b>${k.stockBajo}</b></span>`;
   /* 16/12: un negocio que NO es el abierto se ve con lo que este aparato guardó la última vez que se abrió aquí. Si eso fue hace días, sus cifras
      están a medias y parecía que iba fatal: se dice de cuándo son. */
   const atrasado = f => !f.activo && f.k && f.k.ultimoDato && f.k.ultimoDato < todayStr()
@@ -2530,7 +2530,7 @@ function renderVisionGlobal(){
         ${celda(t('bs.globalStaff'), fmtPct(pct(tot.personal, tot.netas)))}
         ${celda(t('bs.globalResult'), fmtMoney(r2(tot.resultado)), color(tot.resultado))}
       </div>
-      <div class="vg-pie"><i class="ti ti-calendar-event"></i> ${t('bs.globalBookingsToday')}: <b>${tot.reservasHoy}</b> <span class="vg-sep">·</span> <i class="ti ti-package"></i> ${t('bs.globalLowStock')}: <b>${tot.stockBajo}</b></div>
+      <div class="vg-pie"><i class="ti ti-calendar-event"></i> ${t('bs.globalBookingsToday')}: <b>${tot.reservasHoy}</b> <span class="vg-sep">·</span> <span style="white-space:nowrap"><i class="ti ti-package"></i> ${t('bs.globalLowStock')}: <b>${tot.stockBajo}</b></span></div>
     </div>`;
   const sinHtml = sinDatos.map(f => `<div class="card vg-sin-datos" role="button" tabindex="0" onclick="closeModal();enterBusiness('${escapeHtml(f.slot.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();closeModal();enterBusiness('${escapeHtml(f.slot.id)}')}">
       <div class="vg-cab"><strong class="vg-nombre">${escapeHtml(f.nombre)}</strong><i class="ti ti-chevron-right vg-ir" aria-hidden="true"></i></div>
