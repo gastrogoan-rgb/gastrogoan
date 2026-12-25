@@ -3,7 +3,7 @@
    El scroll cambia el titular, lo encoge y enciende el texto palabra a palabra. Sin fotos de fondo. Textos: los del dueño (24/12), condensados. */
 const YO={t:[['¿Quién','*soy?'],['Soy','*Marcos.']],
  notas:['marciano,|según mi libro','el del|delantal','no salgo|en la tele'],
- p:['Me apasionan *la gastronomía, los negocios* y todo lo que pasa detrás.',
+ p:['Me apasionan *la gastronomía, los negocios* y todo lo que pasa detrás de ellos.',
     'Un negocio es mucho más que una buena carta: son *personas, números y decisiones* en equilibrio.',
     'No creo en hacer las cosas porque siempre se han hecho así. Creo en *preguntar, probar, equivocarme y volver a construir.*']};
 /* móvil de pie; tumbado usa el diseño ancho, y si es bajo (menos de 480) se aprieta */
@@ -15,7 +15,7 @@ const voz=(p,fin)=>{let n=false;return[...p].map((x,i)=>x==='*'?(n=!n,''):`<span
 const puntoDe=(h,g,lh)=>{const q=h.querySelector('.pt');if(!q)return[W/2,H/2,4];const c=puntoDe.c=puntoDe.c||document.createElement('canvas').getContext('2d');c.font='700 100px SG';const t=c.measureText('.'),k=g/100,rr=(t.actualBoundingBoxAscent+t.actualBoundingBoxDescent)/2*k,b=((lh*100-(t.fontBoundingBoxAscent+t.fontBoundingBoxDescent))/2+t.fontBoundingBoxAscent)*k;return[q.offsetLeft+((-t.actualBoundingBoxLeft+t.actualBoundingBoxRight)/2)*k,q.offsetTop+b-rr,rr]};
 yoT.forEach((e,i)=>letrea(e,YO.t[i]));
 /* cada idea, sola y a pantalla completa: las palabras se encienden y lo importante va en gruesa */
-yoX.innerHTML=YO.p.map(t=>{let n=false;return'<p>'+t.split(' ').map(w=>{if(w[0]==='*')n=true;const r=`<span class="pw${n?' n':''}">${w.replace(/\*/g,'')}</span>`;if(/\*$/.test(w))n=false;return r}).join(' ')+'</p>'}).join('');
+const palabras=t=>{let n=false;return t.split(' ').map(w=>{if(w[0]==='*')n=true;const r=`<span class="pw${n?' n':''}">${w.replace(/\*/g,'')}</span>`;if(/\*$/.test(w))n=false;return r}).join(' ')};yoX.innerHTML=YO.p.map(t=>'<p>'+palabras(t)+'</p>').join('');
 const yoQ=yoT.map(e=>[...e.querySelectorAll('.q')]),yoP=[...yoX.children].map(p=>[...p.querySelectorAll('.pw')]),yoM=yoQ.map(L=>L.map(()=>[0,0]));
 const azar=i=>(Math.sin(i*127.1+3.7)*43758.5453%1+1)%1;
 const sua=x=>{x=lim(x);return x*x*(3-2*x)};
@@ -33,13 +33,16 @@ function yoPinta(){const v=yoV,s=yoF,G=yoG,m=esMo(),q=yoS,cam=(q-YT.cambia[0])/(
  yoP.forEach((P,i)=>{const [d,h]=YT.p[i],n=P.length,sg=YT.p[i+1],ve=sua((q-d+.012)/.02),va=sg?sua((q-sg[0]+.024)/.022):0,c=yoX.children[i];c.style.visibility=ve>0&&va<1?'inherit':'hidden';c.style.transform=`translateY(${((1-ve)*50-va*70).toFixed(1)}px)`;c.style.opacity=ve*(1-va)*s;P.forEach((w,j)=>{const u=lim(((q-d)/((h-d)*.80)*(n+4)-j)/4);w.style.opacity=.17+.83*u})});
  yoT.forEach((h,n)=>viva(yoQ[n],n?(v>9?-9:(q-.10)/.12):(v-1.0)/1.1));
  /* la nota va SIEMPRE por delante y fuera de las letras: la flecha está anclada a su borde izquierdo */
- const fz=parseFloat(yoN.style.fontSize),nw=yoN.offsetWidth,nh=yoN.offsetHeight,an=mix(G.an[0],G.an[1],sua(cam)),nx=m?W-M.pad-nw-2:Math.min((W+an*k)/2+fz*1.75,W-M.pad-nw-fz*.5),libre=nx-fz*1.6>(W+an*k)/2,ny=y-nh*(m?1.98:libre?.85:2.0);yoN.style.transform=`translate(${nx}px,${Math.max(ny,m?44:esBajo()?30:18)}px) rotate(${m?4:11}deg)`;yoN.style.visibility=e>.5?'hidden':'';
+ {const L=yoQ[cam>.5?1:0],r=L[L.length-1].getBoundingClientRect(),nw=yoN.firstChild.offsetWidth,nh=yoN.firstChild.offsetHeight,tx=r.left+r.width*.5,ty=r.top+r.height*(cam>.5?.66:.16),x=Math.min(W-M.pad-nw-14,Math.max(M.pad,tx-nw*(m?.75:.22))),y0=r.top-nh-H*.03;m?apunta(yoN,W-M.pad-nw-12,r.bottom+38,-3,tx,r.bottom-r.height*.12):apunta(yoN,x,Math.max(16,y0),-4,tx,ty-8)}yoN.style.visibility=e>.5?'hidden':'';
  yoE.style.opacity=E(tramo(v,1.5,.8))*(1-lim(q/.04))*s}
 
 /* la nota: se teclea, dibuja la flecha, espera, se va y llega otra */
 const tecla=(b,t,k)=>{const h=t.split('|').map(z=>{const c=Math.max(0,Math.min(z.length,k));k-=z.length+1;return `<span>${z.slice(0,c)}<i>${z.slice(c)}</i></span>`}).join('');if(b._t!==h){b.innerHTML=h;b._t=h}};
+/* APUNTA · la flecha sale de la nota y llega de verdad a lo que señala: (tx,ty) en píxeles de pantalla */
+const apunta=(n,x,y,rot,tx,ty)=>{const b=n.firstChild,g=n.querySelector('svg'),P=g.querySelectorAll('path');if(!n._ap){n._ap=1;g.removeAttribute('viewBox');n.classList.add('ap')}const w=b.offsetWidth,h=b.offsetHeight,dx=tx-(x+w/2),dy=ty-(y+h/2);let sx,sy;if(Math.abs(dx)*h>Math.abs(dy)*w*.8){sx=dx>0?w+9:-9;sy=h*.52}else{sx=w*.5+Math.sign(dx)*w*.18;sy=dy>0?h+7:-7}
+ const ex=tx-x,ey=ty-y,L=Math.max(1,Math.hypot(ex-sx,ey-sy)),c=.24*L*(dx*dy>0?-1:1),cx=(sx+ex)/2-(ey-sy)/L*c,cy=(sy+ey)/2+(ex-sx)/L*c,a=Math.atan2(ey-cy,ex-cx),k=lim(L*.22,9,17),F=v=>v.toFixed(1);n.style.transform=`translate(${F(x)}px,${F(y)}px)`;b.style.transform=`rotate(${rot}deg)`;P[0].setAttribute('d',`M${F(sx)} ${F(sy)}Q${F(cx)} ${F(cy)} ${F(ex)} ${F(ey)}`);P[1].setAttribute('d',`M${F(ex-k*Math.cos(a-.52))} ${F(ey-k*Math.sin(a-.52))}L${F(ex)} ${F(ey)}L${F(ex-k*Math.cos(a+.52))} ${F(ey-k*Math.sin(a+.52))}`)};
 const flecha=(n,f)=>n.querySelectorAll('path').forEach((p,i)=>p.style.strokeDashoffset=1-lim(f*1.5-i*.9));
-function yoNota(dt){yoNt+=dt;const t=YO.notas[yoNi%YO.notas.length],fin=t.length*.052;tecla(yoN.firstChild,t,Math.floor(yoNt/.052));const sale=lim((yoNt-fin-3.1)/.4);flecha(yoN,E(lim((yoNt-fin-.05)/.45)));yoN.style.opacity=(1-sale)*yoF;if(sale>=1&&!quieto){yoNt=-.35;yoNi++}}
+function yoNota(dt){yoNt+=dt;const t=YO.notas[yoNi%YO.notas.length],fin=t.length*.052;tecla(yoN.firstChild,t,Math.floor(yoNt/.052));const sale=lim((yoNt-fin-3.1)/.4);yoN._f=E(lim((yoNt-fin-.05)/.45));flecha(yoN,yoN._f);yoN.style.opacity=(1-sale)*yoF;if(sale>=1&&!quieto){yoNt=-.35;yoNi++}}
 
 /* el cursor redondo de cuberto.com: crece sobre las letras y las invierte */
 const cu=$('cu');let cx=-99,cy=0,cs=0,cq=0;yo.addEventListener('pointerover',e=>{if(e.pointerType==='mouse')cq=e.target.closest('.q,.vl,.fm p,.pe,#foH')?1:e.target.closest('.pi,.fi,.cr,.pb')?.55:0});
