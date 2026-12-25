@@ -2604,8 +2604,7 @@ button.kt-cn.recoge:hover{background:#E3EDE6;border-color:var(--olive)}
 .kt-act{display:flex;gap:8px;padding:2px 12px 8px}
 .kt-wait,.kt-ok{flex:1;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px dashed var(--hair);border-radius:3px;font-family:var(--mono);font-size:12px;letter-spacing:.04em;color:var(--muted)}
 .kt-ok{color:var(--olive);border-color:#B9CABD;background:#EEF3EF;border-style:solid}
-.kt-undo{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;margin-left:auto;background:#fff;border:1px solid var(--hair);border-radius:3px;cursor:pointer;font:500 12px var(--mono);letter-spacing:.04em;color:var(--muted)}
-.kt-undo:hover{border-color:var(--olive);color:var(--olive)}
+.kt-undo{margin-left:auto}   /* mismo botón fino que «Incidencia»: antes uno medía 28 px y el otro 44 en la misma fila */
 .kt-ev{padding:4px 12px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--hair);margin-top:4px;padding-top:10px}
 /* Lo MARCHADO (nuevo) y lo que se está PREPARANDO (rehecho el 7/11, pedido del dueño: «demasiado estilo, cuesta
    seguir las comandas»). Antes cada curso se teñía, tenía anillos que se expandían, una franja corriendo y
@@ -3297,7 +3296,7 @@ button.kt-cn.recoge:hover{background:#E3EDE6;border-color:var(--olive)}
 .st-cel-et{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .st-cel-v{font-family:var(--mono);font-size:22px;font-weight:600;letter-spacing:-.02em;overflow-wrap:break-word}
 .st-cel-s{font-size:12px;color:var(--muted)}
-.st-cel-btn{cursor:pointer;min-height:44px}
+.st-cel-btn{cursor:pointer;min-height:44px;line-height:inherit}   /* un botón no hereda el interlineado: su cifra salía 5 px más arriba que las de al lado */
 .st-cel-btn:hover{background:var(--brand-cream)}
 .st-cel-btn:focus-visible{outline:2px solid var(--olive);outline-offset:-2px}
 .st-cel-btn[aria-pressed="true"]{background:#F7E9E6}
@@ -7616,6 +7615,7 @@ input:focus,select:focus,textarea:focus,.field input:focus,.field select:focus,.
 /* Ack de cocina (✓ / reloj): pegado a la esquina izquierda de la cabecera, no suelto en la fila de botones */
 .tp-or-ack{position:absolute;left:10px;top:50%;transform:translateY(-50%)}
 .tp-or-ack .tp-ack-t{display:none}
+@media (min-width:761px){.tp-or-ack .tp-ack-t{display:inline}}   /* con sitio, el icono suelto dice lo que es: «En cocina» / «Enviando…» */
 @media (max-width:520px){.tp-or-pest{flex-wrap:wrap}.tp-or-pest .tp-or-pestana.tp-or-pest-reparto{flex:1 1 100%;justify-content:center}.tp-or-pest-reparto .badge{white-space:normal}}
 /* Tomar nota estilo PDA (18/11): cartas en un desplegable, carpetas y platos compactos, «Tu selección» pegada abajo */
 .tp-or-selcarta{position:relative;display:flex;align-items:center;margin:0 0 8px;width:100%}
@@ -7742,7 +7742,7 @@ input:focus,select:focus,textarea:focus,.field input:focus,.field select:focus,.
 .tp-com-total{font-size:20px !important}
 .tp-com-seccion{margin:10px 0 2px !important}
 .tp-linea-txt .badge{margin-left:4px}
-.tp-linea.marchada{opacity:.8}
+.tp-linea.marchada{opacity:1}   /* ya va en gris: con transparencia encima quedaba en 3:1 y no se leía en sala (25/12) */
 /* Oferta · lista de menús (18/11): el «⋯» arriba a la derecha, el nombre entero, y «Disponible» / «Sin límite» debajo, pequeños */
 @media (max-width:1100px){
   .oc-item-menu{position:relative;grid-template-columns:minmax(0,1fr) !important}

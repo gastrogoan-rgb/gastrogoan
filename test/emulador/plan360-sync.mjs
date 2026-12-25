@@ -128,13 +128,14 @@ await caso('3 · Con precio, forma de pago y datos del coach, los dos aparatos a
   assert.ok(await esperar(B, () => plan360AvisosDeHoy().some(a => a.id === 'plan360Contrato'), null, 20000));
   for(const d of [A, B]){ const a = await avisos(d); assert.ok(a.includes('plan360Contrato') && a.includes('plan360Cuestionario'), d.nombre + ': ' + a.join()); }
 });
+// El contrato ya no lleva IBAN (se cobra por enlace de Stripe, test/plan360-contrato-mant.mjs): se comprueba que van nombre, DNI y domicilio y que el IBAN NO se cuela.
 await caso('3 · El propietario firma en la tablet: el contrato firmado y el texto con los datos del coach se ven en el móvil y el aviso desaparece en los dos', async () => {
   await A.page.evaluate(() => { navigate('plan360'); renderPlan360Contract();
     document.getElementById('p360-c-nombre').value = 'Casa Prueba SL'; document.getElementById('p360-c-nif').value = 'B00000000'; document.getElementById('p360-c-direccion').value = 'Calle Mayor 1';
     plan360SaveContractFields();
     document.getElementById('p360-sign-name').value = 'Paco Prueba'; document.getElementById('p360-sign-dni').value = '11111111H'; plan360SignContract(); });
   assert.ok(await esperar(B, () => !!(DB.business.plan360Contract || {}).signedAt, null, 30000), 'el móvil no vio la firma');
-  const r = await B.page.evaluate(() => { const c = DB.business.plan360Contract; return {nombre: c.signedName, texto: c.signedText, coach: /Coach de Prueba/.test(c.signedText) && /Calle Falsa 1/.test(c.signedText) && /ES00 0000/.test(c.signedText), cliente: /Casa Prueba SL/.test(c.signedText), aviso: plan360AvisosDeHoy().some(a => a.id === 'plan360Contrato')}; });
+  const r = await B.page.evaluate(() => { const c = DB.business.plan360Contract; return {nombre: c.signedName, texto: c.signedText, coach: /Coach de Prueba/.test(c.signedText) && /Calle Falsa 1/.test(c.signedText) && /00000000T/.test(c.signedText) && !/ES00 0000/.test(c.signedText), cliente: /Casa Prueba SL/.test(c.signedText), aviso: plan360AvisosDeHoy().some(a => a.id === 'plan360Contrato')}; });
   assert.equal(r.nombre, 'Paco Prueba'); assert.ok(r.coach && r.cliente, 'el texto firmado no lleva los datos de las dos partes'); assert.equal(r.aviso, false);
   assert.ok(!(await avisos(A)).includes('plan360Contrato'), 'la tablet sigue avisando de firmar');
   const nube = await C.page.evaluate(async () => !!((await cloudRef.child('business/plan360Contract/signedAt').once('value')).val()));

@@ -1798,7 +1798,7 @@ function renderDistList(){
         <div class="dp-hoy-mini-t"><span>${gl({es:'Hoy', ca:'Avui', en:'Today'})}</span><b>${gl({es:'Descansa hoy', ca:'Descansa avui', en:'Day off'})}</b></div>
       </div>` : `
       <div class="dp-hoy-mini">
-        <div class="dp-hoy-mini-t"><span>${gl({es:'Hoy', ca:'Avui', en:'Today'})}</span><b class="${dpEstadoCuenta(hoyHechas, hoyTotal, sem.atrasadas)}">${hoyTotal ? `${hoyHechas} / ${hoyTotal}` : gl({es:'sin tareas', ca:'sense tasques', en:'no tasks'})}</b></div>
+        <div class="dp-hoy-mini-t"><span>${gl({es:'Hoy', ca:'Avui', en:'Today'})}</span><b class="${hoyTotal ? dpEstadoCuenta(hoyHechas, hoyTotal, sem.atrasadas) : ''}">${hoyTotal ? `${hoyHechas} / ${hoyTotal}` : gl({es:'sin tareas', ca:'sense tasques', en:'no tasks'})}</b></div>
         <div class="dp-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div>
       </div>`}
       <div class="pr-estados">

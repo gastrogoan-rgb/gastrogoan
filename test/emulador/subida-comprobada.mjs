@@ -35,16 +35,20 @@ async function tableta(ms = 60){
   const hilo = cable(ms);
   const b = await puppeteer.launch({executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', headless: true, protocolTimeout: 120000,
     args: ['--no-sandbox', '--no-proxy-server', `--host-resolver-rules=MAP 127.0.0.1:${PDB} 127.0.0.1:${hilo.p}`]});
-  const page = await b.newPage(); page.errs = []; page.on('pageerror', e => page.errs.push(String(e.message || e).slice(0, 200)));
-  await page.setRequestInterception(true);
-  page.on('request', r => { const u = r.url(), m = u.match(/gstatic\.com\/firebasejs\/[\d.]+\/(firebase-[a-z-]+\.js)/);
-    if(m) return r.continue({url: `http://localhost:${PWEB}/${SDKD}/` + m[1]});
-    if(/^(http:\/\/(127\.0\.0\.1|localhost)|data:|blob:|ws:)/.test(u)) return r.continue(); r.abort(); });
+  const abrir = async () => {
+    const page = await b.newPage(); page.errs = []; page.on('pageerror', e => page.errs.push(String(e.message || e).slice(0, 200)));
+    await page.setRequestInterception(true);
+    page.on('request', r => { const u = r.url(), m = u.match(/gstatic\.com\/firebasejs\/[\d.]+\/(firebase-[a-z-]+\.js)/);
+      if(m) return r.continue({url: `http://localhost:${PWEB}/${SDKD}/` + m[1]});
+      if(/^(http:\/\/(127\.0\.0\.1|localhost)|data:|blob:|ws:)/.test(u)) return r.continue(); r.abort(); });
+    return page;
+  };
+  const page = await abrir();
   const conectada = v => page.evaluate(() => typeof socketConnected !== 'undefined' && socketConnected).then(x => x === v).catch(() => false);
   const hasta = async (f, n) => { for(let i = 0; i < n; i++){ if(await f()) return true; await w(200); } return false; };
   page.cortar = async () => { hilo.cortar(); await hasta(() => conectada(false), 40); };
   page.unir = async () => { hilo.unir(); await hasta(() => conectada(true), 150); };
-  page.hilo = hilo; page.fin = async () => { await b.close(); hilo.cerrar(); };
+  page.hilo = hilo; page.pestana = async () => { const q = await abrir(); await conectar(q); return q; }; page.fin = async () => { await b.close(); hilo.cerrar(); };
   return page;
 }
 async function arrancar(p, code, sembrar){
@@ -72,8 +76,11 @@ async function arrancar(p, code, sembrar){
     Object.assign(DB.business, {netlifySetupDone: true, extConnPromptSeen: true, tourSeen: true, categoryIconHintSeen: true, backupAvisoDia: todayStr()});
     DB.business.ownFirebase = {apiKey: 'fake', databaseURL: url}; await saveDB(); await new Promise(r => setTimeout(r, 300));
   }, {code, url: `http://127.0.0.1:${PDB}/?ns=demo-gastrogoan`, sembrar});
+  await conectar(p, true);
+}
+async function conectar(p, recargando){
   for(let i = 0; i < 4; i++){
-    await p.reload({waitUntil: 'domcontentloaded'});
+    if(recargando) await p.reload({waitUntil: 'domcontentloaded'}); else { recargando = true; await p.goto(`http://localhost:${PWEB}/index.html`, {waitUntil: 'domcontentloaded'}); }
     for(let j = 0; j < 40; j++){ if(await p.evaluate(() => typeof cloudRef !== 'undefined' && !!cloudRef && !!lastSyncedSnapshot && socketConnected).catch(() => false)){ await w(1500); return; } await w(250); }
   }
   console.log('⚠️  un aparato no llegó a conectar');
@@ -175,6 +182,35 @@ if(caso(6)){   // CAÑA: 4 tablets, cambios al azar y cortes; se lleva la cuenta
   ok('6c. Ninguna comanda, línea, reserva, nota ni turno perdido o deshecho', mal === 0 && ped.length === new Set(ped.map(x => x[0])).size, mal + ' perdidos de ' + (libro.ped.size + libro.res.size + libro.notas.size + libro.turnos.size));
   ok('6d. El indicador acaba en verde en todas', (await Promise.all(T.map(t => t.evaluate(() => lastSyncBadgeState)))).every(x => x === 'online'), '');
   errs2.push(...T.flatMap(t => t.errs)); await Promise.all(T.map(t => t.fin()));
+}
+if(caso(8)){   // La app abierta en DOS PESTAÑAS del mismo aparato (comparten disco e identificador), y otra tablet mirando
+  const [P, Z] = await Promise.all([tableta(50), tableta(80)]), C3 = CODE + 'P';
+  await arrancar(P, C3, true); await arrancar(Z, C3, false); let Q = await P.pestana();
+  const vende = n => { DB.stock[5].qty -= n; DB.elaboraciones[0].qty -= n; DB.cartas[0].secciones[0].platos[0].stock -= n; saveDB(); };
+  const foto = () => [DB.stock[5].qty, DB.elaboraciones[0].qty, DB.cartas[0].secciones[0].platos[0].stock].join();
+  const todas = async (f, ps) => { let r = []; for(let i = 0; i < 40; i++){ await w(400); r = await Promise.all(ps.map(x => x.evaluate(f))); if(i > 5 && r.every(x => x === r[0])) break; } return r; };
+  let n = 0; for(let i = 0; i < 6; i++){ await Promise.all([P.evaluate(vende, 1), Q.evaluate(vende, 1)]); n += 2; await w(300 + i * 200); }
+  let r = await todas(foto, [P, Q, Z]), esp = [1000 - n, 1000 - n, 1000 - n].join();
+  ok('8. Dos pestañas del mismo aparato venden a la vez: se descuenta todo una vez', r.every(x => x === esp), r.join(' / ') + ' · esperado ' + esp);
+  for(let i = 0; i < 4; i++){ await Promise.all([P.evaluate(vende, 1), Q.evaluate(vende, 1)]); n += 2; await w(30 + i * 40); P.hilo.cortar(); await w(500); await P.unir(); await w(2500); }
+  r = await todas(foto, [P, Q, Z]); esp = [1000 - n, 1000 - n, 1000 - n].join();
+  ok('8b. Lo mismo con cortes a mitad de subida', r.every(x => x === esp), r.join(' / ') + ' · esperado ' + esp);
+  await Q.evaluate(() => { DB.clients[0].notes = 'pestaña 2'; saveDB(); }); await P.evaluate(() => { DB.clients[1].notes = 'pestaña 1'; saveDB(); });
+  await w(1500);   // lo que tarda en subir (0,8 s): recargar las DOS antes de eso deja en el disco solo lo de la última, y es el riesgo de tener dos pestañas
+  await Promise.all([P, Q].map(x => x.reload({waitUntil: 'domcontentloaded'}))); await w(3000);
+  r = await todas(() => DB.clients[0].notes + ',' + DB.clients[1].notes, [P, Q, Z]);
+  ok('8c. Cada pestaña edita algo y al segundo y medio se recargan las dos: quedan los dos cambios', r.every(x => x === 'pestaña 2,pestaña 1'), r.join(' / '));
+  await P.cortar(); await w(800);
+  await Q.evaluate(() => { DB.clients[2].notes = 'sin red, pestaña 2'; DB.stock[4].qty -= 2; return saveDB(); }); await w(400);
+  await P.evaluate(() => { DB.clients[3].notes = 'sin red, pestaña 1'; DB.stock[4].qty -= 3; return saveDB(); }); await w(400);
+  // Sin red las dos pestañas no se ven y comparten el disco: la app avisa en la franja y, si se intenta cerrar una con cambios sin subir, el navegador pregunta.
+  const franja = await P.evaluate(async () => { await contarPestanas(); nubeProblemaInicio = Date.now() - 25000; actualizarAvisoNube(); return (document.getElementById('gg-aviso-nube') || {}).innerText || ''; });
+  let pregunto = ''; Q.on('dialog', d => { pregunto = d.type(); d.dismiss().catch(() => {}); });
+  await Q.bringToFront(); await Q.mouse.click(5, 5); await Q.close({runBeforeUnload: true}); await w(1200);
+  ok('8d. Sin red y con dos pestañas: lo avisa y, al cerrar una con cambios sin subir, pregunta', /2 pestañas/.test(franja) && pregunto === 'beforeunload', `«${franja.slice(0, 60)}…» · ${pregunto || 'no preguntó'}`);
+  await P.unir(); r = await todas(() => [DB.clients[2].notes, DB.clients[3].notes, DB.stock[4].qty].join(), [P, Q, Z]);
+  ok('8e. Al volver la red, lo que hizo cada pestaña sin conexión llega a todas y se descuenta una vez', r.every(x => x === 'sin red, pestaña 2,sin red, pestaña 1,995'), r.join(' / '));
+  errs2.push(...P.errs, ...Z.errs, ...Q.errs); await P.fin(); await Z.fin();
 }
 ok('7. Sin errores de JavaScript', errs2.length === 0, errs2.slice(0, 3).join(' · '));
 console.log(`\n${pasaron}/${total} casos pasaron`);

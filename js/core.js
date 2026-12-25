@@ -8173,7 +8173,7 @@ function nubeProblemaActual(){
   // solo se para cuando la nube vuelve a estar bien.
   if(!nubeProblemaInicio) nubeProblemaInicio = (tipo === 'sinSdk') ? NUBE_CARGADA_EN : ahora;
   const ms = ahora - nubeProblemaInicio;
-  if(ms < NUBE_AVISO_UMBRAL[tipo]) return null;
+  if(ms < (tipo === 'offline' && pestanasAbiertas > 1 ? 20000 : NUBE_AVISO_UMBRAL[tipo])) return null;   // con varias pestañas sí hay algo que perder: se avisa antes
   return {tipo, rojo: tipo !== 'offline', minutos: Math.max(1, Math.round(ms / 60000))};
 }
 function actualizarAvisoNube(){
@@ -8186,11 +8186,11 @@ function actualizarAvisoNube(){
     cab.insertAdjacentElement('afterend', el);
   }
   el.className = 'gg-aviso-nube ' + (p.rojo ? 'is-rojo' : 'is-ambar');
-  el.innerHTML = `<i class="ti ti-cloud-off" aria-hidden="true"></i><span class="gg-an-txt">${escapeHtml(t('nube.aviso.' + p.tipo).replace('{n}', p.minutos))}</span>` +
+  el.innerHTML = `<i class="ti ti-cloud-off" aria-hidden="true"></i><span class="gg-an-txt">${escapeHtml(t('nube.aviso.' + p.tipo).replace('{n}', p.minutos) + (p.tipo === 'offline' && pestanasAbiertas > 1 ? ' ' + t('nube.aviso.pestanas').replace('{p}', pestanasAbiertas) : ''))}</span>` +
     `<span class="gg-an-acc"><button type="button" class="btn btn-sm" onclick="reintentarNubeAhora()">${escapeHtml(t('nube.aviso.reintentar'))}</button>` +
     `<button type="button" class="btn btn-sm" onclick="ggCopiarDiagnostico()">${escapeHtml(t('nube.aviso.diagnostico'))}</button></span>`;
 }
-if(typeof setInterval === 'function') setInterval(actualizarAvisoNube, 15000);   // (las pruebas que cargan core.js sin navegador no lo tienen)
+if(typeof setInterval === 'function') setInterval(() => { contarPestanas().then(actualizarAvisoNube); }, 15000);   // (las pruebas que cargan core.js sin navegador no lo tienen)
 /* El diagnóstico va SIN datos personales: lo técnico del aparato (versión, componente de conexión, service worker, red, errores). */
 /* GG-068 (DT-019): MEDIR el tamaño de las listas del negocio y avisar si alguna se dispara. Nunca borra ni recorta nada. Umbrales generosos: una carta o una plantilla
    normales están muy por debajo; lo que sí puede crecer sin freno son ventas, comandas, fichajes, registros y lápidas. */
@@ -14905,6 +14905,7 @@ function saveDB(){
     setTimeout(() => { if(typeof dbLoadFailedFlag !== 'undefined' && dbLoadFailedFlag) return; idbSet(DB_KEY, DB).catch(e2 => console.error('Reintento de guardado local también falló', e2)); }, 3000);
     return false;
   });
+  if(!socketConnected) guardadoSinRedEn = Date.now();
   scheduleCloudSync();
   if(typeof avisosProgramar === 'function') avisosProgramar();   // la campana de avisos se recalcula tras cada cambio
   return guardado;
@@ -15286,9 +15287,36 @@ function dejarAcuse(key){
   if(!BLOQUES_CON_CONTADORES.has(key) || !deOtroAparato.has(key) || !huellaNube[key] || !cloudRef || !cloudRef.parent) return;
   deOtroAparato.delete(key);
   acuseTurno = (acuseTurno + 1) % ACUSES_POR_APARATO;
-  try{ cloudRef.parent.child('acuses/' + key + '/' + getOrCreateDeviceId() + '/' + acuseTurno).set({s: selloDeHuella(huellaNube[key]), t: firebase.database.ServerValue.TIMESTAMP}).catch(() => {}); }catch(e){}
+  try{ cloudRef.parent.child('acuses/' + key + '/' + idFirmante() + '/' + acuseTurno).set({s: selloDeHuella(huellaNube[key]), t: firebase.database.ServerValue.TIMESTAMP}).catch(() => {}); }catch(e){}
 }
-function refFirma(key, ref, hueco){ return ref.parent.child('acuses/' + key + '/' + getOrCreateDeviceId() + '/m' + hueco); }
+function refFirma(key, ref, hueco){ return ref.parent.child('acuses/' + key + '/' + idFirmante() + '/m' + hueco); }
+/* LA APP ABIERTA EN VARIAS PESTAÑAS DEL MISMO APARATO (25/12, test/emulador/subida-comprobada.mjs caso 8). Comparten el identificador del aparato, y cada una
+   vende por su cuenta: para saber «¿esta subida es mía o de la otra?» cada pestaña necesita su propia firma (sin ella, con cortes de red se perdían 3 de cada 8
+   descuentos de stock). El número lo da un cerrojo del navegador, que se suelta solo al cerrar la pestaña, aunque se cuelgue: 1, 2, 3… y así no se acumulan
+   identificadores en la nube. La primera firma como siempre. */
+let numeroPestana = 1, pestanasAbiertas = 1, guardadoSinRedEn = 0;
+const CERROJO_PESTANA = 'gg-pestana:' + (typeof IDB_NAME === 'string' ? IDB_NAME : '') + ':';
+const hayCerrojos = () => typeof navigator !== 'undefined' && !!navigator.locks && typeof navigator.locks.request === 'function';
+function idFirmante(){ return getOrCreateDeviceId() + (numeroPestana > 1 ? '_' + numeroPestana : ''); }
+async function numerarPestana(){
+  if(!hayCerrojos()) return;
+  for(let n = 1; n <= 12; n++){
+    const mio = await new Promise(si => { navigator.locks.request(CERROJO_PESTANA + n, {ifAvailable: true}, c => { si(!!c); return c ? new Promise(() => {}) : null; }).catch(() => si(false)); });
+    if(mio){ numeroPestana = n; break; }
+  }
+  contarPestanas();
+}
+async function contarPestanas(){
+  if(!hayCerrojos()) return;
+  try{ pestanasAbiertas = Math.max(1, (await navigator.locks.query()).held.filter(c => c.name.startsWith(CERROJO_PESTANA)).length); }catch(e){}
+}
+numerarPestana();
+/* Sin red, las pestañas no se enteran de lo que hace la otra y comparten el disco: cerrar o recargar una puede perder lo suyo. Se avisa en la franja
+   (actualizarAvisoNube) y, si se intenta cerrar con cambios sin subir, el navegador pregunta. Con UNA sola pestaña no hace falta: el disco lo guarda todo. */
+const pestanasEnRiesgo = () => pestanasAbiertas > 1 && !socketConnected && lastSyncBadgeState === 'offline';
+if(typeof window !== 'undefined' && window.addEventListener) window.addEventListener('beforeunload', e => {
+  if(pestanasEnRiesgo() && guardadoSinRedEn > (lastSyncOkAt || 0)){ e.preventDefault(); e.returnValue = ''; }
+});
 function firmarSubida(key, ref, hueco){
   if(!BLOQUES_CON_CONTADORES.has(key) || !ref.parent) return;
   Promise.resolve().then(() => {   // en cuanto Firebase haya mandado la subida: va justo detrás de ella
@@ -15309,7 +15337,7 @@ function aclararSubidaCortada(key, valor, soloEsperar){
       const s = await Promise.race([Promise.all([ref.parent.child('acuses/' + key).once('value'), ref.root.child('.info/serverTimeOffset').once('value')]), new Promise((_, no) => setTimeout(() => no(new Error('tarde')), 5000))]);
       // La hora (la del servidor en los dos lados) es por si el bloque volvió a quedar igual que otro día: 3 raciones → 2 → repuestas → 2.
       const sello = selloDeHuella(d.huella), dif = Number(s[1].val()) || 0, todos = Object.assign({}, s[0].val());
-      delete todos[getOrCreateDeviceId()];
+      delete todos[idFirmante()];
       const vale = x => !!x && x.s === sello && x.t >= d.ts + dif - 3000;
       const hay = firma => Object.values(todos).some(ap => Object.keys(ap || {}).some(h => (h[0] === 'm') === firma && vale(ap[h])));
       llego = !hay(true) && (igual || hay(false));

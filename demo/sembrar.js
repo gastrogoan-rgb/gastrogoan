@@ -36,6 +36,9 @@
   // Nube "puesta" para que no salga el asistente. Es falsa a propósito: una
   // demo no debe escribir en ninguna nube de verdad.
   DB.business.ownFirebase = {apiKey:'demo', databaseURL:'https://demo-default-rtdb.firebaseio.com'};
+  // Sin el IVA de compra, Mega Lista enseñaba los 73 ingredientes «por revisar»: la demo parecía a medias. Tipo general por familia; los básicos, al 4 %.
+  const IVA_FAMILIA = {Verduras: 4, Frutas: 4, Huevos: 4, 'Lácteos': 4, 'Panadería': 4, Bebidas: 21, Bodega: 21, Destilados: 21, Limpieza: 21, Packaging: 21};
+  D.ingredients.forEach(i => { if(i.iva == null) i.iva = IVA_FAMILIA[i.category] || 10; });
   DB.ingredients = D.ingredients;
   DB.stock = D.stock;
   DB.ingredientCategories = D.ingredientCategories;
@@ -91,7 +94,8 @@
       const cli = (t % 3 === 0) ? clientes[t % clientes.length] : null;
       const metodoPago = azar() < 0.65 ? 'Tarjeta' : 'Efectivo';
       ventas.push({
-        id: 'v' + d + '_' + t, date, createdAt: date + 'T' + hora + ':00.000Z',
+        id: 96000000 + d * 1000 + t, date,   // NÚMERO, como genId(): con texto («v0_3») los botones Reimprimir, Factura y Anular de la demo no hacían nada (25/12)
+        createdAt: date + 'T' + hora + ':00.000Z',
         total, subtotal: total, descuentoPct: 0, descuentoImporte: 0, propina: 0,
         tableId: DB.tables[t % DB.tables.length].id, pax: 2, tipo: 'mesa', express: false,
         clienteNombre: cli ? cli.name : '', clientId: cli ? cli.id : null,
@@ -238,9 +242,10 @@
   // línea ('cocina' | 'preparando' | 'entregado') es lo que mueve la pantalla.
   const ahora = new Date();
   const haceMin = n => new Date(ahora.getTime() - n*60000).toISOString();
+  // ⚠️ La hora de envío a cocina es `enviadoAt` (25/12): estaba como `pedidoAt`, que la app no lee, y Comandas Cocina decía «0' esperando» en todas.
   const linea = (p, estado, min) => ({name: p.name, qty: 1, price: p.price, recipeId: p.id,
     ivaPct: 10, bebida: false, estado, costeUnitario: recipeCost(p),
-    pedidoAt: haceMin(min), entregadoAt: estado === 'entregado' ? haceMin(min - 8) : null});
+    enviadoAt: haceMin(min), entregadoAt: estado === 'entregado' ? haceMin(min - 8) : null});
   DB.tpvOrders = [
     {id: 9701, tableId: DB.tables[1].id, tipo:'mesa', pax: 4, status:'abierta', cerrada: false,
      clienteNombre:'', camareroId: DB.employees[1] ? DB.employees[1].id : null,

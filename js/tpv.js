@@ -3479,7 +3479,7 @@ function ticketCocinaHtml(order, allLines, vale, totalVales){
       ${incidenciaFranjaHtml(order, 'cocina')}
       ${bloques.map(bloqueHtml).join('')}
       ${accion ? `<div class="kt-act">${accion}</div>` : ''}
-      <div class="kt-ev"><button type="button" class="btn btn-sm btn-fino${inc ? ' is-off' : ''}" onclick="openIncidenciaModal(${order.id}, 'cocina')"><i class="ti ti-alert-triangle"></i> ${inc ? gl({es:'Ver incidencia', ca:'Veure incidència', en:'View incident'}) : gl({es:'Incidencia', ca:'Incidència', en:'Incident'})}</button><button type="button" class="kt-undo" onclick="undoLastKitchenAction()" title="${escapeHtml(t('kitchen.undo'))}" aria-label="${escapeHtml(t('kitchen.undo'))}"><i class="ti ti-arrow-back-up"></i> ${escapeHtml(t('kitchen.undo'))}</button></div>
+      <div class="kt-ev"><button type="button" class="btn btn-sm btn-fino${inc ? ' is-off' : ''}" onclick="openIncidenciaModal(${order.id}, 'cocina')"><i class="ti ti-alert-triangle"></i> ${inc ? gl({es:'Ver incidencia', ca:'Veure incidència', en:'View incident'}) : gl({es:'Incidencia', ca:'Incidència', en:'Incident'})}</button><button type="button" class="btn btn-sm btn-fino kt-undo" onclick="undoLastKitchenAction()" title="${escapeHtml(t('kitchen.undo'))}" aria-label="${escapeHtml(t('kitchen.undo'))}"><i class="ti ti-arrow-back-up"></i> ${escapeHtml(t('kitchen.undo'))}</button></div>
     </div>`;
 }
 
