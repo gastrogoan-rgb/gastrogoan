@@ -92,6 +92,14 @@ await caso('P1-3b Solo firma el contrato el propietario: con la sesión de un em
   });
   assert.deepEqual(r, {dueno: false, firmado: null, vuelve: true});
 });
+await caso('P1-3d Cuestionario: salir con «Atrás» sin pulsar «Guardar» no pierde lo escrito', async () => {
+  const r = await page.evaluate(() => { const c = DB.business.plan360Contract; plan360Donde = null; renderPlan360Questionnaire(); return {hay: !!document.getElementById('p360-intake-0-1'), c: !!c}; });
+  assert.ok(r.hay);
+  await page.click('#p360-intake-0-1'); await page.keyboard.type('Llenar los martes');
+  await page.evaluate(() => { document.activeElement.blur(); renderPlan360Intake(); });
+  assert.equal(await page.evaluate(() => DB.business.plan360Intake.sections[0].questions[1].a), 'Llenar los martes');
+  await page.evaluate(() => { DB.business.plan360Intake.sections[0].questions[1].a = ''; renderPlan360Contract(); });
+});
 await caso('P1-3c El ticket medio de una semana cuenta los pedidos de una plataforma uno a uno, no como un ticket', async () => {
   const r = await page.evaluate(() => {
     const antes = DB.sales, dias = Array.from({length: 7}, (_, i) => addDaysStr(todayStr(), -7 + i));

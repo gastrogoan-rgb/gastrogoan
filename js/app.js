@@ -7594,6 +7594,13 @@ function plan360IntakeAnswered(sections){ return sections.reduce((n, s) => n + s
 /* ---- Cuestionario inicial: su propia pantalla, no un bloque más dentro
    de Documentación inicial — con 28 preguntas de un tirón, mezclado con la
    carta y el contrato, no hay quien lo lea con calma. */
+// Cada respuesta se guarda al salir de su campo (25/12): son 28 preguntas y «Atrás» —o quedarse sin batería— las tiraba todas si no se había pulsado «Guardar».
+function plan360IntakeApunta(si, qi, valor){
+  if(plan360SoloLectura()) return;
+  const s = ((DB.business.plan360Intake || {}).sections || [])[si], q = s && s.questions[qi]; if(!q) return;
+  const v = String(valor || '').trim(); if((q.a || '') === v) return;
+  q.a = v; saveDB();
+}
 function renderPlan360Questionnaire(){
   const sections = (DB.business.plan360Intake || {}).sections || [];
   document.getElementById('plan360-content').innerHTML = `
@@ -7604,7 +7611,7 @@ function renderPlan360Questionnaire(){
         ${s.questions.map((q, qi) => `
           <div class="field">
             <label>${escapeHtml(plan360IntakeTxt(q.q))}</label>
-            <textarea id="p360-intake-${si}-${qi}" rows="2">${escapeHtml(q.a)}</textarea>
+            <textarea id="p360-intake-${si}-${qi}" rows="2" aria-label="${escapeHtml(plan360IntakeTxt(q.q))}" onchange="plan360IntakeApunta(${si},${qi},this.value)">${escapeHtml(q.a)}</textarea>
           </div>
         `).join('')}
       `).join('')}
