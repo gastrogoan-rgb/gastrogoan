@@ -35,7 +35,12 @@ Recorrida entera (acceso, selector, portada, Cocina, Sala, Gestión, página pú
 - [x] **Freno a los intentos de PIN.** Tras 5 fallos seguidos hay que esperar 30 s, y cada fallo más dobla la espera (tope 5 minutos), con la cuenta atrás a la vista. Vale en los nueve sitios donde se teclea un PIN (empleado, propietario y negocio). Cuenta por persona y por aparato, aguanta recargar y los cambios de hora, y no para el servicio: los demás entran y una sesión abierta sigue cobrando. Límite: frena a quien prueba en la pantalla, no a quien sepa usar las herramientas del navegador en ese aparato.
 
 **Decisiones del dueño:**
-- [ ] **Tablas oficiales de 2027** (Seguridad Social, salario mínimo, módulos): cargarlas cuando se publiquen.
+- [~] **Tablas oficiales de 2027.** Cargado todo lo publicado a 25/12/2026: salario mínimo, MEI, solidaridad, retención de las nóminas, módulos y modelo 130 al 19 %. Cada mes usa las tablas de su año, las nóminas guardadas pasan solas al año nuevo y la pantalla nombra lo que sigue siendo de 2026. Procedimiento y fuentes: `docs/TABLAS-OFICIALES.md`. **Falta, porque no está publicado o no se ha podido leer:**
+  - [ ] Base máxima, bases mínimas por grupo y recargo de contratos de menos de 30 días → **Orden de cotización de 2027**, en el BOE (mirar en enero y febrero).
+  - [ ] Escala autonómica del IRPF de la **C. Valenciana** para 2027 → Ley 5/2026, BOE-A-2026-19331 (ya publicada; faltan por leer sus tramos). **Madrid y Andalucía** la tenían en proyecto; del resto, mirar en el boletín de cada una.
+  - [ ] Límite de retención con 2 o más hijos → algoritmo de retenciones 2027, web de la AEAT. No mueve ninguna retención (comprobado).
+  - [ ] **Tú o tu gestor** · Abrir los enlaces del BOE de la tabla y confirmar las cifras: desde el taller solo se han podido leer a través del buscador.
+- [x] **Cálculos de 2026 que la app publicada hace mal desde el 25/11** (RDL 43/2026): difícil justificación al 10 % con tope de 3.000 € (la app usaba 5 % y 2.000 €) y reducción de módulos al 10 % (usaba el 5 %). Afecta al IRPF anual de 2026 y al 130/131 del 4.º trimestre, que se presenta en enero: **se arregla al publicar esta rama**.
 - [ ] **Dos pestañas a la vez y sin internet**: hoy avisa y pregunta antes de cerrar; quitar el riesgo del todo es un cambio mayor.
 
 **Límites conocidos:** hasta que un aparato se actualice sigue pisando como antes; si dos aparatos cambian LO MISMO a la vez gana la nube y se avisa (decisión C2/T6).

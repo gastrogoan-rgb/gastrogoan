@@ -127,7 +127,7 @@ instante por bloques. Lo que se cachea es el programa.
 `bash build.sh` concatena CSS + JS dentro de `index.html` y genera `dist/`:
 
 ```
-js/core.js  i18n.js  ui.js  finance.js  recipes.js  menu.js
+js/core.js  i18n.js  ui.js  tablas-oficiales.js  finance.js  recipes.js  menu.js
    tpv.js  operations.js  hr.js  idr.js  polish.js  app.js   ← en este orden
 ```
 
@@ -172,6 +172,14 @@ Los dos pasos del generador son **independientes**: a un cliente que ya tiene cu
 - **El email de la cuenta** vive en `ownerLinked/{authKey}`=uid y `ownerByUid/{uid}`=authKey. Cambiar el PIN muda la cuenta de ruta y `ggEmailSeguirMudanza` intenta llevar el email detrás; con las reglas de hoy la nube lo rechaza y queda en `reconfirmar` (con `reglas/propuesta-plataforma-email.json` pegada, sigue solo). `ownerEmailEstado()` = `vinculado` | `sin` | `reconfirmar` | null; mientras falte, insiste en la campana, el selector y Mi Negocio (`ggVincularEmail`, que pide el PIN).
 - ⚠️ **Los correos son un bien escaso**: el plan gratuito de Firebase deja 5 enlaces de acceso al DÍA para toda la plataforma. Nada de reenvíos automáticos; `ggEnlaceNoEnviado` distingue el cupo agotado.
 - **Dueño sin email que olvida el PIN**: `ownerSinSalidaAyuda` le dice que escriba a GastroGoan; en el generador, carpeta del cliente → «🔑 Nuevo PIN» (`resetOwnerPinFor`) crea la cuenta nueva CON sus negocios y borra las anteriores que conozca. Si él había cambiado el PIN, la ruta vieja la borra su propio aparato al entrar con el nuevo (`ownerAbsorberCuentaAnterior`).
+
+### Tablas oficiales por año (25/12)
+- **Todo dato de boletín vive en `js/tablas-oficiales.js`**, en `TABLAS_OFICIALES[año]`: salario mínimo, tipos y bases de cotización, solidaridad, contrato corto, retención de nóminas, módulos y su reducción. Se lee con `tablaOficial(dato, año)` → `{v, de}` (`de` = año del que sale). Nunca una cifra oficial suelta en otro fichero ni una constante con el año en el nombre fuera de ahí.
+- **Solo lo publicado, con fuente y código BOE en el comentario. Nada proyectado.** Lo que falta en un año usa el último y `avisoTablasTxt(grupo, año)` lo nombra. Procedimiento: `docs/TABLAS-OFICIALES.md`.
+- **Cada cálculo recibe el AÑO del mes que calcula** (`calcularModulos(año)`, `ssTiposContrato(contrato, año)`, `retencionIrpfTrabajador(..., {año})`, `irpfDificil(año, trimestre)`, `pf130Tipo(año)`), no el del reloj: los meses de 2026 no pueden cambiar de cifra en enero.
+- **Nóminas guardadas** (`GE.nominasAlDia`, al entrar en Económico y en la foto periódica): pasan solas a las tablas del año, dejan en `g.porAnio` los porcentajes del año anterior (los usan las horas extra de aquellos meses) y una foto en `fijosLog` con la fecha en que entra el cambio. No tocan meses cerrados ni porcentajes puestos a mano. Al cargar un dato más, subir `rev` del año.
+- **Modelo 130 desde 2027**: 19 % o 20 % según las ventas de dos años antes: lo escrito en Mi Negocio (`DB.business.ventasPorAnio`), si no lo que tenga la app, si no 20 % y se dice. **2026** es especial (RDL 43/2026): difícil justificación 10 %/3.000 € y módulos 10 %, en los pagos fraccionados solo el 4.º trimestre.
+- Prueba: `test/tablas-oficiales.mjs` (cifras hechas a mano).
 
 ### Freno a los intentos de PIN (25/12)
 

@@ -414,6 +414,7 @@ lanzar; node test/ano-nuevo.mjs > "$SALIDA/ano-nuevo.txt" 2>&1 & PANO=$!
 lanzar; node test/recarga-inmediata.mjs > "$SALIDA/recarga-inmediata.txt" 2>&1 & PRECI=$!
 lanzar; node test/remates-auditoria.mjs > "$SALIDA/remates-auditoria.txt" 2>&1 & PREMA=$!
 lanzar; node test/pin-freno.mjs > "$SALIDA/pin-freno.txt" 2>&1 & PFREN=$!
+lanzar; node test/tablas-oficiales.mjs > "$SALIDA/tablas-oficiales.txt" 2>&1 & PTABL=$!
 lanzar; ANCHO=360 node test/ventanas-todas.mjs > "$SALIDA/ventanas-todas-360.txt" 2>&1 & PVT360=$!
 lanzar; ANCHO=1280 node test/ventanas-todas.mjs > "$SALIDA/ventanas-todas-1280.txt" 2>&1 & PVT1280=$!
 
@@ -813,6 +814,7 @@ espera $PANO "Nochevieja con la app abierta: ventas, tickets y cierre en su siti
 espera $PRECI "Editar y recargar al instante no pierde el cambio; con el disco lleno avisa y sigue guardando" "$SALIDA/recarga-inmediata.txt" "se queda en el aparato"
 espera $PREMA "Remates de la auditoría: Panel compara lo comparable, formatos, recordatorios, Mi Negocio, comanda legible, contadores de dos aparatos y demo" "$SALIDA/remates-auditoria.txt" "todos los casos pasaron"
 espera $PFREN "Freno a los intentos de PIN: 5 fallos seguidos y espera de 30 s que se dobla (tope 5 min) en los nueve campos donde se teclea un PIN; por persona y aparato, aguanta recargar y cambios de hora, y nunca para el servicio" "$SALIDA/pin-freno.txt" "freno a los intentos de PIN"
+espera $PTABL "Tablas oficiales por año: 2026 y 2027 cada una con lo suyo (salario mínimo, cotizaciones, retenciones, módulos, difícil justificación, 130 al 19 %), el aviso nombra lo que falta, y las nóminas pasan solas al año nuevo sin mover los meses de antes" "$SALIDA/tablas-oficiales.txt" "las tablas oficiales van cada una con su año"
 espera $PTECL "Teclado del móvil abierto: la pantalla útil se queda en ~45 % y aun así se puede terminar (llegar al botón de guardar) cualquier formulario" "$SALIDA/teclado.txt" "con el teclado abierto se puede terminar cualquier formulario"
 espera $PVT360 "Todas las ventanas de la app (57, pulsando los botones de cada pantalla) a 360 px: nada cortado, palabras partidas, letra < 11 px, toque < 36 px (28 px en la comanda del TPV) ni campos < 16 px" "$SALIDA/ventanas-todas-360.txt" "ventanas sin hallazgos a 360px"
 espera $PVT1280 "Todas las ventanas de la app (59) a 1280 px, con los mismos criterios" "$SALIDA/ventanas-todas-1280.txt" "ventanas sin hallazgos a 1280px"

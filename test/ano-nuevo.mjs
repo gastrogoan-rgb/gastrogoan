@@ -49,9 +49,11 @@ const modulos = async iso => p.evaluate(iso => {
   return {aviso: (document.querySelector('#ge-modulos .gg-aviso-tablas') || {}).innerText || ''};
 }, iso);
 const m26 = await modulos('2026-12-31T12:00:00'), m27 = await modulos('2027-01-01T12:00:00');
-await caso('Módulos: en 2026 sin aviso; en 2027 dice que las tablas son las de 2026', () => { assert.equal(m26.aviso, ''); assert.match(m27.aviso, /módulos de 2026: los de 2027 aún no están/); });
+// Los módulos de 2027 ya están publicados y cargados (Orden HAC/1161/2026): el aviso vuelve en 2028 mientras no se carguen los de ese año.
+const m28 = await modulos('2028-01-01T12:00:00');
+await caso('Módulos: en 2026 y 2027 sin aviso (sus tablas están); en 2028 dice que son las de 2027', () => { assert.equal(m26.aviso, ''); assert.equal(m27.aviso, ''); assert.match(m28.aviso, /para 2028: las cuantías de los módulos.*\(de 2027\)/); });
 const nomina = iso => p.evaluate(iso => { window.__ir(iso); return typeof GE.avisoTablas === 'function' ? GE.avisoTablas('nomina') : null; }, iso);
-await caso('Nómina: lo mismo con cotizaciones y salario mínimo', async () => { assert.equal(await nomina('2026-06-01T12:00:00'), ''); assert.match(await nomina('2027-01-02T12:00:00'), /salario mínimo de 2026/); });
+await caso('Nómina: en 2027 nombra solo lo que falta por publicar (la Orden de cotización), no el salario mínimo, que ya está', async () => { assert.equal(await nomina('2026-06-01T12:00:00'), ''); const n = await nomina('2027-01-02T12:00:00'); assert.match(n, /base máxima de cotización.*\(de 2026\)/); assert.doesNotMatch(n, /salario mínimo/); });
 const indice = (iso, ini) => p.evaluate((iso, ini) => { window.__ir(iso); return GE.indiceInicio(ini); }, iso, ini);
 await caso('Índice de inicio de actividad: 0,80 el primer año, 0,90 el segundo y nada después, también en 2027', async () => assert.deepEqual([
   await indice('2026-06-01T12:00:00', '2026'), await indice('2026-06-01T12:00:00', '2025'), await indice('2026-06-01T12:00:00', '2024'),

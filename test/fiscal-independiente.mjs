@@ -26,10 +26,15 @@ await page.evaluate(async () => {
   DB.business.ownFirebase = {apiKey:'fake', databaseURL:'https://fake-default-rtdb.firebaseio.com'};
   currentFolder = 'gestion'; ownerUnlocked = true; navigate('economia'); await new Promise(r => setTimeout(r, 500));
 });
-const irpf = (rend, extra = {}) => page.evaluate((r, e) => { const b = DB.business; const antes = {...b}; Object.assign(b, {modalidadDirecta:'simplificada', otrasRentasTitular:0, hijosTitular:0, inicioActividad20:false}, e.bz || {}); const v = irpfActividad(r, e.opts || {}); Object.keys(b).forEach(k => delete b[k]); Object.assign(b, antes); return v; }, rend, extra);
+// Ejercicio 2025 fijado (5 % de difícil justificación, tope 2.000 €): 2026 es distinto (RDL 43/2026) y tiene su propio caso más abajo.
+const irpf = (rend, extra = {}) => page.evaluate((r, e) => { const b = DB.business; const antes = {...b}; Object.assign(b, {modalidadDirecta:'simplificada', otrasRentasTitular:0, hijosTitular:0, inicioActividad20:false}, e.bz || {}); const v = irpfActividad(r, {año: 2025, ...(e.opts || {})}); Object.keys(b).forEach(k => delete b[k]); Object.assign(b, antes); return v; }, rend, extra);
 
 await caso('IRPF autónomo, estimación directa SIMPLIFICADA: 30.000 € de rendimiento → 5.661,00 € (5 % = 1.500; escala 6.715,50 − cuota del mínimo 1.054,50)', async () => {
   cerca(await irpf(30000), 5661, 'IRPF 30.000');
+});
+await caso('Ejercicio 2026 (RDL 43/2026: 10 %, tope 3.000 €): 30.000 € → 5.211,00 € y 40.000 € → 8.337,00 €; en 2027 vuelve a 5.661,00 €', async () => {
+  // 30.000 − 3.000 = 27.000 → 2.365,50 + 1.860 + 6.800 × 30 % = 6.265,50 − 1.054,50 = 5.211. 40.000 − 3.000 = 37.000 → 2.365,50 + 1.860 + 4.500 + 1.800 × 37 % = 9.391,50 − 1.054,50 = 8.337.
+  cerca(await irpf(30000, {opts: {año: 2026}}), 5211, '30.000 en 2026'); cerca(await irpf(40000, {opts: {año: 2026}}), 8337, '40.000 en 2026'); cerca(await irpf(30000, {opts: {año: 2027}}), 5661, '30.000 en 2027');
 });
 await caso('IRPF 40.000 € → 8.707,00 € (5 % tope 2.000; 38.000 por la escala = 9.761,50 − 1.054,50) y 90.000 € → 29.447,00 €', async () => {
   cerca(await irpf(40000), 8707, 'IRPF 40.000'); cerca(await irpf(90000), 29447, 'IRPF 90.000');

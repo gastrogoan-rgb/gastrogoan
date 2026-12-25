@@ -48,11 +48,13 @@ await caso('Bar (673.2) con 2 asalariados, titular trabajando: coincide con el c
     GE.saveModulosField('barra','6');
     GE.saveModulosField('titularTrabaja', true, true);
     GE.saveModulosField('amortizacionAnual','1500');
-    return GE.calcModulos();
+    return GE.calcModulos(2026);
   });
   assert.equal(r.asalariados, 2, 'cuenta los 3 empleados en vez de los 2 activos');
-  assert.ok(Math.abs(r.rendimientoAnual - 15567.10) < 0.5, 'rendimientoAnual='+r.rendimientoAnual);
-  assert.ok(Math.abs(r.pagoTrimestralIrpf - 622.68) < 0.5, 'pagoTrimestralIrpf='+r.pagoTrimestralIrpf);
+  // Minorado 16.386,42 × 0,90 (reducción general de 2026: 10 %, RDL 43/2026; con el 5 % eran 15.567,10). El 131 de los tres primeros trimestres sigue al 5 %.
+  assert.ok(Math.abs(r.pago131Q[0] - 622.68) < 0.5 && Math.abs(r.pago131Q[3] - 589.91) < 0.5, '131: ' + r.pago131Q);
+  assert.ok(Math.abs(r.rendimientoAnual - 14747.78) < 0.5, 'rendimientoAnual='+r.rendimientoAnual);
+  assert.ok(Math.abs(r.pagoTrimestralIrpf - 589.91) < 0.5, 'pagoTrimestralIrpf='+r.pagoTrimestralIrpf);
   assert.equal(r.pctPago, 0.04, 'con 2 asalariados el pago fraccionado debe ser el 4%, no '+(r.pctPago*100)+'%');
   return `rendimiento=${r.rendimientoAnual.toFixed(2)} · trimestral=${r.pagoTrimestralIrpf.toFixed(2)}`;
 });

@@ -8985,7 +8985,7 @@ function renderMiNegocio(){
           <select id="mn-territorio" onchange="saveBusiness(true);renderMiNegocio()" disabled>
             ${fiscalTerritoriosLista().map(k => `<option value="${k}" ${(b.territorio||'general')===k?'selected':''}>${FISCAL_TERRITORIOS[k]()}</option>`).join('')}
           </select>
-          <div class="txt-xs" style="color:var(--muted);margin-top:4px">${gl({es:'Cada comunidad tiene su escala. Solo Cataluña está cargada y verificada; para el resto se usa una escala general de referencia (la previsión lo avisa).', ca:'Cada comunitat té la seva escala. Només Catalunya està carregada i verificada; per a la resta s\'usa una escala general de referència (la previsió ho avisa).', en:'Each region has its own scale. Only Catalonia is loaded and verified; the rest use a reference general scale (the forecast warns you).'})}</div>
+          <div class="txt-xs" style="color:var(--muted);margin-top:4px">${gl({es:'Cada comunidad tiene su escala: están las 15 de régimen común. En Navarra, País Vasco, Ceuta y Melilla es una aproximación, y sin elegir ninguna se usa una general (la previsión lo avisa).', ca:'Cada comunitat té la seva escala: hi són les 15 de règim comú. A Navarra, el País Basc, Ceuta i Melilla és una aproximació, i sense triar-ne cap es fa servir una de general (la previsió ho avisa).', en:'Each region has its own scale: the 15 common-regime ones are in. Navarre, the Basque Country, Ceuta and Melilla are approximations, and with none chosen a general one is used (the forecast says so).'})}</div>
         </div></div>` : ''}
       ${b.formaJuridica==='sociedad' ? `<p style="font-size:12px;color:var(--muted);margin:-4px 0 10px">${t('mn.fiscal.sociedadHint')}</p>` : ''}
       ${b.formaJuridica==='cooperativa' ? `<p style="font-size:12px;color:var(--muted);margin:-4px 0 10px">${t('mn.fiscal.cooperativaHint')}</p>` : ''}
@@ -8994,7 +8994,9 @@ function renderMiNegocio(){
         <div class="field"><label for="mn-otras-rentas">${t('mn.fiscal.otrasRentas')}</label><input type="number" id="mn-otras-rentas" min="0" step="1" value="${escapeHtml(String(b.otrasRentasTitular||''))}" onchange="saveBusiness(true)" ></div>
         <div class="field"><label for="mn-hijos">${t('mn.fiscal.hijos')}</label><input type="number" id="mn-hijos" min="0" step="1" value="${escapeHtml(String(b.hijosTitular||''))}" onchange="saveBusiness(true)" ></div>
       </div>
-      <p style="font-size:12px;color:var(--muted);margin:-2px 0 10px">${t('mn.fiscal.otrasRentasHint')}</p>` : ''}
+      <p style="font-size:12px;color:var(--muted);margin:-2px 0 10px">${t('mn.fiscal.otrasRentasHint')}</p>
+      ${(b.formaJuridica==='cb' || b.regimenFiscal==='directa') && new Date().getFullYear() >= PF130_REDUCIDO.desde ? (ref => `<div class="field"><label for="mn-ventas-ref">${gl({es:`Ventas netas de ${ref} (€, sin IVA)`, ca:`Vendes netes de ${ref} (€, sense IVA)`, en:`Net sales in ${ref} (€, excluding VAT)`})}</label><input type="number" id="mn-ventas-ref" data-anio="${ref}" min="0" step="1" value="${escapeHtml(String((b.ventasPorAnio||{})[ref] ?? ''))}" onchange="saveBusiness(true)"></div>
+      <p style="font-size:12px;color:var(--muted);margin:-2px 0 10px">${gl({es:`Decide tu pago fraccionado de ${ref+2} (modelo 130): 19 % si fue menos de 250.000 €, 20 % si no. Está en tu declaración de ${ref}. Si aún no tenías el negocio, pon 0.`, ca:`Decideix el teu pagament fraccionat de ${ref+2} (model 130): 19 % si va ser menys de 250.000 €, 20 % si no. És a la teva declaració de ${ref}. Si encara no tenies el negoci, posa 0.`, en:`It sets your ${ref+2} instalment (form 130): 19 % if under 250,000 €, 20 % otherwise. It is in your ${ref} tax return. If you did not have the business yet, enter 0.`})}</p>`)(new Date().getFullYear() - 2) : ''}` : ''}
       ${(b.formaJuridica==='sociedad' || b.formaJuridica==='cooperativa') ? `<div class="grid-2" style="gap:10px;margin-bottom:6px">
         <div class="field"><label for="mn-incn-anterior">${t('mn.fiscal.incnAnterior')}</label><input type="number" id="mn-incn-anterior" min="0" step="1" value="${escapeHtml(String(b.incnAnterior!=null?b.incnAnterior:''))}" onchange="saveBusiness(true)" ></div>
       </div>` : ''}
@@ -10008,6 +10010,7 @@ async function saveBusiness(silent){
   if(el('mn-otras-rentas')) DB.business.otrasRentasTitular = num('mn-otras-rentas');
   if(el('mn-hijos')) DB.business.hijosTitular = num('mn-hijos');
   if(el('mn-incn-anterior')) DB.business.incnAnterior = num('mn-incn-anterior');
+  if(el('mn-ventas-ref')){ const y = el('mn-ventas-ref').dataset.anio, v = el('mn-ventas-ref').value.trim(), m = {...(DB.business.ventasPorAnio||{})}; if(v === '' || !(parseFloat(v) >= 0)) delete m[y]; else m[y] = parseFloat(v); DB.business.ventasPorAnio = m; }
   if(el('mn-coop-tipo')) DB.business.coopTipo = el('mn-coop-tipo').value;
   if(el('mn-coop-fro')) DB.business.coopFro = num('mn-coop-fro');
   if(el('mn-coop-fep')) DB.business.coopFep = num('mn-coop-fep');
