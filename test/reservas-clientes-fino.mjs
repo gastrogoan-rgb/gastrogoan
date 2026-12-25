@@ -104,6 +104,25 @@ await caso('Borrado RGPD: el nombre y el teléfono no quedan en ningún rincón 
     return [/Ana|611 ?222 ?333|ana@x/.test(s), /Luis Gil/.test(s) && /622333444/.test(s), DB.auditLog.length]; });
   assert.deepEqual(r, [false, true, 2]);
 });
+await caso('Un cliente nuevo no acepta promociones «de serie»; uno que ya las aceptaba sigue igual', async () => {
+  const r = await ev(async () => { DB.clients = [{id: 1, name: 'Ana Ruiz', phone: '611222333'}]; openClientModal(); const nuevo = document.getElementById('client-marketing-consent').checked;
+    document.getElementById('client-name').value = 'Nora'; document.getElementById('client-phone').value = '600111222'; await saveClient(null); openClientModal(1); const vieja = document.getElementById('client-marketing-consent').checked; closeModal();
+    return [nuevo, DB.clients.find(c => c.name === 'Nora').marketingConsent, vieja]; });
+  assert.deepEqual(r, [false, false, true]);
+});
+await caso('Dos clientes con el mismo nombre no se mezclan las reservas en el historial', async () => {
+  const r = await ev(() => { DB.clients = [{id: 1, name: 'María García', phone: '611222333'}, {id: 2, name: 'María García', phone: '622333444'}]; DB.sales = [];
+    DB.reservations = [{id: 1, clientId: 1, clientName: 'María García', date: '2026-12-10', time: '14:00', people: 2, status: 'confirmada'}, {id: 2, clientId: 2, clientName: 'María García', date: '2026-12-11', time: '14:00', people: 5, status: 'no_show'}, {id: 3, clientId: null, clientName: 'maría garcía', date: '2026-12-12', time: '14:00', people: 3, status: 'confirmada'}];
+    return [1, 2].map(id => clienteLineaTiempo(DB.clients.find(c => c.id === id)).map(e => e.r.id)); });
+  assert.deepEqual(r, [[3, 1], [3, 2]]);
+});
+await caso('Un escenario del punto de equilibrio con apóstrofo («L\'estiu») se carga y se borra', async () => {
+  const r = await ev(async () => { window.getAccessSession = () => ({type: 'owner'}); DB.ge.config = Object.assign({}, DB.ge.config, {scenarios: [{name: "L'estiu", ticketMedio: 31, cubiertosActuales: 40, diasApertura: 25, foodCostObj: 30, otrosPct: 0}]});
+    navigate('economia'); GE.tab('pe'); await new Promise(x => setTimeout(x, 300)); const sel = [...document.querySelectorAll('button')].find(b => /peLoadScenario/.test(b.getAttribute('onclick') || '')); if(!sel) return 'sin botón';
+    sel.click(); const tic = document.getElementById('pe-ticket').value; window.confirmModal = async () => true;
+    const m = [...document.querySelectorAll('[data-acc]')].find(b => /peDeleteScenario/.test(b.dataset.acc)); m.click(); document.querySelector('.mn-menu .mn-item').click(); await new Promise(x => setTimeout(x, 100)); return [tic, DB.ge.config.scenarios.length]; });
+  assert.deepEqual(r, ['31', 0]);
+});
 await caso('Sin errores de página', async () => assert.deepEqual(errs, []));
 await nav.close();
 console.log(fallos ? `❌ ${fallos} fallaron` : '✅ todos los casos de reservas, clientes y papelera pasaron');

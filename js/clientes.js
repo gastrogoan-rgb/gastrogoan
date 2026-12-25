@@ -293,7 +293,7 @@ function openClientModal(id){
           <label for="client-notes">${escapeHtml(t('th.notes'))}</label>
           <textarea id="client-notes" class="lp-auto-alto cl-notas" rows="7" oninput="lpAuto(this)" placeholder="${escapeHtml(t('ph.additionalNotes'))}">${escapeHtml(c.notes || '')}</textarea>
         </div>
-        <label class="pm-opcion"><input type="checkbox" id="client-marketing-consent" ${c.marketingConsent !== false ? 'checked' : ''}><span>${escapeHtml(t('label.marketingConsent'))}</span></label>
+        <label class="pm-opcion"><input type="checkbox" id="client-marketing-consent" ${id && c.marketingConsent !== false ? 'checked' : ''}><span>${escapeHtml(t('label.marketingConsent'))}${id ? '' : `<small style="display:block;color:var(--muted)">${escapeHtml(gl({es:'Márcalo solo si te lo ha dicho: sin su permiso no se le pueden enviar promociones.', ca:'Marca-ho només si t\'ho ha dit: sense el seu permís no se li poden enviar promocions.', en:'Tick it only if they told you so: without their permission you cannot send promotions.'}))}</small>`}</span></label>
       </div>
       <div class="cl-ficha-der">
         ${id ? `
@@ -343,7 +343,8 @@ function clHistMas(){ clienteHistMax += 40; renderClienteHistorial(); }
 function clienteLineaTiempo(c){
   const ev = [];
   clientSales(c).forEach(s => ev.push({tipo:'pedido', fecha: s.date, orden: (s.createdAt || s.date), s}));
-  DB.reservations.filter(r => r.clientId === c.id || (r.clientName && r.clientName.trim().toLowerCase() === c.name.trim().toLowerCase()))
+  DB.reservations.filter(r => r.clientId != null ? r.clientId === c.id : (r.clientName && r.clientName.trim().toLowerCase() === c.name.trim().toLowerCase()))   // el nombre solo sirve si la reserva no tiene ficha: dos «María García» se mezclaban las reservas (como en clientSales)
+   
     .forEach(r => ev.push({tipo:'reserva', fecha: r.date, orden: r.date + ' ' + (r.time || ''), r}));
   valesDeCliente(c.id).forEach(v => {
     ev.push({tipo:'vale', fecha: (v.createdAt || '').slice(0, 10), orden: v.createdAt || '', v, que:'emitido'});

@@ -3024,8 +3024,8 @@ const GE = (function(){
         <div class="pe-esc-n"><b>${escapeHtml(sc.name)}</b><small>${t('label.avgTicketPerCover')}: ${fmtMoney(sc.ticketMedio)} · ${sc.diasApertura} ${gl({es:'días', ca:'dies', en:'days'})} · ${t('label.targetFoodCost').replace(/\s*\(.*$/, '')} ${sc.foodCostObj} %</small></div>
         <div class="pe-esc-v">${r.ok ? `<b>${r.cubNec}</b><small>${gl({es:'cubiertos/mes', ca:'coberts/mes', en:'covers/mo'})}</small>` : '—'}</div>
         <div class="pe-esc-v">${r.ok ? `<b>${fmtMoney(r.ventasMin)}</b><small>${gl({es:'ventas mínimas', ca:'vendes mínimes', en:'minimum sales'})}</small>` : ''}</div>
-        <button type="button" class="btn btn-sm" onclick="GE.peLoadScenario('${escapeHtml(sc.name).replace(/'/g, '&#39;')}')">${gl({es:'Cargar', ca:'Carregar', en:'Load'})}</button>
-        ${ggMenuAcciones([{icono:'ti-trash', texto:t('hr.pe.deleteScenarioBtn'), fn:`GE.peDeleteScenario(${JSON.stringify(sc.name).replace(/"/g, "'")})`, peligro:true}])}
+        <button type="button" class="btn btn-sm" onclick="GE.peLoadScenario('${escapeJsAttr(sc.name)}')">${gl({es:'Cargar', ca:'Carregar', en:'Load'})}</button>
+        ${ggMenuAcciones([{icono:'ti-trash', texto:t('hr.pe.deleteScenarioBtn'), fn:`GE.peDeleteScenario(${JSON.stringify(sc.name)})`, peligro:true}])}
       </div>`;
     }).join('') : `<p class="te-nota">${gl({es:'Guarda un escenario («¿y si abro 6 días?», «¿y si subo precios?») y aquí los verás comparados.', ca:'Desa un escenari («i si obro 6 dies?», «i si pujo preus?») i aquí els veuràs comparats.', en:'Save a scenario («what if I open 6 days?», «what if I raise prices?») and you will see them compared here.'})}</p>`;
   }
