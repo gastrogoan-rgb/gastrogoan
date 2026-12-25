@@ -7,7 +7,10 @@ function purgePaidOrders(){
   const today = todayStr();
   if(now.getHours() < 6 || _lastPurgeDate === today) return;
   const before = DB.tpvOrders.length;
-  DB.tpvOrders = DB.tpvOrders.filter(o => o.status !== 'pagada');
+  // Solo las de jornadas ANTERIORES (25/12). `_lastPurgeDate` vive en memoria: cada vez que se abría o recargaba la app en CUALQUIER aparato, esto borraba también
+  // las cobradas hoy, y con ellas los repartos entregados y el efectivo del monedero de cada repartidor.
+  const corte = new Date(now); corte.setHours(6, 0, 0, 0);
+  DB.tpvOrders = DB.tpvOrders.filter(o => o.status !== 'pagada' || new Date(o.closedAt || o.entregadoAt || o.createdAt || 0).getTime() >= corte.getTime());
   if(DB.tpvOrders.length < before){ saveDB(); }
   _lastPurgeDate = today;
 }
@@ -146,8 +149,8 @@ function getActiveRepartosOrders(){
 // control — así el dueño puede revisar a final del día quién repartió qué,
 // a qué hora salió y a qué hora llegó, sin tener que ir pedido a pedido.
 function getDeliveredTodayRepartosOrders(){
-  const today = todayStr();
-  return DB.tpvOrders.filter(o => esRepartoPropio(o) && o.entregaEstado === 'entregado' && o.entregadoAt && o.entregadoAt.slice(0,10) === today);
+  const jornada = entJornada();   // hora del local, y lo de después de medianoche es de esta noche
+  return DB.tpvOrders.filter(o => esRepartoPropio(o) && o.entregaEstado === 'entregado' && o.entregadoAt && entJornada(o.entregadoAt) === jornada);
 }
 function repartidorNombre(order){
   if(order.repartidorId){ const e = DB.employees.find(x=>x.id===order.repartidorId); return e ? e.name : t('common.unassigned'); }
@@ -986,6 +989,7 @@ function cancelAcceptedOnlineOrder(orderId){
        hamburguesas SUBÍA el stock de pan, carne y queso por encima de lo que
        había antes. Es el mismo criterio que ya se aplica en confirmVoidLine. */
     restockForVoidedItems(order.items, {includeIngredients: false});
+    printAnulacionPedidoIfEnabled(order);
     const clienteNombre = order.clienteNombre;
     const {telefono: clienteTelefono, email: clienteEmail} = contactoParaAvisoDePedido(order);
     if(typeof syncOrderStatusForPublic === 'function') syncOrderStatusForPublic(order, 'rechazado');
@@ -2437,6 +2441,20 @@ function printAnulacionIfEnabled(order, line, qty){
     if(!(p.contenido === 'todo' || (p.contenido === 'comida' ? !line.bebida : line.bebida))) return;
     printComandaTicket(p.nombre, titulo, [{qty, name: line.name, notas: line.notas || '', bebida: !!line.bebida}], p.anchoTicket, null, p.id);
   });
+}
+// El pedido ENTERO se cae (lo cancela el cliente o el negocio) con platos ya en cocina: un solo vale por impresora con todo lo que hay que parar. Antes no salía
+// nada, y con comandas en papel la cocina seguía haciendo un pedido que ya no existía (25/12).
+function printAnulacionPedidoIfEnabled(order){
+  try{
+    const modo = (DB.business && DB.business.comandas && DB.business.comandas.modo) || 'pantalla';
+    const lineas = ((order && order.items) || []).filter(l => l && !l.isShipping && (l.marchada || 0) > 0);
+    if(modo !== 'impresion' || !lineas.length) return;
+    const titulo = '⛔ ' + gl({es:'PEDIDO ANULADO', ca:'COMANDA ANUL·LADA', en:'ORDER CANCELLED'}) + ' · ' + togoOrderLabel(order);
+    (typeof ensureComandaPrinters === 'function' ? ensureComandaPrinters() : []).filter(p => p.activo).forEach(p => {
+      const suyas = lineas.filter(l => p.contenido === 'todo' || (p.contenido === 'comida' ? !l.bebida : l.bebida));
+      if(suyas.length) printComandaTicket(p.nombre, titulo, suyas.map(l => ({qty: l.marchada, name: l.name, notas: l.notas || '', bebida: !!l.bebida})), p.anchoTicket, null, p.id);
+    });
+  }catch(e){ console.error(e); }
 }
 function printMarchadasIfEnabled(order, firedLines){
   if(!firedLines || !firedLines.length) return;
@@ -4581,6 +4599,7 @@ function confirmLineNotes(orderId, idx){
 function openPaymentModal(orderId){
   const order = DB.tpvOrders.find(o => o.id === orderId);
   if(!order || !order.items.length) return;
+  entEnvioTelefono(order);
   tpvNxMMaterializar(order);   // 2×1: las unidades regaladas pasan a su línea de precio 0 antes de cobrar
   paymentTab = order.splitMode || 'full';
   renderPaymentModal(orderId);

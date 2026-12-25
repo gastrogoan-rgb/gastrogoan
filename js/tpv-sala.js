@@ -652,6 +652,7 @@ function renderTableOrderModal(orderId){
   if(!order){ closeModal(); renderTPV(); return; }
   // 2×1: al volver a la comanda se deshace lo materializado para cobrar (no si ya hay partes de una cuenta dividida pagadas)
   if(!(order.splitPayments || []).some(p => p.paid) && order.status !== 'pagada') tpvNxMDesmaterializar(order);
+  entEnvioTelefono(order);
   const table = order.tableId ? DB.tables.find(t => t.id === order.tableId) : null;
   const nombre = table ? orderTableDisplayName(order, table) : togoOrderLabel(order);
   const subtitulo = [table && order.pax ? `${order.pax} ${t('common.persAbbr')}` : '', order.clienteNombre || ''].filter(Boolean).join(' · ');
