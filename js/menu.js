@@ -1635,6 +1635,7 @@ function backToMenuList(){
   ggGuardarSiHaceFalta(() => { menuEdit = null; menuBase = ''; renderMenu(); });
 }
 async function deleteMenu(id){
+  if(!isOwnerSession() && !editUnlocked) return;   // como deleteCarta
   if(!(await confirmModal(t('msg.confirmDeleteMenu')))) return;
   DB.menus = DB.menus.filter(m=>m.id!==id);
   DB.activeMenuIds = (DB.activeMenuIds||[]).filter(mid=>mid!==id);
@@ -1649,6 +1650,7 @@ function updateMenuFinalPriceDisplay(){
   document.getElementById('menu-f-precio-final').textContent = fmtMoney(base * (1 + iva/100));
 }
 function saveMenu(){
+  if(!isOwnerSession() && !editUnlocked) return false;   // como saveCarta
   const nombre = document.getElementById('menu-f-nombre').value.trim();
   if(!nombre){ showToast(t('msg.menuNameRequired')); return false; }
   const precioBaseStr = document.getElementById('menu-f-precio-base').value;

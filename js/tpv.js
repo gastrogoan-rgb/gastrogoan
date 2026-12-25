@@ -389,20 +389,21 @@ function anotarZonaHorariaDelNegocio(){
 
 // Comprueba si una carta debería estar activa ahora mismo, según el horario
 // semanal propio configurado en su editor (días + franjas horarias opcionales).
+/* ⚠️ La madrugada es del día ANTERIOR (25/12). Una carta de sábado 20:00–02:00 con el domingo desmarcado desaparecía del TPV y de la web a las 00:00 en pleno
+   servicio (se miraba el domingo), y a cambio salía activa el sábado a la 1:00 de la madrugada, que es viernes noche. Lo mismo una carta «todo el día»: sigue
+   activa pasada la medianoche mientras el local siga abierto con el turno de anoche. */
 function cartaIsActiveNow(c, now){
-  const jsDay = now.getDay();
-  const dayIdx = (jsDay + 6) % 7; // 0=lunes..6=domingo
+  const hoyIdx = (now.getDay() + 6) % 7; // 0=lunes..6=domingo
   const horario = migrateItemHorario(c);
-  const day = horario[dayIdx];
-  if(!day || day.activo === false) return false;
-  const franjas = day.franjas && day.franjas.length ? day.franjas : [{desde:'', hasta:''}];
   const time = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
-  return franjas.some(f => {
-    if(!f.desde || !f.hasta) return true; // sin franja concreta: activa todo el día
-    // Franja que cruza medianoche (ej. 20:00-02:00)
-    if(f.hasta < f.desde) return time >= f.desde || time <= f.hasta;
-    return time >= f.desde && time <= f.hasta;
-  });
+  const franjasDe = d => (!d || d.activo === false) ? [] : (d.franjas && d.franjas.length ? d.franjas : [{desde:'', hasta:''}]);
+  const todoElDia = f => !f.desde || !f.hasta;   // sin franja concreta: activa todo el día
+  if(franjasDe(horario[hoyIdx]).some(f => todoElDia(f) || (f.hasta < f.desde ? time >= f.desde : (time >= f.desde && time <= f.hasta)))) return true;
+  const ayer = franjasDe(horario[(hoyIdx + 6) % 7]);
+  if(ayer.some(f => !todoElDia(f) && f.hasta < f.desde && time <= f.hasta)) return true;
+  if(now.getHours() >= 12 || !ayer.some(todoElDia)) return false;
+  const min = now.getHours() * 60 + now.getMinutes();
+  return (getTurnosForDate(diaAnteriorStr(dateStr(now))) || []).some(tr => { const a = timeStrToMinutes(tr.abre), z = timeStrToMinutes(tr.cierra); return a != null && z != null && z <= a && min < z; });
 }
 
 // Todas las cartas que deberían estar activas ahora mismo (puede haber varias
@@ -3984,6 +3985,7 @@ function edicionBloqueadaPorCuentaDividida(order){
 /* AÑADIR OTRA UNIDAD (25/12). Una unidad nueva solo se suma a una línea que ya existe si las dos son EXACTAMENTE lo mismo AHORA. Va en línea aparte cuando:
    - la línea ya la pagó el cliente desde el móvil (sumada ahí salía gratis);
    - ya se está preparando o se ha servido (cocina veía «2×» y hacía uno de más);
+   - es de un comensal concreto (pedido en grupo) y la añade el camarero desde la carta: se le cargaba a ese comensal un plato que no pidió;
    - no cuesta lo mismo: la hora feliz ha empezado o acabado, la promo ha agotado su cupo del día o el precio ha cambiado en la carta. */
 function lineaAdmiteOtra(l, p, order, autoSend){
   if(!l || l.menuId != null || l.pagadoOnline || l.pagoOnlinePendiente || l.nxmGratis || l.comboId) return false;
@@ -4050,7 +4052,7 @@ function addOrderItem(orderId, secId, platoId){
   // está marchada, solo agrupamos cuando esta adición también se marcha sola,
   // para no fusionarla con platos que aún están pendientes de marchar a mano.
   const vale = valeParaNuevaLinea(order);
-  const existing = order.items.find(l => (l.vale||1) === vale && l.platoId === platoId && (l.recipeId ?? null) === (p.recipeId ?? null) && !(l.notas) && (l.tanda||'') === tanda && lineaAdmiteOtra(l, p, order, autoSend));
+  const existing = order.items.find(l => !l.comensal && (l.vale||1) === vale && l.platoId === platoId && (l.recipeId ?? null) === (p.recipeId ?? null) && !(l.notas) && (l.tanda||'') === tanda && lineaAdmiteOtra(l, p, order, autoSend));
   let line;
   if(existing){ existing.qty += 1; if(existing.promoId != null) registerPromoUse(existing.promoId); line = existing; }
   else{
@@ -4130,7 +4132,7 @@ function confirmAddOrderItem(orderId, secId, platoId){
   const normMods = (m) => JSON.stringify(m && m.length ? m.map(x=>x.nombre).sort() : []);
   const autoSend = order.tipo === 'takeaway' || (tanda||'') === ((order.tandas||[])[0]||'');
   const vale = valeParaNuevaLinea(order);
-  const existing = order.items.find(l => (l.vale||1) === vale && l.platoId === platoId && (l.tanda||'') === tanda && (l.notas||'') === notas && normMods(l.modificadores) === normMods(selectedMods) && lineaAdmiteOtra(l, p, order, autoSend));
+  const existing = order.items.find(l => !l.comensal && (l.vale||1) === vale && l.platoId === platoId && (l.tanda||'') === tanda && (l.notas||'') === notas && normMods(l.modificadores) === normMods(selectedMods) && lineaAdmiteOtra(l, p, order, autoSend));
   let line;
   // Cupo diario de la promo (maxUses): cada unidad que se suma a una línea CON promo gasta cupo; con el cupo agotado, `lineaAdmiteOtra` la manda a línea aparte.
   if(existing){

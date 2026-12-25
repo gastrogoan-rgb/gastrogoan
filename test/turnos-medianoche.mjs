@@ -108,6 +108,12 @@ await caso('App: el aviso de cierre de caja pendiente y el de «última hora» e
     return [['2026-12-18T17:00:00'], ['2026-12-18T23:50:00'], ['2026-12-19T01:10:00'], ['2026-12-19T09:00:00'], ['2026-12-19T14:00:00']].map(([h]) => { __hora(h); return [isPastTodayClosingTime(), !!renderLastCallBanner()]; }); });
   assert.deepEqual(r, [[false, false], [false, false], [false, true], [true, false], [false, false]]);
 });
+await caso('App: la carta de la noche del sábado sigue en el TPV pasada la medianoche (domingo desmarcado) y no sale el viernes de madrugada', async () => {
+  const r = await ev(() => { const dia = (activo, desde, hasta) => ({activo, franjas: [{desde, hasta}]}), sab = (d, h) => ({horario: Array.from({length: 7}, (_, i) => dia(i === 5, d, h))}), noche = sab('20:00', '02:00'), todo = sab('', ''), en = (c, x) => cartaIsActiveNow(c, new Date(x));
+    const guard = DB.business.horario; DB.business.horario = Array.from({length: 7}, (_, i) => ({abierto: i !== 6, modo: 'turnos', seguido: {ini: '', fin: ''}, turnos: [{ini: '20:00', fin: '01:30'}]}));
+    const out = {noche: ['2026-12-19T21:00', '2026-12-20T00:30', '2026-12-20T02:30', '2026-12-19T01:00', '2026-12-20T21:00'].map(x => en(noche, x)), todo: ['2026-12-19T13:00', '2026-12-20T00:30', '2026-12-20T01:45', '2026-12-19T00:30', '2026-12-20T13:00'].map(x => en(todo, x))}; DB.business.horario = guard; return out; });
+  assert.deepEqual(r, {noche: [true, true, false, false, false], todo: [true, true, false, true, false]});
+});
 await caso('Sin errores de página', async () => assert.deepEqual(errs, []));
 await nav.close();
 console.log(fallos ? `❌ ${fallos} fallaron` : '✅ todos los casos de turnos de medianoche pasaron');

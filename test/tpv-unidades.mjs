@@ -99,6 +99,10 @@ await caso('Pedido web con extras o con un menú: gasta su ración y no sale mar
     await acceptOnlineOrder(1, true); return {racion: __plato(103).stock, avisos: o.items.map(l => [!!l.unavailableNow, !!l.priceMismatch])}; });
   assert.deepEqual(r, {racion: 6, avisos: [[false, false], [false, false]]});
 });
+await caso('Pedido en grupo: el plato que añade el camarero no se le carga a un comensal; el «+» sobre su línea, sí', async () => {
+  const r = await ev(() => { const o = __orden({tandas: ['Entrantes'], grupo: true}); o.items.push({lineId: 1, platoId: 102, recipeId: null, name: 'Merluza', price: 14, qty: 1, tanda: 'Segundos', notas: '', comensal: 'm0'}); addOrderItem(1, 12, 102); const a = grupoCuenta(o); changeOrderItemQty(1, 0, 1); const b = grupoCuenta(o); return [a.slots.m0.suyo, a.resto, b.slots.m0.suyo, b.resto]; });
+  assert.deepEqual(r, [14, 14, 28, 14]);
+});
 await caso('Sin errores de página', async () => assert.deepEqual(errs, []));
 await nav.close();
 console.log(fallos ? `❌ ${fallos} fallaron` : '✅ todos los casos de unidades de la comanda pasaron');

@@ -140,7 +140,7 @@ function renderReservasPendingOnline(){
 function renderReservasRemindersDue(){
   const box = document.getElementById('reservas-reminders-due');
   if(!box) return;
-  const tomorrowDate = dateStr(new Date(Date.now() + 86400000));
+  const tomorrowDate = addDaysStr(todayStr(), 1);
   const due = DB.reservations.filter(r =>
     r.date === tomorrowDate && !r.reminderSentAt && !r.llegada &&
     r.status === 'confirmada' && rvTelefono(r));
