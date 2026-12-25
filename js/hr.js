@@ -4506,7 +4506,7 @@ const GE = (function(){
       const q = Math.floor((parseInt(v.date.slice(5,7))-1)/3);
       const dp = (DB.business.deliveryPlatforms||[]).find(x => String(x.id) === String(v.plataforma.id));
       const imp = v.plataforma.isp ? comisionPlataformaNeta(v) : parseFloat(v.comisionPlataforma);
-      sumar(v.plataforma.nombre || '—', (dp && dp.nif) || '', q, imp);
+      sumar(v.plataforma.nombre || '—', (dp && dp.nif) || (DB.business.nifPlataformas || {})[v.plataforma.id] || '', q, imp);   // de una plataforma ya borrada queda su NIF
     });
     const lista = Object.values(prov).map(p => [p.nombre, p.nif, ...p.q.map(n2), n2(p.q.reduce((a,b)=>a+b,0))]).filter(r => r[6] > 3005.06).sort((a,b)=>b[6]-a[6]);
     if(lista.length) rows.push(...lista); else rows.push([t('hr.libro.sin347')]);

@@ -533,8 +533,15 @@ function zonaIconClass(z){ return ZONA_ICONS[z] || 'ti-map-pin'; }
 // negocio fue creando (DB.business.zonaOrder), más cualquier zona antigua o
 // suelta que exista en las mesas pero no esté todavía en esa lista (para no
 // perder mesas de instalaciones anteriores al plano de sala personalizado).
+/* El nombre de una mesa cuando sale de su zona (ticket de cocina, listas, avisos). La app creaba «Mesa 1, 2, 3…» en CADA zona, así que con sala y terraza había dos
+   «Mesa 1» y el papel de cocina no decía cuál: el plato iba a la mesa equivocada. Si el nombre está repetido se añade la zona; si no, se queda como estaba. (25/12) */
+function mesaNombreClaro(tb){
+  const n = String((tb && tb.name) || '').trim(), k = n.toLowerCase();
+  if(!n || !tb.zona) return n;
+  return (DB.tables || []).some(x => x && x.id !== tb.id && String(x.name || '').trim().toLowerCase() === k) ? n + ' · ' + zonaLabel(tb.zona) : n;
+}
 function getZonaOrder(){
-  const stored = Array.isArray(DB.business.zonaOrder) ? [...DB.business.zonaOrder] : [];
+  const stored = Array.isArray(DB.business.zonaOrder) ? [...new Set(DB.business.zonaOrder)] : [];
   const seen = new Set(stored);
   ['interior','terraza','barra'].forEach(z => {
     if(!seen.has(z) && DB.tables.some(t => t.zona === z)){ stored.push(z); seen.add(z); }
@@ -1434,7 +1441,7 @@ function openNewOrderPaxModal(tableId){
   const pendingReservas = getTodayPendingReservations();
   openModal(`
     <div class="modal-header">
-      <h3><i class="ti ti-users"></i> ${t('title.openTable')}${table?` — ${escapeHtml(table.name)}`:''}</h3>
+      <h3><i class="ti ti-users"></i> ${t('title.openTable')}${table?` — ${escapeHtml(mesaNombreClaro(table))}`:''}</h3>
       <button class="modal-close" onclick="closeModal()">&times;</button>
     </div>
     <div class="field">
@@ -1545,7 +1552,7 @@ async function confirmOpenTableOrder(tableId){
       // ya se había avisado y quién decidió sentar al walk-in de todas
       // formas. Queda registrado en el mismo log de auditoría que ya usan
       // otras acciones de TPV.
-      logAudit('reservation_warning_dismissed', t('audit.seatedDespiteReservation').replace('${table}', (DB.tables.find(t=>t.id===tableId)||{}).name||'').replace('${name}', name).replace('${time}', upcoming.time));
+      logAudit('reservation_warning_dismissed', t('audit.seatedDespiteReservation').replace('${table}', mesaNombreClaro(DB.tables.find(t=>t.id===tableId))||'').replace('${name}', name).replace('${time}', upcoming.time));
     }
   }
   // Si quien está fichado ahora mismo entró con su propio PIN de empleado,
@@ -2438,7 +2445,7 @@ function printAnulacionIfEnabled(order, line, qty){
   if(modo !== 'impresion') return;
   const printers = (typeof ensureComandaPrinters === 'function' ? ensureComandaPrinters() : []).filter(p => p.activo);
   const table = order.tableId ? DB.tables.find(t2 => t2.id === order.tableId) : null;
-  const titulo = '⛔ ' + gl({es:'ANULADO', ca:'ANUL·LAT', en:'CANCELLED'}) + ' · ' + (table ? table.name : togoOrderLabel(order));
+  const titulo = '⛔ ' + gl({es:'ANULADO', ca:'ANUL·LAT', en:'CANCELLED'}) + ' · ' + (table ? mesaNombreClaro(table) : togoOrderLabel(order));
   printers.forEach(p => {
     if(!(p.contenido === 'todo' || (p.contenido === 'comida' ? !line.bebida : line.bebida))) return;
     printComandaTicket(p.nombre, titulo, [{qty, name: line.name, notas: line.notas || '', bebida: !!line.bebida}], p.anchoTicket, null, p.id);
@@ -2468,7 +2475,7 @@ function printMarchadasIfEnabled(order, firedLines){
   const printers = (typeof ensureComandaPrinters === 'function' ? ensureComandaPrinters() : (DB.business && DB.business.comandas && DB.business.comandas.printers) || []).filter(p => p.activo);
   if(!printers.length) return;
   const table = order.tableId ? DB.tables.find(t=>t.id===order.tableId) : null;
-  const titulo = table ? table.name : ((order.tipo === 'takeaway' || order.tipo === 'delivery') && typeof entTituloComanda === 'function' ? entTituloComanda(order) : togoOrderLabel(order));
+  const titulo = table ? mesaNombreClaro(table) : ((order.tipo === 'takeaway' || order.tipo === 'delivery') && typeof entTituloComanda === 'function' ? entTituloComanda(order) : togoOrderLabel(order));
   printers.forEach(p => {
     const lineas = firedLines.filter(l => l.qty > 0 && (p.contenido==='todo' || (p.contenido==='comida' ? !l.bebida : l.bebida)));
     if(lineas.length) printComandaTicket(p.nombre, titulo, lineas, p.anchoTicket, comandaAllergensText(order, lineas), p.id);
@@ -2524,7 +2531,8 @@ function setLineEstado(orderId, idx, estado){
 function orderTableDisplayName(order, table){
   if(!table) return '';
   const extra = order.mergedTableNames||[];
-  return extra.length ? `${table.name} + ${extra.join(' + ')}` : table.name;
+  const nombre = mesaNombreClaro(table);
+  return extra.length ? `${nombre} + ${extra.join(' + ')}` : nombre;
 }
 function comandaOrderTitle(order){
   const table = order.tableId ? DB.tables.find(t => t.id === order.tableId) : null;
@@ -4270,7 +4278,7 @@ function confirmVoidLine(){
   const reasonSel = document.getElementById('void-reason-select').value;
   const reasonOther = document.getElementById('void-reason-other').value.trim();
   const motivo = reasonSel === 'otro' ? (reasonOther || t(VOID_REASON_KEYS.otro)) : t(VOID_REASON_KEYS[reasonSel]);
-  const mesa = order.tableId ? (DB.tables.find(t=>t.id===order.tableId)||{}).name : togoOrderLabel(order);
+  const mesa = order.tableId ? mesaNombreClaro(DB.tables.find(t=>t.id===order.tableId)) : togoOrderLabel(order);
   const respSel = document.getElementById('void-responsable-sel');
   const loggedEmployeeId = loggedInEmployeeId();
   const responsableId = loggedEmployeeId !== null ? loggedEmployeeId : (respSel && respSel.value ? parseInt(respSel.value) : null);
@@ -4944,7 +4952,7 @@ function requestApplyDiscount(orderId){
       if(!DB.discountLog) DB.discountLog = [];
       DB.discountLog.push({
         id: genId(), fecha: todayStr(), hora: new Date().toTimeString().slice(0,5), createdAt: new Date().toISOString(),
-        mesa: order.tableId ? (DB.tables.find(t=>t.id===order.tableId)||{}).name : togoOrderLabel(order),
+        mesa: order.tableId ? mesaNombreClaro(DB.tables.find(t=>t.id===order.tableId)) : togoOrderLabel(order),
         porcentaje: -order.descuentoPct, importe: -roundMoney(orderTotal(order) * order.descuentoPct / 100),
         motivo: t('msg.discountReverted') + (order.descuentoMotivo ? ` (${order.descuentoMotivo})` : ''),
         responsableId: order.descuentoResponsableId, responsableNombre: order.descuentoResponsableNombre || ''
@@ -5012,7 +5020,7 @@ function confirmApplyDiscount(){
   if(!DB.discountLog) DB.discountLog = [];
   DB.discountLog.push({
     id: genId(), fecha: todayStr(), hora: new Date().toTimeString().slice(0,5), createdAt: new Date().toISOString(),
-    mesa: order.tableId ? (DB.tables.find(t=>t.id===order.tableId)||{}).name : togoOrderLabel(order),
+    mesa: order.tableId ? mesaNombreClaro(DB.tables.find(t=>t.id===order.tableId)) : togoOrderLabel(order),
     porcentaje: pct, importe, motivo: reason, responsableId, responsableNombre
   });
   // Un descuento pequeño (redondeo, cortesía puntual) es normal del día a
@@ -5923,7 +5931,7 @@ function openTableTransferModal(orderId){
       <label>${t('label.moveToFreeTable')}</label>
       <select id="transfer-table-sel">
         <option value="">—</option>
-        ${freeTables.map(tb => `<option value="${tb.id}">${escapeHtml(tb.name)}</option>`).join('')}
+        ${freeTables.map(tb => `<option value="${tb.id}">${escapeHtml(mesaNombreClaro(tb))}</option>`).join('')}
       </select>
     </div>
     <div style="margin-bottom:16px">
@@ -5934,7 +5942,7 @@ function openTableTransferModal(orderId){
       <label>${t('label.mergeIntoOccupiedTable')}</label>
       <select id="merge-table-sel">
         <option value="">—</option>
-        ${occupiedTables.map(tb => { const o = getOpenOrderForTable(tb.id); return `<option value="${tb.id}">${escapeHtml(tb.name)} (${fmtMoney(orderTotal(o))})</option>`; }).join('')}
+        ${occupiedTables.map(tb => { const o = getOpenOrderForTable(tb.id); return `<option value="${tb.id}">${escapeHtml(mesaNombreClaro(tb))} (${fmtMoney(orderTotal(o))})</option>`; }).join('')}
       </select>
       <small style="color:var(--muted)">${t('msg.mergeTableDesc')}</small>
     </div>
@@ -6058,7 +6066,7 @@ function openTodaySalesModal(){
         <tbody>${sales.length ? sales.map(s => {
           const table = s.tableId ? DB.tables.find(t=>t.id===s.tableId) : null;
           const manual = typeof esVentaPlataformaManual === 'function' && esVentaPlataformaManual(s);
-          const label = manual ? ((s.plataforma && s.plataforma.nombre) || paymentMethodTpvLabel('Plataforma')) : (table ? table.name : togoOrderLabel(s));
+          const label = manual ? ((s.plataforma && s.plataforma.nombre) || paymentMethodTpvLabel('Plataforma')) : (table ? mesaNombreClaro(table) : togoOrderLabel(s));
           const hora = s.createdAt ? new Date(s.createdAt).toTimeString().slice(0,5) : '';
           const anulada = s.status === 'anulada';
           const margin = ventaSinIva(s) - orderFoodCost(s);   // sin IVA ni propina, como en el resto de la app (25/12: comparaba el total con IVA)
@@ -6615,7 +6623,7 @@ function buildTicketHtml(sale, opts={}){
   const b = DB.business || {};
   const tc = b.ticket || {};
   const accent = b.brandColor || '#4A5D4E';
-  const logoHtml = b.logo ? `<img src="${b.logo}" alt="" style="max-height:48px;max-width:200px;display:block;margin:0 auto 8px">` : '';
+  const logoHtml = b.logo ? `<img src="${escapeHtml(b.logo)}" alt="" style="max-height:48px;max-width:200px;display:block;margin:0 auto 8px">` : '';
   const metaLines = [];
   if(tc.mostrarDireccion !== false && b.address) metaLines.push(escapeHtml(b.address));
   if(tc.mostrarTelefono !== false && b.phone) metaLines.push(t('ticket.phone').replace('${phone}', escapeHtml(b.phone)));

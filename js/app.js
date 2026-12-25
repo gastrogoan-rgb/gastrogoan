@@ -3824,9 +3824,9 @@ function reservationTableFieldHtml(r){
   // Si la mesa tiene un nº de plazas configurado y no llegan para el grupo,
   // se avisa en la propia opción (no bloquea, por si se quieren juntar mesas).
   const tableLabel = tb => {
-    if(!tb.plazas) return tb.name;
+    if(!tb.plazas) return mesaNombreClaro(tb);
     const short = tb.plazas < (r.people||1) ? ` ⚠ ${tb.plazas}p` : ` (${tb.plazas}p)`;
-    return tb.name + short;
+    return mesaNombreClaro(tb) + short;
   };
   // Ya no se puede dejar "sin asignar" (asignar mesa es obligatorio) — si el
   // negocio no tiene ninguna mesa dada de alta todavía, no tiene sentido
@@ -3967,7 +3967,7 @@ async function saveReservation(id){
     const disponible = getAvailableTablesForReservation(date, time, id, people).some(t => t.id === tableId);
     if(!disponible){
       const table = DB.tables.find(t=>t.id===tableId);
-      showToast(`${table?table.name:t('label.thatTable')} ${t('msg.tableReservedNearby')}`);
+      showToast(`${table?mesaNombreClaro(table):t('label.thatTable')} ${t('msg.tableReservedNearby')}`);
       return;
     }
     // Aviso (no bloqueante) si la mesa elegida tiene menos plazas que el grupo.
@@ -4127,7 +4127,7 @@ function openReservaArrivalTableModal(id){
       <label>${t('th.table')}</label>
       <select id="reserva-arrival-table-sel">
         <option value="">${t('label.notAssigned')}</option>
-        ${sortedTables.map(tb => `<option value="${tb.id}" ${tb.id===r.tableId?'selected':''}>${escapeHtml(tb.name)}</option>`).join('')}
+        ${sortedTables.map(tb => `<option value="${tb.id}" ${tb.id===r.tableId?'selected':''}>${escapeHtml(mesaNombreClaro(tb))}</option>`).join('')}
       </select>
     </div>
     <div class="modal-footer">
@@ -8978,7 +8978,7 @@ function renderMiNegocio(){
         <label>${t('mn.business.logo')}</label>
         <div style="display:flex;align-items:center;gap:12px">
           <div id="mn-logo-preview" style="width:64px;height:64px;border-radius:10px;border:2px dashed var(--border);display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff">
-            ${b.logo ? `<img src="${b.logo}" style="width:100%;height:100%;object-fit:contain">` : `<i class="ti ti-photo" style="color:var(--muted)"></i>`}
+            ${b.logo ? `<img src="${escapeHtml(b.logo)}" style="width:100%;height:100%;object-fit:contain">` : `<i class="ti ti-photo" style="color:var(--muted)"></i>`}
           </div>
           <div>
             <input type="file" id="mn-logo-input" accept="image/*" style="display:none" onchange="handleLogoUpload(this)">
@@ -9355,19 +9355,36 @@ function checkAforoWarning(){
 
 // Renombra una zona/rango entera de una vez: se aplica a todas sus mesas y
 // se actualiza el orden de zonas guardado.
-function renameZona(oldName, newNameRaw){
-  const newName = (newNameRaw||'').trim();
+async function renameZona(oldName, newNameRaw){
+  let newName = (newNameRaw||'').trim();
   if(!newName || newName === zonaLabel(oldName)){ renderMesasConfigList(); return; }
-  if(!Array.isArray(DB.business.zonaOrder)) DB.business.zonaOrder = getZonaOrder();
+  // Ya hay otra zona con ese nombre: antes quedaba dos veces en la lista y sus mesas salían pintadas por duplicado en el TPV. Juntarlas es legítimo, pero se pregunta. (25/12)
+  const otra = getZonaOrder().find(z => z !== oldName && (z === newName || zonaLabel(z).toLowerCase() === newName.toLowerCase()));
+  if(otra){
+    const n = DB.tables.filter(tb => tb.zona === oldName).length;
+    if(!(await confirmModal(gl({es:'Ya tienes una zona «' + zonaLabel(otra) + '». ¿Pasar a ella las ' + n + ' mesas de «' + zonaLabel(oldName) + '»?', ca:'Ja tens una zona «' + zonaLabel(otra) + '». Vols passar-hi les ' + n + ' taules de «' + zonaLabel(oldName) + '»?',
+      en:'You already have an area called “' + zonaLabel(otra) + '”. Move the ' + n + ' tables from “' + zonaLabel(oldName) + '” into it?'}), {confirmLabel: gl({es:'Juntar zonas', ca:'Ajuntar zones', en:'Merge areas'})}))){ renderMesasConfigList(); return; }
+    newName = otra;
+  }
+  const orden = getZonaOrder();
   DB.tables.forEach(tb => { if(tb.zona === oldName) tb.zona = newName; });
-  const idx = DB.business.zonaOrder.indexOf(oldName);
-  if(idx !== -1) DB.business.zonaOrder[idx] = newName;
-  else if(!DB.business.zonaOrder.includes(newName)) DB.business.zonaOrder.push(newName);
+  DB.business.zonaOrder = [...new Set((orden.includes(oldName) ? orden : orden.concat(oldName)).map(z => z === oldName ? newName : z))];
   saveDB();
   renderMesasConfigList();
   showToast(t('msg.zoneRenamed').replace('${name}', newName));
 }
 
+// Las reservas que vienen y que tienen puesta alguna de estas mesas: al borrarla se quedan sin mesa, y antes no se decía (el día de la reserva aparecía un grupo sin sitio).
+function reservasDeMesas(ids){
+  const s = new Set(ids), hoy = todayStr();
+  return (DB.reservations || []).filter(r => r && r.date >= hoy && !['cancelada', 'no_show', 'rechazada'].includes(r.status) && reservaMesaIds(r).some(x => s.has(x)));
+}
+function avisoReservasSinMesa(ids){
+  const l = reservasDeMesas(ids).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || ''))); if(!l.length) return '';
+  const r = l[0], cual = (r.clientName || '') + ', ' + fechaLegibleCorta(r.date) + (r.time ? ' ' + r.time : '');
+  return '\n\n' + (l.length === 1 ? gl({es:'Hay una reserva con esa mesa (' + cual + '). La reserva sigue, pero tendrás que darle otra mesa.', ca:'Hi ha una reserva amb aquesta taula (' + cual + '). La reserva continua, però li hauràs de donar una altra taula.', en:'One booking uses that table (' + cual + '). The booking stays, but you will have to give it another table.'})
+    : gl({es:'Hay ' + l.length + ' reservas con esas mesas (la primera: ' + cual + '). Las reservas siguen, pero tendrás que darles otra mesa.', ca:'Hi ha ' + l.length + ' reserves amb aquestes taules (la primera: ' + cual + '). Les reserves continuen, però els hauràs de donar una altra taula.', en:l.length + ' bookings use those tables (first: ' + cual + '). The bookings stay, but you will have to give them another table.'}));
+}
 // Elimina una zona entera junto con todas sus mesas. Si alguna tiene una
 // comanda abierta, se bloquea (igual que al borrar una mesa suelta).
 async function deleteZonaCompleta(zona){
@@ -9376,7 +9393,7 @@ async function deleteZonaCompleta(zona){
     showToast(t('msg.cannotDeleteZoneOpenOrders'));
     return;
   }
-  if(!(await confirmModal(t('msg.confirmDeleteZone').replace('${name}', zonaLabel(zona)).replace('${count}', tables.length)))) return;
+  if(!(await confirmModal(t('msg.confirmDeleteZone').replace('${name}', zonaLabel(zona)).replace('${count}', tables.length) + avisoReservasSinMesa(tables.map(tb => tb.id))))) return;
   // ⚠️ Se vuelve a consultar la zona AQUÍ, justo antes de borrar, en vez de
   // usar la lista capturada antes del confirmModal: durante esa espera pudo
   // llegar por sincronización una mesa nueva en esta misma zona (o una
@@ -9413,8 +9430,13 @@ function clearDanglingTableRefs(tableIds){
 // negocio (por ejemplo "Rango 1" con 4 mesas), tal como se pidió: que el plano
 // de sala se organice como cada restaurante quiera, no en 3 zonas fijas.
 const MESA_PLAZAS_DEFECTO = 4;
+/* El número de las mesas nuevas no se repite en TODO el local, no solo en su zona: sala 1-6 y terraza 7-10, como se numera un restaurante. Antes cada zona volvía a empezar por
+   «Mesa 1», y tras borrar la 2 de tres mesas la siguiente salía otra vez «Mesa 3». (25/12) */
+const mesaPalabra = () => gl({es:'Mesa', ca:'Taula', en:'Table'});
+function mesaNumerosUsados(){ return new Set((DB.tables || []).map(tb => { const m = /^(?:mesa|taula|table)?\s*(\d+)\b/i.exec(String((tb && tb.name) || '').trim()); return m ? parseInt(m[1]) : 0; }).filter(Boolean)); }
 async function addZonaConMesas(){
-  const nombre = (document.getElementById('mn-zona-nombre').value||'').trim();
+  let nombre = (document.getElementById('mn-zona-nombre').value||'').trim();
+  const igual = nombre && getZonaOrder().find(z => zonaLabel(z).toLowerCase() === nombre.toLowerCase()); if(igual) nombre = igual;   // «terraza» y «Terraza» son la misma
   const cantidad = Math.max(1, Math.min(50, parseInt(document.getElementById('mn-zona-cantidad').value)||0));
   if(!nombre){ showToast(t('msg.enterZoneName')); return; }
   // Las plazas son OBLIGATORIAS en cada mesa (1/10): sin ellas la web de reservas no puede saber qué mesa le va a
@@ -9427,8 +9449,9 @@ async function addZonaConMesas(){
   // Si la zona ya tiene mesas, confirma antes de añadir más: evita duplicar
   // el rango entero por pulsar el botón dos veces sin darse cuenta.
   if(existingInZone > 0 && !(await confirmModal(t('msg.confirmAddMoreTablesToZone').replace('${zone}', nombre).replace('${count}', existingInZone)))) return;
+  const desde = Math.max(0, ...mesaNumerosUsados());
   for(let i = 1; i <= cantidad; i++){
-    DB.tables.push({id: genId(), name: `Mesa ${existingInZone+i}`, zona: nombre, plazas: plazasZona});
+    DB.tables.push({id: genId(), name: `${mesaPalabra()} ${desde+i}`, zona: nombre, plazas: plazasZona});
   }
   saveDB();
   document.getElementById('mn-zona-nombre').value = '';
@@ -9449,7 +9472,8 @@ function addTableToZona(zona){
   // Misma validación que addZonaConMesas, por si algún dato heredado quedara
   // fuera de rango (p.ej. importado de otra fuente).
   if(plazas != null) plazas = Math.max(1, Math.min(50, parseInt(plazas)||0)) || null;
-  DB.tables.push({id: genId(), name: `Mesa ${tablesInZone.length+1}`, zona, plazas});
+  const usados = mesaNumerosUsados(); let num = 1; while(usados.has(num)) num++;   // el primer hueco libre
+  DB.tables.push({id: genId(), name: `${mesaPalabra()} ${num}`, zona, plazas});
   saveDB();
   renderMesasConfigList();
   if(plazas == null) showToast(t('msg.enterSeats'));
@@ -9460,6 +9484,7 @@ function updateTableName(id, val){
   if(!tbl) return;
   tbl.name = (val||'').trim() || tbl.name;
   saveDB();
+  if(mesaNombreClaro(tbl) !== tbl.name) showToast(gl({es:'Ya hay otra mesa «' + tbl.name + '»: en cocina saldrá con su zona al lado.', ca:'Ja hi ha una altra taula «' + tbl.name + '»: a cuina sortirà amb la zona al costat.', en:'There is already another “' + tbl.name + '”: the kitchen will see its area next to it.'}));
 }
 // Nº de plazas de la mesa (obligatorio desde el 1/10): con él la web de
 // reservas decide qué mesas le valen a un grupo (de N a N+2 plazas).
@@ -9483,7 +9508,7 @@ async function deleteTableFromConfig(id){
     showToast(t('msg.tableHasOpenOrderItems'));
     return;
   }
-  if(!(await confirmModal(t('msg.confirmDeleteTable')))) return;
+  if(!(await confirmModal(t('msg.confirmDeleteTable') + avisoReservasSinMesa([id])))) return;
   if(order){
     // ⚠️ Se vuelve a consultar la comanda AQUÍ, justo antes de borrar, en vez
     // de fiarse de la referencia capturada antes del confirmModal: mientras
@@ -9641,8 +9666,11 @@ function goToArchiveFromReminder(){
 function downloadCSV(rows, filename){
   const csvCell = v => {
     if(typeof v === 'number') return (Math.round(v*100)/100).toFixed(2).replace('.', ',');
-    const s = String(v ?? '');
-    return /[;"\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
+    let s = String(v ?? '');
+    // Una celda que empieza por = + - @ la EJECUTA Excel como fórmula, y aquí hay nombres y notas que escribe cualquiera desde la web pública. Se deja como texto; los teléfonos
+    // (+34…), las fechas y los números negativos no son fórmulas y se quedan tal cual. (25/12)
+    if(/^[=@\t\r]/.test(s) || (/^[+-]/.test(s) && !/^[+-][\d\s.,()%€-]*$/.test(s))) s = "'" + s;
+    return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
   };
   const csv = rows.map(r => r.map(csvCell).join(';')).join('\r\n');
   guardarArchivo(new Blob(['﻿' + csv], {type:'text/csv;charset=utf-8'}), filename);
@@ -10049,14 +10077,35 @@ function handleLogoUpload(input){
   if(!file) return;
   if(file.size > 2 * 1024 * 1024){ showToast(t('msg.imageTooLarge')); return; }
   const reader = new FileReader();
-  reader.onload = e => {
-    DB.business.logo = e.target.result;
+  reader.onload = async e => {
+    DB.business.logo = await logoReducido(e.target.result);
     saveDB();
     renderMiNegocio();
     renderHeader();
     showToast(t('msg.logoUpdated'));
   };
   reader.readAsDataURL(file);
+}
+/* El logo se guardaba tal cual salía del móvil (hasta 2 MB) y viaja con los datos del negocio a cada aparato y a la web pública. A 512 px se ve igual en pantalla, en el ticket y en
+   la carta impresa. PNG si tiene transparencia y no pesa; si no, JPG sobre blanco. Lo que ya es pequeño o es un SVG no se toca. (25/12) */
+function logoReducido(dataUrl){
+  if(/^data:image\/svg/i.test(dataUrl) || dataUrl.length < 120000) return Promise.resolve(dataUrl);
+  return new Promise(ok => {
+    const img = new Image();
+    img.onerror = () => ok(dataUrl);
+    img.onload = () => {
+      try{
+        const pinta = (max, fondo) => { const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+          const x = c.getContext('2d'); if(fondo){ x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); } x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height); return c; };
+        const c = pinta(512), px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let hueco = false;
+        for(let i = 3; i < px.length; i += 4) if(px[i] < 250){ hueco = true; break; }
+        let r = hueco ? c.toDataURL('image/png') : pinta(512, true).toDataURL('image/jpeg', 0.88);
+        if(hueco && r.length > 400000) r = pinta(320).toDataURL('image/png');   // transparente y con foto dentro: más pequeño antes que perder el fondo
+        ok(r.length < dataUrl.length ? r : dataUrl);
+      }catch(e){ ok(dataUrl); }
+    };
+    img.src = dataUrl;
+  });
 }
 
 async function removeLogo(){
@@ -10071,7 +10120,7 @@ function renderHeader(){
   if(typeof avisosProgramar === 'function') avisosProgramar();
   const b = DB.business || {};
   const icon = document.getElementById('app-logo-icon');
-  icon.innerHTML = `<img src="${b.logo || GASTROGOAN_LOGO_URI}" alt="Logo">`;
+  icon.innerHTML = `<img src="${escapeHtml(b.logo || GASTROGOAN_LOGO_URI)}" alt="Logo">`;
   const text = document.getElementById('app-logo-text');
   text.classList.toggle('es-negocio', !!b.name);
   if(b.name){
@@ -10440,6 +10489,11 @@ function saveOwnCourier(){
   showToast(t('msg.courierSaved'));
 }
 async function deleteOwnCourier(id){
+  // Con efectivo del día encima o pedidos en la calle no se borra: el dinero se quedaba a nombre de «courier:123» y sin nadie a quien pedírselo. (25/12)
+  const k = 'courier:' + id, suyo = entMonederosAbiertos().concat(entMonederosAbiertos(diaAnteriorStr(entJornada()))).find(r => r.k === k);
+  if(suyo){ alertModal(gl({es:'Lleva ' + fmtMoney(suyo.efectivo) + ' en efectivo sin liquidar. Liquida su monedero en Entregas y luego bórralo.', ca:'Porta ' + fmtMoney(suyo.efectivo) + ' en efectiu sense liquidar. Liquida la seva cartera a Lliuraments i després esborra\'l.', en:'They are carrying ' + fmtMoney(suyo.efectivo) + ' in unsettled cash. Settle their wallet in Deliveries first, then delete.'})); return; }
+  const enCalle = (DB.tpvOrders || []).filter(o => o.repartidorCourierId === id && o.status !== 'pagada' && o.status !== 'cancelada' && o.entregaEstado !== 'entregado').length;
+  if(enCalle){ alertModal(gl({es:'Tiene ' + enCalle + ' pedido(s) sin entregar. Pásalos a otra persona o márcalos entregados antes de borrarlo.', ca:'Té ' + enCalle + ' comanda(es) sense lliurar. Passa-les a una altra persona o marca-les lliurades abans d\'esborrar-lo.', en:'They have ' + enCalle + ' undelivered order(s). Reassign them or mark them delivered before deleting.'})); return; }
   if(!(await confirmModal(t('msg.confirmDeleteCourier')))) return;
   DB.business.ownCouriers = (DB.business.ownCouriers||[]).filter(c=>c.id!==id);
   saveDB();
@@ -10557,6 +10611,9 @@ function saveDeliveryPlatform(){
 }
 async function deleteDeliveryPlatform(id){
   if(!(await confirmModal(t('msg.confirmDeletePlatform')))) return;
+  // Sus comisiones de este año siguen contando para el modelo 347, que se presenta en febrero: se guarda el NIF aunque se borre la plataforma. (25/12)
+  const baja = (DB.business.deliveryPlatforms||[]).find(p=>p.id===id);
+  if(baja && baja.nif) DB.business.nifPlataformas = Object.assign({}, DB.business.nifPlataformas, {[id]: baja.nif});
   DB.business.deliveryPlatforms = (DB.business.deliveryPlatforms||[]).filter(p=>p.id!==id);
   saveDB();
   renderMiNegocio();

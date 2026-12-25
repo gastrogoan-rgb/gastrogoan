@@ -120,7 +120,7 @@ function printReportHeaderHtml(title, subtitle){
         <h1>${escapeHtml(title)}</h1>
         ${subtitle ? `<div class="pr-subtitle">${subtitle}</div>` : ''}
       </div>
-      ${biz.logo ? `<img class="pr-logo" src="${biz.logo}">` : ''}
+      ${biz.logo ? `<img class="pr-logo" src="${escapeHtml(biz.logo)}">` : ''}
     </div>
   `;
 }

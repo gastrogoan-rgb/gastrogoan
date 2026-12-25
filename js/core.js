@@ -9549,7 +9549,7 @@ function recibirPedidoMesaQr(req){
   if(!items.length) return null;
   if(!Array.isArray(DB.pedidosMesaQr)) DB.pedidosMesaQr = [];
   purgarPedidosMesaQr();
-  const p = {id: genId(), tableId: tbl.id, mesaNombre: tbl.name || '', items,
+  const p = {id: genId(), tableId: tbl.id, mesaNombre: mesaNombreClaro(tbl), items,
     notas: String(req.notas || '').slice(0, 300), clienteNombre: String(req.clienteNombre || '').slice(0, 60),
     preciosCorregidos: revisado.correcciones.length ? revisado.correcciones : undefined,
     estado: 'pendiente', createdAt: new Date().toISOString()};
@@ -10589,7 +10589,7 @@ function reservaMesaIds(r){
 }
 // «Mesa 3 + Mesa 4» si la reserva tiene mesas juntadas; el nombre de la única si no; '' si no hay ninguna.
 function reservaMesaNombre(r){
-  return reservaMesaIds(r).map(id => { const tb = (DB.tables || []).find(x => x.id === id); return tb ? (tb.name || '') : ''; }).filter(Boolean).join(' + ');
+  return reservaMesaIds(r).map(id => { const tb = (DB.tables || []).find(x => x.id === id); return tb ? mesaNombreClaro(tb) : ''; }).filter(Boolean).join(' + ');
 }
 function hayMesaSolaDeEseTamano(people){
   return (DB.tables || []).some(tb => mesaEncajaGrupo(tb, people));

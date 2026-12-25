@@ -549,8 +549,8 @@ function entRepartosEntregadosDe(fecha){
   return out;
 }
 function entRiderNombre(k){
-  if(k.startsWith('emp:')){ const e = (DB.employees || []).find(x => x.id === parseInt(k.slice(4))); return e ? e.name : k; }
-  const c = ((DB.business && DB.business.ownCouriers) || []).find(x => x.id === parseInt(k.slice(8))); return c ? c.nombre : k;
+  if(k.startsWith('emp:')){ const e = (DB.employees || []).find(x => x.id === parseInt(k.slice(4))); return e ? e.name : gl({es:'Repartidor eliminado', ca:'Repartidor eliminat', en:'Deleted courier'}); }
+  const c = ((DB.business && DB.business.ownCouriers) || []).find(x => x.id === parseInt(k.slice(8))); return c ? c.nombre : gl({es:'Repartidor eliminado', ca:'Repartidor eliminat', en:'Deleted courier'});
 }
 function entMonederosAbiertos(fecha){
   const dia = (DB.business.repartoMonederos || {})[fecha || entJornada()] || {};
