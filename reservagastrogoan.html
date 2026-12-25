@@ -528,7 +528,7 @@
   /* Pantallas pequeñas: los márgenes negativos de la barra de pasos y de la cabecera de carpeta usan el MISMO relleno que la tarjeta y el .wrap. */
   :root{--cp:18px}
   .card{padding:var(--cp)}
-  .fd-head{margin:calc(-1 * var(--cp)) calc(-1 * var(--cp)) 6px;padding:10px var(--cp)}
+  .fd-head{margin:8px calc(-1 * var(--cp)) 6px;padding:10px var(--cp)}   /* encima van los avisos del pedido: con el margen negativo tapaba «Listo en ~20 min» (25/12) */
   @media (max-width:380px){ :root{--cp:14px} .wrap{padding-left:16px;padding-right:16px} }
   @media (max-width:480px){
     .fd-head{flex-wrap:wrap;gap:0 10px}
@@ -684,6 +684,8 @@
   .menu-folder-grid.cs{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   @media (min-width:600px){ .menu-folder-grid.cs{grid-template-columns:repeat(4,minmax(0,1fr))} }
   @media (max-width:339px){ .menu-folder-grid.cs{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  .menu-folder-grid.cs.cs-largo{grid-template-columns:repeat(2,minmax(0,1fr))}   /* «Hamburguesas» no cabe en un tercio del móvil: se salía de su caja (25/12) */
+  @media (min-width:600px){ .menu-folder-grid.cs.cs-largo{grid-template-columns:repeat(3,minmax(0,1fr))} }
   .menu-folder-card.cs-tile{min-height:78px;gap:8px;padding:10px !important;border-top-width:1px;border-radius:0}
   .cs-tile .icon{font-size:20px !important}
   .cs-tile .icon svg{width:22px;height:22px}
@@ -1027,7 +1029,7 @@
   .ent-repetir{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;margin:10px 0;padding:12px 14px;min-height:48px;border:1px solid var(--line,#D8D3C8);border-radius:var(--r,6px);background:#fff;font:inherit;text-align:left;cursor:pointer}
   .ent-repetir b{font-size:15px}.ent-repetir span{font-size:13px;color:var(--muted)}
   .ent-repetir:hover{border-color:var(--olive);background:#F7F6F0}
-  .ent-env{margin:6px 0 0;padding:8px 12px;font-size:13px;border-radius:var(--r,6px);background:#F1EFE9}
+  .ent-env{margin:0;padding:8px 12px;font-size:13px;background:#F1EFE9}
   .ent-env.ok{background:#E7EEDB;color:#3D4F22}
   .ent-alerg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}
   .ent-alerg .ent-alt{font-size:12px;color:var(--muted);margin-right:4px}
@@ -1035,8 +1037,8 @@
   .ent-alerg button[aria-pressed="true"]{background:var(--olive);border-color:var(--olive);color:#fff}
   .dc.dc-evita{opacity:.45}
   .dc-av{display:block;font-size:12px;font-weight:600;color:var(--red,#8A4A3B)}
-  .ent-sc{display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:400;font-size:14px;cursor:pointer}
-  .ent-sc input{width:20px;height:20px}
+  .field .ent-sc{display:flex;align-items:center;gap:10px;min-height:44px;margin:6px 0 0;font-family:inherit;font-weight:400;font-size:14px;letter-spacing:0;text-transform:none;color:var(--ink);cursor:pointer}   /* con «.field» delante: si no, ganaba la regla de los rótulos y el texto caía debajo de la casilla */
+  .field .ent-sc input{flex:none;width:20px;height:20px;margin:0;padding:0;accent-color:var(--olive)}
   .ent-legal{margin:12px 0 0;font-size:12px;line-height:1.5;color:var(--muted)}
   .ent-rec{margin:8px 0;padding:10px 12px;border-radius:var(--r,6px);background:#F1EFE9;font-size:13px}
   .ent-rec button,.ent-rec a{font:inherit;font-size:13px;color:var(--olive);background:none;border:0;text-decoration:underline;cursor:pointer;padding:6px 0;min-height:36px}
@@ -1071,7 +1073,7 @@
   @media (prefers-reduced-motion:no-preference){.tv-board li.tv-nuevo{animation:tv-destello 1.2s ease-out 4}@keyframes tv-destello{0%{box-shadow:0 0 0 0 rgba(191,209,168,.9);transform:scale(1.06)}100%{box-shadow:0 0 0 40px rgba(191,209,168,0);transform:scale(1)}}}
   .tv-board li.tv-vacio{border:0;background:none;font-family:inherit;font-size:clamp(18px,2.4vw,34px);font-weight:400;color:#8F8A7F;padding:0}
   @media (max-width:700px){.tv-board{grid-template-columns:1fr;grid-template-rows:auto auto 1fr;overflow:auto}.tv-board section + section{border-left:0;border-top:2px solid rgba(250,248,244,.18)}.tv-cab{order:-2}.tv-listos{order:-1}}
-  .ent-cesta{margin-top:6px}.ent-cesta button{font:inherit;font-size:13px;color:var(--olive);background:none;border:0;text-decoration:underline;cursor:pointer;min-height:36px}
+  .ent-cesta{padding:4px 12px}.ent-cesta button{font:inherit;font-size:13px;color:var(--olive);background:none;border:0;text-decoration:underline;cursor:pointer;min-height:36px}
 
   /* ═══ MÓVIL (14/11, revisión visual): lo elegido en oliva, cabecera compacta dentro de un pedido/reserva, chips en línea, bandeja que no desborda ═══ */
   .wz-prog li.done .n{background:var(--olive);border-color:var(--olive)}
@@ -1392,7 +1394,7 @@ const I18N = {
     'pago.ok.title':'¡Pago realizado!','pago.ok.msg':'Pago hecho. En cuanto el banco lo confirme, el restaurante lo verá en su pantalla.','pago.ok.banner':'Pago hecho. Aquí puedes seguir tu pedido en directo.','pago.ok.bannerRes':'Pago de la señal hecho. Aquí puedes ver y gestionar tu reserva.','pago.ok.btn':'Volver al inicio',
     'pago.ko.title':'Pago no completado','pago.ko.msg':'El pago no se ha procesado. Si lo deseas, puedes volver a intentarlo.','pago.ko.btn':'Volver',
     'branch.title':'¿En qué local quieres reservar o pedir?','branch.subtitle':'Este negocio tiene varios locales. Elige el tuyo:',
-    'app.title':'Reservas y Pedidos','app.loading':'Cargando…','common.back':'Volver','label.dishes':'Platos','label.oneDish':'1 plato','label.nDishes':'${n} platos'
+    'app.title':'Reservas y Pedidos','app.loading':'Cargando…','common.back':'Volver','label.dishes':'Platos','label.oneDish':'1 plato','label.nDishes':'${n} platos','label.oneDrink':'1 bebida','label.nDrinks':'${n} bebidas'
   },
   en: {
     'tab.mesa':'📱 Order at table','tab.mesa.qr':'📱 Your order','tab.reserva':'🍽️ Book a table','tab.takeaway':'🥡 Take Away','tab.delivery':'🛵 Delivery',
@@ -1482,7 +1484,7 @@ const I18N = {
     'pago.ok.title':'Payment successful!','pago.ok.msg':'Payment done. As soon as the bank confirms it, the restaurant will see it on their screen.','pago.ok.banner':'Payment done. You can follow your order live here.','pago.ok.bannerRes':'Deposit paid. You can view and manage your booking here.','pago.ok.btn':'Back to home',
     'pago.ko.title':'Payment not completed','pago.ko.msg':'The payment was not processed. You can try again if you wish.','pago.ko.btn':'Go back',
     'branch.title':'Which location would you like?','branch.subtitle':'This business has multiple locations. Choose yours:',
-    'app.title':'Reservations and Orders','app.loading':'Loading…','common.back':'Back','label.dishes':'Dishes','label.oneDish':'1 dish','label.nDishes':'${n} dishes'
+    'app.title':'Reservations and Orders','app.loading':'Loading…','common.back':'Back','label.dishes':'Dishes','label.oneDish':'1 dish','label.nDishes':'${n} dishes','label.oneDrink':'1 drink','label.nDrinks':'${n} drinks'
   },
   ca: {
     'tab.mesa':'📱 Demanar a taula','tab.mesa.qr':'📱 La teva comanda','tab.reserva':'🍽️ Reservar taula','tab.takeaway':'🥡 Take Away','tab.delivery':'🛵 Delivery',
@@ -1572,7 +1574,7 @@ const I18N = {
     'pago.ok.title':'Pagament realitzat!','pago.ok.msg':'Pagament fet. Tan bon punt el banc el confirmi, el restaurant el veurà a la pantalla.','pago.ok.banner':'Pagament fet. Aquí pots seguir la teva comanda en directe.','pago.ok.bannerRes':'Pagament de la paga i senyal fet. Aquí pots veure i gestionar la teva reserva.','pago.ok.btn':'Tornar a l\'inici',
     'pago.ko.title':'Pagament no completat','pago.ko.msg':'El pagament no s\'ha processat. Si ho desitges, pots tornar-ho a intentar.','pago.ko.btn':'Tornar',
     'branch.title':'A quin local vols reservar o demanar?','branch.subtitle':'Aquest negoci té diversos locals. Tria el teu:',
-    'app.title':'Reserves i Comandes','app.loading':'Carregant…','common.back':'Enrere','label.dishes':'Plats','label.oneDish':'1 plat','label.nDishes':'${n} plats'
+    'app.title':'Reserves i Comandes','app.loading':'Carregant…','common.back':'Enrere','label.dishes':'Plats','label.oneDish':'1 plat','label.nDishes':'${n} plats','label.oneDrink':'1 beguda','label.nDrinks':'${n} begudes'
   }
 };
 /* ============ Textos nuevos de los pasos (6/11) ============ */
@@ -4467,7 +4469,7 @@ function menuBuscar(v){
   const r = document.getElementById('menu-results');
   if(r) r.innerHTML = menuResultadosHtml(lastMenuCartas);
 }
-function nPlatosTxt(n){ return n === 1 ? t('label.oneDish') : t('label.nDishes').replace('${n}', n); }
+function nPlatosTxt(n, carta){ const b = carta && isBebidaCarta(carta); return n === 1 ? t(b ? 'label.oneDrink' : 'label.oneDish') : t(b ? 'label.nDrinks' : 'label.nDishes').replace('${n}', n); }   // un refresco no es «un plato»
 
 function repaintMenu(){
   const box = document.getElementById('menu-folders');
@@ -4498,7 +4500,7 @@ function menuInnerHtml(cartas){
       <div class="fd-head">
         <button type="button" class="menu-back-btn" onclick="closeMenuFolder()">← ${t('common.back')}</button>
         <h2>${escapeHtml(trSection(f.sec) || t('label.dishes'))}</h2>
-        <span class="fd-c">${escapeHtml(nPlatosTxt(f.n))}</span>
+        <span class="fd-c">${escapeHtml(nPlatosTxt(f.n, f.carta))}</span>
       </div>
       ${renderMenuDishesHtml(f.sec)}`;
     menuOpenSection = null;
@@ -4546,14 +4548,14 @@ function menuResultadosHtml(cartas){
     if(!propias.length) return '';
     return `
       <h3 class="cs-tit">${escapeHtml(trItem(carta) || t('carta.sectionTitle'))}</h3>
-      <div class="menu-folder-grid cs">
+      <div class="menu-folder-grid cs${propias.some(({sec}) => /[^\s\/-]{10,}/.test(trSection(sec) || '')) ? ' cs-largo' : ''}">
         ${propias.map(({sec, key, n}) => {
           const secName = trSection(sec) || t('label.dishes');
           const enCarrito = cart.filter(l => String(l.sectionId) === String(sec.id)).reduce((s, l) => s + l.qty, 0);
           return `
           <button type="button" class="menu-folder-card cs-tile" onclick="openMenuFolder('${escapeJsAttr(key)}')">
             ${enCarrito ? `<span class="cs-in" aria-label="${enCarrito}">${enCarrito}</span>` : ''}
-            <span><span class="name">${escapeHtml(secName)}</span><span class="cs-n">${escapeHtml(nPlatosTxt(n))}</span></span>
+            <span><span class="name">${escapeHtml(secName)}</span><span class="cs-n">${escapeHtml(nPlatosTxt(n, carta))}</span></span>
           </button>`;
         }).join('')}
       </div>`;
@@ -4626,7 +4628,7 @@ function renderMenuDishesHtml(sec){
       ${evita.length ? `<span class="dc-av">${escapeHtml(t('ent.sin.contiene').replace('%s', evita.map(allergenLabel).join(', ')))}</span>` : ''}
       ${desc ? `<span class="dc-d">${escapeHtml(desc)}</span>` : ''}
       <span class="dc-foot">
-        <span class="dc-p price">${promo ? `<s>${fmtMoney(base)}</s> ` : ''}${fmtMoney(final)}${hasMods ? ` <span class="dc-m">${escapeHtml(t('modifiers.fromPrice'))}</span>` : ''}</span>
+        <span class="dc-p price">${promo ? `<s>${fmtMoney(base)}</s> ` : ''}${hasMods ? `<span class="dc-m">${escapeHtml(t('modifiers.fromPrice'))}</span> ` : ''}${fmtMoney(final)}</span>
         <span class="dc-ctl">
           <button type="button" class="dc-minus" ${q > 0 && !hasMods ? '' : 'hidden'} onclick="changeCartQty(${jsId(p.id)}, '${escapeJsAttr(sec.id)}', -1)" aria-label="${escapeHtml(t('aria.removeItem').replace('%s', nombre))}">−</button>
           <span class="dc-q" data-q="${q}" aria-live="polite">${q ? '×' + q : ''}</span>

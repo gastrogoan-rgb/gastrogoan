@@ -2,6 +2,7 @@
 // salga igual se pase la prueba el día que se pase.
 import puppeteer from 'puppeteer-core';
 import assert from 'node:assert/strict';
+import {semilla} from './_semilla-publica.mjs';
 const PUERTO = process.env.GG_PUERTO || 8950;
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const nav = await puppeteer.launch({executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'], headless: true});
@@ -124,6 +125,30 @@ await caso('Las etiquetas para lector de pantalla y los globos de ayuda también
   await p.evaluate(() => localStorage.setItem(LANG_LS, 'en')); await p.reload({waitUntil: 'domcontentloaded'}); await espera(1500);
   const r = await p.evaluate(() => { const l = document.querySelector('.oc-fcobj'); return [l.title, l.querySelector('input').getAttribute('aria-label'), document.getElementById('escandallo-orden').getAttribute('aria-label'), document.getElementById('avisos-fab').getAttribute('aria-label').replace(/ \(\d+\)$/, '')]; });
   assert.deepEqual(r, ['Target food cost (empty = your business default)', 'Target food cost', 'Sort', 'Notifications']);
+});
+// ── La página pública, como la ve un cliente que pide a domicilio desde el móvil
+const c = await (await nav.createBrowserContext()).newPage(); await c.setExtraHTTPHeaders({'accept-language': 'es'}); await c.evaluateOnNewDocument(() => Object.defineProperty(navigator, 'language', {get: () => 'es-ES'}));   // aparte: la app de arriba acaba en inglés
+await c.setViewport({width: 390, height: 844, isMobile: true, hasTouch: true}); await c.setRequestInterception(true);
+c.on('request', r => /^(http:\/\/(127\.0\.0\.1|localhost)|data:|blob:)/.test(r.url()) ? r.continue() : r.abort());
+await c.goto(`http://127.0.0.1:${PUERTO}/reservagastrogoan.html?neg=pubveraz01`, {waitUntil: 'domcontentloaded'}); await espera(1000);
+await c.evaluate(s => { DB = s; businessInfoLoadedOnce = true; renderApp(); }, semilla()); await espera(500);
+const toca = async re => { await c.evaluate(re => { const L = [...document.querySelectorAll('button,label')].filter(e => e.offsetParent && !e.disabled && new RegExp(re, 'i').test((e.innerText || e.getAttribute('aria-label') || '').replace(/\s+/g, ' '))).sort((a, b) => a.innerText.length - b.innerText.length); if(!L[0]) throw new Error('no está «' + re + '» · ' + document.body.innerText.replace(/\s+/g, ' ').slice(0, 200)); L[0].click(); }, re); await espera(500); };
+const caja = (sel, dentro) => c.evaluate((sel, dentro) => [...document.querySelectorAll(sel)].filter(e => e.offsetParent).filter(e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().right > e.closest(dentro).getBoundingClientRect().right - 4; }).map(e => e.textContent), sel, dentro);
+await caso('Web pública: ningún nombre de apartado se sale de su caja a 390 y a 320 px («Hamburguesas»)', async () => {
+  await toca('delivery'); await toca('^ ?carta ?\\d'); const a = await caja('.cs-tile .name', '.cs-tile'); assert.ok(await c.evaluate(() => document.querySelectorAll('.cs-tile .name').length) > 2);
+  await c.setViewport({width: 320, height: 700, isMobile: true, hasTouch: true}); await espera(300); const b = await caja('.cs-tile .name', '.cs-tile'); await c.setViewport({width: 390, height: 844, isMobile: true, hasTouch: true}); await espera(300);
+  assert.deepEqual([a, b], [[], []]);
+});
+await caso('Web pública: las bebidas se cuentan como bebidas, no como «platos»', async () => assert.match(await c.evaluate(() => document.querySelector('.cs-tile').innerText), /bebidas?/i));
+await caso('Web pública: dentro de un apartado la cabecera no tapa los avisos del pedido, y es «desde 13,50 €»', async () => {
+  await toca('^ ?hamburguesas');
+  const r = await c.evaluate(() => { const cab = document.querySelector('.fd-head').getBoundingClientRect().top, ant = document.getElementById('menu-folders').previousElementSibling; return {tapa: ant ? ant.getBoundingClientRect().bottom - cab : 0, precio: (document.querySelector('.dc-m') || {parentElement: {innerText: ''}}).parentElement.innerText.replace(/\s+/g, ' ').trim()}; });
+  assert.ok(r.tapa <= 0, 'tapa ' + r.tapa + ' px'); assert.match(r.precio, /^desde \d/);
+});
+await caso('Web pública: «Entrega sin contacto» al lado de su casilla, no debajo', async () => {
+  await toca('hamburguesa paco.*€'); await toca('añadir al pedido'); await toca('^continuar');
+  const r = await c.evaluate(() => { const i = document.getElementById('o-sincontacto').getBoundingClientRect(), t = document.querySelector('.ent-sc span').getBoundingClientRect(); return {dy: Math.abs(i.top + i.height / 2 - t.top - t.height / 2), dx: t.left - i.right}; });
+  assert.ok(r.dy < 6 && r.dx > 0 && r.dx < 20, JSON.stringify(r));
 });
 await caso('Sin errores de JavaScript', () => assert.deepEqual(errs, []));
 console.log(fallos ? `\n❌ ${fallos} caso(s) fallaron` : '\n✅ todos los casos pasaron'); if(fallos) process.exitCode = 1;
