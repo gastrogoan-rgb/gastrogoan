@@ -10447,9 +10447,16 @@ function lineAllergens(line){
   if(line.recipeId){ const r = getRecipe(line.recipeId); if(r) return allergensForRecipe(r); }
   if(line.platoId != null && typeof findCartaPlatoById === 'function'){
     const p = findCartaPlatoById(line.platoId);
-    if(p && !p.recipeId) return p.allergensManual || [];
+    if(p) return platoAllergens(p);
   }
+  // Un menú sin desglosar lleva los platos elegidos en `menuSelections`: sin mirarlos, la comanda de cocina salía sin ningún aviso (25/12).
+  if(Array.isArray(line.menuSelections)) return [...new Set(line.menuSelections.flatMap(sel => lineAllergens({recipeId: sel.recipeId, platoId: sel.platoId})))];
   return [];
+}
+// Alérgenos de un plato de Carta: los de su escandallo y su ficha, o los marcados a mano si no tiene.
+function platoAllergens(p){
+  const r = p && p.recipeId ? getRecipe(p.recipeId) : null;
+  return r ? allergensForRecipe(r) : ((p && p.allergensManual) || []);
 }
 function getPublicAllergensForSync(){
   const out = {};
@@ -10477,10 +10484,7 @@ function getPublicAllergensForSync(){
   // pública. Se clave por el id de la OPCIÓN, igual que un plato de carta.
   (DB.menus||[]).forEach(m => {
     (m.grupos||[]).forEach(g => (g.opciones||[]).forEach(o => {
-      if(!o.recipeId) return;
-      const recipe = getRecipe(o.recipeId);
-      if(!recipe) return;
-      const allergens = allergensForRecipe(recipe);
+      const allergens = lineAllergens({recipeId: o.recipeId, platoId: o.platoId});   // también las opciones que son un plato de Carta (una bebida)
       if(allergens.length) out[o.id] = allergens;
     }));
   });

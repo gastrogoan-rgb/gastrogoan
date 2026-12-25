@@ -690,8 +690,8 @@ function esPintarExtra(){
   const id = escandalloHoja.id;
   const alergenos = new Set();
   recipeModalLines.forEach(line => {
-    const fuente = line.type === 'base' ? getRecipe(line.baseRecipeId) : getIngredient(line.ingredientId);
-    ((fuente && fuente.allergens) || []).forEach(a => alergenos.add(a));
+    const ing = line.type === 'base' ? null : getIngredient(line.ingredientId);
+    (line.type === 'base' ? allergensForRecipe(getRecipe(line.baseRecipeId)) : (ing && ing.allergens) || []).forEach(a => alergenos.add(a));
   });
   const enCartas = id ? cartaPlatosUsingRecipe(id) : [];
   const enPlatos = id && escandalloHoja.isBase ? recipesUsingBaseRecipe(id) : [];
@@ -1002,8 +1002,7 @@ async function saveRecipe(id){
   const allergenSet = new Set();
   ingredients.forEach(line => {
     if(line.type === 'base'){
-      const base = getRecipe(line.baseRecipeId);
-      (base && base.allergens || []).forEach(a => allergenSet.add(a));
+      allergensForRecipe(getRecipe(line.baseRecipeId)).forEach(a => allergenSet.add(a));   // los de hoy, no la foto de cuando se guardó la base
       return;
     }
     const ing = getIngredient(line.ingredientId);
@@ -1545,6 +1544,9 @@ function recipeComputedAllergens(r, visited){
     if(line.type === 'base'){
       const base = getRecipe(line.baseRecipeId);
       recipeComputedAllergens(base, visited).forEach(a => allergenSet.add(a));
+      // Lo marcado A MANO en la ficha de la elaboración (el gluten de una masa comprada, la traza que avisa el proveedor) también lo lleva el plato que la usa:
+      // antes se quedaba en la ficha de la base y el plato salía sin ese alérgeno en la carta, la comanda y la lista de la inspección (25/12).
+      if(base){ const fb = (DB.fichas || []).find(f => f.recipeId === base.id); ((fb && fb.allergens) || []).forEach(a => allergenSet.add(a)); }
       return;
     }
     const ing = getIngredient(line.ingredientId);

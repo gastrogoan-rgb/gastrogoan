@@ -1034,9 +1034,11 @@
   .ent-alerg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}
   .ent-alerg .ent-alt{font-size:12px;color:var(--muted);margin-right:4px}
   .ent-alerg button{min-height:40px;padding:6px 12px;border:1px solid var(--line,#D8D3C8);border-radius:999px;background:#fff;font:inherit;font-size:13px;cursor:pointer}
+  .ent-alerg .ent-alnota{flex-basis:100%;margin:2px 0 0;font-size:12px;line-height:1.45;color:var(--muted)}
   .ent-alerg button[aria-pressed="true"]{background:var(--olive);border-color:var(--olive);color:#fff}
   .dc.dc-evita{opacity:.45}
   .dc-av{display:block;font-size:12px;font-weight:600;color:var(--red,#8A4A3B)}
+  .dc-av.dc-sd{font-weight:500;color:var(--muted)}
   .field .ent-sc{display:flex;align-items:center;gap:10px;min-height:44px;margin:6px 0 0;font-family:inherit;font-weight:400;font-size:14px;letter-spacing:0;text-transform:none;color:var(--ink);cursor:pointer}   /* con «.field» delante: si no, ganaba la regla de los rótulos y el texto caía debajo de la casilla */
   .field .ent-sc input{flex:none;width:20px;height:20px;margin:0;padding:0;accent-color:var(--olive)}
   .ent-legal{margin:12px 0 0;font-size:12px;line-height:1.5;color:var(--muted)}
@@ -1683,7 +1685,7 @@ const I18N_ENT = {
     'ent.ocupado':'Ahora tenemos más pedidos de lo normal: las horas se retrasan unos %d min.',
     'ent.repetir':'Repetir mi último pedido','ent.repetir.sub':'%d platos · %s','ent.repetir.falta':'Algún plato ya no está disponible y no se ha añadido: %s',
     'ent.faltaEnvio':'Te faltan %s para el envío gratis','ent.envioGratis':'Envío gratis','ent.faltaMin':'Te faltan %s para el mínimo',
-    'ent.sin.titulo':'Evitar alérgenos','ent.sin.contiene':'Contiene %s','ent.sin.limpiar':'Quitar filtro',
+    'ent.sin.titulo':'Evitar alérgenos','ent.sin.contiene':'Contiene %s','ent.sin.limpiar':'Quitar filtro','ent.sin.dato':'Sin datos de alérgenos: pregunta','ent.sin.nota':'Solo se marca lo que el restaurante ha declarado. Si tienes una alergia, avísales al pedir.',
     'ent.instr.entrega':'Instrucciones de entrega (piso, timbre, cómo encontrarte)','ent.sinContacto':'Entrega sin contacto: déjalo en la puerta',
     'ent.recogida':'Cómo recogerlo','ent.recogida.maps':'Cómo llegar',
     'ent.legal':'Precio final con IVA incluido; el envío se indica aparte. Los alimentos que se preparan al momento o pueden deteriorarse o caducar con rapidez no tienen derecho de desistimiento (art. 103 del texto refundido de la Ley General para la Defensa de los Consumidores y Usuarios).',
@@ -1705,7 +1707,7 @@ const I18N_ENT = {
     'ent.ocupado':'We have more orders than usual: times are delayed by about %d min.',
     'ent.repetir':'Repeat my last order','ent.repetir.sub':'%d dishes · %s','ent.repetir.falta':'Some dishes are no longer available and were not added: %s',
     'ent.faltaEnvio':'%s more for free delivery','ent.envioGratis':'Free delivery','ent.faltaMin':'%s more to reach the minimum',
-    'ent.sin.titulo':'Avoid allergens','ent.sin.contiene':'Contains %s','ent.sin.limpiar':'Clear filter',
+    'ent.sin.titulo':'Avoid allergens','ent.sin.contiene':'Contains %s','ent.sin.limpiar':'Clear filter','ent.sin.dato':'No allergen data: please ask','ent.sin.nota':'Only what the restaurant has declared is marked. If you have an allergy, tell them when you order.',
     'ent.instr.entrega':'Delivery instructions (floor, bell, how to find you)','ent.sinContacto':'Contactless delivery: leave it at the door',
     'ent.recogida':'How to collect it','ent.recogida.maps':'Get directions',
     'ent.legal':'Final price includes VAT; delivery is shown separately. Food prepared to order or that can spoil or expire quickly has no right of withdrawal (art. 103 of the Spanish consumer protection law, TRLGDCU).',
@@ -1727,7 +1729,7 @@ const I18N_ENT = {
     'ent.ocupado':'Ara tenim més comandes del normal: les hores es retarden uns %d min.',
     'ent.repetir':'Repetir la meva última comanda','ent.repetir.sub':'%d plats · %s','ent.repetir.falta':'Algun plat ja no està disponible i no s\'ha afegit: %s',
     'ent.faltaEnvio':'Et falten %s per a l\'enviament gratuït','ent.envioGratis':'Enviament gratuït','ent.faltaMin':'Et falten %s per al mínim',
-    'ent.sin.titulo':'Evitar al·lèrgens','ent.sin.contiene':'Conté %s','ent.sin.limpiar':'Treure el filtre',
+    'ent.sin.titulo':'Evitar al·lèrgens','ent.sin.contiene':'Conté %s','ent.sin.limpiar':'Treure el filtre','ent.sin.dato':'Sense dades d\'al·lèrgens: pregunta','ent.sin.nota':'Només es marca el que el restaurant ha declarat. Si tens una al·lèrgia, avisa\'ls en demanar.',
     'ent.instr.entrega':'Instruccions de lliurament (pis, timbre, com trobar-te)','ent.sinContacto':'Lliurament sense contacte: deixa-ho a la porta',
     'ent.recogida':'Com recollir-ho','ent.recogida.maps':'Com arribar',
     'ent.legal':'Preu final amb IVA inclòs; l\'enviament s\'indica a part. Els aliments que es preparen al moment o poden deteriorar-se o caducar ràpidament no tenen dret de desistiment (art. 103 del text refós de la Llei general per a la defensa dels consumidors i usuaris).',
@@ -4625,7 +4627,7 @@ function renderMenuDishesHtml(sec){
       <button type="button" class="dc-main" onclick="dishTap(${jsId(p.id)}, '${escapeJsAttr(sec.id)}')" aria-label="${escapeHtml(t('aria.addItem').replace('%s', nombre) + ' · ' + fmtMoney(final))}"></button>
       <span class="dc-n name">${escapeHtml(nombre)}${promo ? ` <span class="promo-badge">${escapeHtml(promoBadgeTxt(promo))}</span>` : ''}</span>
       <button type="button" class="dc-i" onclick="dishInfo(${jsId(p.id)})" aria-label="${escapeHtml(t('info.de').replace('%s', nombre))}"><span aria-hidden="true">i</span></button>
-      ${evita.length ? `<span class="dc-av">${escapeHtml(t('ent.sin.contiene').replace('%s', evita.map(allergenLabel).join(', ')))}</span>` : ''}
+      ${evita.length ? `<span class="dc-av">${escapeHtml(t('ent.sin.contiene').replace('%s', evita.map(allergenLabel).join(', ')))}</span>` : entEvitar.size && !((DB.allergens || {})[p.id] || []).length ? `<span class="dc-av dc-sd">${escapeHtml(t('ent.sin.dato'))}</span>` : ''}
       ${desc ? `<span class="dc-d">${escapeHtml(desc)}</span>` : ''}
       <span class="dc-foot">
         <span class="dc-p price">${promo ? `<s>${fmtMoney(base)}</s> ` : ''}${hasMods ? `<span class="dc-m">${escapeHtml(t('modifiers.fromPrice'))}</span> ` : ''}${fmtMoney(final)}</span>
@@ -5620,7 +5622,7 @@ function entAlergenosPresentes(){
 }
 function entFiltroAlergenosHtml(){
   const lista = entAlergenosPresentes(); if(!lista.length) return '';
-  return `<div class="ent-alerg" role="group" aria-label="${escapeHtml(t('ent.sin.titulo'))}"><span class="ent-alt">${escapeHtml(t('ent.sin.titulo'))}</span>${lista.map((a, i) => `<button type="button" aria-pressed="${entEvitar.has(a)}" onclick="entToggleAlergeno(${i})">${escapeHtml(allergenLabel(a))}</button>`).join('')}${entEvitar.size ? `<button type="button" onclick="entLimpiarAlergenos()">${escapeHtml(t('ent.sin.limpiar'))}</button>` : ''}</div>`;
+  return `<div class="ent-alerg" role="group" aria-label="${escapeHtml(t('ent.sin.titulo'))}"><span class="ent-alt">${escapeHtml(t('ent.sin.titulo'))}</span>${lista.map((a, i) => `<button type="button" aria-pressed="${entEvitar.has(a)}" onclick="entToggleAlergeno(${i})">${escapeHtml(allergenLabel(a))}</button>`).join('')}${entEvitar.size ? `<button type="button" onclick="entLimpiarAlergenos()">${escapeHtml(t('ent.sin.limpiar'))}</button><p class="ent-alnota">${escapeHtml(t('ent.sin.nota'))}</p>` : ''}</div>`;
 }
 function entToggleAlergeno(i){ const a = entAlergenosPresentes()[i]; if(a == null) return; if(entEvitar.has(a)) entEvitar.delete(a); else entEvitar.add(a); repaintMenu(); }
 function entLimpiarAlergenos(){ entEvitar.clear(); repaintMenu(); }

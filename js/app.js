@@ -43,22 +43,8 @@ function computeTempEstado(tipo, temp){
 // Alérgenos de un plato: los de sus ingredientes (y, recursivamente, los de
 // cualquier elaboración base que use), tal como se dieron de alta en Mega
 // Lista/Stock. Así no hay que volver a escribirlos a mano en Plan de Limpieza.
-function recipeAllergens(r, visited){
-  visited = visited || new Set();
-  const result = new Set();
-  if(!r || visited.has(r.id)) return result;
-  visited.add(r.id);
-  (r.ingredients||[]).forEach(line => {
-    if(line.type === 'base'){
-      const baseRecipe = getRecipe(line.baseRecipeId);
-      recipeAllergens(baseRecipe, visited).forEach(a => result.add(a));
-    } else {
-      const ing = getIngredient(line.ingredientId);
-      if(ing && ing.allergens) ing.allergens.forEach(a => result.add(a));
-    }
-  });
-  return result;
-}
+// Una sola cuenta para todas las pantallas (carta pública, comanda, TPV, esta lista): ingredientes, elaboraciones base y lo marcado a mano en las fichas.
+function recipeAllergens(r){ return new Set(allergensForRecipe(r)); }
 function getAllDishAllergens(){
   // Solo interesan aquí los platos que SÍ tienen algún alérgeno: es un aviso
   // de alérgenos, no un listado general de la carta (eso ya está en Escandallo).
@@ -103,10 +89,8 @@ function getAllDishAllergens(){
   (DB.menus||[]).forEach(m => {
     if((m.area||'cocina') !== area) return;
     (m.grupos||[]).forEach(g => (g.opciones||[]).forEach(o => {
-      if(!o.recipeId) return;
-      const r = getRecipe(o.recipeId);
-      if(!r) return;
-      anotar(o.nombre || r.name, [...recipeAllergens(r)]);
+      const r = o.recipeId ? getRecipe(o.recipeId) : null;
+      anotar(o.nombre || (r && r.name), lineAllergens({recipeId: o.recipeId, platoId: o.platoId}));
     }));
   });
   // Un plato manual de Carta sin recipeId (típicamente una bebida) no tiene
@@ -116,8 +100,8 @@ function getAllDishAllergens(){
     // Una carta antigua sin área y que se llama «Bebidas…» es de Sala (misma regla que isBebidaCarta).
     if((c.area || (isBebidaCarta(c) ? 'sala' : 'cocina')) !== area) return;
     (c.secciones||[]).forEach(sec => (sec.platos||[]).forEach(p => {
-      if(p.recipeId || !(p.allergensManual||[]).length) return;
-      anotar(p.nombre, p.allergensManual);
+      // Con el nombre de la CARTA, que puede no ser el del escandallo: es el que se busca cuando un cliente pregunta.
+      anotar(p.nombre, platoAllergens(p));
     }));
   });
   return [...porNombre.values()].sort((a,b) => a.name.localeCompare(b.name));
@@ -183,7 +167,9 @@ function lpAlergSecciones(){
   (DB.cartas || []).forEach(c => {
     if((c.area || (isBebidaCarta(c) ? 'sala' : 'cocina')) !== area) return;
     (c.secciones || []).forEach(sec => {
-      const platos = (sec.platos || []).map(p => { const k = String(p.nombre || '').trim().toLowerCase(); usados.add(k); return {name: p.nombre, allergens: mapa.get(k) || ((p.allergensManual || []).slice())}; }).filter(p => p.name);
+      const platos = (sec.platos || []).map(p => { const k = String(p.nombre || '').trim().toLowerCase(), r = p.recipeId ? getRecipe(p.recipeId) : null; usados.add(k); if(r) usados.add(String(r.name || '').trim().toLowerCase());
+        // Por el plato, no por el nombre: rebautizado en la carta («Merluza a la romana» → «Merluza de la casa») salía «Sin alérgenos declarados» (25/12).
+        return {name: p.nombre, allergens: [...new Set([...platoAllergens(p), ...(mapa.get(k) || [])])]}; }).filter(p => p.name);
       if(platos.length) secs.push({key: c.id + ':' + sec.id, nombre: (tItem ? tItem(sec) : sec.nombre), carta: tItem ? tItem(c) : c.nombre, platos});
     });
   });
