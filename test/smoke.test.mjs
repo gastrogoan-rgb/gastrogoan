@@ -357,7 +357,7 @@ test('Al anular se devuelve la ración de la opción y vuelve a ofrecerse', () =
   const DB = dbConOpcionesDeMenu(0);
   DB.menus[0].grupos[0].opciones[0].disponible = false;
   const sandbox = loadTpv(DB);
-  sandbox.restockForVoidedItems([lineaDeOpcion()], {includeIngredients: false});
+  sandbox.restockForVoidedItems([{...lineaDeOpcion(), marchada: 1}], {includeIngredients: false});   // solo vuelve lo que se marchó
   const merluza = DB.menus[0].grupos[0].opciones[0];
   assert.equal(merluza.stock, 1);
   assert.equal(merluza.disponible, true, 'al devolver una ración, vuelve a estar disponible');
@@ -375,6 +375,7 @@ test('Al anular, un menú de tres platos devuelve UNA ración, no tres', () => {
   const DB = makeDbWithMenu(19);
   const sandbox = loadTpv(DB);
   const order = comandaConMenu(3);
+  order.items.forEach(l => { l.marchada = l.qty; });   // solo vuelve lo que se marchó
   sandbox.restockForVoidedItems(order.items, {includeIngredients: false});
   assert.equal(DB.menus[0].stock, 20, 'devolver línea a línea inflaba el contador');
 });

@@ -3771,7 +3771,7 @@ function decrementMenuStock(order, linea, qty){
     /* La ración la gasta la PRIMERA línea que se marcha, y se queda apuntada en ella (`menuRacion`). Antes solo descontaba «la primera línea del menú»: con la
        bebida como primer apartado, que no pasa por aquí, un «hoy solo 20 menús» no bajaba nunca de 20 (25/12). */
     const hermanas = ((order && order.items) || []).filter(l => l !== linea && l.menuInstanceId === linea.menuInstanceId);
-    if(linea.menuRacion || hermanas.some(l => l.menuRacion)) return;
+    if(hermanas.some(l => l.menuRacion)) return;
     if(hermanas.some(l => !l.bebida && (l.marchada || 0) > 0)) return;   // comanda abierta con la versión anterior: ya la descontó su primera línea
     linea.menuRacion = true;
   }
@@ -5341,9 +5341,16 @@ function estamparSenalEnVenta(order, sale){
 // Reparte la resta entre las partes en céntimos, proporcional a lo que ya
 // le tocaba a cada una (método del resto mayor: no se pierde ni sobra
 // ningún céntimo, y ninguna parte puede quedar negativa).
-function applyOnlinePrepaidToSplit(order){
-  const paidOnline = orderAmountPaidOnline(order);
+function applyOnlinePrepaidToSplit(order, suyoPagado){
+  let paidOnline = orderAmountPaidOnline(order);
   if(paidOnline <= 0.001 || !order.splitPayments || !order.splitPayments.length) return;
+  // Dividiendo por platos, lo que cada comensal ya pagó de LO SUYO se le descuenta a él. Antes se repartía entre todos: el que había pagado su plato desde el
+  // móvil volvía a pagar una parte de los platos de los demás (25/12).
+  if(Array.isArray(suyoPagado)) order.splitPayments.forEach((p, i) => {
+    const suyo = Math.min(p.amount, roundMoney(suyoPagado[i] || 0), roundMoney(paidOnline));
+    if(suyo > 0){ p.amount = roundMoney(p.amount - suyo); paidOnline = roundMoney(paidOnline - suyo); }
+  });
+  if(paidOnline <= 0.001) return;
   const totalCents = order.splitPayments.reduce((s,p) => s + Math.round(p.amount*100), 0);
   if(totalCents <= 0) return;
   const paidCents = Math.min(totalCents, Math.round(paidOnline*100));
@@ -5503,7 +5510,7 @@ function generateItemsSplit(orderId){
     };
   });
   { const base = orderTotal(order); repartirEnCentimos(order.splitPayments, roundMoney(base - roundMoney(base * descuentoPct / 100)) + propina); }
-  applyOnlinePrepaidToSplit(order);
+  applyOnlinePrepaidToSplit(order, order.splitPayments.map(p => order.items.reduce((s, line, idx) => s + (line.pagadoOnline ? line.price * assignments[idx].filter(x => x === p.id).length : 0), 0)));
   saveDB();
   renderPaymentModal(orderId);
 }
@@ -5980,8 +5987,12 @@ async function confirmMergeTable(orderId){
   if(Array.isArray(order.incidencias) && order.incidencias.length) targetOrder.incidencias = [...(targetOrder.incidencias || []), ...order.incidencias];
   if(!targetOrder.recibidoEnCocinaAt && order.recibidoEnCocinaAt) targetOrder.recibidoEnCocinaAt = order.recibidoEnCocinaAt;
   targetOrder.propinaPagadaOnline = roundMoney((targetOrder.propinaPagadaOnline || 0) + (order.propinaPagadaOnline || 0));
+  // El dinero que la mesa que desaparece YA había puesto —la señal de su reserva y lo pagado por el QR— viene con ella: se perdía, y se le cobraba otra vez (25/12).
+  if(order.depositAmount > 0) targetOrder.depositAmount = roundMoney((targetOrder.depositAmount || 0) + order.depositAmount);
+  ['pagosMesaQr', 'pagosMesaQrPendientes'].forEach(k => { if(Array.isArray(order[k]) && order[k].length) targetOrder[k] = [...(targetOrder[k] || []), ...order[k]]; });
+  if(order.grupo) targetOrder.grupo = true;
   // Un reparto de cuenta generado (sin ninguna parte cobrada) quedaría con importes de antes de la fusión: se descarta.
-  delete targetOrder.splitPayments; delete targetOrder.splitMode;
+  delete targetOrder.splitPayments; delete targetOrder.splitMode; delete targetOrder.itemAssignments; delete targetOrder.splitItemsN;
   targetOrder.cerrada = false;
   targetOrder.tandas = [...new Set([...(targetOrder.tandas||[]), ...(order.tandas||[])])];
   targetOrder.pax = (targetOrder.pax||0) + (order.pax||0);
