@@ -3663,6 +3663,7 @@ async function setReservationStatus(id, status){
   // el punto por una sola visita, y dejaba un punto "fantasma" si el cliente
   // acababa siendo un no-show.
   r.status = status;
+  delete r.senalCaducada;   // lo decide una persona: ya no es una mesa soltada sola
   saveDB();
   if(r.publicToken && typeof syncReservationStatusForPublic === 'function') syncReservationStatusForPublic(r);
   renderReservas();

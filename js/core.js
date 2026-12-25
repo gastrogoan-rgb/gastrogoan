@@ -9484,17 +9484,69 @@ function programarComprobacionPagos(){
   // Un poco de azar: con dos tablets abiertas, que no pregunten a la vez.
   pagosTarjetaTimer = setTimeout(() => { pagosTarjetaTimer = null; comprobarPagosTarjeta(); }, PAGOS_TARJETA_CADA_MS + Math.floor(Math.random() * 5000));
 }
+/* A quién toca preguntar en esta vuelta (26/12). Antes se preguntaba SIEMPRE por los 15 primeros de la lista: con 15 pagos abandonados en dos días, los
+   nuevos no se confirmaban nunca. Ahora: los de la última hora en cada vuelta (el banco confirma en segundos) y los viejos, cada 10 minutos; si aun así son
+   más de 15, primero los que llevan más tiempo sin preguntarse. */
+const PAGOS_TARJETA_RECIENTE_MS = 60 * 60000, PAGOS_TARJETA_VIEJOS_CADA_MS = 10 * 60000;
+const pagosPreguntadoEn = new Map();
+function pagosTarjetaQueTocan(lista, ahora){
+  return lista.filter(p => {
+    const edad = ahora - new Date(p.desde).getTime();
+    return !(edad > PAGOS_TARJETA_RECIENTE_MS) || ahora - (pagosPreguntadoEn.get(p.id) || 0) >= PAGOS_TARJETA_VIEJOS_CADA_MS;
+  }).sort((a, b) => (pagosPreguntadoEn.get(a.id) || 0) - (pagosPreguntadoEn.get(b.id) || 0)).slice(0, 15);
+}
+/* SEÑAL SIN PAGAR (decisión del dueño, 26/12). Una reserva de la web que exige señal se quedaba «pendiente» ocupando la mesa hasta que alguien la tocara,
+   aunque el cliente hubiera cerrado la página del banco. A los 30 minutos se suelta sola: pero SOLO después de preguntar por ese pago y que la respuesta sea
+   «no hay» (sin red no se suelta nada). Si paga tarde y sigue habiendo sitio, la recupera; si no, se avisa al local para que devuelva el dinero. */
+const SENAL_PLAZO_MIN = 30;
+function reservaDeSenalSinPagar(ref, ahora){
+  const r = (DB.reservations || []).find(x => x && x.publicToken && x.publicToken === ref);
+  if(!r || r.status !== 'pendiente' || !r.depositRequired || r.depositConfirmed || r.depositPagoInsuficiente || r.origen !== 'publico') return null;
+  const creada = new Date(r.createdAt).getTime();
+  return creada && ahora - creada >= SENAL_PLAZO_MIN * 60000 ? r : null;
+}
+function soltarReservaSinSenal(r){
+  r.status = 'cancelada';
+  r.senalCaducada = true;
+  syncReservationStatusForPublic(r);
+  const cuando = fechaLegibleCorta(r.date) + ' ' + (r.time || '');
+  logAudit('edit', gl({es:'Mesa liberada: la reserva de ', ca:'Taula alliberada: la reserva de ', en:'Table released: the booking for '}) + (r.clientName || '?') + ' (' + cuando + ') ' + gl({es:'no pagó la señal en 30 minutos', ca:'no va pagar el senyal en 30 minuts', en:'did not pay the deposit within 30 minutes'}));
+  if(typeof notifyDesktop === 'function') notifyDesktop(gl({es:'Mesa liberada', ca:'Taula alliberada', en:'Table released'}), (r.clientName || '?') + ' · ' + cuando + ' · ' + gl({es:'señal sin pagar', ca:'senyal sense pagar', en:'deposit not paid'}));
+}
+// El pago llegó tarde: ¿sigue habiendo sitio a esa hora? Con las mismas reglas que una reserva nueva; si su mesa sigue libre, la misma.
+function recuperarReservaSinSenal(r){
+  const gente = parseInt(r.people) || 1;
+  if(r.date < todayStr() || (r.date === todayStr() && r.time < new Date().toTimeString().slice(0, 5))) return false;
+  const turno = getTurnoIndexForTime(r.date, r.time), aforo = parseInt(DB.business.aforo) || 0;
+  if(turno !== null && aforo && getReservedPeopleForTurno(r.date, turno, r.id) + gente > aforo) return false;
+  if((DB.tables || []).some(tb => tb.plazas)){
+    const libres = getAvailableTablesForReservation(r.date, r.time, r.id, gente) || [];
+    const suyas = reservaMesaIds(r).filter(Boolean);
+    if(!(suyas.length && suyas.every(id => libres.some(tb => tb.id === id)))){
+      const una = mesasMasAjustadas(libres.filter(tb => mesaEncajaGrupo(tb, gente))).slice().sort((a, b) => (a.plazas || 0) - (b.plazas || 0))[0];
+      const par = !una && !hayMesaSolaDeEseTamano(gente) ? mesasJuntablesLibres(libres, gente) : null;
+      if(!una && !par) return false;
+      r.tableId = una ? una.id : par[0].id;
+      if(par) r.mesasExtra = [par[1].id]; else delete r.mesasExtra;
+    }
+  }
+  r.status = 'confirmada';
+  delete r.senalCaducada;
+  logAudit('edit', gl({es:'Señal pagada tarde, pero quedaba mesa: reserva recuperada de ', ca:'Senyal pagat tard, però quedava taula: reserva recuperada de ', en:'Deposit paid late, but a table was free: booking recovered for '}) + (r.clientName || '?'));
+  return true;
+}
 async function comprobarPagosTarjeta(){
   const lista = Array.isArray(DB && DB.pagosTarjetaEsperados) ? DB.pagosTarjetaEsperados.filter(Boolean) : [];
   if(!lista.length) return;
   const publicId = getPublicId();
   if(!publicId || (typeof navigator !== 'undefined' && navigator.onLine === false)){ programarComprobacionPagos(); return; }
   let cambios = false;
-  for(const p of lista.slice(0, 15)){
-    let pago = null;
+  for(const p of pagosTarjetaQueTocan(lista, Date.now())){
+    let pago = null, contestado = false;
+    pagosPreguntadoEn.set(p.id, Date.now());
     try{
       const res = await fetch(`${PLATFORM_FIREBASE_CONFIG.databaseURL}/gastrogoan/pagos/${encodeURIComponent(publicId)}/${encodeURIComponent(claveRefPago(p.ref))}.json`);
-      if(res.ok) pago = await res.json();
+      if(res.ok){ pago = await res.json(); contestado = true; }
     }catch(e){ /* sin red: se vuelve a preguntar en el siguiente ciclo */ }
     // Puede que otra tablet ya lo haya aplicado mientras se preguntaba.
     const sigue = (DB.pagosTarjetaEsperados || []).some(x => x && x.id === p.id);
@@ -9505,6 +9557,10 @@ async function comprobarPagosTarjeta(){
       // El banco confirma en segundos: a las 48 h es un pago abandonado.
       dejarDeEsperarPago(p.id);
       cambios = true;
+    }
+    if(!pago && contestado){
+      const r = reservaDeSenalSinPagar(p.ref, Date.now());
+      if(r){ soltarReservaSinSenal(r); cambios = true; }
     }
   }
   if(cambios){
@@ -9613,8 +9669,12 @@ function aplicarPagoConfirmado(req){
       // js/hr.js).
       reservationPaid.depositSalePending = req.amount;
       // Reserva ya cancelada cuando llega el pago: ese dinero no es una venta, hay que devolverlo (si no, contaba como ingreso y sin aviso).
-      if(reservationPaid.status === 'cancelada'){ reservationPaid.depositSalePending = 0; marcarSenalParaDevolver(reservationPaid); }
-      const pasaAConfirmada = reservationPaid.status === 'pendiente' && reservationPaid.tableId;
+      if(reservationPaid.status === 'cancelada' && !(reservationPaid.senalCaducada && recuperarReservaSinSenal(reservationPaid))){
+        reservationPaid.depositSalePending = 0;
+        if(marcarSenalParaDevolver(reservationPaid) && typeof notifyDesktop === 'function') notifyDesktop(gl({es:'Hay que devolver una señal', ca:'Cal tornar un senyal', en:'A deposit must be refunded'}), (reservationPaid.clientName || '?') + ' · ' + fmtMoney(importeConfirmado));
+      }
+      // Un local que no ha configurado mesas tampoco tiene ninguna que asignar: con la señal pagada, confirmada (se quedaba «pendiente» para siempre).
+      const pasaAConfirmada = reservationPaid.status === 'pendiente' && (reservationPaid.tableId || !(DB.tables || []).some(tb => tb.plazas));
       if(pasaAConfirmada) reservationPaid.status = 'confirmada';
       syncReservationStatusForPublic(reservationPaid);
       logAudit('edit', t('audit.depositConfirmed').replace('${name}', reservationPaid.clientName||'?'));
@@ -10755,6 +10815,7 @@ function syncReservationStatusForPublic(reservation){
     if(!app) return;
     app.database().ref('gastrogoan/public/' + publicId + '/reservationStatus/' + reservation.publicToken).set({
       status: reservation.status, date: reservation.date, time: reservation.time, people: reservation.people,
+      ...(reservation.status === 'cancelada' && reservation.senalCaducada ? {motivo: reservation.depositNeedsRefund ? 'senal-devolver' : 'senal'} : {}),
       updatedAt: new Date().toISOString()
     }).catch(()=>{});
     // Índice de "accede a tu reserva": se reescribe en cada sync (no solo al

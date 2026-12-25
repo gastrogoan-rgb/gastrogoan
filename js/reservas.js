@@ -183,6 +183,7 @@ function rvFilaHtml(r){
     {icono:'ti-edit', texto: t('common.edit'), fn:`openReservationModal(${r.id})`},
     r.status === 'confirmada' && rvTelefono(r) ? {icono:'ti-bell', texto: t('btn.sendReminder'), fn:`openReservationReminderModal(${r.id})`} : null,
     (r.status === 'confirmada' || r.status === 'pendiente') && r.depositRequired && !r.depositConfirmed ? {icono:'ti-cash-banknote', texto: t('deposit.confirmHint'), fn:`confirmReservationDeposit(${r.id})`} : null,
+    r.senalCaducada && r.status === 'cancelada' && (rvTelefono(r) || r.clientEmail) ? {icono:'ti-message-circle', texto: gl({es:'Avisar al cliente', ca:'Avisar el client', en:'Tell the customer'}), fn:`openReservationNotifyChangeModal(${r.id}, 'cancelada')`} : null,
     r.status === 'confirmada' && !llegada ? {icono:'ti-user-x', texto: t('status.noShow'), fn:`markReservationNoShow(${r.id})`, peligro:true} : null,
     (r.status === 'confirmada' || r.status === 'pendiente' || r.status === 'lista_espera') ? {icono:'ti-circle-x', texto: t('common.cancel'), fn:`cancelReservation(${r.id})`, peligro:true, owner:true} : null,
   ].filter(Boolean);
@@ -194,7 +195,9 @@ function rvFilaHtml(r){
     `<span class="pm-et"><i class="ti ti-users"></i> ${escapeHtml(String(r.people))}</span>`,
     table ? `<span class="pm-et"><i class="ti ti-armchair"></i> ${escapeHtml(reservaMesaNombre(r))}</span>` : (!inactiva ? `<span class="pm-et cl-et-alergia"><i class="ti ti-armchair-off"></i> ${escapeHtml(t('label.notAssigned'))}</span>` : ''),
     r.publicToken ? `<span class="pm-et" title="${escapeHtml(t('label.publicCode'))}"><i class="ti ti-hash"></i> ${escapeHtml(codigoCortoPublico(r.publicToken))}</span>` : '',
-    r.depositRequired ? (r.depositConfirmed ? `<span class="pm-et is-ok"><i class="ti ti-cash"></i> ${r.depositAmount}€</span>` : `<span class="pm-et cl-et-alergia"><i class="ti ti-cash-banknote"></i> ${escapeHtml(t('deposit.pending'))}</span>`) : '',
+    r.depositNeedsRefund ? `<span class="pm-et cl-et-alergia"><i class="ti ti-cash-banknote-off"></i> ${escapeHtml(gl({es:'Devolver la señal', ca:'Tornar el senyal', en:'Refund the deposit'}))} · ${escapeHtml(fmtMoney(r.depositPagoImporte || 0))}</span>`
+      : r.senalCaducada && inactiva ? `<span class="pm-et cl-et-riesgo"><i class="ti ti-clock-x"></i> ${escapeHtml(gl({es:'Señal sin pagar: mesa liberada', ca:'Senyal sense pagar: taula alliberada', en:'Deposit not paid: table released'}))}</span>`
+      : r.depositRequired ? (r.depositConfirmed ? `<span class="pm-et is-ok"><i class="ti ti-cash"></i> ${r.depositAmount}€</span>` : `<span class="pm-et cl-et-alergia"><i class="ti ti-cash-banknote"></i> ${escapeHtml(t('deposit.pending'))}</span>`) : '',
     r.clientId && (DB.clients.find(c => c.id === r.clientId) || {}).allergies ? `<span class="pm-et cl-et-alergia"><i class="ti ti-alert-triangle"></i> ${escapeHtml((DB.clients.find(c => c.id === r.clientId) || {}).allergies)}</span>` : '',
   ].filter(Boolean).join('');
   // 18/11 (dueño): cada reserva es una fila plegada con hora · nombre · personas; al desplegar sale el resto (mesa, código, alergias, notas, acciones).

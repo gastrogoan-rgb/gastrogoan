@@ -1332,7 +1332,7 @@ const I18N = {
     'email.pedido.label':'Email (opcional)','email.pedido.hint':'Solo lo usamos para avisarte cuando el negocio confirme tu pedido (con el enlace para seguirlo) o si tuviera que cancelarlo.',
     'error.email.invalido':'Indica un email válido para que podamos avisarte cuando se confirme tu reserva.',
     'deposit.notice.title':'Esta reserva requiere señal',
-    'deposit.notice.body':'Para confirmar tu reserva se requiere una señal de ${amount}€. Al enviar la solicitud, pagarás la señal con tarjeta de forma segura antes de que quede confirmada.', 'deposit.paymentDescription':'Señal de reserva',
+    'deposit.notice.body':'Para confirmar tu reserva se requiere una señal de ${amount}€. Al enviar la solicitud, pagarás la señal con tarjeta de forma segura. Tienes 30 minutos: si no se paga, la mesa se libera.', 'deposit.paymentDescription':'Señal de reserva',
     'nps.title':'¿Qué tal tu experiencia en ${business}?', 'nps.subtitle':'Tu opinión es privada y solo la ve el restaurante — no se publica en ningún sitio.',
     'nps.low':'Nada probable', 'nps.high':'Muy probable', 'nps.commentLabel':'¿Algo que quieras contarnos? (opcional)',
     'nps.commentPlaceholder':'Cuéntanos qué tal fue todo...', 'nps.submit':'Enviar', 'nps.needScore':'Elige una puntuación del 0 al 10.',
@@ -1384,6 +1384,7 @@ const I18N = {
     'resManage.cancelBtn':'Cancelar mi reserva','resManage.cancelSending':'Cancelando...','resManage.confirmCancel':'¿Seguro que quieres cancelar esta reserva?',
     'resManage.editBtn':'Cambiar fecha u hora','resManage.saveBtn':'Guardar cambios','resManage.savingChanges':'Guardando...',
     'resManage.notFound.title':'No encontramos esa reserva','resManage.notFound.msg':'El enlace puede haber caducado.',
+    'resManage.senal.title':'La mesa se ha liberado','resManage.senal.msg':'No ha llegado el pago de la señal en 30 minutos y no se te ha cobrado nada. Si todavía quieres venir, vuelve a reservar.','resManage.senal.devolver':'Tu pago llegó cuando la mesa ya estaba dada a otra persona. El restaurante tiene el aviso para devolverte la señal.','pago.ko.senal':'No se te ha cobrado nada. Te guardamos la mesa 30 minutos desde que reservaste: paga la señal en ese tiempo para confirmarla.',
     'resManage.cancelled.title':'Reserva cancelada','resManage.cancelled.msg':'Esta reserva ya está cancelada. Si quieres volver a reservar, hazlo desde la web del restaurante, en «Reservar mesa».',
     'resManage.completed.title':'Ya has llegado','resManage.completed.msg':'Esta reserva ya se ha registrado como atendida, así que no se puede editar ni cancelar desde aquí. Si necesitas algo, habla directamente con el restaurante.',
     'track.backToMenu':'Volver a la carta','track.backHome':'Volver al inicio','resManage.lookupAlso':'También puedes volver a ella desde la web del restaurante, en «¿Ya reservaste? Accede a tu reserva», con tu nombre, email y teléfono.',
@@ -1422,7 +1423,7 @@ const I18N = {
     'email.pedido.label':'Email (optional)','email.pedido.hint':'We only use it to let you know when the restaurant confirms your order (with a link to track it) or if it has to cancel it.',
     'error.email.invalido':'Enter a valid email so we can let you know when your booking is confirmed.',
     'deposit.notice.title':'This booking requires a deposit',
-    'deposit.notice.body':'A ${amount}€ deposit is required to confirm your booking. When you submit the request, you\'ll securely pay the deposit by card before it\'s confirmed.', 'deposit.paymentDescription':'Reservation deposit',
+    'deposit.notice.body':'A ${amount}€ deposit is required to confirm your booking. When you submit the request, you\'ll securely pay the deposit by card. You have 30 minutes: if it is not paid, the table is released.', 'deposit.paymentDescription':'Reservation deposit',
     'nps.title':'How was your experience at ${business}?', 'nps.subtitle':'Your answer is private and only seen by the restaurant — never published anywhere.',
     'nps.low':'Not at all likely', 'nps.high':'Very likely', 'nps.commentLabel':'Anything you\'d like to tell us? (optional)',
     'nps.commentPlaceholder':'Tell us how it went...', 'nps.submit':'Send', 'nps.needScore':'Pick a score from 0 to 10.',
@@ -1474,6 +1475,7 @@ const I18N = {
     'resManage.cancelBtn':'Cancel my reservation','resManage.cancelSending':'Cancelling...','resManage.confirmCancel':'Are you sure you want to cancel this reservation?',
     'resManage.editBtn':'Change date or time','resManage.saveBtn':'Save changes','resManage.savingChanges':'Saving...',
     'resManage.notFound.title':'We can\'t find that reservation','resManage.notFound.msg':'The link may have expired.',
+    'resManage.senal.title':'The table has been released','resManage.senal.msg':'The deposit was not paid within 30 minutes and you have not been charged. If you would still like to come, please book again.','resManage.senal.devolver':'Your payment arrived after the table had been given to someone else. The restaurant has been told to refund your deposit.','pago.ko.senal':'You have not been charged. We hold your table for 30 minutes from when you booked: pay the deposit in that time to confirm it.',
     'resManage.cancelled.title':'Reservation cancelled','resManage.cancelled.msg':'This reservation is already cancelled. If you\'d like to book again, use “Book a table” on the restaurant\'s page.',
     'resManage.completed.title':'You\'ve already arrived','resManage.completed.msg':'This reservation is already marked as seated, so it can\'t be edited or cancelled from here. If you need anything, please contact the restaurant directly.',
     'track.backToMenu':'Back to menu','track.backHome':'Back to home','resManage.lookupAlso':"You can also get back to it from the restaurant's page, in “Already booked? Access your reservation”, with your name, email and phone.",
@@ -1497,7 +1499,7 @@ const I18N = {
     'cal.leyendaLibre':'Hi ha lloc','cal.leyendaLleno':'Complet',
     'mesa.elige':'Tria la teva taula','mesa.plazas':'%d places','mesa.nombre':'Taula %s',
     'grupo.titulo':'Per a %d persones o més, reserva amb nosaltres','grupo.texto':'Un grup així el preparem a part perquè tot surti bé. Truca\'ns o escriu-nos i ho tanquem amb tu.','grupo.sinMesa':'No tenim una taula per a %d persones a la web. Truca\'ns o escriu-nos i trobarem la manera.','grupo.llamar':'Trucar','grupo.escribir':'Escriure un email','grupo.asunto':'Reserva per a %d persones',
-    'notas':'Notes (al·lèrgies, peticions especials...)','notas.placeholder':'Opcional','reserva.submit':'Confirmar la meva reserva','reserva.submitWithDeposit':'Pagar senyal i reservar',
+    'notas':'Notes (al·lèrgies, peticions especials...)','notas.placeholder':'Opcional','reserva.submit':'Confirmar la meva reserva','reserva.submitWithDeposit':'Paga el senyal i reserva',
     'referral.label':'Com ens has conegut? (opcional)','referral.placeholder':'Tria una opció',
     'referral.instagram':'Instagram','referral.facebook':'Facebook','referral.tiktok':'TikTok','referral.google':'Google',
     'referral.friend':'Recomanació d\'un amic','referral.returning':'Ja havia vingut abans','referral.other':'Altre',
@@ -1512,7 +1514,7 @@ const I18N = {
     'email.pedido.label':'Email (opcional)','email.pedido.hint':'Només l\'usem per avisar-te quan el negoci confirmi la teva comanda (amb l\'enllaç per seguir-la) o si l\'hagués de cancel·lar.',
     'error.email.invalido':'Indica un email vàlid perquè puguem avisar-te quan es confirmi la teva reserva.',
     'deposit.notice.title':'Aquesta reserva requereix senyal',
-    'deposit.notice.body':'Per confirmar la teva reserva cal una senyal de ${amount}€. En enviar la sol·licitud, pagaràs la senyal amb targeta de forma segura abans que quedi confirmada.', 'deposit.paymentDescription':'Senyal de reserva',
+    'deposit.notice.body':'Per confirmar la teva reserva cal un senyal de ${amount}€. En enviar la sol·licitud, pagaràs el senyal amb targeta de forma segura. Tens 30 minuts: si no es paga, la taula s\'allibera.', 'deposit.paymentDescription':'Senyal de reserva',
     'nps.title':'Què tal la teva experiència a ${business}?', 'nps.subtitle':'La teva opinió és privada i només la veu el restaurant — no es publica enlloc.',
     'nps.low':'Gens probable', 'nps.high':'Molt probable', 'nps.commentLabel':'Alguna cosa que ens vulguis explicar? (opcional)',
     'nps.commentPlaceholder':'Explica\'ns què tal va anar tot...', 'nps.submit':'Enviar', 'nps.needScore':'Tria una puntuació del 0 al 10.',
@@ -1564,6 +1566,7 @@ const I18N = {
     'resManage.cancelBtn':'Cancel·lar la meva reserva','resManage.cancelSending':'Cancel·lant...','resManage.confirmCancel':'Segur que vols cancel·lar aquesta reserva?',
     'resManage.editBtn':'Canviar data o hora','resManage.saveBtn':'Desar canvis','resManage.savingChanges':'Desant...',
     'resManage.notFound.title':'No trobem aquesta reserva','resManage.notFound.msg':'L\'enllaç pot haver caducat.',
+    'resManage.senal.title':'La taula s\'ha alliberat','resManage.senal.msg':'No ha arribat el pagament del senyal en 30 minuts i no se t\'ha cobrat res. Si encara vols venir, torna a reservar.','resManage.senal.devolver':'El teu pagament va arribar quan la taula ja era d\'una altra persona. El restaurant té l\'avís per tornar-te el senyal.','pago.ko.senal':'No se t\'ha cobrat res. Et guardem la taula 30 minuts des que vas reservar: paga el senyal en aquest temps per confirmar-la.',
     'resManage.cancelled.title':'Reserva cancel·lada','resManage.cancelled.msg':'Aquesta reserva ja està cancel·lada. Si vols tornar a reservar, fes-ho des de la web del restaurant, a «Reservar taula».',
     'resManage.completed.title':'Ja has arribat','resManage.completed.msg':'Aquesta reserva ja s\'ha registrat com atesa, així que no es pot editar ni cancel·lar des d\'aquí. Si necessites res, parla directament amb el restaurant.',
     'track.backToMenu':'Tornar a la carta','track.backHome':"Tornar a l'inici",'resManage.lookupAlso':'També hi pots tornar des de la web del restaurant, a «Ja vas reservar? Accedeix a la teva reserva», amb el teu nom, email i telèfon.',
@@ -2195,7 +2198,7 @@ function init(){
       <div class="error-box">
         <div class="icon warn-icon" aria-hidden="true"></div>
         <h2>${t('pago.ko.title')}</h2>
-        <p style="font-size:13px;color:var(--muted)">${t(pagoIntentoVivo() ? 'pago.ko.guardado' : 'pago.ko.msg')}</p>
+        <p style="font-size:13px;color:var(--muted)">${t(!pagoIntentoVivo() ? 'pago.ko.msg' : /[?&]mesa=/.test(location.search) || !pagoIntentoVivo().cuerpo.expiraMin ? 'pago.ko.guardado' : 'pago.ko.senal')}</p>
         ${pagoIntentoVivo() ? `<button class="btn btn-primary" id="pago-otra-vez" style="margin-top:16px" onclick="pagoOtraVez()">${t('pago.ko.retry')}</button><p id="pago-otra-vez-err" role="alert" style="font-size:13px;color:var(--red)" hidden></p>` : ''}
         <button class="btn" style="margin-top:16px" onclick="location.href='${escapeHtml(backToSiteUrl)}'">${t('success.otraPedido')}</button>
       </div>
@@ -5825,8 +5828,9 @@ function payWithCard(req, amount, description, refField, submitBtnId){
       publicId, orderRef: ref, amount, description,
       urlOk: base + seguimiento + '&pago=ok' + (req.type === 'pago_mesa' ? '&gp=1' : ''),
       urlKo: base + '&pago=ko',
+      // La señal de una reserva también caduca (26/12): a los 30 min el local suelta la mesa, y no debe poder pagarse al día siguiente.
       // En la mesa la sesión de pago caduca (30 min): el importe se fijó con la cuenta de ese momento y no debe poder pagarse horas después.
-      ...((req.type === 'pago_mesa' || req.type === 'pedido_mesa') ? {expiraMin: 30} : {}),
+      ...((req.type === 'pago_mesa' || req.type === 'pedido_mesa' || refField === 'resToken') ? {expiraMin: 30} : {}),
       ...(req.slot ? {slot: req.slot} : {})
   };
   fetch(`${PAGOS_WORKER_URL}/stripe/pagar`, {
@@ -6874,7 +6878,7 @@ function renderReservationStatus(data){
   const phone = (DB.business||{}).phone;
   const phoneLink = phone ? `<a href="tel:${escapeHtml(phone.replace(/\s+/g,''))}" style="color:var(--ink);font-weight:600">${escapeHtml(phone)}</a>` : '';
   if(data.status === 'cancelada'){
-    app.innerHTML = aparte(t('resManage.cancelled.title'), t('resManage.cancelled.msg'));
+    app.innerHTML = aparte(t(data.motivo === 'senal' ? 'resManage.senal.title' : 'resManage.cancelled.title'), t(data.motivo === 'senal' ? 'resManage.senal.msg' : data.motivo === 'senal-devolver' ? 'resManage.senal.devolver' : 'resManage.cancelled.msg'));
     return;
   }
   // 'completada' = el cliente ya llegó y está sentado. Antes esta ruta no
