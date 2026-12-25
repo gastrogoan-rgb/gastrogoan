@@ -279,3 +279,7 @@ Siete escenas, unos dos minutos, en es/ca/en. La historia: **recibes una invitac
 - **Fluidez**: en la mesa de 50 no se calculan sombras; hay una redonda ya hecha y los platos se reducen fuera del hilo principal mientras se ven los servicios. Medido con el procesador ×6 más lento: el peor fotograma pasó de 892 a 36 ms.
 - **Los menús son ejemplos** y la pantalla lo dice («Son ejemplos: el tuyo se diseña desde cero»). «2 a 50 personas», «48 horas» y «toda Cataluña» son promesas del dueño, **confirmadas por él el 25/12/2026**, igual que las tres de la sección App («Sin comisión por reserva ni por pedido», «Sin límite de aparatos ni de empleados», «Funciona aunque se caiga internet»). Se quedan tal cual; si cambian, se cambian en los tres idiomas.
 - **Pruebas**: `pruebas/lpc.mjs pc|m|t [idioma]` (uso real), `pruebas/inspector.mjs W H idioma x lpc`, `pruebas/roto-lpc.mjs`, `pruebas/fluido-lpc.mjs`. En la consola: `ggLp(u)`, `ggLpA`.
+
+## Créditos que hay que citar
+
+- `caras/burger.webp` (la hamburguesa que se monta sola): **Noto Emoji animado de Google, licencia CC BY 4.0**, recortada a hoja de fotogramas. Al publicar la web en el dominio, poner la cita en el aviso legal.

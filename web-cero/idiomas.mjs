@@ -47,6 +47,9 @@ export const T=[
 ["ETI=['Hace','Formación','Formación','Prácticas','Números','Cursos','Emprender','Covid','El local','El cambio','Del 22 al 26','Tres vías','Hoy','']","ETI=['Fa','Formació','Formació','Pràctiques','Números','Cursos','Emprendre','Covid','El local','El canvi','Del 22 al 26','Tres vies','Avui','']","ETI=['','Training','Training','Placements','Numbers','Courses','On my own','Covid','The place','The change','2022 to 2026','Three paths','Today','']"],
 ["<p id=\"foL\">Formación</p>","<p id=\"foL\">Formació</p>","<p id=\"foL\">Training</p>"],
 // ── Trayectoria: camino
+["[['escuela','La teoría,','en las escuelas.'],['pase','La práctica,','en grandes casas.']]","[['escuela','La teoria,','a les escoles.'],['pase','La pràctica,','en grans cases.']]","[['escuela','The theory,','at school.'],['pase','The practice,','in great kitchens.']]"],
+["Acabé <br>mi formación.","Vaig acabar <br>la formació.","My training <br>was done."],
+["['Y entonces','decidí','*emprender','*mi propio','*camino.']","['I llavors','vaig decidir','*emprendre','*el meu propi','*camí.']","['And then','I decided','*to go','*my own','*way.']"],
 ["'Empecé mi aventura *emprendiendo'","'Vaig començar l’aventura *d’emprendre'","'I struck out *on my own'"],
 ["['Mi primera','*empresa.']","['La meva primera','*empresa.']","['My first','*business.']"],
 ["'hacía burgers|de pxxa madre'","'feia burgers|de pxxa mare'","'bloody good|burgers'"],
