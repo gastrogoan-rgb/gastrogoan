@@ -1,0 +1,20 @@
+// Trayectoria como la usa una persona: pausar, seguir, adelante, atrás, rueda, girar el móvil, salir, volver a entrar y abrir otro apartado. uso: plato-mandos.mjs [url]
+import {createRequire} from 'node:module'; const P=createRequire('/home/user/gastrogoan/')('puppeteer-core');
+const b=await (P.default||P).launch({executablePath:'/opt/pw-browsers/chromium-1194/chrome-linux/chrome',headless:'new',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage(),E=[];p.on('pageerror',x=>E.push(x.message));p.on('console',x=>x.type()==='error'&&E.push(x.text().slice(0,200)));const D=t=>new Promise(r=>setTimeout(r,t));let mal=0;const di=(q,ok,x='')=>{if(!ok)mal++;console.log(ok?'✓':'✗',q,x)};
+await p.setViewport({width:480,height:300});await p.goto(process.argv[2]||'http://localhost:8950/web-cero/',{waitUntil:'load'});
+const e=()=>p.evaluate(()=>({t:ggPeli.t,on:ggPeli.on,fin:ggPeli.fin,hi:ggPeli.hi,y:ggPeli.sc?ggPeli.sc.scrollTop:0,w:document.getElementById('pt')?.width,h:document.getElementById('pt')?.height,oc:document.getElementById('pt')?.hidden,ha:location.hash}));
+const espera=async(f,n=40)=>{for(let i=0;i<n;i++){const s=await e();if(f(s))return s;await D(400)}return e()};
+const entra=async i=>{for(let k=0;k<25&&!(await e()).ha;k++){await p.evaluate(i=>document.querySelectorAll('.hueco')[i]?.click(),i);await D(500)}};
+const boton=i=>p.evaluate(i=>document.querySelectorAll('#pel button')[i].click(),i);
+await entra(0);let s=await espera(s=>s.on&&s.t>.6);di('entra y arranca sola',s.on&&s.t>.6,s.t.toFixed(1)+' s');
+await boton(1);let a=await e();await D(900);s=await e();di('pausa',!s.on&&Math.abs(s.t-a.t)<.05);
+await boton(1);s=await espera(s=>s.on&&s.t>a.t+.3);di('sigue',s.on&&s.t>a.t);await boton(1);
+for(const k of[3,4,5]){await boton(2)}s=await e();di('adelante salta de capítulo',s.hi.some(h=>Math.abs(h-s.t)<.2)&&s.t>5,s.t.toFixed(1)+' s');const an=s.t;
+await boton(0);s=await e();di('atrás vuelve al anterior',s.t<an&&s.hi.some(h=>Math.abs(h-s.t)<.2),s.t.toFixed(1)+' s');
+await p.evaluate(()=>ggPeli.sc.scrollTop+=600);await D(700);s=await e();di('la rueda mueve la película',s.y>0);
+await p.setViewport({width:300,height:480});await D(1500);s=await e();di('girar el móvil redimensiona',s.w/s.h<.75,s.w+'×'+s.h);
+await p.setViewport({width:480,height:300});await D(1200);
+await p.evaluate(()=>[...document.querySelectorAll('button,a')].find(x=>x.offsetParent&&/^Volver$/.test(x.textContent.trim())).click());s=await espera(s=>!s.ha&&s.oc!==false);di('volver sale y apaga el plató',!s.ha&&s.oc!==false);await D(1500);
+await entra(0);s=await espera(s=>s.on&&s.t>.6&&!s.oc);di('vuelve a entrar desde el principio',s.on&&s.t<9,s.t.toFixed(1)+' s');
+await p.evaluate(()=>[...document.querySelectorAll('button,a')].find(x=>x.offsetParent&&/^Volver$/.test(x.textContent.trim())).click());await espera(s=>!s.ha);await D(1500);await entra(1);s=await espera(s=>s.on&&s.t>.5);di('otro apartado sigue funcionando',s.on&&s.ha!=='#trayectoria',s.ha+' '+s.fin.toFixed(0)+' s');
+di('sin errores',!E.length,E.slice(0,3).join(' | '));await b.close();process.exit(mal?1:0);

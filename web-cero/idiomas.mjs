@@ -42,6 +42,7 @@ export const T=[
 ["'Un año aprendiendo de los grandes.'","'Un any aprenent dels grans.'","'A year learning from the greats.'"],
 ["t:['*Máster.'],s:'Administración de negocios gastronómicos.|CETT.'","t:['*Màster.'],s:'Administració de negocis gastronòmics.|CETT.'","t:['*Master’s.'],s:'Food business management.|CETT.'"],
 ["t:['Cursos','*sin parar.'],s:'Entre título y título, uno detrás de otro.'","t:['Cursos','*sense parar.'],s:'Entre títol i títol, un rere l’altre.'","t:['Courses,','*non-stop.'],s:'Between one diploma and the next, one after another.'"],
+["aqui:'Aquí empieza todo'","aqui:'Aquí comença tot'","aqui:'This is where it starts'"],
 ["['Pastelería','Cocina de vanguardia','Eventos','Gestión','Producto','Equipos','Costes','Procesos']","['Pastisseria','Cuina d’avantguarda','Esdeveniments','Gestió','Producte','Equips','Costos','Processos']","['Pastry','Avant-garde cuisine','Events','Management','Produce','Teams','Costs','Processes']"],
 ["'cógelos|y lánzalos'","'agafa’ls|i llança’ls'","'grab them|and throw'"],
 ["ETI=['Hace','Formación','Formación','Prácticas','Números','Cursos','Emprender','Covid','El local','El cambio','Del 22 al 26','Tres vías','Hoy','']","ETI=['Fa','Formació','Formació','Pràctiques','Números','Cursos','Emprendre','Covid','El local','El canvi','Del 22 al 26','Tres vies','Avui','']","ETI=['','Training','Training','Placements','Numbers','Courses','On my own','Covid','The place','The change','2022 to 2026','Three paths','Today','']"],
