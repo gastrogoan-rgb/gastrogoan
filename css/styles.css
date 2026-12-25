@@ -8263,3 +8263,20 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
   #business-select-screen .bs-group-header{padding-left:12px;padding-right:10px;gap:6px}
   #business-select-screen .bs-group-header .bs-item-name{min-width:0}
 }
+
+/* Entradas y salidas de efectivo en la ventana de Caja (25/12) */
+.cj-movs{margin:16px 0;padding:12px 0;border-top:1px solid var(--line,#E7E2D9);border-bottom:1px solid var(--line,#E7E2D9)}
+.cj-tit{font-size:14px;margin:0 0 8px}
+.cj-lista{list-style:none;margin:0 0 8px;padding:0}
+.cj-lista li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line,#E7E2D9)}
+.cj-que{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.cj-que b{display:block;font-weight:600;font-size:14px}
+.cj-que small{font-size:12px;color:var(--muted)}
+.cj-imp{font-family:var(--mono);font-size:14px;white-space:nowrap}
+.cj-suma{font-size:13px;margin:0 0 8px;text-align:right}
+.cj-bot{display:flex;flex-wrap:wrap;gap:8px}
+.cj-movs .btn{min-height:36px;min-width:36px}
+.cj-form{display:grid;grid-template-columns:minmax(90px,130px) 1fr auto;gap:10px;align-items:end;margin-top:10px}
+.cj-form .field{margin:0;min-width:0}
+.cj-form .pr-ayuda{grid-column:1/-1;margin:0}
+@media (max-width:520px){.cj-form{grid-template-columns:1fr}}

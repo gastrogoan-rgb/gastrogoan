@@ -428,6 +428,7 @@ lanzar; node test/ventas-coherentes.mjs > "$SALIDA/ventas-coherentes.txt" 2>&1 &
 lanzar; node test/cocina-unidades.mjs > "$SALIDA/cocina-unidades.txt" 2>&1 & PCOCU=$!
 lanzar; node test/compras-historico.mjs > "$SALIDA/compras-historico.txt" 2>&1 & PCOMH=$!
 lanzar; node test/tpv-juntar-dividir.mjs > "$SALIDA/tpv-juntar-dividir.txt" 2>&1 & PTPVJ=$!
+lanzar; node test/caja-movimientos.mjs > "$SALIDA/caja-movimientos.txt" 2>&1 & PCJMV=$!
 lanzar; node test/pin-freno.mjs > "$SALIDA/pin-freno.txt" 2>&1 & PFREN=$!
 lanzar; node test/tablas-oficiales.mjs > "$SALIDA/tablas-oficiales.txt" 2>&1 & PTABL=$!
 lanzar; ANCHO=360 node test/ventanas-todas.mjs > "$SALIDA/ventanas-todas-360.txt" 2>&1 & PVT360=$!
@@ -843,6 +844,7 @@ espera $PMNML "Mi Negocio: mesas sin repetir, zonas que se juntan, reservas avis
 espera $PVCOH "Ventas hoy, margen, camarero, cliente y Panel: la misma cifra, sin anulados ni propina" "$SALIDA/ventas-coherentes.txt" "Ventas coherentes: todos los casos pasaron"
 espera $PTPVU "TPV: añadir y quitar unidades (menús, pagado online, hora feliz, cupo, cocina y raciones)" "$SALIDA/tpv-unidades.txt" "todos los casos de unidades de la comanda pasaron"
 espera $PREMA "Remates de la auditoría: Panel compara lo comparable, formatos, recordatorios, Mi Negocio, comanda legible, contadores de dos aparatos y demo" "$SALIDA/remates-auditoria.txt" "todos los casos pasaron"
+espera $PCJMV "Caja: entradas y salidas de efectivo, que explican el cajón y entran en un cierre y solo en uno" "$SALIDA/caja-movimientos.txt" "Entradas y salidas de caja, en verde"
 espera $PFREN "Freno a los intentos de PIN: 5 fallos seguidos y espera de 30 s que se dobla (tope 5 min) en los nueve campos donde se teclea un PIN; por persona y aparato, aguanta recargar y cambios de hora, y nunca para el servicio" "$SALIDA/pin-freno.txt" "freno a los intentos de PIN"
 espera $PTABL "Tablas oficiales por año: 2026 y 2027 cada una con lo suyo (salario mínimo, cotizaciones, retenciones, módulos, difícil justificación, 130 al 19 %), el aviso nombra lo que falta, y las nóminas pasan solas al año nuevo sin mover los meses de antes" "$SALIDA/tablas-oficiales.txt" "las tablas oficiales van cada una con su año"
 espera $PTECL "Teclado del móvil abierto: la pantalla útil se queda en ~45 % y aun así se puede terminar (llegar al botón de guardar) cualquier formulario" "$SALIDA/teclado.txt" "con el teclado abierto se puede terminar cualquier formulario"

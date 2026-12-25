@@ -10072,6 +10072,7 @@ async function archiveOldData(){
   DB.sales = DB.sales.filter(s => !salesIds.has(s.id));
   DB.reservations = DB.reservations.filter(r => !reservationIds.has(r.id));
   DB.cashClosures = DB.cashClosures.filter(c => !cashClosureIds.has(c.id));
+  DB.cashMoves = (DB.cashMoves || []).filter(m => !(m.cierreId && cashClosureIds.has(m.cierreId)));   // van dentro de su cierre (movimientos), que es lo que se descarga
   DB.purchaseOrders = DB.purchaseOrders.filter(o => !purchaseOrderIds.has(o.id));
   if(sales.length && (!DB.business.archivadoHasta || DB.business.archivadoHasta < before)) DB.business.archivadoHasta = before;
   saveDB();

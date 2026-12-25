@@ -223,7 +223,78 @@ function avisoCuentasDivididasSinCerrarHtml(){
   const total = roundMoney(l.reduce((s,x) => s + x.cobrado, 0));
   return `<div class="gg-aviso" id="closure-split-aviso" style="background:#FBEFEA;border:1px solid #C9694B;padding:10px 12px;margin:10px 0;font-size:13px"><b>${gl({es:'Hay cuentas divididas a medias', ca:'Hi ha comptes dividits a mitges', en:'Split bills still open'})} (${l.length})</b><br>${gl({es:`Ya se han cobrado ${fmtMoney(total)} en partes sueltas, pero esas cuentas no están cerradas y no entran en este cierre. Termina de cobrarlas o ese dinero saldrá en el siguiente.`, ca:`Ja s'han cobrat ${fmtMoney(total)} en parts, però aquests comptes no estan tancats i no entren en aquest tancament.`, en:`${fmtMoney(total)} was already collected in separate parts, but those bills are not closed and are not in this closure.`})}</div>`;
 }
+/* ===== ENTRADAS Y SALIDAS DE EFECTIVO (25/12, auditoría) =====
+   Pagar el pan con dinero del cajón, meter cambio o llevarse la recaudación a media tarde no se podía apuntar en ninguna parte: el arqueo decía «falta dinero»,
+   mandaba el aviso al dueño y el descuadre quedaba para siempre en el historial con el nombre de quien cerró.
+   · Se apuntan en la misma ventana de Caja y se guardan al momento, aunque luego no se cierre: a las 12 se paga el pan y a las 17 se cierra.
+   · Llevan `cierreId` como las ventas (misma regla: hoy y el último día vendido), así cada una cuenta en un cierre y solo en uno.
+   · NO son un gasto ni un ingreso: solo explican el cajón. La compra se registra donde siempre; si no, contaría dos veces. */
+function movimientosCajaPendientes(){
+  const today = todayStr(), ayer = diaDeCajaAnterior(today);
+  return (DB.cashMoves || []).filter(m => m && !m.cierreId && (m.fecha === today || m.fecha === ayer)).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+}
+function sumaMovimientosCaja(lista){
+  return roundMoney((lista || []).reduce((s, m) => s + (m.tipo === 'entrada' ? 1 : -1) * (Number(m.importe) || 0), 0));
+}
+let cajaMovForm = '';   // '' | 'salida' | 'entrada'
+function cajaMovimientosHtml(){
+  const lista = movimientosCajaPendientes(), suma = sumaMovimientosCaja(lista);
+  const btn = (tipo, ic, txt) => `<button type="button" class="btn btn-fino${cajaMovForm === tipo ? ' is-on' : ''}" aria-expanded="${cajaMovForm === tipo}" onclick="cajaMovAbrir('${tipo}')"><i class="ti ${ic}"></i> ${escapeHtml(txt)}</button>`;
+  return `
+    <h3 class="cj-tit"><i class="ti ti-arrows-exchange"></i> ${escapeHtml(gl({es:'Dinero que ha entrado o salido del cajón', ca:'Diners que han entrat o sortit del calaix', en:'Cash put in or taken out of the drawer'}))}</h3>
+    ${lista.length ? `<ul class="cj-lista">${lista.map(m => `
+      <li><span class="cj-que"><b>${escapeHtml(m.motivo || '—')}</b><small>${escapeHtml(fmtDateTime(new Date(m.createdAt)))}${m.responsableNombre ? ' · ' + escapeHtml(m.responsableNombre) : ''}</small></span>
+        <span class="cj-imp">${m.tipo === 'entrada' ? '+' : '−'}${fmtMoney(m.importe)}</span>
+        <button type="button" class="btn btn-sm btn-icon" aria-label="${escapeHtml(gl({es:'Quitar este apunte', ca:'Treure aquest apunt', en:'Remove this entry'}))}" onclick="cajaMovQuitar('${escapeJsAttr(m.id)}')"><i class="ti ti-x"></i></button></li>`).join('')}</ul>
+      ${lista.length > 1 ? `<p class="cj-suma">${escapeHtml(gl({es:'En total', ca:'En total', en:'Overall'}))}: <b>${suma > 0 ? '+' : suma < 0 ? '−' : ''}${fmtMoney(Math.abs(suma))}</b></p>` : ''}` : ''}
+    <div class="cj-bot">${btn('salida', 'ti-arrow-up-right', gl({es:'Sacar dinero', ca:'Treure diners', en:'Take cash out'}))}${btn('entrada', 'ti-arrow-down-left', gl({es:'Meter dinero', ca:'Posar diners', en:'Put cash in'}))}</div>
+    ${cajaMovForm ? `
+    <div class="cj-form">
+      <div class="field"><label for="cj-importe">${escapeHtml(gl({es:'Importe', ca:'Import', en:'Amount'}))}</label><input type="text" inputmode="decimal" id="cj-importe" autocomplete="off" placeholder="0,00"></div>
+      <div class="field"><label for="cj-motivo">${escapeHtml(cajaMovForm === 'salida' ? gl({es:'Para qué', ca:'Per a què', en:'What for'}) : gl({es:'De dónde viene', ca:'D\'on ve', en:'Where it comes from'}))}</label>
+        <input type="text" id="cj-motivo" maxlength="80" autocomplete="off" placeholder="${escapeHtml(cajaMovForm === 'salida' ? gl({es:'Pan, hielo, me llevo la recaudación…', ca:'Pa, gel, m\'emporto la recaptació…', en:'Bread, ice, banking the takings…'}) : gl({es:'Cambio del banco…', ca:'Canvi del banc…', en:'Change from the bank…'}))}" onkeydown="if(event.key==='Enter'){event.preventDefault();cajaMovGuardar();}"></div>
+      <button type="button" class="btn btn-primary" onclick="cajaMovGuardar()">${escapeHtml(gl({es:'Apuntar', ca:'Apuntar', en:'Record'}))}</button>
+      ${cajaMovForm === 'salida' ? `<p class="pr-ayuda">${escapeHtml(gl({es:'Solo cuadra el cajón, no es un gasto: si es una compra, regístrala también en Compras o en Gastos.', ca:'Només quadra el calaix, no és una despesa: si és una compra, registra-la també a Compres o a Despeses.', en:'This only balances the drawer, it is not an expense: if it is a purchase, record it in Purchasing or Expenses too.'}))}</p>` : ''}
+    </div>` : ''}`;
+}
+function cajaMovPintar(){
+  const box = document.getElementById('closure-movs'); if(!box) return;
+  box.innerHTML = cajaMovimientosHtml();
+  updateClosureDiffPreview();
+}
+function cajaMovAbrir(tipo){
+  cajaMovForm = cajaMovForm === tipo ? '' : tipo;
+  cajaMovPintar();
+  document.getElementById('cj-importe')?.focus();
+}
+function cajaMovGuardar(){
+  const importe = leerImporteCierre(document.getElementById('cj-importe')?.value), motivo = (document.getElementById('cj-motivo')?.value || '').trim();
+  if(!(importe > 0)){ showToast(gl({es:'Escribe un importe mayor que 0.', ca:'Escriu un import més gran que 0.', en:'Enter an amount above 0.'})); document.getElementById('cj-importe')?.focus(); return; }
+  if(importe > 100000){ showToast(gl({es:'Revisa el importe: es demasiado grande.', ca:'Revisa l\'import: és massa gran.', en:'Check the amount: it is too large.'})); return; }
+  if(!motivo){ showToast(cajaMovForm === 'salida' ? gl({es:'Escribe para qué se saca: es lo que explica el arqueo.', ca:'Escriu per a què es treu: és el que explica l\'arqueig.', en:'Say what it is for: that is what explains the cash count.'}) : gl({es:'Escribe de dónde viene.', ca:'Escriu d\'on ve.', en:'Say where it comes from.'})); document.getElementById('cj-motivo')?.focus(); return; }
+  const authorId = getChatAuthor(), m = {id: genId(), tipo: cajaMovForm === 'entrada' ? 'entrada' : 'salida', importe: roundMoney(importe), motivo, fecha: todayStr(), createdAt: new Date().toISOString(),
+    responsableId: authorId === 'owner' ? null : authorId, responsableNombre: getChatAuthorName(authorId)};
+  if(!Array.isArray(DB.cashMoves)) DB.cashMoves = [];
+  DB.cashMoves.push(m);
+  logAudit('cash_close', (m.tipo === 'salida' ? gl({es:'Sacó del cajón ', ca:'Va treure del calaix ', en:'Took out of the drawer '}) : gl({es:'Metió en el cajón ', ca:'Va posar al calaix ', en:'Put in the drawer '})) + fmtMoney(m.importe) + ' · ' + motivo);
+  cajaMovForm = '';
+  saveDB(); cajaMovPintar();
+  showToast(m.tipo === 'salida' ? gl({es:'Salida de caja apuntada', ca:'Sortida de caixa apuntada', en:'Cash out recorded'}) : gl({es:'Entrada de caja apuntada', ca:'Entrada de caixa apuntada', en:'Cash in recorded'}));
+}
+async function cajaMovQuitar(id){
+  const m = (DB.cashMoves || []).find(x => String(x.id) === String(id)); if(!m || m.cierreId) return;
+  DB.cashMoves = DB.cashMoves.filter(x => x !== m);
+  logAudit('cash_close', gl({es:'Quitó el apunte de caja ', ca:'Va treure l\'apunt de caixa ', en:'Removed the cash entry '}) + (m.tipo === 'salida' ? '−' : '+') + fmtMoney(m.importe) + ' · ' + (m.motivo || ''));
+  saveDB(); cajaMovPintar();
+  showToast(gl({es:'Apunte quitado', ca:'Apunt tret', en:'Entry removed'}));
+}
+// El fondo de cambio suele ser siempre el mismo: se propone el del último cierre que lo puso, a la vista y editable.
+function fondoCajaHabitual(){
+  const c = [...(DB.cashClosures || [])].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))[0];
+  return c && c.fondoInicial > 0 ? c.fondoInicial : 0;
+}
 function openCashClosureModal(){
+  cajaMovForm = '';
   const {desde, hasta} = getCashClosurePeriod();
   const sales = getSalesForClosure();
   const {totales, total, ticketCount} = computeClosureTotals(sales);
@@ -266,7 +337,8 @@ function openCashClosureModal(){
       </table>
     </div>` : ''}
     ${platforms.length ? cierrePlataformasHtml(platforms) : ''}
-    <div class="field"><label>${t('label.initialCashFund')}</label><input type="number" id="closure-fondo" step="0.01" value="0" oninput="updateClosureDiffPreview()"></div>
+    <div id="closure-movs" class="cj-movs">${cajaMovimientosHtml()}</div>
+    <div class="field"><label for="closure-fondo">${t('label.initialCashFund')}</label><input type="number" id="closure-fondo" step="0.01" value="${fondoCajaHabitual()}" oninput="updateClosureDiffPreview()"></div>
     <div class="field">
       <label>${t('label.cashCounted')}</label>
       <p style="font-size:12px;color:var(--muted);margin:0 0 8px">${t('label.cashCountHint')}</p>
@@ -406,7 +478,7 @@ function updateClosureDiffPreview(){
   const fondo = parseFloat(document.getElementById('closure-fondo').value) || 0;
   const contadoEl = document.getElementById('closure-contado');
   const contadoRaw = contadoEl.value;
-  const esperado = fondo + efectivo;
+  const esperado = roundMoney(fondo + efectivo + sumaMovimientosCaja(movimientosCajaPendientes()));
   const box = document.getElementById('closure-diff-preview');
   if(contadoRaw === ''){
     box.textContent = `${t('label.expectedCash')}: ${fmtMoney(esperado)}`;
@@ -549,7 +621,8 @@ function performCashClosureConCandado(lock){
   const fondoInicial = parseFloat(document.getElementById('closure-fondo').value) || 0;
   const contadoRaw = document.getElementById('closure-contado').value;
   const efectivoContado = contadoRaw === '' ? null : (parseFloat(contadoRaw) || 0);
-  const efectivoEsperado = fondoInicial + (totales['Efectivo']||0);
+  const movs = movimientosCajaPendientes();
+  const efectivoEsperado = roundMoney(fondoInicial + (totales['Efectivo']||0) + sumaMovimientosCaja(movs));
   const diferencia = efectivoContado === null ? null : roundMoney(efectivoContado - efectivoEsperado);
   const notas = document.getElementById('closure-notas').value.trim();
   const desde = document.getElementById('closure-desde').value;
@@ -604,6 +677,7 @@ function performCashClosureConCandado(lock){
     anulaciones: voids,
     platformSales, platformTotal: roundMoney(platformSales.reduce((a,x)=>a+x.total,0)),
     fondoInicial, efectivoEsperado, efectivoContado, diferencia, notas, warnings,
+    movimientos: movs.map(m => ({tipo: m.tipo, importe: m.importe, motivo: m.motivo, createdAt: m.createdAt, responsableNombre: m.responsableNombre || ''})),
     responsableId, responsableNombre,
     createdAt: new Date().toISOString()
   };
@@ -619,6 +693,7 @@ function performCashClosureConCandado(lock){
      venta que llega tarde simplemente entra en el PRÓXIMO cierre que se
      haga, sin más condición que no tener cierre asignado todavía. */
   sales.forEach(s => { s.cierreId = closure.id; });
+  movs.forEach(m => { m.cierreId = closure.id; });
   // Sin esto, la venta agregada de cada liquidación de plataforma (arriba)
   // se creaba DESPUÉS de capturar `sales` para este cierre, así que nunca
   // recibía cierreId — getSalesForClosure() la volvía a coger entera en el
@@ -695,6 +770,7 @@ function printCashClosure(closure){
     <h2>${t('label.cash')}</h2>
     <table><tbody>
       <tr><td>${t('label.initialFund')}</td><td class="pr-num">${fmtMoney(closure.fondoInicial)}</td></tr>
+      ${(closure.movimientos || []).map(m => `<tr><td>${escapeHtml(m.motivo || '—')}<div class="pr-note">${escapeHtml(fmtDateTime(new Date(m.createdAt)))}${m.responsableNombre ? ' · ' + escapeHtml(m.responsableNombre) : ''}</div></td><td class="pr-num">${m.tipo === 'entrada' ? '+' : '−'}${fmtMoney(m.importe)}</td></tr>`).join('')}
       <tr><td>${t('label.expectedCash')}</td><td class="pr-num">${fmtMoney(closure.efectivoEsperado)}</td></tr>
       ${diffHtml}
     </tbody></table>

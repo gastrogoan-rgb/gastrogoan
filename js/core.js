@@ -8037,6 +8037,7 @@ const ARRAYS_CON_LAPIDA = new Set([
      el empleado/cliente/receta/ingrediente/reserva/pedido restaurado. */
   'trash',
   'mermas',   // 25/12: una merma anulada (anularMerma) volvía desde la otra tablet y el gasto con ella
+  'cashMoves',   // 25/12: una salida de caja apuntada por error y quitada no puede volver y descuadrar el arqueo
 ]);
 // Mismo fallo que ARRAYS_CON_LAPIDA, pero para arrays que no cuelgan
 // directamente de DB sino de un objeto anidado (DB.ge.fijos/variables/capex):
@@ -8229,6 +8230,8 @@ const MERGEABLE_ARRAYS = new Set([
   'giftVouchers',
   // GG-053: los historiales de ajustes de Stock y de Personal los alimenta cualquier tablet; sin fusión por id (sus entradas llevan `id`) el del último aparato en subir borraba las entradas del otro.
   'stockLog', 'personalLog',
+  // 25/12: entradas y salidas de efectivo del cajón; las apunta cualquier tablet de sala.
+  'cashMoves',
   // GG-033/GG-068: dinero cobrado a gestionar a mano (pagos sin pedido, líneas pagadas anuladas): cada aparato añade los suyos y, sin fusión por id, uno pisaba al otro.
   'unmatchedOnlinePayments'
 ]);
@@ -14788,7 +14791,8 @@ function defaultData(){
     tables: [],
     tpvOrders: [],
     sales: [],
-    cashClosures: [], // {id, fecha, desde, hasta, totales:{Efectivo,Tarjeta,Otro}, total, ticketCount, fondoInicial, efectivoEsperado, efectivoContado, diferencia, notas, createdAt}
+    cashClosures: [], // {id, fecha, desde, hasta, totales:{Efectivo,Tarjeta,Otro}, total, ticketCount, fondoInicial, efectivoEsperado, efectivoContado, diferencia, notas, movimientos, createdAt}
+    cashMoves: [],       // {id, tipo:'salida'|'entrada', importe, motivo, fecha, createdAt, responsableId, responsableNombre, cierreId} — efectivo que entra o sale del cajón sin ser una venta
     employees: [],       // {id, name, rol, color, pin, pinChanged}
     shifts: {},          // { employeeId: ['','','','','','',''] }
     turnos: [],          // {id, employeeId, fecha, tipo:'M'|'T'|'P'|'D'|'C', entrada, salida, notas, origen:'fijo'|undefined}
