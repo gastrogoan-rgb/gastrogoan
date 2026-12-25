@@ -1,7 +1,7 @@
 {
  "meta": {
   "proyecto": "GastroGoan",
-  "actualizado": "2026-12-12T15:32:09",
+  "actualizado": "2026-12-25T23:50:43",
   "faseActual": "F15 Reparaciones (tanda A)",
   "objetivo": "Llevar GastroGoan al máximo nivel de preparación comercial demostrable con evidencias.",
   "veredicto": "NO preparado para comercialización general. P0 abiertos: GG-049 (edición local que se pierde en silencio al recargar sin conexión, DEMOSTRADO), GG-015 (suplantación de dueño, DEMOSTRADO), GG-076 (cifrado de datos de clientes anulable), GG-002 (datos del cliente). Reparados: XSS en la app del dueño y en la web pública.",
@@ -671,13 +671,14 @@
     "js/core.js",
     "js/ventas-nube.js"
    ],
-   "evidencia": "test/cobro-misma-mesa.mjs en verde; emulador pendiente",
+   "evidencia": "25/12: test/emulador/cobro.mjs 4/4. Dos cobros a la vez quedan en dos ventas y el duplicado se avisa como crítico.",
    "causa": "mergeArraysById fundía dos ventas con el mismo id.",
    "riesgo": "Venta perdida en silencio.",
    "solucionPrevista": "Repetir test/emulador/cobro.mjs y resolver el caso 3.",
    "solucionAplicada": "ventaIdBase (26/11)",
    "pruebas": "test/cobro-misma-mesa.mjs",
-   "estado": "EN VALIDACIÓN"
+   "estado": "VALIDADO",
+   "actualizado": "2026-12-25T23:50:31"
   },
   {
    "titulo": "Control Center: el panel no cargaba los datos en el visor de claude.ai (sin pestañas)",
@@ -1732,12 +1733,13 @@
    "archivos": [
     "js/core.js"
    ],
-   "evidencia": "Repetición con el arreglo (test/emulador/sync-escenarios.mjs, 2/12, dos aparatos reales y reglas reales): S2 (sin recargar): A edita el ingrediente i1 sin red, B edita i2 con red, A reconecta: queda i1 de A pero el cambio de B en i2 se PIERDE (A i2=Cebolla, no «Cebolla-B»), en los dos modos de ventas. El arreglo de GG-049 no lo cubre: no es un problema del arranque sino de subir el bloque entero (flushCloudSync hace update() por bloque).",
+   "evidencia": "25/12: test/emulador/sync-escenarios.mjs, S2 (tres variantes) conserva las dos ediciones; subida-comprobada.mjs 20/20.",
    "riesgo": "Dos aparatos que trabajan a la vez en cosas distintas del mismo bloque (ingredientes, carta…) se pisan al reconectar uno de ellos. Las ventas, pedidos y reservas no (tienen id propio y ventas una a una).",
    "solucionPrevista": "Sincronizar por registro (hijo por id) en los bloques editables, o fusionar con la nube justo antes de subir. Es un cambio estructural: se diseña en F14.",
-   "estado": "CON INCIDENCIAS",
+   "estado": "VALIDADO",
    "id": "GG-083",
-   "fecha": "2026-12-02T23:53:24"
+   "fecha": "2026-12-02T23:53:24",
+   "actualizado": "2026-12-25T23:50:31"
   },
   {
    "titulo": "La prueba «puesta a punto del negocio» falla a veces bajo carga (siembra asíncrona del catálogo): 0 ingredientes a la hora de contar",
@@ -1760,12 +1762,13 @@
    "archivos": [
     "test/emulador/plan360-sync.mjs"
    ],
-   "evidencia": "Repetida con el emulador limpio, CON y SIN el arreglo de GG-049 (9 correctas y 2 fallos en las dos): ya fallaba antes. Probable causa: desde el 25/11 los datos del coach salen del código y viven en coachConfig de la plataforma (solo admin); el emulador de la prueba no los siembra.",
+   "evidencia": "25/12: test/emulador/run.sh completo, 167 comprobaciones y ningún fallo (incluye plan360-sync.mjs).",
    "riesgo": "Una prueba rota enseña a ignorar la suite. HIPÓTESIS aparte a comprobar con el dueño: que en producción el texto del contrato firmado SÍ lleve los datos del coach.",
    "solucionPrevista": "Sembrar coachConfig en la prueba o ajustar su expectativa; comprobar un contrato real firmado.",
-   "estado": "EN ANÁLISIS",
+   "estado": "VALIDADO",
    "id": "GG-085",
-   "fecha": "2026-12-03T01:47:02"
+   "fecha": "2026-12-03T01:47:02",
+   "actualizado": "2026-12-25T23:50:32"
   },
   {
    "titulo": "El arnés de emulador reutiliza un emulador anterior que sigue vivo y arrastra datos de pasadas previas (el vaciado falla con 401)",
@@ -1775,12 +1778,13 @@
     "test/emulador/run.sh",
     "test/emulador/sync-real.mjs"
    ],
-   "evidencia": "2-3/12: tras cortarse una ejecución quedó un emulador zombi en los puertos 9000/9099; las ejecuciones siguientes lo reutilizaron y sync-real falló 4/4 por una lápida de la pasada anterior. «no se pudo vaciar demo-gastrogoan 401» sale en cada ejecución. Con el emulador limpio: 3/3 en verde.",
+   "evidencia": "25/12: run.sh cierra su emulador al salir y se niega a arrancar si hay otro en el puerto 9000.",
    "riesgo": "Falsos fallos (y falsos verdes) en la suite.",
    "solucionPrevista": "run.sh debe matar cualquier emulador anterior al empezar y vaciar con el token de administrador (como ya hace cobro.mjs).",
-   "estado": "EN ANÁLISIS",
+   "estado": "REPARADO",
    "id": "GG-086",
-   "fecha": "2026-12-03T01:47:02"
+   "fecha": "2026-12-03T01:47:02",
+   "actualizado": "2026-12-25T23:50:32"
   },
   {
    "id": "GG-087",
@@ -1801,15 +1805,16 @@
    "id": "GG-088",
    "titulo": "La prueba de emulador espejo-sesion.mjs es inestable: «Firebase no se inicializó en la página (ni tras 60 s)» en ~50 % de las ejecuciones aisladas",
    "gravedad": "P3",
-   "estado": "EN ANÁLISIS",
+   "estado": "VALIDADO",
    "modulo": "Pruebas",
    "archivos": [
     "test/emulador/espejo-sesion.mjs"
    ],
-   "evidencia": "3/12: falla igual sobre origin/main sin mis cambios (3 de 3 en un worktree limpio, en modo SOLO) y pasa otras veces; en la suite completa pasó en una ejecución y falló en otra. No es una regresión del producto; es la espera del SDK por localhost:8951 y la sesión. Declarado y no ocultado: en la suite del 3/12 tarde faltan sus 3 comprobaciones.",
+   "evidencia": "25/12: test/emulador/run.sh completo, 167 comprobaciones y ningún fallo (incluye espejo-sesion.mjs).",
    "riesgo": "Una prueba de la sonda de reglas (GG-xxx del 17/11) deja de vigilar a veces.",
    "solucionPrevista": "Esperar a que la app arranque Firebase con un reintento y diagnosticar por qué no inicializa (¿hay carrera entre el login del propietario sembrado y comprobarVigenciaDelAcceso?).",
-   "fecha": "2026-12-03T11:04:16"
+   "fecha": "2026-12-03T11:04:16",
+   "actualizado": "2026-12-25T23:50:32"
   },
   {
    "id": "GG-089",
@@ -2058,10 +2063,11 @@
    "archivos": [
     "js/core.js"
    ],
-   "evidencia": "Auditoría 9/12 (A1-A4, C y verificación B). Tanda 3: anotarLapidas antes de fundir y lápidas en disco; escenario T3-N1 del emulador. Publicado 10/12 09:39.",
-   "estado": "EN VALIDACIÓN",
+   "evidencia": "25/12: test/emulador/borrar-en-dos.mjs 9/9 y recuperar-borrado.mjs 13/13.",
+   "estado": "VALIDADO",
    "id": "GG-107",
-   "fecha": "2026-12-10T09:43:33"
+   "fecha": "2026-12-10T09:43:33",
+   "actualizado": "2026-12-25T23:50:32"
   },
   {
    "titulo": "Una línea de comanda anulada reaparece cuando cocina sube el bloque tpvOrders",
@@ -2169,10 +2175,11 @@
    "archivos": [
     "js/core.js"
    ],
-   "evidencia": "Auditoría 9/12 (A1-A4, C y verificación B). Tanda 3 lo deja sin cubrir en el caso de dos aparatos simultáneos sin red; las altas con red sí se fusionan.",
-   "estado": "CON INCIDENCIAS",
+   "evidencia": "25/12: sync-escenarios.mjs S6b, se conservan los dos premios.",
+   "estado": "VALIDADO",
    "id": "GG-115",
-   "fecha": "2026-12-10T09:43:33"
+   "fecha": "2026-12-10T09:43:33",
+   "actualizado": "2026-12-25T23:50:32"
   },
   {
    "titulo": "CSP con 'unsafe-inline', coaching360 escribible por cualquier sesión anónima y tenantLookup de primer escritor: el XSS sigue sin barrera de defensa en profundidad",
@@ -2194,10 +2201,11 @@
    "archivos": [
     "js/core.js"
    ],
-   "evidencia": "Auditoría 9/12 (A1-A4, C y verificación B). Decisión del dueño pendiente: se mantiene el diseño acordado.",
+   "evidencia": "25/12: la parte de GGGG está resuelta (retirado; freno al PIN: test/pin-freno.mjs 26/26, recuperacion-acceso.mjs 15/15). Queda la entrada de emergencia de 24 h, renovable sin tope.",
    "estado": "CON INCIDENCIAS",
    "id": "GG-117",
-   "fecha": "2026-12-10T09:43:34"
+   "fecha": "2026-12-10T09:43:34",
+   "actualizado": "2026-12-25T23:50:43"
   },
   {
    "titulo": "VeriFactu: número de ticket consumido por el aparato que pierde la fusión y envío duplicado entre aparatos",
@@ -2230,10 +2238,11 @@
    "archivos": [
     "servidor/fase1/"
    ],
-   "evidencia": "Decisión del dueño 10/12: urgente.",
-   "estado": "NO INICIADO",
+   "evidencia": "Preparado y probado en local (servidor/fase2, test/failover-dns.mjs); falta crear el segundo servidor y el DNS: lo decide el dueño.",
+   "estado": "EN VALIDACIÓN",
    "id": "GG-120",
-   "fecha": "2026-12-10T15:26:34"
+   "fecha": "2026-12-10T15:26:34",
+   "actualizado": "2026-12-25T23:50:32"
   },
   {
    "titulo": "Prueba de carga bruta: 3.000 licencias x 15 usuarios activos (sincronización, conexiones Firebase, reservas, cobros) sin problemas",
@@ -2242,10 +2251,11 @@
    "archivos": [
     "test/emulador/"
    ],
-   "evidencia": "Pedido del dueño 10/12.",
-   "estado": "NO INICIADO",
+   "evidencia": "docs/PRUEBA-DE-CARGA.md: modelo y banco ejecutados a escala pequeña; la escala completa no se ha ejecutado.",
+   "estado": "EN VALIDACIÓN",
    "id": "GG-121",
-   "fecha": "2026-12-10T15:26:34"
+   "fecha": "2026-12-10T15:26:34",
+   "actualizado": "2026-12-25T23:50:32"
   },
   {
    "titulo": "Recibo domiciliado de proveedores: indicar cuándo se pasa el cargo; el aviso de pago solo si es transferencia",
@@ -2276,10 +2286,11 @@
    "gravedad": "P1",
    "modulo": "Calidad",
    "archivos": [],
-   "evidencia": "Pedido del dueño 10/12: hacerla juntos, otra pasada completa.",
-   "estado": "NO INICIADO",
+   "evidencia": "25/12: segunda vuelta hecha y publicada (sello 25/12 23:41). Detalle en docs/PENDIENTE-MAESTRO.md y CLAUDE.md. Falta la prueba con aparatos reales.",
+   "estado": "EN VALIDACIÓN",
    "id": "GG-124",
-   "fecha": "2026-12-10T15:48:27"
+   "fecha": "2026-12-10T15:48:27",
+   "actualizado": "2026-12-25T23:50:32"
   },
   {
    "titulo": "Plataforma: 43.605 nodos en gastrogoan/public (solo 4 migrados verificados, 9 solicitudes en total): probable basura o ataque; las reglas dejan a cualquier sesión anónima crear public/{id}/info solo con longitud de id",
@@ -2301,10 +2312,11 @@
     "js/hr.js",
     "js/finance.js"
    ],
-   "evidencia": "Pregunta del dueño 10/12. Hoy el gasto fijo tiene Día de pago (diaPago) que solo alimenta la previsión; la campana solo avisa de facturas de pedidos pendientes.",
-   "estado": "NO INICIADO",
+   "evidencia": "25/12: prueba «Aviso de recibos (GG-126)» de la batería, en verde. Publicado.",
+   "estado": "VALIDADO",
    "id": "GG-126",
-   "fecha": "2026-12-10T17:18:10"
+   "fecha": "2026-12-10T17:18:10",
+   "actualizado": "2026-12-25T23:50:32"
   },
   {
    "titulo": "Objetivos por mes, trimestre y año (ventas, resultado, food cost, tickets) con seguimiento: llevo X de Y, ritmo previsto y semáforo; en Gestión Económica y en el Panel de Control",
@@ -2315,10 +2327,11 @@
     "js/panel.js",
     "js/finance.js"
    ],
-   "evidencia": "Idea del dueño 10/12. Reutilizar las cifras reales ya calculadas (ventas, resultado de la Cuenta de Resultados, food cost objetivo de Tesorería); el objetivo lo pone el dueño y sincroniza como el resto del negocio.",
-   "estado": "NO INICIADO",
+   "evidencia": "25/12: prueba «Objetivos por periodo (GG-127)» de la batería, en verde. Publicado.",
+   "estado": "VALIDADO",
    "id": "GG-127",
-   "fecha": "2026-12-10T17:21:33"
+   "fecha": "2026-12-10T17:21:33",
+   "actualizado": "2026-12-25T23:50:32"
   }
  ],
  "reparaciones": [
