@@ -1,0 +1,16 @@
+# Prueba de la biblioteca: un poco de todo, para comprobar que funciona y ver cómo queda cada pieza.
+from atrezo import *
+inicio(exposicion=.5)
+caja('barra', (2.6, .9, .05), (0, .1, .725), material_ph('oak_veneer_01', barniz=.3), .006); caja('acero', (.9, .5, .004), (.75, -.02, .752), acero(), .001)
+plano('pared', 5, 3, (0, .9, 1.3), (90, 0, 0), material_ph('long_white_tiles', tinte=(.35, .55, .42)))
+sobre((-.95, -.12, .75), -12); plato_lpc((-.62, .12, .75)); copa((-.78, .33, .75)); vela((-.42, .34, .75)); cubierto((-.80, .10, .752)); cubierto((-.44, .10, .752), 0, 'cuchillo'); olivo((-1.18, .02, .75), -20)
+tablet('web-cero/tablet/home790.png', (-.10, .10, .86), (74, 0, 0)); libro((.18, .02, .75), (0, 0, -14)); foto_papel('web-cero/img/truck.webp', .15, (.10, -.26, .752), 8)
+tubo('rail', [(.40, .30, 1.10), (1.2, .30, 1.10)], .006, acero(), suave=False)
+for i, (t, l) in enumerate((('t1', [('MESA 7', 2, 'b'), '-', '1 PESCADO DEL DÍA', '1 TARTA', '-', ('19 MIN', '14:10')]), ('t2', [('1', 2.4, 'b'), ('CLIENTE', 1.6, 'b'), ('MISTERIOSO', 1.6, 'b'), '-', ('DÍA 1', 'SIN AVISAR')]))): tique(l, t, (.52 + i * .13, .29, 1.10), .10, inclina=(-3, 4)[i], arrugado=(.1, .8)[i])
+lampara_calor((.95, .05, 1.12), 18); objeto('wine_bottles_01', (.35, .42, .75), 0); objeto('brass_pan_01', (.80, -.05, .756), 30); objeto('lemon', (.55, -.20, .756)); objeto('hanging_industrial_lamp', (-.6, .2, 1.45), 0, alto=.4)
+guirnalda((-2, .7, 2.0), (2, .7, 2.0), 12, .35); punto_verde((-.02, -.30, .765)); vapor((.80, -.05, .80), .32, .08, 9)
+frase([('Sé lo que es ', 'fina'), ('levantar una persiana', 'gorda')], .075, .008, material('blanco', (.8, .8, .78), .5), pos=(-.1, .88, 1.55), punto=brillo(VERDE_CLARO, 5)); logotipo(.16, .02, brillo(BLANCA, 4), pos=(.0, .86, 1.72))
+c = caja('chapa', (.5, .14, .02), (.75, -.30, .763), acero(.26), .001); graba(c, texto('2012', 'gorda', .12, .03, None, (.75, -.30, .775), (0, 0, 0)))
+area((-1.6, -1.4, 2.2), (0, 0, .8), 60, SOL, .6); area((1.8, -1.0, 1.7), (.4, 0, .9), 22, LUNA, .7)
+camara((0, -2.05, 1.42), (0, .1, .98), 34, (0, 0, .85), 5.6)
+rueda('vela')

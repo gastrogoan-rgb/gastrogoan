@@ -19,7 +19,7 @@ if [ ! -x "$TRABAJO/fbtools/node_modules/.bin/firebase" ]; then
   echo "→ instalando firebase-tools…"
   mkdir -p "$TRABAJO/fbtools"
   echo '{"name":"fbtools","private":true,"version":"1.0.0"}' > "$TRABAJO/fbtools/package.json"
-  (cd "$TRABAJO/fbtools" && npm install firebase-tools >/dev/null 2>&1)
+  (cd "$TRABAJO/fbtools" && npm install firebase-tools@15 >/dev/null 2>&1)
 fi
 if [ ! -f "$TRABAJO/sdk/node_modules/firebase/firebase-app-compat.js" ]; then
   echo "→ bajando el SDK de Firebase desde npm…"

@@ -26,7 +26,7 @@ if [ ! -x "$BASE/fbtools/node_modules/.bin/firebase" ]; then
   echo "→ instalando firebase-tools…"
   mkdir -p "$BASE/fbtools"
   echo '{"name":"fbtools","private":true,"version":"1.0.0"}' > "$BASE/fbtools/package.json"
-  (cd "$BASE/fbtools" && npm install firebase-tools >/dev/null 2>&1)
+  (cd "$BASE/fbtools" && npm install firebase-tools@15 >/dev/null 2>&1)
 fi
 FIREBASE_BIN="$BASE/fbtools/node_modules/.bin/firebase"
 if [ ! -x "$FIREBASE_BIN" ]; then
