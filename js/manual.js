@@ -1516,6 +1516,7 @@ const MANUAL_CHAPTERS = [
 <li><strong>Baja</strong> al cobrar una venta en el TPV: se descuenta de cada ingrediente la cantidad bruta del escandallo (con su merma) por las unidades vendidas. Si el plato lleva una elaboración base, baja el stock de la elaboración. El TPV avisa si no hay stock suficiente para algo que vas a comandar.</li>
 <li><strong>Sube</strong> al marcar un pedido como <strong>Recibido</strong> (solo lo que marcaste como llegado) o al guardar una factura leída con la opción de entrar en el stock.</li>
 <li>Las elaboraciones aparecen solas cuando guardas una elaboración base en el Escandallo (o la crea I+D).</li>
+<li>Al marcar como hecha una <strong>Producción</strong> de una elaboración base (en Distribución del Trabajo), sube la elaboración y bajan sus ingredientes.</li>
 </ul>
 <p>El stock es una estimación: lo que se rompe, se tira o se come el personal no baja solo. Para eso están las mermas y los recuentos.</p>
 <h4>Mermas e historial</h4>
@@ -1539,7 +1540,8 @@ const MANUAL_CHAPTERS = [
 <div class="manual-tip"><i class="ti ti-bulb"></i>Haz un recuento corto cada semana de lo más caro y ajusta con − y +. Cada ajuste queda en el Historial, así sabrás cuánto se te escapa.</div>
 
 <h4>Anotar merma con buscador y en la unidad que usas</h4>
-<p>En <strong>Anotar merma</strong> busca el producto escribiendo (en vez de recorrer la lista entera) y, si se mide en kilos o litros, puedes escribir la cantidad en <strong>gramos</strong>, <strong>centilitros</strong> o <strong>mililitros</strong>: la app la convierte a la unidad del producto para el coste y el stock.</p>`,
+<p>En <strong>Anotar merma</strong> busca el producto escribiendo (en vez de recorrer la lista entera) y, si se mide en kilos o litros, puedes escribir la cantidad en <strong>gramos</strong>, <strong>centilitros</strong> o <strong>mililitros</strong>: la app la convierte a la unidad del producto para el coste y el stock.</p>
+<p>También puedes anotar un <strong>plato ya hecho</strong> que se tira (al final de la lista, en raciones): la app calcula su coste con el escandallo y descuenta los ingredientes.</p>`,
     ca:`<h3>Saber què tens i quan se t'acabarà</h3>
 <p>Estoc porta les existències de cada producte de la teva Mega Llista i de les teves elaboracions, i t'avisa del que és per sota del mínim que fixes tu. No l'has d'actualitzar a mà cada cop que vens o reps alguna cosa: es mou sol amb el TPV i amb Comandes. Cuina i Sala porten cadascuna el seu estoc.</p>
 <h4>El que veus en entrar</h4>
@@ -1561,6 +1563,7 @@ const MANUAL_CHAPTERS = [
 <li><strong>Baixa</strong> en cobrar una venda al TPV: es descompta de cada ingredient la quantitat bruta de l'escandall (amb la seva merma) per les unitats venudes. Si el plat porta una elaboració base, baixa l'estoc de l'elaboració. El TPV avisa si no hi ha prou estoc per a una cosa que vas a comandar.</li>
 <li><strong>Puja</strong> en marcar una comanda com a <strong>Rebuda</strong> (només el que vas marcar com a arribat) o en desar una factura llegida amb l'opció d'entrar a l'estoc.</li>
 <li>Les elaboracions apareixen soles quan deses una elaboració base a l'Escandall (o la crea R+D).</li>
+<li>En marcar com a feta una <strong>Producció</strong> d'una elaboració base (a Distribució de la Feina), puja l'elaboració i baixen els seus ingredients.</li>
 </ul>
 <p>L'estoc és una estimació: el que es trenca, es llença o menja el personal no baixa sol. Per a això hi ha les mermes i els recomptes.</p>
 <h4>Mermes i historial</h4>
@@ -1584,7 +1587,8 @@ const MANUAL_CHAPTERS = [
 <div class="manual-tip"><i class="ti ti-bulb"></i>Fes un recompte curt cada setmana del més car i ajusta amb − i +. Cada ajust queda a l'Historial, així sabràs quant se't escapa.</div>
 
 <h4>Anotar minva amb cercador i en la unitat que fas servir</h4>
-<p>A <strong>Anotar minva</strong> cerca el producte escrivint (en lloc de recórrer la llista sencera) i, si es mesura en quilos o litres, pots escriure la quantitat en <strong>grams</strong>, <strong>centilitres</strong> o <strong>mil·lilitres</strong>: l'app la converteix a la unitat del producte per al cost i l'estoc.</p>`,
+<p>A <strong>Anotar minva</strong> cerca el producte escrivint (en lloc de recórrer la llista sencera) i, si es mesura en quilos o litres, pots escriure la quantitat en <strong>grams</strong>, <strong>centilitres</strong> o <strong>mil·lilitres</strong>: l'app la converteix a la unitat del producte per al cost i l'estoc.</p>
+<p>També pots anotar un <strong>plat ja fet</strong> que es llença (al final de la llista, en racions): l'app calcula el seu cost amb l'escandall i descompta els ingredients.</p>`,
     en:`<h3>Knowing what you have and when it will run out</h3>
 <p>Stock keeps the quantities of every product in your Mega List and of your preparations, and warns you about anything below the minimum you set. You do not have to update it by hand every time you sell or receive something: it moves by itself with the POS and with Orders. Kitchen and Floor each keep their own stock.</p>
 <h4>What you see when you open it</h4>
@@ -1606,6 +1610,7 @@ const MANUAL_CHAPTERS = [
 <li><strong>It goes down</strong> when a sale is paid in the POS: each ingredient loses the gross quantity in the costing (including its waste) times the units sold. If the dish uses a base preparation, the preparation's stock goes down. The POS warns you if there is not enough stock for something you are about to order.</li>
 <li><strong>It goes up</strong> when you mark an order as <strong>Received</strong> (only what you marked as arrived) or when you save a read invoice with the option to add it to stock.</li>
 <li>Preparations appear by themselves when you save a base preparation in Costing (or R&amp;D creates it).</li>
+<li>When a <strong>Production</strong> task for a base preparation is ticked as done (in Work Distribution), the preparation goes up and its ingredients go down.</li>
 </ul>
 <p>Stock is an estimate: what breaks, gets thrown away or is eaten by staff does not go down by itself. That is what waste logs and counts are for.</p>
 <h4>Waste and history</h4>
@@ -1629,7 +1634,8 @@ const MANUAL_CHAPTERS = [
 <div class="manual-tip"><i class="ti ti-bulb"></i>Do a short count every week of the most expensive items and adjust with − and +. Every adjustment stays in the History, so you will know how much slips away.</div>
 
 <h4>Log waste with search and in the unit you use</h4>
-<p>In <strong>Log waste</strong> search the product by typing (instead of scrolling the whole list) and, if it is measured in kilos or litres, you can enter the amount in <strong>grams</strong>, <strong>centilitres</strong> or <strong>millilitres</strong>: the app converts it to the product's unit for cost and stock.</p>`}
+<p>In <strong>Log waste</strong> search the product by typing (instead of scrolling the whole list) and, if it is measured in kilos or litres, you can enter the amount in <strong>grams</strong>, <strong>centilitres</strong> or <strong>millilitres</strong>: the app converts it to the product's unit for cost and stock.</p>
+<p>You can also log a <strong>dish already made</strong> that is thrown away (at the end of the list, in portions): the app works out its cost from its costing and takes out the ingredients.</p>`}
   },
   {id:'pedidos', area:'cocina',
     title:{es:`<i class="ti ti-shopping-cart"></i> Pedidos`, ca:`<i class="ti ti-shopping-cart"></i> Comandes (compres a proveïdors)`, en:`<i class="ti ti-shopping-cart"></i> Orders (supplier purchases)`},
@@ -2178,7 +2184,7 @@ const MANUAL_CHAPTERS = [
 <h4>La nota del siguiente turno: leída y hecha</h4>
 <p>La nota que se deja para el siguiente turno ahora muestra si está <strong>Sin leer</strong> o <strong>Leída por</strong> (con quién y a qué hora) y si está <strong>Pendiente</strong> o <strong>Hecha por</strong>. Quien entra la marca como leída (al fichar entrada se marca sola) y como hecha cuando lo ha cumplido. Si cambias el texto de la nota, el estado se borra. Mi puesto enseña también las <strong>horas del mes</strong>.</p>
 <h4>Producción: qué hay que hacer y cuánto</h4>
-<p>Junto a «Añadir» hay un botón <strong>Producción</strong>. Elige qué hay que producir (un <strong>plato</strong>, una <strong>elaboración base</strong> o un <strong>menú</strong>, con buscador), la <strong>cantidad</strong> y la unidad (raciones, kg, L…), y si es solo ese día o cada semana. Sale en el día del empleado como una tarea más (cuenta en «hechas / total»), con la cantidad y un botón <strong>Receta</strong> que abre su ficha sin salir de Mi puesto. El propietario tiene el botón <strong>Hoja de producción</strong>: lo que hay que producir ese día, el total y por persona, listo para imprimir. No toca el stock.</p>`,
+<p>Junto a «Añadir» hay un botón <strong>Producción</strong>. Elige qué hay que producir (un <strong>plato</strong>, una <strong>elaboración base</strong> o un <strong>menú</strong>, con buscador), la <strong>cantidad</strong> y la unidad (raciones, kg, L…), y si es solo ese día o cada semana. Sale en el día del empleado como una tarea más (cuenta en «hechas / total»), con la cantidad y un botón <strong>Receta</strong> que abre su ficha sin salir de Mi puesto. El propietario tiene el botón <strong>Hoja de producción</strong>: lo que hay que producir ese día, el total y por persona, listo para imprimir. Al marcar como hecha una <strong>elaboración base</strong>, su stock sube y se descuentan los ingredientes de su escandallo, en proporción a lo que rinde; si la desmarcas, todo vuelve a como estaba. Producir platos o menús no mueve el stock: baja cuando se venden.</p>`,
     ca:`<h3>Què és i per a què serveix</h3>
 <p>L'<strong>Horari del Personal</strong> diu <strong>quan</strong> treballa cadascú; la <strong>Distribució de la Feina</strong> diu <strong>què ha de fer</strong>. Cada empleat té el seu propi panell amb el seu dia, la seva setmana, les tasques que li toquen, els plats (o zones) que porta i el manual del seu lloc. Quan l'empleat l'obre, la pantalla es diu <strong>El meu lloc</strong>; tu, com a propietari, la veus com a Distribució de la Feina i des d'allà reparteixes la feina de tot l'equip. Hi és a Cuina i a Sala, cadascuna amb el seu equip.</p>
 
@@ -2244,7 +2250,7 @@ const MANUAL_CHAPTERS = [
 <h4>La nota del torn següent: llegida i feta</h4>
 <p>La nota que es deixa per al torn següent ara mostra si està <strong>Sense llegir</strong> o <strong>Llegida per</strong> (amb qui i a quina hora) i si està <strong>Pendent</strong> o <strong>Feta per</strong>. Qui entra la marca com a llegida (en fitxar entrada es marca sola) i com a feta quan ho ha complert. Si canvies el text de la nota, l'estat s'esborra. El meu lloc ensenya també les <strong>hores del mes</strong>.</p>
 <h4>Producció: què cal fer i quant</h4>
-<p>Al costat d'«Afegir» hi ha un botó <strong>Producció</strong>. Tria què cal produir (un <strong>plat</strong>, una <strong>elaboració base</strong> o un <strong>menú</strong>, amb cercador), la <strong>quantitat</strong> i la unitat (racions, kg, L…), i si és només aquell dia o cada setmana. Surt al dia de l'empleat com una tasca més (compta a «fetes / total»), amb la quantitat i un botó <strong>Recepta</strong> que obre la seva fitxa sense sortir de El meu lloc. El propietari té el botó <strong>Full de producció</strong>: el que cal produir aquell dia, el total i per persona, a punt per imprimir. No toca l'estoc.</p>`,
+<p>Al costat d'«Afegir» hi ha un botó <strong>Producció</strong>. Tria què cal produir (un <strong>plat</strong>, una <strong>elaboració base</strong> o un <strong>menú</strong>, amb cercador), la <strong>quantitat</strong> i la unitat (racions, kg, L…), i si és només aquell dia o cada setmana. Surt al dia de l'empleat com una tasca més (compta a «fetes / total»), amb la quantitat i un botó <strong>Recepta</strong> que obre la seva fitxa sense sortir de El meu lloc. El propietari té el botó <strong>Full de producció</strong>: el que cal produir aquell dia, el total i per persona, a punt per imprimir. En marcar com a feta una <strong>elaboració base</strong>, el seu estoc puja i es descompten els ingredients del seu escandall, en proporció al que rendeix; si la desmarques, tot torna a com estava. Produir plats o menús no mou l'estoc: baixa quan es venen.</p>`,
     en:`<h3>What it is and what it's for</h3>
 <p>The <strong>Staff Schedule</strong> says <strong>when</strong> each person works; <strong>Work Distribution</strong> says <strong>what they have to do</strong>. Every employee has their own panel with their day, their week, the tasks that fall to them, the dishes (or sections) they are in charge of and their job manual. When the employee opens it, the screen is called <strong>My workspace</strong>; as owner you see it as Work Distribution and use it to assign work to the whole team. It exists in Kitchen and in the Dining Room, each with its own team.</p>
 
@@ -2310,7 +2316,7 @@ const MANUAL_CHAPTERS = [
 <h4>The next-shift note: read and done</h4>
 <p>The note left for the next shift now shows whether it is <strong>Unread</strong> or <strong>Read by</strong> (who and when) and whether it is <strong>Pending</strong> or <strong>Done by</strong>. Whoever comes in marks it read (clocking in does it for them) and done once they have acted. If you change the note's text the status is cleared. My post also shows the <strong>hours this month</strong>.</p>
 <h4>Production: what to make and how much</h4>
-<p>Next to «Add» there is a <strong>Production</strong> button. Pick what to produce (a <strong>dish</strong>, a <strong>base preparation</strong> or a <strong>set menu</strong>, with search), the <strong>amount</strong> and unit (servings, kg, L…), and whether it is for that day only or every week. It shows in the employee's day as one more task (counted in «done / total»), with the amount and a <strong>Recipe</strong> button that opens its sheet without leaving My post. The owner has the <strong>Production sheet</strong> button: what must be produced that day, the total and by person, ready to print. It does not touch stock.</p>`}
+<p>Next to «Add» there is a <strong>Production</strong> button. Pick what to produce (a <strong>dish</strong>, a <strong>base preparation</strong> or a <strong>set menu</strong>, with search), the <strong>amount</strong> and unit (servings, kg, L…), and whether it is for that day only or every week. It shows in the employee's day as one more task (counted in «done / total»), with the amount and a <strong>Recipe</strong> button that opens its sheet without leaving My post. The owner has the <strong>Production sheet</strong> button: what must be produced that day, the total and by person, ready to print. When you tick a <strong>base preparation</strong> as done, its stock goes up and the ingredients in its costing are taken out, in proportion to its yield; untick it and everything goes back. Producing dishes or set menus does not move stock: it goes down when they are sold.</p>`}
   },
   {id:'limpieza', area:'cocina',
     title:{es:`<i class="ti ti-spray"></i> APPCC e Higiene`, ca:`<i class="ti ti-spray"></i> APPCC i Higiene`, en:`<i class="ti ti-spray"></i> HACCP &amp; Hygiene`},

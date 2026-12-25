@@ -2274,7 +2274,7 @@ function distProdStockAjustar(d, ds, taskId, checked){
     const prev = d.prodStock[clave];
     if(!prev) return;
     const e = getElaboracion(prev.elabId);
-    if(e){ const antes = Number(e.qty) || 0; e.qty = Math.max(0, Math.round((antes - prev.cant) * 1000) / 1000); logStockAdjustment('elab', e.id, e.name, antes, e.qty, 'produccion'); showToast(gl({es:'Stock restado: ', ca:'Estoc restat: ', en:'Stock subtracted: '}) + e.name + ' −' + fmtNum(prev.cant) + ' ' + (e.unit || '')); }
+    if(e){ const antes = Number(e.qty) || 0; e.qty = Math.max(0, Math.round((antes - prev.cant) * 1000) / 1000); logStockAdjustment('elab', e.id, e.name, antes, e.qty, 'produccion'); devolverRecetaAStock(prev.gastado, 'produccion'); showToast(gl({es:'Stock restado: ', ca:'Estoc restat: ', en:'Stock subtracted: '}) + e.name + ' −' + fmtNum(prev.cant) + ' ' + (e.unit || '')); }
     delete d.prodStock[clave];
     return;
   }
@@ -2284,12 +2284,19 @@ function distProdStockAjustar(d, ds, taskId, checked){
   if(!tarea || tarea.prod.tipo !== 'elab') return;
   const nombre = String(tarea.prod.nombre || '').trim().toLowerCase();
   const e = (DB.elaboraciones || []).find(x => x && (x.area || 'cocina') === currentArea() && String(x.name || '').trim().toLowerCase() === nombre);
-  if(!e || !e.unit || distProdUnidadNorm(e.unit) !== distProdUnidadNorm(tarea.prod.unidad)) return;
-  const cant = Number(tarea.prod.cant) || 0; if(!(cant > 0)) return;
+  if(!e || !e.unit) return;
+  // En la unidad de la elaboración: 2 kg producidos de una salsa que se lleva en gramos son 2.000 g. Si no se puede convertir (raciones, bandejas), no se toca.
+  const fu = distProdUnidadNorm(e.unit) === distProdUnidadNorm(tarea.prod.unidad) ? 1 : unidadFactor(tarea.prod.unidad, e.unit);
+  const cant = fu == null ? 0 : Math.round((Number(tarea.prod.cant) || 0) * fu * 1000) / 1000; if(!(cant > 0)) return;
   const antesQty = Number(e.qty) || 0; e.qty = Math.round((antesQty + cant) * 1000) / 1000;
   logStockAdjustment('elab', e.id, e.name, antesQty, e.qty, 'produccion');   // en el historial de Stock, con quién lo hizo
-  d.prodStock[clave] = {elabId: e.id, cant};
-  showToast(gl({es:'Stock sumado: ', ca:'Estoc sumat: ', en:'Stock added: '}) + e.name + ' +' + fmtNum(cant) + ' ' + e.unit);
+  /* Hacer 5 L de caldo gasta huesos y verduras: hasta el 26/12 solo sumaba el caldo y las materias primas seguían en la cámara para siempre. Se descuentan
+     las del escandallo de la elaboración, en proporción a lo que rinde, y se guarda qué se gastó para devolverlo exacto al desmarcar. */
+  const rec = (e.recipeId && getRecipe(e.recipeId)) || (DB.recipes || []).find(r => r.isBase && (r.area || 'cocina') === currentArea() && String(r.name || '').trim().toLowerCase() === nombre);
+  const aRinde = rec ? (distProdUnidadNorm(e.unit) === distProdUnidadNorm(rec.baseUnit || 'L') ? 1 : unidadFactor(e.unit, rec.baseUnit || 'L')) : null, rinde = rec ? Number(rec.baseYield) || 1 : 1;
+  const gastado = aRinde == null ? [] : gastarRecetaDeStock(rec, cant * aRinde / rinde, 'produccion');
+  d.prodStock[clave] = {elabId: e.id, cant, ...(gastado.length ? {gastado} : {})};
+  showToast(gl({es:'Stock sumado: ', ca:'Estoc sumat: ', en:'Stock added: '}) + e.name + ' +' + fmtNum(cant) + ' ' + e.unit + (gastado.length ? ' · ' + gl({es:'ingredientes descontados', ca:'ingredients descomptats', en:'ingredients taken out'}) : ''));
 }
 
 /* ───────── PRODUCCIÓN en Distribución del trabajo (18/12) ─────────
