@@ -23,10 +23,24 @@ Recorrida entera (acceso, selector, portada, Cocina, Sala, Gestión, página pú
 - [x] **Los lunes desaparecía lo que quedó sin hacer el domingo** en Distribución del trabajo y en «Mi puesto»: ahora avisa y «Verla» abre ese día (la prueba de «Mi puesto» fallaba todos los lunes por esto).
 - [x] La batería daba por buenas pruebas con casos en rojo, y dos pruebas compartían archivo de resultados.
 
-**Decisiones del dueño (no se ha tocado nada):**
-- [ ] **Código `GGGG`**: en una tablet donde el dueño haya entrado alguna vez, quien lo sepa puede cambiarle el PIN y dejarle fuera, y el código sale en el manual del cliente. Propuesta: quitarlo, porque ya existe recuperar el acceso por email.
-- [ ] **PIN de empleado sin límite de intentos** (4 cifras). Propuesta: espera corta tras 5 fallos.
-- [ ] **Tablas oficiales de 2027** (Seguridad Social, salario mínimo, módulos): cargarlas cuando se publiquen.
+**Los tres encargos del dueño (25/12, en esta rama, SIN publicar):**
+- [x] **`GGGG` quitado del todo.** Escribirlo es un PIN incorrecto más. El propietario recupera el PIN **solo por email**; el del empleado lo restablece el propietario (Personal → su ficha → «Restablecer PIN a 1234»). Al quitarlo salieron tres callejones sin salida que `GGGG` tapaba, y están cubiertos:
+  - Dueño **sin email vinculado**: la app avisa sin bloquear (campana, selector de negocios y Mi Negocio → PIN del negocio → «Tu acceso de propietario») y, si ya olvidó el PIN, le dice que escriba a GastroGoan. Tú le das uno nuevo en el panel: ficha del cliente → **«Nuevo PIN»** (el botón no existía). Conserva sus negocios.
+  - Dueño que **cambió el PIN después** de vincular el email: el email apuntaba a la cuenta vieja y el enlace no servía. La app lo sabe y le pide confirmarlo otra vez. Con la regla opcional de abajo pasa solo.
+  - **Móvil lento al volver del correo**: la pantalla de entrada se pintaba tarde y cerraba la ventana del PIN nuevo, con el enlace ya gastado.
+- [ ] **Tú, ANTES DE PUBLICAR ESTA RAMA** · Firebase de la plataforma → Authentication → Método de acceso: comprobar que **«Vínculo del correo electrónico»** está activado y que `app.gastrogoan.com` está en Dominios autorizados. Sin eso, un dueño que olvide el PIN solo podrá entrar con el que le des tú desde el panel. **Y hacer una prueba real de punta a punta** (pedir el enlace, abrirlo en el móvil, poner un PIN nuevo): a primeros de diciembre quedó apuntado que en la app publicada fallaba con un error que nunca se llegó a leer (`docs/PLAN-MIERCOLES.md`), y no consta que se haya vuelto a probar. En el emulador funciona; en el Firebase de verdad no lo he podido comprobar.
+- [ ] **Tú, saberlo** · El plan gratuito de Firebase manda **5 enlaces de acceso al día para todos los clientes juntos**. Pasado el tope, la app dice que escriban a GastroGoan. Con el plan de pago por uso el tope es de 25.000.
+- [ ] **Tú (opcional)** · Pegar la regla propuesta del email (`reglas/propuesta-plataforma-email.json`, explicada en `reglas/NOTAS.md`): el email sigue a la cuenta al cambiar el PIN y nadie tiene que confirmarlo otra vez. Probada en el emulador con y sin ella.
+
+- [x] **Freno a los intentos de PIN.** Tras 5 fallos seguidos hay que esperar 30 s, y cada fallo más dobla la espera (tope 5 minutos), con la cuenta atrás a la vista. Vale en los nueve sitios donde se teclea un PIN (empleado, propietario y negocio). Cuenta por persona y por aparato, aguanta recargar y los cambios de hora, y no para el servicio: los demás entran y una sesión abierta sigue cobrando. Límite: frena a quien prueba en la pantalla, no a quien sepa usar las herramientas del navegador en ese aparato.
+
+**Decisiones del dueño:**
+- [~] **Tablas oficiales de 2027.** Cargado todo lo publicado a 25/12/2026: salario mínimo, MEI, solidaridad, retención de las nóminas, módulos y modelo 130 al 19 %. Cada mes usa las tablas de su año, las nóminas guardadas pasan solas al año nuevo y la pantalla nombra lo que sigue siendo de 2026. Procedimiento y fuentes: `docs/TABLAS-OFICIALES.md`. **Falta, porque no está publicado o no se ha podido leer:**
+  - [ ] Base máxima, bases mínimas por grupo y recargo de contratos de menos de 30 días → **Orden de cotización de 2027**, en el BOE (mirar en enero y febrero).
+  - [ ] Escala autonómica del IRPF de la **C. Valenciana** para 2027 → Ley 5/2026, BOE-A-2026-19331 (ya publicada; faltan por leer sus tramos). **Madrid y Andalucía** la tenían en proyecto; del resto, mirar en el boletín de cada una.
+  - [ ] Límite de retención con 2 o más hijos → algoritmo de retenciones 2027, web de la AEAT. No mueve ninguna retención (comprobado).
+  - [ ] **Tú o tu gestor** · Abrir los enlaces del BOE de la tabla y confirmar las cifras: desde el taller solo se han podido leer a través del buscador.
+- [x] **Cálculos de 2026 que la app publicada hace mal desde el 25/11** (RDL 43/2026): difícil justificación al 10 % con tope de 3.000 € (la app usaba 5 % y 2.000 €) y reducción de módulos al 10 % (usaba el 5 %). Afecta al IRPF anual de 2026 y al 130/131 del 4.º trimestre, que se presenta en enero: **se arregla al publicar esta rama**.
 - [ ] **Dos pestañas a la vez y sin internet**: hoy avisa y pregunta antes de cerrar; quitar el riesgo del todo es un cambio mayor.
 
 **Límites conocidos:** hasta que un aparato se actualice sigue pisando como antes; si dos aparatos cambian LO MISMO a la vez gana la nube y se avisa (decisión C2/T6).

@@ -60,9 +60,9 @@ function geTotalRetencionMensual(modelo){
 // baja de un gasto fijo. Guarda tanto el total neto como el total con IVA,
 // para poder reconstruir después también el IVA soportado histórico (no
 // solo el resultado neto) — importante de cara a la liquidación trimestral.
-function snapshotGeFijosNeto(){
+function snapshotGeFijosNeto(fecha){
   if(!DB.ge.fijosLog) DB.ge.fijosLog = [];
-  const today = todayStr();
+  const today = fecha || todayStr();
   const totalNeto = geTotalFijosNeto();
   const totalGross = geTotalFijos();
   const personalNeto = geTotalPersonalNeto();
@@ -357,8 +357,14 @@ function geExtrasItemMes(g, year, month){
   if(fiscalPerfil().personaFisica && gfEsRetribucionTitular(g)) return null;
   const ex = g.extrasMes[`${year}-${String(month+1).padStart(2,'0')}`];
   if(!ex) return null;
-  const pagas = parseInt(g.pagas)||12;
-  return GE.nominaExtrasMes(ex, {brutoMes: (parseFloat(g.sueldoBruto)||0)*pagas/12, ssPct: g.ssPct, ssTrabPct: g.ssTrabPct, irpfPct: g.irpfPct, grupo: g.grupo, jornada: g.jornada});
+  const n = gfNominaDelAnio(g, year), pagas = parseInt(n.pagas)||12;
+  return GE.nominaExtrasMes(ex, {brutoMes: (parseFloat(n.sueldoBruto)||0)*pagas/12, ssPct: n.ssPct, ssTrabPct: n.ssTrabPct, irpfPct: n.irpfPct, grupo: n.grupo, jornada: n.jornada, año: year});
+}
+// Los porcentajes y el bruto con los que se calculó la nómina en ese año: al pasar a las tablas de un año nuevo (GE.nominasAlDia) se guarda cómo estaba, para que
+// las horas extra de un mes del año anterior no cambien de cifra.
+function gfNominaDelAnio(g, year){
+  const k = Object.keys(g.porAnio || {}).map(Number).filter(y => y >= year).sort((a, b) => a - b)[0];
+  return k && k < (parseInt(g.tablas) || 0) ? {...g, ...g.porAnio[k]} : g;
 }
 // Coste para la empresa de las horas extra y pluses de ese mes (bruto + SS de la empresa).
 function geExtrasPersonalMes(year, month){
@@ -922,7 +928,8 @@ function existenciasFotoPeriodica(){
     if(typeof vgLeyendoOtroNegocio !== 'undefined' && vgLeyendoOtroNegocio) return;
     const ses = (typeof getAccessSession === 'function') ? getAccessSession() : null;
     if(!ses || ses.type !== 'owner') return;
-    if(fotoExistenciasAuto()) saveDB();
+    const nominas = GE.nominasAlDia(), fotos = fotoExistenciasAuto();   // las dos, siempre: que una guarde no impide la otra
+    if(nominas || fotos) saveDB();
   }catch(e){}
 }
 // Positivo = el almacén bajó (se consumió más de lo comprado): más gasto.
@@ -982,7 +989,7 @@ const IRPF_MINIMO_PERSONAL = 5550;
 function cuotaIrpfEscala(base, año){ return motorIrpfCuotaEscala(base, territorioFiscal(), año); }
 // IRPF de una persona por el rendimiento de la actividad. Estimación
 // directa simplificada: 5% de gastos de difícil justificación, como mucho
-// 2.000 € al año (art. 30.2.4ª LIRPF). El mínimo personal se descuenta
+// 2.000 € al año (art. 30.2.4ª LIRPF; en 2026, 10 % y 3.000 €: js/tablas-oficiales.js). El mínimo personal se descuenta
 // como cuota, que es como lo hace la ley (art. 63 y 74 LIRPF).
 // · El 5% de difícil justificación es SOLO de la estimación directa
 //   SIMPLIFICADA (la de casi todo autónomo de hostelería). En la normal no.
@@ -1012,17 +1019,15 @@ function irpfActividad(rendimiento, opts={}){ return irpfActividadDetalle(rendim
 // tope de 2.000 € es anual (no por trimestre). Antes el 130 aplicaba el 20 % al rendimiento entero y pagaba de más (el exceso
 // se recuperaba en la renta anual: el dinero estaba prestado a Hacienda). Solo en estimación directa SIMPLIFICADA.
 // Límite: el tope de 2.000 € no sabe de otras actividades del titular; con varias, el exceso se reparte (lo ajusta el gestor).
-// ⚠️ Porcentaje: 7 % SOLO en el ejercicio 2023 (Manual práctico de Renta 2023, «Modalidad simplificada», verificado el 18/11/2026);
-// 5 % en los demás. El tope de 2.000 € es el mismo.
-function irpfDificilPct(año){ return año === 2023 ? 0.07 : 0.05; }
-function pfDificilJustificacion(acumulado, año){
+// ⚠️ Porcentaje y tope por ejercicio (y, en 2026, distinto en el 4.º trimestre): `irpfDificil(año, trimestre)`, js/tablas-oficiales.js.
+function pfDificilJustificacion(acumulado, año, trimestre){
   const b = DB.business || {};
   if(b.modalidadDirecta === 'normal' || !(acumulado > 0)) return 0;
-  const pct = irpfDificilPct(año);
+  const {pct, tope} = irpfDificil(año, trimestre);
   const com = fiscalPerfil().forma === 'cb' && Array.isArray(b.comuneros) ? b.comuneros : [];
   const suma = com.reduce((s, c) => s + (parseFloat(c.pct) || 0), 0);
-  if(suma > 0) return com.reduce((s, c) => s + Math.min(2000, acumulado * (parseFloat(c.pct) || 0) / suma * pct), 0);
-  return Math.min(2000, acumulado * pct);
+  if(suma > 0) return com.reduce((s, c) => s + Math.min(tope, acumulado * (parseFloat(c.pct) || 0) / suma * pct), 0);
+  return Math.min(tope, acumulado * pct);
 }
 // Lo mismo, pero explicando cada paso (trazabilidad: js/motor-fiscal.js → fiscalTrazaAnual). Una sola implementación:
 // irpfActividad() solo se queda con la cuota.
@@ -1035,9 +1040,8 @@ function irpfActividadDetalle(rendimiento, opts={}){
   let neto = rendimiento;
   paso(gl({es:'Rendimiento neto previo de la actividad', ca:'Rendiment net previ de l\'activitat', en:'Net activity income before reductions'}), rendimiento);
   if(simplificada){
-    const dif = Math.min(2000, rendimiento*irpfDificilPct(año)); neto = rendimiento - dif;
-    if(año === 2023) paso(gl({es:'Gastos de difícil justificación (7 % en 2023, máx. 2.000 €)', ca:'Despeses de difícil justificació (7 % el 2023, màx. 2.000 €)', en:'Hard-to-document expenses (7 % in 2023, max 2,000 €)'}), -dif, 'IRPF-DIFICIL-7');
-    else paso(gl({es:'Gastos de difícil justificación (5 %, máx. 2.000 €)', ca:'Despeses de difícil justificació (5 %, màx. 2.000 €)', en:'Hard-to-document expenses (5 %, max 2,000 €)'}), -dif, 'IRPF-DIFICIL-5');
+    const D = irpfDificil(año), dif = Math.min(D.tope, rendimiento*D.pct), p = Math.round(D.pct*100), tp = fmtDecimales(D.tope, 0, 0); neto = rendimiento - dif;
+    paso(gl({es:`Gastos de difícil justificación (${p} %, máx. ${tp} €)`, ca:`Despeses de difícil justificació (${p} %, màx. ${tp} €)`, en:`Hard-to-document expenses (${p} %, max ${tp} €)`}), -dif, 'IRPF-DIFICIL-' + p);
   }
   // ⚠️ Las reducciones de 6.498 € y de 1.620 € son ALTERNATIVAS (AEAT, Manual práctico de Renta 2025, «Reducción para
   // contribuyentes con rentas no exentas inferiores a 12.000 euros»: solo se aplica si NO se cumplen los requisitos de la de
@@ -1701,6 +1705,13 @@ function avisoPinCorto(){
       onclick: `promptChangeOwnerPassword()`}];
   }catch(e){ return []; }
 }
+// 25/12: sin email vinculado, un dueño que olvide su PIN depende de que GastroGoan le dé uno nuevo. Insiste (sin «Visto») hasta que lo ponga; no bloquea nada.
+function avisoSinEmail(){
+  try{
+    if(typeof isOwnerSession !== 'function' || !isOwnerSession() || typeof ownerEmailFalta !== 'function' || !ownerEmailFalta()) return [];
+    return [{count: 1, icon:'ti-mail-exclamation', id:'sinEmail', campana:true, soloDueno:true, warn: ownerEmailEstado() === 'reconfirmar', label: ownerEmailAvisoTexto(), onclick: `ggVincularEmail()`}];
+  }catch(e){ return []; }
+}
 // GG-024: ventas de un mes YA cerrado que se crearon DESPUÉS del cierre (un aparato que estaba sin conexión, un cobro tardío). El cierre no puede
 // rechazarlas (un local no rechaza un cobro), pero el dueño tiene que saberlo: sus cifras de ese mes ya no son las que cerró.
 function ventasTrasCierre(){
@@ -2007,6 +2018,7 @@ function avisosDeLaApp(){
     // solo el propietario, solo en un aparato donde acaba de teclear un PIN corto, y «Visto» lo apaga en ese aparato (el PIN no se guarda, así que
     // la longitud solo se sabe al teclearlo: `ownerPinEsCorto`). Cambiar la contraseña a una larga lo borra solo.
     ...(avisoPinCorto()),
+    ...(avisoSinEmail()),
     ...(avisoListasGrandes()),
     ...(avisoCopiaNubeOmitida()),
     ...(avisoVentasTrasCierre()),

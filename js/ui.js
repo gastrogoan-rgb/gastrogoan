@@ -2207,6 +2207,8 @@ function isOperationalAreaLocked(view){
 }
 
 let areaGatePendingView = null;
+// Lo abre el PIN de cualquiera del área, así que la cuenta es de la puerta, no de una persona: quien esté en espera aquí puede entrar por Acceso Empleados.
+const PIN_CAMPO_AREA = {campo: 'area-gate-pin-input', boton: 'area-gate-pin-btn', negocio: true, persona: () => pinFrenoIdArea(areaGatePendingView === 'folder' ? currentFolder : resolveTargetFolder(areaGatePendingView))};
 function requestFichaGate(view){
   areaGatePendingView = view;
   const area = view === 'folder' ? currentFolder : resolveTargetFolder(view);
@@ -2221,19 +2223,18 @@ function requestFichaGate(view){
     </div>
     <div class="modal-footer">
       <button class="btn" onclick="closeModal();goHome()">${t('common.cancel')}</button>
-      <button class="btn btn-primary" onclick="confirmAreaGatePin()">${t('common.unlock')}</button>
+      <button class="btn btn-primary" id="area-gate-pin-btn" onclick="confirmAreaGatePin()">${t('common.unlock')}</button>
     </div>
   `);
+  pinFrenoVigilar(PIN_CAMPO_AREA);
   setTimeout(()=>document.getElementById('area-gate-pin-input')?.focus(), 50);
 }
 async function confirmAreaGatePin(){
   const view = areaGatePendingView;
   const area = view === 'folder' ? currentFolder : resolveTargetFolder(view);
-  const val = document.getElementById('area-gate-pin-input').value;
   const areaEmps = (DB.employees||[]).filter(e => (e.area||'cocina') === area && e.active !== false && !(typeof empEnBaja === 'function' && empEnBaja(e)));   // de baja: su PIN no abre el área
-  let matches = false;
-  for(const e of areaEmps){ if(await pinMatchesEmployeeOrBusinessAsync(val, e)){ matches = true; break; } }
-  if(!matches){ showToast(t('msg.pinIncorrect')); return; }
+  const r = await pinProbar({...PIN_CAMPO_AREA, negocio: areaEmps.length > 0, comprobar: async val => { for(const e of areaEmps) if(await pinPropioCoincideAsync(val, e)) return true; return false; }});
+  if(!r.ok){ if(!r.frenado && !r.ocupado) showToast(t('msg.pinIncorrect')); return; }
   areaUnlocked[area] = true;
   closeModal();
   areaGatePendingView = null;

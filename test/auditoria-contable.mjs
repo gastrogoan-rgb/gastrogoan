@@ -89,8 +89,8 @@ await caso('Sociedad: el sueldo del administrador sí es gasto', async () => {
   assert.equal(Math.round(r), 10000 - 2300);
 });
 
-await caso('IRPF por tramos: 30.000 € de beneficio → 5.661 € (5% de difícil justificación y mínimo personal)', async () => {
-  const r = await page.evaluate(() => Math.round(irpfActividad(30000)));
+await caso('IRPF por tramos (ejercicio 2025): 30.000 € de beneficio → 5.661 € (5% de difícil justificación y mínimo personal)', async () => {
+  const r = await page.evaluate(() => Math.round(irpfActividad(30000, {año: 2025})));
   assert.equal(r, 5661);
 });
 

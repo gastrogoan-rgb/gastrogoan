@@ -2,6 +2,8 @@
 
 Última actualización: **16/09/2026**.
 
+> 25/12/2026: el RDL 43/2026 (BOE-A-2026-24701) aplaza la obligación de VERI*FACTU al **6/10/2028** (leído a través del buscador; confirmarlo en el BOE).
+
 ## ⚠️ 16/09/2026 — Estado actual, en una tabla
 
 **El código está terminado.** Lo que falta son seis cosas y cuatro son del

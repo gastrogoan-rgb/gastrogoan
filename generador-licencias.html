@@ -705,10 +705,39 @@ async function claimOwnerAccount(rawName){
   }
   return {error: 'Demasiados nombres parecidos ya en uso. Pídele al cliente otro nombre distinto.'};
 }
+/* 25/12: la app ya no tiene código maestro, así que «Nuevo PIN» es LA salida de un dueño sin email. Antes creaba una cuenta VACÍA (entraba y no veía ningún
+   negocio) y dejaba viva la anterior, aunque aquí ponía que dejaba de servir. */
+// Las claves de cuenta que este panel conoce de un usuario (cada alta o PIN emitido dejó una). Si el cliente cambió el PIN en la app, la vigente NO está aquí.
+function clavesConocidas(user){
+  return [...new Set(sales.filter(s => s.kind === 'cuenta' && s.value === user && !s.anulada).map(s => s.authKey || (s.pin ? ggOwnerAuthKey(user, s.pin) : null)).filter(Boolean))];
+}
+async function cuentasVivas(user){
+  const vivas = {};
+  for(const k of clavesConocidas(user)){
+    const s = await getApp().database().ref('gastrogoan/ownerAuth/' + k).once('value');
+    if(s.exists()) vivas[k] = s.val();
+  }
+  return vivas;
+}
+// Los negocios del cliente: los de sus cuentas que sigan vivas (con sus bajas y sucursales) más las licencias no anuladas del registro.
+function negociosDeCuenta(user, vivas){
+  const out = {};
+  Object.values(vivas).forEach(c => Object.entries(c.businesses || {}).forEach(([t, b]) => { if(b && b.code && (!out[t] || out[t].deleted)) out[t] = b; }));
+  const anulados = new Set(sales.filter(s => s.kind === 'negocio' && s.owner === user && s.anulada).map(s => s.value));
+  Object.keys(out).forEach(t => { if(anulados.has(out[t].code)) delete out[t]; });
+  sales.filter(s => s.kind === 'negocio' && s.owner === user && !s.anulada && s.value).forEach(s => { const t = ggBizTenantId(s.value); if(!out[t]) out[t] = {code: s.value, name: s.name && s.name !== '(sin nombre)' ? s.name : ''}; });
+  return out;
+}
 async function resetOwnerPinFor(user){
-  const pin = generateOwnerPin();
-  await getApp().database().ref('gastrogoan/ownerAuth/' + ggOwnerAuthKey(user, pin)).set({ user, createdAt: Date.now() });
-  return pin;
+  const vivas = await cuentasVivas(user), businesses = negociosDeCuenta(user, vivas);
+  const pin = generateOwnerPin(), clave = ggOwnerAuthKey(user, pin), db = getApp().database();
+  const nodo = { user, createdAt: Date.now() };
+  if(Object.keys(businesses).length) nodo.businesses = businesses;
+  await db.ref('gastrogoan/ownerAuth/' + clave).set(nodo);
+  // La nueva ya existe: se cierran las anteriores que se conocen. Si alguna no se deja, se dice (su PIN seguiría valiendo).
+  let sinBorrar = 0;
+  for(const k of Object.keys(vivas)){ if(k !== clave){ try{ await db.ref('gastrogoan/ownerAuth/' + k).remove(); }catch(e){ console.error(e); sinBorrar++; } } }
+  return {pin, negocios: Object.keys(businesses).length, conocida: Object.keys(vivas).length > 0, sinBorrar};
 }
 
 /* ============================================================
@@ -878,6 +907,7 @@ function renderFolderBody(g){
       <span class="dato-et">Usuario</span><span class="dato-val">${esc(g.user)}</span>
       <span class="dato-et">PIN</span><span class="dato-val" title="El PIN solo se ve al emitirlo; luego queda la pista">${g.ultima ? esc(textoPin(g.user, g.ultima) || '—') : '—'}</span>
       <button class="btn btn-sm btn-light" onclick="copiarAcceso('${esc(g.user)}')">Copiar</button>
+      <button class="btn btn-sm btn-light" onclick="hacerResetPin('${esc(g.user)}')" title="Si ha olvidado su PIN y no lo puede recuperar por email">🔑 Nuevo PIN</button>
       <button class="btn btn-sm btn-rojo" onclick="borrarCuenta('${esc(g.user)}')">Borrar cuenta</button>
     </div>
     <div class="fila-dato contacto-edit">
@@ -1088,16 +1118,22 @@ function copiarAcceso(user){
   copiar('Usuario: ' + user + (pin ? '  ·  PIN: ' + pin : '  ·  (el PIN ya no se guarda: si lo perdió, pulsa «Nuevo PIN»)'));
 }
 async function hacerResetPin(user){
-  if(!confirm('¿Darle un PIN nuevo a "' + user + '"? El anterior deja de servir en dispositivos nuevos (los que ya entraron siguen con GGGG).')) return;
+  if(!confirm('¿Darle un PIN nuevo a "' + user + '"?\n\nAntes, asegúrate de que es él o ella (que te escriba desde el email o el teléfono de su ficha).\n\nConserva sus negocios. El PIN anterior deja de servir: tendrá que entrar con el nuevo en todos sus aparatos.')) return;
   try{
-    const pin = await resetOwnerPinFor(user);
+    const {pin, negocios, conocida, sinBorrar} = await resetOwnerPinFor(user);
     pinsRecientes[user] = pin;
-    await pushSaleEntry({ id: genUuid(), date: todayStr(), name: '(PIN restablecido)', kind: 'cuenta', value: user, authKey: ggOwnerAuthKey(user, pin), pinPista: pinPista(pin), owner: user });
+    // La ficha del cliente enseña la última entrada: tiene que llevar su contacto, o el email y el teléfono desaparecían de la carpeta al dar un PIN nuevo.
+    const cuenta = sales.find(s => s.kind==='cuenta' && s.value===user && (s.email || s.phone)) || {};
+    await pushSaleEntry({ id: genUuid(), date: todayStr(), name: '(PIN restablecido)', kind: 'cuenta', value: user, authKey: ggOwnerAuthKey(user, pin), pinPista: pinPista(pin), owner: user, email: cuenta.email || '', phone: cuenta.phone || '' });
     renderFolders();
-    const cuenta = sales.find(s => s.kind==='cuenta' && s.value===user);
-    const msg = 'Tu nuevo PIN de GastroGoan 🍽\n\nUsuario: ' + user + '\nPIN: ' + pin + '\n\nEntra con estos datos.';
+    const msg = 'Tu nuevo PIN de GastroGoan 🍽\n\nUsuario: ' + user + '\nPIN: ' + pin + '\n\nEntra con estos datos en todos tus aparatos (primero en el que usas siempre). El PIN anterior deja de servir.\n\nCuando entres, añade tu email desde el aviso de la campana: así la próxima vez lo recuperas tú al momento.';
     // Ventana propia: antes salía como «Enviar cobro» con el asunto de la renovación, y parecía otra cosa.
-    showCobrarModal(msg, cuenta && cuenta.email, cuenta && cuenta.phone, {titulo: '🔑 PIN nuevo de ' + user, asunto: 'Tu nuevo PIN de GastroGoan'});
+    showCobrarModal(msg, cuenta.email, cuenta.phone, {titulo: '🔑 PIN nuevo de ' + user, asunto: 'Tu nuevo PIN de GastroGoan'});
+    const avisos = [];
+    if(!negocios) avisos.push('Esta cuenta no tiene ninguna licencia activa en tu registro: entrará, pero sin negocios. Tendrá que canjear su código.');
+    if(!conocida) avisos.push('El cliente había cambiado su PIN en la app, así que este panel no conoce el que tenía. Ese PIN dejará de servir cuando entre con el nuevo en un aparato donde ya usaba GastroGoan: díselo.');
+    if(sinBorrar) avisos.push('No se pudo cerrar el PIN anterior: repite «Nuevo PIN» con conexión.');
+    if(avisos.length) alert(avisos.join('\n\n'));
   }catch(e){ console.error(e); alert('No se pudo generar el PIN nuevo: ' + (e && e.message)); }
 }
 async function guardarContacto(user){
@@ -1170,9 +1206,16 @@ async function enviarEnlaceAccesoPropietario(email, authKey){
 async function altaReenviarEnlace(user){
   const cuentas = sales.filter(s => s.kind === 'cuenta' && s.value === user && !s.anulada);
   const email = (cuentas.find(s => s.email) || {}).email;
-  const authKey = (cuentas.find(s => s.authKey) || {}).authKey;
   if(!email){ alert('Esta cuenta no tiene email guardado. Añádelo en la ficha del cliente y vuelve a intentarlo.'); return; }
+  // Solo sirve la clave de una cuenta que EXISTE. Si el cliente cambió el PIN en la app, este panel ya no conoce la suya y el enlace saldría muerto.
+  let authKey = null;
+  try{ authKey = Object.keys(await cuentasVivas(user))[0] || null; }catch(e){ console.error(e); alert('No se pudo comprobar la cuenta. Inténtalo de nuevo con conexión.'); return; }
+  if(!authKey){
+    alert('El cliente cambió su PIN dentro de la app, así que el enlace no le serviría y no se ha enviado.\n\n· Si sabe entrar: que toque el aviso de la campana y añada su email.\n· Si ha olvidado el PIN: pulsa «Nuevo PIN» (conserva sus negocios) y luego reenvía el enlace.');
+    return;
+  }
   const r = await enviarEnlaceAccesoPropietario(email, authKey);
+  if(!r.ok && /quota|too-many/.test(r.reason)){ alert('Hoy ya no se pueden enviar más enlaces: el plan gratuito de Firebase tiene un tope diario para todos los clientes juntos. Inténtalo mañana o dale un PIN nuevo a mano.'); return; }
   alert(r.ok ? 'Enlace de acceso reenviado a ' + email + '.' : 'No se pudo enviar el enlace (' + r.reason + '). Inténtalo de nuevo con conexión.');
 }
 async function checkNuevoUsuario(){

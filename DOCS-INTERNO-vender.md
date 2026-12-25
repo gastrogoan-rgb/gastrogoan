@@ -55,14 +55,18 @@ Marca las dos como **obligatorias**. Con eso, cada notificación de cobro te lle
 
 ### Si un cliente pierde su PIN
 
-El PIN **no se guarda en ningún sitio**, ni siquiera hasheado (lo que se guarda es una ruta derivada de usuario+PIN), así que no se puede "consultar". Pero sí se recupera, de dos formas según el caso:
+El PIN **no se guarda en ningún sitio**, así que no se puede «consultar». Se recupera así:
 
 | Situación | Qué se hace |
 |---|---|
-| **Le queda algún dispositivo donde ya hubiera entrado** (lo normal) | No tienes que hacer nada. Que escriba `GGGG` en el campo del PIN y elija uno nuevo. Le vale al momento en todos sus dispositivos. |
-| **Ha perdido el PIN Y todos los dispositivos** | Paso 3 del generador: **Restablecer el PIN**. Le emite uno nuevo con su mismo usuario. Reenvíale también sus **códigos de negocio** (los tienes en el registro): al canjearlos otra vez recupera sus locales **con todos sus datos**, que nunca salieron de su propia nube. |
+| **Su cuenta tiene email** (lo normal en las altas nuevas) | Nada. Que toque **¿Olvidaste tu PIN?** en la entrada de propietario y abra el enlace. |
+| **No tiene email, o cambió el PIN y no lo volvió a confirmar** | Comprueba que es él (que te escriba desde el email o el teléfono de su ficha). En el generador, abre su carpeta → **🔑 Nuevo PIN** y mándaselo. La cuenta nueva ya lleva sus negocios: no tiene que canjear nada. |
 
-⚠️ Al restablecer desde el generador, **el PIN viejo sigue funcionando**: para poder anularlo haría falta conocerlo, que es justo lo que se ha perdido. Para un PIN olvidado da igual. Si lo que sospechas es que se lo han robado, emite una cuenta con **otro usuario** y revoca los códigos antiguos.
+- Dile que entre con el PIN nuevo **primero en el aparato que usa siempre**: ahí es donde se cierra del todo la cuenta del PIN anterior si él lo había cambiado (el panel no puede conocerla). Hasta entonces, el PIN olvidado seguiría valiendo.
+- Después, que añada su email desde el aviso de la campana.
+- **Nunca** des un PIN nuevo a quien escriba desde otro email u otro teléfono: el PIN abre el negocio entero.
+- Si sospecha que se lo han **robado** (no que lo haya olvidado) y aún sabe entrar: que cambie la contraseña él mismo (botón Negocios → Cambiar mi contraseña). El PIN robado deja de valer al momento.
+- El plan gratuito de Firebase deja enviar **muy pocos enlaces de acceso al día para todos los clientes juntos** (5, según su documentación a 25/12/2026). Si un día das varias altas, el resto sale al día siguiente con «Reenviar enlace».
 
 📋 **Descarga el CSV del registro de ventas de vez en cuando.** Vive solo en el navegador donde generas, y es de donde sacas los códigos del cliente si hay que recuperarle la cuenta.
 

@@ -4823,6 +4823,9 @@ span.dt-punto{position:absolute;border-radius:50%}
 .gf-prox-tag{font-family:var(--mono);font-size:11.5px;color:var(--olive)}
 .gf-vacio{display:flex;flex-direction:column;align-items:center;gap:8px;padding:26px 16px;color:var(--muted)}
 .gf-vacio .ti{font-size:26px}
+.gf-aldia{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 18px;border-top:1px solid var(--hair);background:#FAF8F4;font-size:13px;line-height:1.45}
+.gf-aldia>span{flex:1 1 220px;min-width:0}
+.gf-aldia .btn{min-height:36px}
 .gf-sug{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:14px 18px;border-top:1px solid var(--hair);background:#FAF8F4}
 .gf-sug-t{font-size:12.5px;color:var(--muted)}
 .gf-sug-b{display:flex;flex-wrap:wrap;gap:8px}
@@ -5587,6 +5590,16 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--olive);outline-o
   -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 14px,#000 calc(100% - 18px),transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 14px,#000 calc(100% - 18px),transparent 100%)}
 .bs-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;padding-top:14px;border-top:1px solid var(--border)}
 .bs-foot-solo{grid-template-columns:1fr}
+/* Falta el email para recuperar el PIN: tira discreta sobre el pie del selector (25/12). */
+/* Freno a los intentos de PIN: cuenta atrás (o intentos que quedan) debajo del campo */
+.pin-freno:empty{display:none}
+.pin-freno{display:flex;align-items:flex-start;gap:8px;margin-top:8px;padding:9px 11px;background:#FBF3DF;border:1px solid #E3CC8E;border-radius:var(--r-s);font-size:13px;line-height:1.4;font-weight:500;color:#5E3D00;text-align:left}
+.pin-freno .ti{font-size:17px;color:#8A5A00;flex:none;margin-top:1px}
+.pin-freno b{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+.bs-aviso-email{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin-top:4px;padding:10px 12px;background:#FBF3DF;border:1px solid #E3CC8E;border-radius:var(--r-s);font-family:inherit;font-size:13px;line-height:1.4;font-weight:500;color:var(--ink);text-align:left;cursor:pointer}
+.bs-aviso-email .ti{font-size:19px;color:#8A5A00;flex:none}
+.bs-aviso-email:hover{border-color:var(--ink)}
+.bs-aviso-email:focus-visible{outline:2px solid var(--olive);outline-offset:2px}
 .bs-footbtn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:8px 12px;background:var(--brand-cream);border:1px solid transparent;border-radius:var(--r-s);font-family:inherit;font-size:13.5px;font-weight:600;color:var(--ink);cursor:pointer;text-align:left;
   transition:background-color .18s,border-color .18s,transform .18s cubic-bezier(.2,.7,.2,1)}
 .bs-footbtn .ti{font-size:17px;color:var(--olive);flex:none}

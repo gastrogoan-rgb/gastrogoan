@@ -88,10 +88,12 @@ await caso('PIN · la ruta nueva ocupada por OTRA cosa sigue diciendo «en uso»
 await caso('Recuperar por email · si el cambio falla, la entrada guardada en el aparato NO se toca', async () => {
   await A.evaluate((kv, u, neg) => { __nube.arbol = {gastrogoan: {ownerAuth: {[kv]: {user: u, createdAt: 1, businesses: neg}}}}; __nube.caida = true; }, K.viejo, USER, negocios);
   await guardarLogin(A, VIEJO, K.viejo);
-  const antes = await A.evaluate(() => localStorage.getItem('gastrogoan_owner_login'));
+  // Sin los campos H3: se calculan en segundo plano y pueden llegar a media prueba (no son un cambio de PIN).
+  const leer = () => A.evaluate(() => { const o = JSON.parse(localStorage.getItem('gastrogoan_owner_login')); delete o.pinHash3; delete o.pinHash3De; return JSON.stringify(o); });
+  const antes = await leer();
   const r = await A.evaluate(async (u, kv) => await changeOwnerAccessPin('NUEVO777', {user: u, authKey: kv}), USER, K.viejo);
   assert.equal(r.ok, false);
-  assert.equal(await A.evaluate(() => localStorage.getItem('gastrogoan_owner_login')), antes, 'la entrada guardada debe seguir igual');
+  const despues = await leer(); assert.equal(despues, antes, 'la entrada guardada debe seguir igual: ' + antes + ' → ' + despues);
   await A.evaluate(() => { __nube.caida = false; });
   // Y con la nube viva, sí se muda y queda la entrada nueva.
   const r2 = await A.evaluate(async (u, kv) => await changeOwnerAccessPin('NUEVO777', {user: u, authKey: kv}), USER, K.viejo);

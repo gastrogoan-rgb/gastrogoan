@@ -428,6 +428,8 @@ lanzar; node test/ventas-coherentes.mjs > "$SALIDA/ventas-coherentes.txt" 2>&1 &
 lanzar; node test/cocina-unidades.mjs > "$SALIDA/cocina-unidades.txt" 2>&1 & PCOCU=$!
 lanzar; node test/compras-historico.mjs > "$SALIDA/compras-historico.txt" 2>&1 & PCOMH=$!
 lanzar; node test/tpv-juntar-dividir.mjs > "$SALIDA/tpv-juntar-dividir.txt" 2>&1 & PTPVJ=$!
+lanzar; node test/pin-freno.mjs > "$SALIDA/pin-freno.txt" 2>&1 & PFREN=$!
+lanzar; node test/tablas-oficiales.mjs > "$SALIDA/tablas-oficiales.txt" 2>&1 & PTABL=$!
 lanzar; ANCHO=360 node test/ventanas-todas.mjs > "$SALIDA/ventanas-todas-360.txt" 2>&1 & PVT360=$!
 lanzar; ANCHO=1280 node test/ventanas-todas.mjs > "$SALIDA/ventanas-todas-1280.txt" 2>&1 & PVT1280=$!
 
@@ -644,7 +646,7 @@ espera $PNXMW "Promoción «lleva N, paga M» en la web pública: subtotal con l
 espera $PCMB "Combos (hamburguesa + caña por 12 €): cálculo exacto, TPV, cobro real, sin combo nada cambia, pedido de la web y ventana de promociones" "$SALIDA/promocombo.txt" "todos los casos pasaron"
 espera $PDPR "Producción en Distribución del trabajo: asignar producir X (cantidad) a un empleado, cada semana o un día, receta a un toque, hoja de producción" "$SALIDA/distprod.txt" "todos los casos pasaron"
 espera $PRCR "revisión independiente: pedidos web, señal y promos vigentes" "$SALIDA/revcobros.txt" "todos los casos pasaron"
-espera $PCVJ "copias viejas entre aparatos: forma jurídica corregida, clave de solicitudes tras la nube, GGGG y vigencia periódica" "$SALIDA/copiasviejas.txt" "todos los casos pasaron"
+espera $PCVJ "copias viejas entre aparatos: forma jurídica corregida, clave de solicitudes tras la nube y vigencia periódica" "$SALIDA/copiasviejas.txt" "todos los casos pasaron"
 espera $PRSA "revisión independiente de Sala: baja al fusionar, vale con venta, rango de promo, olvido RGPD, lista de espera y cupo de promo" "$SALIDA/revsala.txt" "todos los casos pasaron"
 espera $PRGE "auditoría contable independiente: IVA reservado con compensación, fecha local de los vales y de los gastos automáticos" "$SALIDA/revgestion.txt" "todos los casos pasaron"
 espera $PFFO "fiscal con fuente oficial: reducción de rentas bajas en módulos y 130 con pérdidas del año anterior" "$SALIDA/fiscalfuentes.txt" "todos los casos pasaron"
@@ -760,7 +762,7 @@ espera $PAVCS "Avisos cocina↔sala: franja en pantalla que no se pierde, Avisar
 espera $PKDSSH "Comandas de cocina: tickets de distinta altura sin huecos" "$SALIDA/kdssh.txt" "todos los casos pasaron"
 espera $PSINCGLO "Sincronía global (Y6): «Visto» y aviso de archivar por negocio, lápida de negocio no pisada, área de empleado, espejo público tras la nube, huella de nube por negocio" "$SALIDA/sincronia-global.txt" "todos los casos pasaron"
 espera $PTOPES "Reglas permisivas (sonda de topes, emulador): con las reglas actuales no avisa; con las de antes del endurecimiento avisa sin degradar el espejo; sin residuos; red caída y fallos que no son permiso no avisan" "$SALIDA/topesreglas.txt" "las tres variantes en orden"
-espera $PPINH3 "PIN con H3 (PBKDF2): migración perezosa y compatible (H2 se queda), versión vieja sigue entrando, sin WebCrypto, GGGG y aviso de PIN corto" "$SALIDA/pinh3.txt" "los [0-9]+ casos pasaron"
+espera $PPINH3 "PIN con H3 (PBKDF2): migración perezosa y compatible (H2 se queda), versión vieja sigue entrando, sin WebCrypto, sin código maestro y aviso de PIN corto" "$SALIDA/pinh3.txt" "los [0-9]+ casos pasaron"
 espera $PGRUPOA "Pedido en grupo (app): reparto al céntimo, hueco verificado, precios de la carta, «mi parte» con propina, sobrante y hueco falso a «Pagos sin pedido», la mesa no se cierra sola, degradación" "$SALIDA/grupo-cuentas.txt" "los [0-9]+ casos del grupo"
 espera $PGRUPOW "Pedido en grupo (web): unirse, borradores sin precios, compartir plato, pagar mi parte, expulsado, desconexión a los 3 min y REST, 5 anchos × 3 idiomas" "$SALIDA/grupo-web.txt" "los [0-9]+ casos de la web de grupo"
 espera $PSANEA "Solicitudes públicas saneadas (GG-062): people/fecha/hora/textos validados a la entrada y escapados al pintar; el script inyectado NO se ejecuta" "$SALIDA/solicitud-saneada.txt" "los casos de saneado de solicitudes públicas pasaron"
@@ -841,6 +843,8 @@ espera $PMNML "Mi Negocio: mesas sin repetir, zonas que se juntan, reservas avis
 espera $PVCOH "Ventas hoy, margen, camarero, cliente y Panel: la misma cifra, sin anulados ni propina" "$SALIDA/ventas-coherentes.txt" "Ventas coherentes: todos los casos pasaron"
 espera $PTPVU "TPV: añadir y quitar unidades (menús, pagado online, hora feliz, cupo, cocina y raciones)" "$SALIDA/tpv-unidades.txt" "todos los casos de unidades de la comanda pasaron"
 espera $PREMA "Remates de la auditoría: Panel compara lo comparable, formatos, recordatorios, Mi Negocio, comanda legible, contadores de dos aparatos y demo" "$SALIDA/remates-auditoria.txt" "todos los casos pasaron"
+espera $PFREN "Freno a los intentos de PIN: 5 fallos seguidos y espera de 30 s que se dobla (tope 5 min) en los nueve campos donde se teclea un PIN; por persona y aparato, aguanta recargar y cambios de hora, y nunca para el servicio" "$SALIDA/pin-freno.txt" "freno a los intentos de PIN"
+espera $PTABL "Tablas oficiales por año: 2026 y 2027 cada una con lo suyo (salario mínimo, cotizaciones, retenciones, módulos, difícil justificación, 130 al 19 %), el aviso nombra lo que falta, y las nóminas pasan solas al año nuevo sin mover los meses de antes" "$SALIDA/tablas-oficiales.txt" "las tablas oficiales van cada una con su año"
 espera $PTECL "Teclado del móvil abierto: la pantalla útil se queda en ~45 % y aun así se puede terminar (llegar al botón de guardar) cualquier formulario" "$SALIDA/teclado.txt" "con el teclado abierto se puede terminar cualquier formulario"
 espera $PVT360 "Todas las ventanas de la app (57, pulsando los botones de cada pantalla) a 360 px: nada cortado, palabras partidas, letra < 11 px, toque < 36 px (28 px en la comanda del TPV) ni campos < 16 px" "$SALIDA/ventanas-todas-360.txt" "ventanas sin hallazgos a 360px"
 espera $PVT1280 "Todas las ventanas de la app (59) a 1280 px, con los mismos criterios" "$SALIDA/ventanas-todas-1280.txt" "ventanas sin hallazgos a 1280px"

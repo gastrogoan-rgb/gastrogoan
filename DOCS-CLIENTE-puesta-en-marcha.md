@@ -59,7 +59,7 @@ Al comprar has recibido **dos cosas distintas**, y cada una sirve para algo:
 4. Verás la pantalla de negocios vacía, porque todavía no has dado de alta ninguno. Pulsa **Canjear negocio**, escribe tu código de 8 caracteres y confirma. Si te dice que no es correcto, revisa que lo has copiado entero y sin espacios.
 5. Listo: tu local queda dado de alta y la app pasa sola al Paso 3.
 
-> Guarda tu usuario, tu PIN y tu código en un lugar seguro, por ejemplo en las notas del móvil. Si olvidas el PIN pero te queda algún dispositivo donde ya hubieras entrado, puedes cambiarlo tú mismo sin escribirnos: escribe `GGGG` en la casilla del PIN y elige uno nuevo.
+> Guarda tu usuario, tu PIN y tu código en un lugar seguro, por ejemplo en las notas del móvil. Y **abre el enlace que te mandamos al email**: es lo que te permite recuperar el PIN tú solo si algún día lo olvidas. Si no te ha llegado, la campana de la app te deja añadir tu email.
 
 ---
 
@@ -103,7 +103,9 @@ No. Ambos son gratuitos para el uso normal de un restaurante, y ni siquiera pide
 Sí. Abre la misma dirección en cada dispositivo y entra con tu usuario y tu PIN. Tus negocios aparecerán solos, sin volver a canjear ningún código.
 
 ### ¿Qué pasa si olvido mi PIN?
-Si te queda algún dispositivo donde ya hubieras entrado, lo arreglas tú mismo: escribe `GGGG` en la casilla del PIN y elige uno nuevo, que te valdrá en todos tus dispositivos. Si has perdido el PIN y todos los dispositivos a la vez, escríbenos: te damos uno nuevo y recuperas tus locales volviendo a canjear tus códigos. No se pierde ningún dato.
+En la entrada de propietario escribe tu usuario y toca **¿Olvidaste tu PIN?** Te llega un enlace al email, lo abres y eliges un PIN nuevo, que te vale en todos tus dispositivos. Si tu cuenta no tiene email, escríbenos desde el email o el teléfono con el que compraste: te damos un PIN nuevo con todos tus locales dentro. No se pierde ningún dato.
+
+Si quien lo olvida es un **empleado**, se lo restableces tú: Personal → su tarjeta → menú ⋯ → Editar ficha → **Restablecer PIN a 1234**.
 
 ### ¿Qué pasa si pierdo los datos del Paso 3?
 Dentro de la app, en el menú de Nube, puedes volver a consultarlos en cualquier momento.

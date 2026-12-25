@@ -52,9 +52,9 @@ caso('Cooperativa de reducida dimensión (INCN ≥ 1 M€) al 20 % de la base', 
 caso('Tipos del IS por año: micro 19 % en 2026 y 17 % en 2027', () => { assert.equal(r.t26, 19); assert.equal(r.t27, 17); });
 caso('Retención del trabajador (algoritmo AEAT 2026): camarero de 19.080 € → 7,22 % (auditoría)', () => assert.ok(Math.abs(r.ret1 - 7.22) < 0.05, r.ret1));
 caso('Retención: por debajo del límite excluyente es 0 %; temporal con retención baja sube al mínimo del 2 %', () => { assert.equal(r.ret0, 0); assert.equal(r.ret2, 2); });
-caso('Módulos A (bar 673.2 con 2 máquinas B, índice 0,9): rendimiento 17.644 € (auditoría, ±2 %)', () => assert.ok(r.modA && Math.abs(r.modA - 17644.29) < 353, r.modA));
-caso('Módulos B (cafetería 672 de 122 días): rendimiento 12.150 € y 131 solo en 2T y 3T', () => {
-  assert.ok(r.modB && Math.abs(r.modB - 12149.83) < 243, r.modB);
+caso('Módulos A (bar 673.2 con 2 máquinas B, índice 0,9): rendimiento 16.716 € con el 10 % de reducción de 2026 (la auditoría daba 17.644 con el 5 %, ±2 %)', () => assert.ok(r.modA && Math.abs(r.modA - 17644.29 / 0.95 * 0.90) < 353, r.modA));
+caso('Módulos B (cafetería 672 de 122 días): rendimiento 11.510 € (12.150 con el 5 %) y 131 solo en 2T y 3T, que siguen al 5 %', () => {
+  assert.ok(r.modB && Math.abs(r.modB - 12149.83 / 0.95 * 0.90) < 243, r.modB);
   assert.ok(r.modB131[0] === 0 && r.modB131[3] === 0 && Math.abs(r.modB131[1] - 59.75) < 3 && Math.abs(r.modB131[2] - 183.24) < 6, JSON.stringify(r.modB131));
 });
 await browser.close();
