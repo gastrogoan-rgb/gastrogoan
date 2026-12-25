@@ -1688,6 +1688,13 @@ function avisoPinCorto(){
       onclick: `promptChangeOwnerPassword()`}];
   }catch(e){ return []; }
 }
+// 25/12: sin email vinculado, un dueño que olvide su PIN depende de que GastroGoan le dé uno nuevo. Insiste (sin «Visto») hasta que lo ponga; no bloquea nada.
+function avisoSinEmail(){
+  try{
+    if(typeof isOwnerSession !== 'function' || !isOwnerSession() || typeof ownerEmailFalta !== 'function' || !ownerEmailFalta()) return [];
+    return [{count: 1, icon:'ti-mail-exclamation', id:'sinEmail', campana:true, soloDueno:true, warn: ownerEmailEstado() === 'reconfirmar', label: ownerEmailAvisoTexto(), onclick: `ggVincularEmail()`}];
+  }catch(e){ return []; }
+}
 // GG-024: ventas de un mes YA cerrado que se crearon DESPUÉS del cierre (un aparato que estaba sin conexión, un cobro tardío). El cierre no puede
 // rechazarlas (un local no rechaza un cobro), pero el dueño tiene que saberlo: sus cifras de ese mes ya no son las que cerró.
 function ventasTrasCierre(){
@@ -1994,6 +2001,7 @@ function avisosDeLaApp(){
     // solo el propietario, solo en un aparato donde acaba de teclear un PIN corto, y «Visto» lo apaga en ese aparato (el PIN no se guarda, así que
     // la longitud solo se sabe al teclearlo: `ownerPinEsCorto`). Cambiar la contraseña a una larga lo borra solo.
     ...(avisoPinCorto()),
+    ...(avisoSinEmail()),
     ...(avisoListasGrandes()),
     ...(avisoCopiaNubeOmitida()),
     ...(avisoVentasTrasCierre()),

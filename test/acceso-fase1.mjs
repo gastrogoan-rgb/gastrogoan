@@ -1,4 +1,4 @@
-// Tanda del 5/12, fase 1 (DT-016 a DT-018): «Cambiar contraseña» pide el PIN actual (GGGG no), PIN corto obligatorio de cambiar, y conexión obligatoria tras 7 días
+// Tanda del 5/12, fase 1 (DT-016 a DT-018): «Cambiar contraseña» pide el PIN actual, PIN corto obligatorio de cambiar, y conexión obligatoria tras 7 días
 // con aviso desde el día 5 y entrada de emergencia. Nadie se queda fuera: sin conexión siempre hay una salida. ✅ = la defensa funciona.
 import puppeteer from 'puppeteer-core';
 import assert from 'node:assert/strict';
@@ -69,10 +69,9 @@ await caso('En el alta (primer cambio) NO se pide el PIN actual: acaba de teclea
   const r = await pag.evaluate(async () => { closeModal(); promptChangeOwnerPassword(true); await new Promise(r => setTimeout(r, 200)); const v = !!document.getElementById('owner-cur-pass'); closeModal(); return v; });
   assert.equal(r, false);
 });
-await caso('GGGG sigue sin pedir el PIN actual (el código existe para quien no lo recuerda)', async () => {
-  const s = await pag.evaluate(() => confirmOwnerAccessInterno.toString());
-  const i = s.indexOf('MASTER_RESET_CODE'); const j = s.indexOf('changeOwnerAccessPin', i);
-  assert.ok(i > 0 && j > i && !/owner-cur-pass|PIN actual/.test(s.slice(i, j)));
+await caso('No queda ningún código maestro en la entrada (ni de propietario ni de empleado)', async () => {
+  const s = await pag.evaluate(() => confirmOwnerAccessInterno.toString() + confirmEmployeeAccess.toString());
+  assert.ok(!/GGGG|MASTER_RESET/.test(s.replace(/\/\/[^\n]*/g, '')));
 });
 await caso('Con 8 días sin comprobar y sin conexión: si rechaza la emergencia no entra; si la acepta entra y queda anotada', async () => {
   const r = await pag.evaluate(async (DIA) => {

@@ -433,7 +433,7 @@ function renderEmployeeAccessFormHtml(){
       </div>
       <div class="field">
         <label>${t('label.accessPin')}</label>
-        <input type="password" id="acc-emp-pin" maxlength="4" placeholder="••••" style="letter-spacing:8px;font-size:20px;text-align:center;text-transform:uppercase" oninput="this.value=this.value.replace(/[^0-9A-Za-z]/g,'')">
+        <input type="password" id="acc-emp-pin" maxlength="4" inputmode="numeric" placeholder="••••" style="letter-spacing:8px;font-size:20px;text-align:center" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
       </div>
       <div class="field">
         <label>${t('access.businessCode')}</label>
@@ -444,6 +444,7 @@ function renderEmployeeAccessFormHtml(){
           <button type="button" class="acc-biz-chip acc-biz-otro" onclick="accEmpElegirCodigo('')"><i class="ti ti-plus" aria-hidden="true"></i><span class="acc-biz-n">${escapeHtml(gl({es:'Otro negocio', ca:'Un altre negoci', en:'Another business'}))}</span></button>
         </div>` : ''}
       </div>
+      <div id="acc-emp-error" role="alert" style="display:none;font-size:13px;line-height:1.45;color:var(--red);margin-top:2px"></div>
       <button class="btn btn-primary" style="width:100%;margin-top:6px" onclick="confirmEmployeeAccess()">${t('common.unlock')}</button>
     </div>
   `;
@@ -468,20 +469,17 @@ function renderOwnerAccessFormHtml(){
         <label>${t('access.ownerPin')}</label>
         <input type="password" id="acc-owner-pin" autocomplete="current-password" style="letter-spacing:4px;font-size:18px;text-align:center;text-transform:uppercase" onkeydown="if(event.key==='Enter')confirmOwnerAccess()">
       </div>
-      <div id="acc-owner-error" style="display:none;font-size:13px;color:var(--red);margin-top:2px"></div>
+      <div id="acc-owner-error" role="alert" style="display:none;font-size:13px;line-height:1.45;color:var(--red);margin-top:2px"></div>
       <button class="btn btn-primary" id="acc-owner-btn" style="width:100%;margin-top:6px" onclick="confirmOwnerAccess()">${t('common.unlock')}</button>
       <button type="button" class="btn btn-light" style="width:100%;margin-top:8px" onclick="ownerOlvidePin()">${t('access.forgotPinBtn')}</button>
     </div>
   `;
 }
 
-// Código maestro oculto de recuperación: si alguien olvida su PIN
-// (propietario o empleado), escribiéndolo en el campo del PIN se le pide
-// fijar uno nuevo en el momento, sin tener que contactar con soporte. Solo
-// vale para el PIN LOCAL de un dispositivo donde la cuenta ya entró alguna
-// vez — no sirve para colarse en una cuenta ajena. No se comunica a los
-// clientes.
-const MASTER_RESET_CODE = 'GGGG';
+/* 25/12 (decisión del dueño): NO hay código maestro. Un PIN olvidado se recupera así, y solo así:
+   · Propietario: «¿Olvidaste tu PIN?» → enlace a su email (ownerOlvidePin). Sin email vinculado: GastroGoan le da un PIN nuevo desde el generador
+     («Nuevo PIN»: conserva sus negocios) y la app se lo dice con todas las letras (ownerSinSalidaAyuda).
+   · Empleado: lo restablece el propietario (Horarios → Personal → su ficha → «Restablecer PIN a 1234», resetEmployeePin). */
 
 // Entra de verdad como propietario, una vez la cuenta ya está validada
 // (online la primera vez en este dispositivo, o contra el PIN guardado las
@@ -525,7 +523,7 @@ async function marcarPinYaCambiadoSiLaCuentaLoDice(authKey){
     if(snap && snap.val() === true) localStorage.setItem(OWNER_PASS_PROMPTED_LS, '1');
   }catch(e){ /* sin conexión: se ofrecerá como siempre */ }
 }
-/* 16/12: un doble Enter (o dos toques) lanzaba DOS comprobaciones a la vez: dos ventanas de «nueva contraseña» con GGGG, dos entradas seguidas. */
+/* 16/12: un doble Enter (o dos toques) lanzaba DOS comprobaciones a la vez: dos ventanas seguidas, dos entradas. */
 let ownerAccessEnCurso = false;
 async function confirmOwnerAccess(){
   if(ownerAccessEnCurso) return;
@@ -537,27 +535,7 @@ async function confirmOwnerAccessInterno(){
   const pin = (document.getElementById('acc-owner-pin')?.value || '').trim();
   const errEl = document.getElementById('acc-owner-error');
   const showErr = key => { if(errEl){ errEl.textContent = t(key); errEl.style.display = 'block'; } else showToast(t(key)); };
-  if(!user || !pin){ showErr('access.badCredentials'); return; }
-
-  if(pin.toUpperCase() === MASTER_RESET_CODE){
-    // GGGG solo puede mudar una cuenta que este aparato ya conoce (necesita su clave guardada). Antes, sin ella, salía el mensaje genérico de
-    // «nombre o PIN incorrectos» y parecía que la app ignoraba el código (30/11, el dueño: «pongo GGGG y no se cambia nada»).
-    const login = getOwnerLogin();
-    if(!login){ showErr('access.masterNeedsDevice'); return; }
-    if(login.user !== ggOwnerUser(user)){ showErr('access.badCredentials'); return; }
-    const newPin = await promptText(t('access.newPasswordPrompt'), '', {title: t('access.newPasswordPrompt'), icon: 'ti-lock'});
-    if(!newPin || !newPin.trim()) return;
-    // Un PIN que no cumple la norma se dice en la propia caja de acceso y se queda ahí: con un aviso flotante el dueño creía que no había hecho nada.
-    if(!/^[0-9A-Za-z]{6,12}$/.test(newPin.trim())){ showErr('msg.ownerPinFormat'); return; }
-    // Muda la cuenta igual que un cambio normal: quien olvidó su PIN lo
-    // recupera desde cualquier aparato donde ya hubiera entrado, y el nuevo
-    // le vale también en el resto.
-    const res = await changeOwnerAccessPin(newPin.trim());
-    if(!res.ok){ if(res.reason === 'moved'){ try{ localStorage.removeItem(OWNER_LOGIN_LS); }catch(e){} } showErr(res.reason === 'offline' ? 'access.pinChangeOffline' : res.reason === 'taken' ? 'access.pinTaken' : res.reason === 'moved' ? 'access.pinChangedElsewhere' : 'access.badCredentials'); return; }
-    showToast(t('access.passwordReset'));
-    enterAsOwner();
-    return;
-  }
+  if(!user || !pin){ showErr('access.ownerBadCredentials'); return; }
 
   // Camino rápido y sin internet: esta cuenta ya entró en este dispositivo.
   // ⚠️ Pero el PIN guardado aquí puede ser el ANTIGUO (25/11, el dueño: «al cambiar la contraseña sigue valiendo la antigua»): al cambiarlo en otro
@@ -600,8 +578,11 @@ async function confirmOwnerAccessInterno(){
     }catch(e){}
     return;
   }
-  if(!ok){ showErr('access.badCredentials'); return; }
+  if(!ok){ showErr('access.ownerBadCredentials'); return; }
+  const previo = getOwnerLogin();
   setOwnerLogin(user, authKey, pin);
+  // Este aparato conocía la MISMA cuenta con otro PIN (GastroGoan le acaba de dar uno nuevo): lo que solo tuviera la anterior pasa a esta y la anterior se cierra.
+  if(previo && previo.authKey && previo.authKey !== authKey && previo.user === ggOwnerUser(user)) ownerAbsorberCuentaAnterior(previo.authKey, authKey).catch(e => console.error('cuenta anterior', e));
   ownerMarcarVerificado();   // la cuenta se acaba de validar contra la plataforma
   await marcarPinYaCambiadoSiLaCuentaLoDice(authKey);   // antes de decidir si se ofrece cambiar el PIN
   initCloud();
@@ -622,10 +603,13 @@ async function ggPlataforma(){
   return app || null;
 }
 // Manda el enlace. `pendiente` dice qué hay que completar al volver: {accion:'recuperar'|'vincular', authKey?, user?}.
+// ⚠️ El plan gratuito de Firebase deja mandar MUY pocos enlaces al día para todos los clientes juntos: aquí no se manda ninguno «por si acaso».
 async function ggEnviarEnlaceEmail(email, pendiente){
   const app = await ggPlataforma();
   if(!app) return {ok: false, reason: 'offline'};
-  const url = location.origin + location.pathname + '?acceso=email';
+  // Al VINCULAR, la dirección lleva la cuenta y el email (igual que la del generador): el correo se suele abrir en el móvil y el aviso nació en la tablet.
+  const vinc = pendiente && pendiente.accion === 'vincular' && pendiente.authKey;
+  const url = location.origin + location.pathname + '?acceso=email' + (vinc ? '&vincular=' + encodeURIComponent(pendiente.authKey) + '&email=' + encodeURIComponent(email) : '');
   try{
     await app.auth().sendSignInLinkToEmail(email, {url: url, handleCodeInApp: true});
     ggEmailPendienteSet(Object.assign({email: email}, pendiente));
@@ -635,18 +619,152 @@ async function ggEnviarEnlaceEmail(email, pendiente){
     return {ok: false, reason: (e && e.code) || 'error'};
   }
 }
+// Qué decir cuando el enlace no ha salido. Los dos casos que no dependen del cliente (cupo del día agotado, acceso por email apagado) le dan la salida, no un «inténtalo otra vez».
+function ggEnlaceNoEnviado(reason){
+  if(/quota|too-many-requests/.test(reason)){ ownerSinSalidaAyuda('cupo'); return; }
+  if(/operation-not-allowed|unauthorized-continue-uri|admin-restricted/.test(reason)){ ownerSinSalidaAyuda('apagado'); return; }
+  showToast(reason === 'offline' ? t('access.linkOffline') : /invalid-email|missing-email/.test(reason) ? t('access.emailBad') : t('access.linkBad'), 5000);
+}
+
+/* ===== ¿Tiene email esta cuenta? (25/12) =====
+   Sin código maestro, el email es la única forma de recuperar el PIN sin ayuda. La app lo comprueba en la nube (`ownerLinked/{authKey}`), lo recuerda en el
+   aparato y, mientras falte, lo dice en la campana, en el selector de negocio y en Mi Negocio. Nunca bloquea.
+   Estados: 'vinculado' · 'sin' · 'reconfirmar' (lo tenía, pero se cambió el PIN y la nube no dejó que el email siguiera a la cuenta). null = no se sabe. */
+const OWNER_EMAIL_LS = 'gastrogoan_owner_email_estado';
+function ownerEmailEstado(){
+  try{ const l = getOwnerLogin(), e = JSON.parse(localStorage.getItem(OWNER_EMAIL_LS) || 'null'); return (l && e && e.authKey === l.authKey) ? e.estado : null; }catch(e){ return null; }
+}
+function ownerEmailFalta(){ const e = ownerEmailEstado(); return e === 'sin' || e === 'reconfirmar'; }
+function ownerEmailAnotar(authKey, estado){
+  const antes = ownerEmailEstado();
+  try{ localStorage.setItem(OWNER_EMAIL_LS, JSON.stringify({authKey, estado, ts: Date.now()})); }catch(e){}
+  if(antes !== estado){
+    try{ if(typeof avisosPintar === 'function') avisosPintar(); }catch(e){}
+    try{ const f = document.getElementById('mn-email-fila'); if(f) f.innerHTML = ownerEmailFilaHtml(); }catch(e){}
+    try{ const bs = document.getElementById('business-select-screen'), m = document.getElementById('modal-overlay'); if(bs && !bs.classList.contains('hide') && bs.innerHTML && !(m && m.classList.contains('active'))) showBusinessSelectScreen(); }catch(e){}
+  }
+}
+async function ownerEmailComprobar(authKey){
+  try{
+    const app = await ggPlataforma(); if(!app) return null;
+    const l = await withTimeout(app.database().ref('gastrogoan/ownerLinked/' + authKey).once('value'), 8000);
+    if(!l) return null;
+    const login = getOwnerLogin(); if(!login || login.authKey !== authKey) return null;
+    if(snapExiste(l)) ownerEmailAnotar(authKey, 'vinculado');
+    else if(ownerEmailEstado() !== 'reconfirmar') ownerEmailAnotar(authKey, 'sin');
+    return ownerEmailEstado();
+  }catch(e){ return null; }
+}
+function ownerEmailAvisoTexto(){
+  return ownerEmailEstado() === 'reconfirmar'
+    ? gl({es:'Cambiaste el PIN: confirma otra vez tu email para poder recuperarlo', ca:'Has canviat el PIN: torna a confirmar el teu email per poder recuperar-lo', en:'You changed your PIN: confirm your email again so you can recover it'})
+    : gl({es:'Tu cuenta no tiene email: si olvidas el PIN no podrás recuperarlo tú solo. Añádelo', ca:'El teu compte no té email: si oblides el PIN no el podràs recuperar tu sol. Afegeix-lo', en:'Your account has no email: if you forget your PIN you will not be able to recover it yourself. Add it'});
+}
+// Fila de Mi Negocio: siempre a la vista, puesto o no.
+function ownerEmailFilaHtml(){
+  const e = ownerEmailEstado(), falta = ownerEmailFalta();
+  const txt = e === 'vinculado' ? gl({es:'Email de recuperación puesto. Si olvidas tu PIN de propietario, toca «¿Olvidaste tu PIN?» en la entrada.', ca:'Email de recuperació posat. Si oblides el teu PIN de propietari, toca «Has oblidat el teu PIN?» a l\'entrada.', en:'Recovery email set. If you forget your owner PIN, tap “Forgot your PIN?” on the sign-in screen.'})
+    : falta ? ownerEmailAvisoTexto() + '.'
+    : gl({es:'No se ha podido comprobar si tu cuenta tiene email de recuperación (hace falta internet).', ca:'No s\'ha pogut comprovar si el teu compte té email de recuperació (cal internet).', en:'Could not check whether your account has a recovery email (internet needed).'});
+  return `<p style="font-size:13px;line-height:1.5;margin:0 0 ${falta ? 10 : 0}px;color:${falta ? 'var(--amber-d, #8A5A00)' : 'var(--muted)'}"><i class="ti ${e === 'vinculado' ? 'ti-mail-check' : 'ti-mail-exclamation'}" aria-hidden="true"></i> ${escapeHtml(txt)}</p>${falta ? `<button type="button" class="btn btn-sm" onclick="ggVincularEmail()"><i class="ti ti-mail-plus"></i> ${escapeHtml(gl({es:'Añadir mi email', ca:'Afegir el meu email', en:'Add my email'}))}</button>` : ''}`;
+}
+/* Al cambiar el PIN la cuenta se muda de ruta y el email seguía apuntando a la vieja: recuperar por email llevaba a un callejón sin salida (25/12, visto en el
+   emulador). El puntero `ownerByUid/{uid}` solo lo puede mover quien abrió el correo… o, con la regla propuesta (reglas/propuesta-plataforma-email.json), quien
+   demuestra que la cuenta nueva viene de esa. Si la nube no deja, se apunta 'reconfirmar' y se le vuelve a pedir el email. Nunca hace fallar el cambio de PIN. */
+async function ggEmailSeguirMudanza(app, deKey, aKey){
+  try{
+    const db = app.database();
+    const l = await withTimeout(db.ref('gastrogoan/ownerLinked/' + deKey).once('value'), 8000);
+    if(!l) return;                                        // no se sabe: se comprobará al entrar
+    if(!snapExiste(l)){ ownerEmailAnotar(aKey, 'sin'); return; }
+    const uid = l.val();
+    let movido = false;
+    try{ movido = (await withTimeout(db.ref('gastrogoan/ownerByUid/' + uid).set(aKey).then(() => true), 8000)) === true; }catch(e){ movido = false; }
+    if(movido){ try{ await withTimeout(db.ref('gastrogoan/ownerLinked/' + aKey).set(uid), 8000); }catch(e){} }
+    ownerEmailAnotar(aKey, movido ? 'vinculado' : 'reconfirmar');
+  }catch(e){ console.error('El email no pudo seguir a la cuenta', e); }
+}
+/* Dos rutas de la MISMA cuenta (GastroGoan dio un PIN nuevo porque el dueño olvidó el suyo): los negocios que solo estén en la anterior pasan a la nueva y la
+   anterior se borra, así el PIN olvidado deja de valer en todas partes. Solo si las dos existen y son del mismo usuario; si algo falla, no se borra nada. */
+async function ownerAbsorberCuentaAnterior(deKey, aKey){
+  if(!deKey || !aKey || deKey === aKey) return false;
+  const app = await ggPlataforma(); if(!app) return false;
+  const db = app.database(), ruta = k => 'gastrogoan/ownerAuth/' + k;
+  const vieja = await withTimeout(db.ref(ruta(deKey)).once('value'), 10000), nueva = await withTimeout(db.ref(ruta(aKey)).once('value'), 10000);
+  if(!vieja || !nueva || !snapExiste(vieja) || !snapExiste(nueva)) return false;
+  const v = vieja.val(), n = nueva.val();
+  if(!v.user || v.user !== n.user) return false;
+  const ya = n.businesses || {};   // lo que la nueva ya sepa (también sus lápidas) manda
+  for(const [tId, info] of Object.entries(v.businesses || {})){
+    if(!info || !info.code || ya[tId]) continue;
+    if((await withTimeout(db.ref(ruta(aKey) + '/businesses/' + tId).set(info).then(() => true), 10000)) !== true) return false;
+  }
+  ownerListOutboxMudar(deKey, aKey);
+  let borrada = false;
+  try{ borrada = (await withTimeout(db.ref(ruta(deKey)).remove().then(() => true), 10000)) === true; }catch(e){}
+  if(!borrada){ try{ const l = JSON.parse(localStorage.getItem(OWNER_OLD_AUTHKEYS_LS) || '[]'); if(Array.isArray(l) && !l.includes(deKey)){ l.push(deKey); localStorage.setItem(OWNER_OLD_AUTHKEYS_LS, JSON.stringify(l)); } }catch(e){} }
+  syncOwnerBusinessList();
+  return true;
+}
+/* No hay forma de recuperar el PIN por email: se dice por qué y qué hacer. GastroGoan emite un PIN nuevo desde su panel con los mismos negocios. */
+function ownerSinSalidaAyuda(motivo){
+  const user = ggOwnerUser((document.getElementById('acc-owner-user') || {}).value || '') || (getOwnerLogin() || {}).user || '';
+  const porque = {
+    sinEmail: gl({es:'Tu cuenta no tiene ningún email vinculado, así que no hay a dónde mandarte el enlace.', ca:'El teu compte no té cap email vinculat, així que no hi ha on enviar-te l\'enllaç.', en:'Your account has no linked email, so there is nowhere to send you the link.'}),
+    noVinculado: gl({es:'Ese email no está vinculado a ninguna cuenta. Si tienes otro, prueba con él desde «¿Olvidaste tu PIN?».', ca:'Aquest email no està vinculat a cap compte. Si en tens un altre, prova-ho amb ell des de «Has oblidat el teu PIN?».', en:'That email is not linked to any account. If you have another one, try it from “Forgot your PIN?”.'}),
+    mudada: gl({es:'Cambiaste el PIN después de vincular este email y no lo volviste a confirmar, así que ya no lleva a tu cuenta. Pedir otro enlace no lo arregla.', ca:'Vas canviar el PIN després de vincular aquest email i no el vas tornar a confirmar, així que ja no porta al teu compte. Demanar un altre enllaç no ho arregla.', en:'You changed your PIN after linking this email and did not confirm it again, so it no longer leads to your account. Asking for another link will not fix it.'}),
+    cupo: gl({es:'Hoy ya no se pueden enviar más correos desde GastroGoan (hay un tope diario). Puedes volver a intentarlo mañana, o pedirnos el PIN ahora.', ca:'Avui ja no es poden enviar més correus des de GastroGoan (hi ha un límit diari). Pots tornar-ho a provar demà, o demanar-nos el PIN ara.', en:'No more emails can be sent from GastroGoan today (there is a daily limit). You can try again tomorrow, or ask us for the PIN now.'}),
+    apagado: gl({es:'Ahora mismo no podemos enviar el correo de recuperación.', ca:'Ara mateix no podem enviar el correu de recuperació.', en:'We cannot send the recovery email right now.'})
+  }[motivo] || '';
+  const asunto = encodeURIComponent(gl({es:'He olvidado mi PIN de propietario', ca:'He oblidat el meu PIN de propietari', en:'I forgot my owner PIN'}));
+  const cuerpo = encodeURIComponent(gl({es:'Hola,\n\nNo recuerdo mi PIN de GastroGoan y necesito uno nuevo.\nMi usuario: ', ca:'Hola,\n\nNo recordo el meu PIN de GastroGoan i en necessito un de nou.\nEl meu usuari: ', en:'Hello,\n\nI cannot remember my GastroGoan PIN and I need a new one.\nMy username: '}) + user);
+  openModal(`
+    <div class="modal-header">
+      <h3><i class="ti ti-lifebuoy"></i> ${escapeHtml(gl({es:'Te damos un PIN nuevo', ca:'Et donem un PIN nou', en:'We will give you a new PIN'}))}</h3>
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+    </div>
+    <p style="font-size:14px;line-height:1.55;margin-bottom:10px">${escapeHtml(porque)}</p>
+    <p style="font-size:14px;line-height:1.55;margin-bottom:10px">${escapeHtml(gl({es:'Escríbenos desde el email o el teléfono con el que compraste y dinos tu usuario. Comprobamos que eres tú y GastroGoan te da un PIN nuevo: tus negocios y tus datos siguen igual.', ca:'Escriu-nos des de l\'email o el telèfon amb què vas comprar i digue\'ns el teu usuari. Comprovem que ets tu i GastroGoan et dona un PIN nou: els teus negocis i les teves dades continuen igual.', en:'Write to us from the email or phone you bought with and tell us your username. We check it is you and GastroGoan gives you a new PIN: your businesses and data stay the same.'}))}</p>
+    <p style="font-size:13px;line-height:1.5;color:var(--muted);margin-bottom:6px">${escapeHtml(gl({es:'Si algún aparato tuyo sigue con la sesión abierta, no la cierres: puedes seguir trabajando con él.', ca:'Si algun aparell teu continua amb la sessió oberta, no la tanquis: hi pots continuar treballant.', en:'If one of your devices is still signed in, do not sign out: you can keep working on it.'}))}</p>
+    <p style="font-size:14px;margin:10px 0 0;user-select:all"><strong>gastrogoan@gmail.com</strong></p>
+    <div class="modal-footer">
+      <button type="button" class="btn" onclick="closeModal()">${t('common.close')}</button>
+      <a class="btn btn-primary" id="acc-pedir-pin" href="mailto:gastrogoan@gmail.com?subject=${asunto}&body=${cuerpo}"><i class="ti ti-mail"></i> ${escapeHtml(gl({es:'Escribir a GastroGoan', ca:'Escriure a GastroGoan', en:'Write to GastroGoan'}))}</a>
+    </div>`);
+}
 // Botón «¿Olvidaste tu PIN?»: pide el email de la cuenta y manda el enlace.
 async function ownerOlvidePin(){
   const user = ggOwnerUser((document.getElementById('acc-owner-user') || {}).value || '');
   if(!user){ showToast(t('access.forgotPinNeedUser')); return; }
+  // En un aparato que conoce la cuenta se sabe ANTES si hay email: si no lo hay, se dice ya, sin gastar un correo ni hacerle esperar uno que no sirve.
+  const login = getOwnerLogin();
+  if(login && login.user === user && login.authKey){
+    const e = await ownerEmailComprobar(login.authKey);
+    if(e === 'sin'){ ownerSinSalidaAyuda('sinEmail'); return; }
+    if(e === 'reconfirmar'){ ownerSinSalidaAyuda('mudada'); return; }
+  }
   const email = await promptText(t('access.forgotPinAsk'), '', {title: t('access.forgotPinTitle'), icon: 'ti-mail'});
   if(!email || !email.trim()) return;
   const r = await ggEnviarEnlaceEmail(email.trim(), {accion: 'recuperar', user: user});
-  showToast(r.ok ? t('access.linkSent') : (r.reason === 'offline' ? t('access.linkOffline') : t('access.linkBad')));
+  if(r.ok) showToast(t('access.linkSent'), 5000); else ggEnlaceNoEnviado(r.reason);
 }
 // Al volver del enlace: completa lo que quedó pendiente (recuperar el PIN o vincular el email a una cuenta antigua).
+// ⚠️ La llama el arranque (js/app.js) DESPUÉS de pintar la pantalla de entrada. Con un temporizador suyo, en un móvil lento la entrada se pintaba más tarde
+// y cerraba la ventana del PIN nuevo: el enlace ya estaba gastado y no quedaba nada en pantalla (25/12).
 async function ggEmailAlVolver(){
   if(typeof location === 'undefined' || location.search.indexOf('acceso=email') < 0) return;
+  try{ await ggEmailAlVolverInterno(); }
+  catch(e){ console.error('Acceso por email', e); showToast(e && e.message === 'sin-respuesta' ? t('access.linkOffline') : t('access.linkBad') + ' (' + ((e && e.code) || 'sin código') + ')', 5000); }
+}
+// Lectura de la plataforma con límite. Entre una pregunta y otra pueden pasar minutos y la conexión se suelta a los 30 s (soltarPlataforma): se vuelve a pedir en cada
+// lectura; sin esto la respuesta no llegaba nunca y la pantalla se quedaba en blanco.
+async function ggPlataformaLeer(ruta){
+  const app = await ggPlataforma();
+  const snap = app ? await withTimeout(app.database().ref('gastrogoan/' + ruta).once('value'), 15000) : null;
+  if(!snap) throw new Error('sin-respuesta');
+  return snap;
+}
+async function ggEmailAlVolverInterno(){
   // Se guarda el enlace y se limpia la barra YA: si no, cada recarga volvía a preguntar por el email con la dirección del enlace puesta.
   const href = location.href;
   // El enlace que manda el panel de GastroGoan trae la clave de la cuenta en la URL (`vincular`) y el email (`email`).
@@ -657,7 +775,7 @@ async function ggEmailAlVolver(){
   if(urlVincular && !/^[A-Za-z0-9]{16,40}$/.test(urlVincular)) urlVincular = '';
   try{ history.replaceState(null, '', location.pathname); }catch(e){}
   const app = await ggPlataforma();
-  if(!app) { showToast(t('access.linkOffline')); return; }
+  if(!app) { showToast(t('access.linkOffline'), 5000); return; }
   const auth = app.auth();
   if(!auth.isSignInWithEmailLink(href)) return;
   const pend = urlVincular ? {accion: 'vincular', authKey: urlVincular, email: urlEmail} : (ggEmailPendiente() || {});
@@ -673,66 +791,126 @@ async function ggEmailAlVolver(){
     catch(e){
       console.error('Enlace no válido', e);
       const c = (e && e.code) || '';
-      if(c === 'auth/invalid-action-code' || c === 'auth/expired-action-code'){ showToast(t('access.linkExpired')); ggEmailPendienteSet(null); return; }
-      if(c === 'auth/invalid-email' || c === 'auth/missing-email'){ showToast(t('access.linkEmailMismatch')); email = ''; continue; }
+      if(c === 'auth/invalid-action-code' || c === 'auth/expired-action-code'){ showToast(t('access.linkExpired'), 5000); ggEmailPendienteSet(null); return; }
+      if(c === 'auth/invalid-email' || c === 'auth/missing-email'){ showToast(t('access.linkEmailMismatch'), 4000); email = ''; continue; }
       // Diagnóstico: el código de Firebase se muestra junto al aviso para poder leerlo en una tablet, sin consola.
-      showToast(t('access.linkBad') + ' (' + (c || 'sin código') + ')'); ggEmailPendienteSet(null); return;
+      showToast(t('access.linkBad') + ' (' + (c || 'sin código') + ')', 5000); ggEmailPendienteSet(null); return;
     }
     if(intento === 2) return;
   }
   if(!auth.currentUser) return;
   ggEmailPendienteSet(null);
   const uid = auth.currentUser.uid;
-  if(pend.accion === 'vincular' && pend.authKey){
-    // Cuenta antigua: se liga este email a ella (una sola vez; si ya estaba ligada a otro email, no se pisa).
-    try{
-      // Una clave que ya no existe (la cuenta se mudó al cambiar el PIN en otro aparato) no se liga:
-      // quedaría huérfana y la recuperación por email nunca la encontraría. Se pide un enlace nuevo.
-      const cuenta = await app.database().ref('gastrogoan/ownerAuth/' + pend.authKey).once('value');
-      if(!cuenta.exists()){ showToast(t('access.linkStale')); return; }
-      const link = await app.database().ref('gastrogoan/ownerLinked/' + pend.authKey).once('value');
-      if(link.exists() && link.val() !== uid){ showToast(t('access.linkAlreadyLinked')); return; }
-      // Si ya estaba ligada a ESTE email (abrió el enlace dos veces), no se reescribe: solo se confirma.
-      if(!link.exists()) await app.database().ref('gastrogoan/ownerLinked/' + pend.authKey).set(uid);
-      await app.database().ref('gastrogoan/ownerByUid/' + uid).set(pend.authKey);
-      showToast(t('access.linkDone'));
-    }catch(e){ console.error(e); showToast(t('access.linkBad') + ' (' + ((e && (e.code || e.message)) || 'sin código') + ')'); }
-    return;
-  }
+  if(pend.accion === 'vincular' && pend.authKey){ await ggVincularConUid(app, uid, pend.authKey); return; }
   // Recuperar: el email tiene que estar ligado a una cuenta.
   let oldKey = null;
-  try{ const v = await app.database().ref('gastrogoan/ownerByUid/' + uid).once('value'); oldKey = v.val(); }catch(e){}
-  if(!oldKey){ showToast(t('access.linkNotLinked')); return; }
-  const pin = await promptText(t('access.newPinPrompt'), '', {title: t('access.newPinPrompt'), icon: 'ti-lock'});
-  if(!pin || !pin.trim()) return;
-  if(!/^[0-9A-Za-z]{6,12}$/.test(pin.trim())){ showToast(t('msg.ownerPinFormat')); return; }
-  // Mismo cambio que «Cambiar contraseña»: muda la cuenta a la ruta del PIN nuevo (con sus negocios) y borra la antigua.
-  const oldNode = await app.database().ref('gastrogoan/ownerAuth/' + oldKey).once('value');
-  const user = oldNode.exists() && oldNode.val().user ? oldNode.val().user : (pend.user || '');
-  if(!user){ showToast(t('access.linkBad')); return; }
-  // 16/12: se muda la cuenta indicando de dónde viene, sin pisar antes la entrada guardada en este aparato (si fallaba, se quedaba un PIN vacío).
-  const res = await changeOwnerAccessPin(pin.trim(), {user: user, authKey: oldKey});
-  if(!res.ok){ showToast(res.reason === 'taken' ? t('access.pinTaken') : res.reason === 'moved' ? t('access.linkStale') : t('access.pinChangeOffline')); return; }
+  try{ oldKey = (await ggPlataformaLeer('ownerByUid/' + uid)).val(); }catch(e){ if(e && e.message === 'sin-respuesta') throw e; }
+  if(!oldKey){ ownerSinSalidaAyuda('noVinculado'); return; }
+  // Se comprueba que la cuenta sigue ahí ANTES de pedir un PIN nuevo: antes se pedía, se tecleaba, y luego «este enlace ya no sirve» (25/12).
+  const oldNode = await ggPlataformaLeer('ownerAuth/' + oldKey);
+  if(!oldNode.exists()){ ownerSinSalidaAyuda('mudada'); return; }
+  const user = oldNode.val().user || pend.user || '';
+  if(!user){ showToast(t('access.linkBad'), 5000); return; }
+  // Un PIN que no vale se vuelve a preguntar aquí mismo: el enlace ya está gastado, y salir obligaba a pedir otro correo.
+  let res = null, aviso = '';
+  while(!res){
+    const pin = await promptText((aviso ? aviso + ' ' : '') + t('access.newPinForAccount').replace('${user}', user), '', {title: t('access.newPinTitle'), icon: 'ti-lock'});
+    if(!pin || !pin.trim()) return;
+    if(!/^[0-9A-Za-z]{6,12}$/.test(pin.trim())){ aviso = t('msg.ownerPinFormat') + '.'; continue; }
+    // Mismo cambio que «Cambiar contraseña»: muda la cuenta a la ruta del PIN nuevo (con sus negocios) y borra la antigua.
+    // 16/12: se muda la cuenta indicando de dónde viene, sin pisar antes la entrada guardada en este aparato (si fallaba, se quedaba un PIN vacío).
+    const r = await changeOwnerAccessPin(pin.trim(), {user: user, authKey: oldKey});
+    if(r.ok) res = r;
+    else if(r.reason === 'taken') aviso = t('access.pinTaken');
+    else if(r.reason === 'moved'){ ownerSinSalidaAyuda('mudada'); return; }
+    else aviso = t('access.pinChangeOffline');
+  }
   try{
     const nuevaKey = getOwnerLogin().authKey;
     await app.database().ref('gastrogoan/ownerByUid/' + uid).set(nuevaKey);
-    await app.database().ref('gastrogoan/ownerLinked/' + nuevaKey).set(uid);
+    // Con «el mismo PIN de siempre» la cuenta no se muda y ya está ligada: reescribirlo lo rechazarían las reglas.
+    if(nuevaKey !== oldKey) await app.database().ref('gastrogoan/ownerLinked/' + nuevaKey).set(uid);
+    ownerEmailAnotar(nuevaKey, 'vinculado');
   }catch(e){ console.error(e); }
+  try{ pinFrenoOlvidar('owner:' + ggOwnerUser(user)); }catch(e){}
   showToast(t('access.passwordReset'));
   enterAsOwner();
 }
-// Cuenta antigua sin email: se pide una vez, sin bloquear la entrada.
+// Liga un email (ya comprobado: abrió el enlace) a una cuenta. Una sola vez por cuenta; si ya estaba ligada a otro email, no se pisa.
+async function ggVincularConUid(app, uid, authKey){
+  const db = app.database();
+  try{
+    // Una clave que ya no existe (la cuenta se mudó al cambiar el PIN en otro aparato) no se liga:
+    // quedaría huérfana y la recuperación por email nunca la encontraría. Se pide un enlace nuevo.
+    const cuenta = await ggPlataformaLeer('ownerAuth/' + authKey);
+    if(!cuenta.exists()){ showToast(t('access.linkStale'), 5000); return; }
+    const link = await ggPlataformaLeer('ownerLinked/' + authKey);
+    if(link.exists() && link.val() !== uid){ showToast(t('access.linkAlreadyLinked'), 5000); return; }
+    // Un email lleva a UNA cuenta. Si ya es el de otra que sigue viva, ligarlo aquí dejaría a esa otra sin recuperación, sin avisar.
+    const antes = (await db.ref('gastrogoan/ownerByUid/' + uid).once('value')).val();
+    let anterior = null;
+    if(antes && antes !== authKey){
+      const a = await db.ref('gastrogoan/ownerAuth/' + antes).once('value');
+      if(a.exists() && a.val().user !== cuenta.val().user){ await alertModal(t('access.linkOtherAccount').replace('${user}', a.val().user || '?'), {title: t('access.linkOfferTitle'), icon: 'ti-mail-exclamation'}); return; }
+      if(a.exists()) anterior = antes;
+    }
+    // Si ya estaba ligada a ESTE email (abrió el enlace dos veces), no se reescribe: solo se confirma.
+    if(!link.exists()) await db.ref('gastrogoan/ownerLinked/' + authKey).set(uid);
+    await db.ref('gastrogoan/ownerByUid/' + uid).set(authKey);
+    // El mismo dueño, con un PIN nuevo de GastroGoan: la ruta de antes se cierra (acaba de demostrar que las dos son suyas).
+    if(anterior) ownerAbsorberCuentaAnterior(anterior, authKey).catch(e => console.error('cuenta anterior', e));
+    if((getOwnerLogin() || {}).authKey === authKey) ownerEmailAnotar(authKey, 'vinculado');
+    showToast(t('access.linkDone'), 5000);
+  }catch(e){ console.error(e); showToast(e && e.message === 'sin-respuesta' ? t('access.linkOffline') : t('access.linkBad') + ' (' + ((e && (e.code || e.message)) || 'sin código') + ')', 5000); }
+}
+// Al entrar con el PIN recién tecleado: si la cuenta no tiene email se pide una vez por sesión, sin bloquear. Si hay otra ventana abierta no se pisa: queda la campana.
 async function ggOfrecerVincularEmail(authKey){
-  try{ if(sessionStorage.getItem('gg_email_preguntado') === authKey) return; sessionStorage.setItem('gg_email_preguntado', authKey); }catch(e){}
-  const app = await ggPlataforma();
-  if(!app) return;
-  try{ const l = await app.database().ref('gastrogoan/ownerLinked/' + authKey).once('value'); if(l.exists()) return; }catch(e){ return; }
-  const email = await promptText(t('access.linkOfferEmail'), '', {title: t('access.linkOfferTitle'), icon: 'ti-mail'});
+  const estado = await ownerEmailComprobar(authKey);
+  if(estado !== 'sin' && estado !== 'reconfirmar') return;
+  try{ if(sessionStorage.getItem('gg_email_preguntado') === authKey) return; }catch(e){}
+  const m = document.getElementById('modal-overlay'); if(m && m.classList.contains('active')) return;
+  try{ sessionStorage.setItem('gg_email_preguntado', authKey); }catch(e){}
+  const email = await promptText(estado === 'reconfirmar' ? t('access.linkReofferEmail') : t('access.linkOfferEmail'), '', {title: t('access.linkOfferTitle'), icon: 'ti-mail'});
   if(!email || !email.trim()) return;
   const r = await ggEnviarEnlaceEmail(email.trim(), {accion: 'vincular', authKey: authKey});
-  showToast(r.ok ? t('access.linkSent') : t('access.linkBad'));
+  if(r.ok) showToast(t('access.linkSent'), 5000); else ggEnlaceNoEnviado(r.reason);
 }
-if(typeof location !== 'undefined' && location.search.indexOf('acceso=email') >= 0){ setTimeout(() => { try{ ggEmailAlVolver(); }catch(e){ console.error(e); } }, 2500); }
+/* Desde la campana, el selector o Mi Negocio. Pide el PIN de propietario: quien vincula un email puede recuperar la cuenta con él, y la tablet con la sesión
+   abierta la toca todo el equipo. */
+async function ggVincularEmail(){
+  const login = getOwnerLogin();
+  if(!login || !login.authKey || !isOwnerSession()){ showToast(gl({es:'Para vincular tu email, entra con tu usuario y tu PIN de propietario.', ca:'Per vincular el teu email, entra amb el teu usuari i el teu PIN de propietari.', en:'To link your email, sign in with your owner username and PIN.'}), 5000); return; }
+  showToast(gl({es:'Comprobando tu cuenta…', ca:'Comprovant el teu compte…', en:'Checking your account…'}), 2500);   // la nube puede tardar: el toque no se queda mudo
+  const estado = await ownerEmailComprobar(login.authKey);
+  if(estado === 'vinculado'){ showToast(gl({es:'Tu cuenta ya tiene un email de recuperación.', ca:'El teu compte ja té un email de recuperació.', en:'Your account already has a recovery email.'}), 4000); return; }
+  if(!estado){ showToast(t('access.linkOffline'), 5000); return; }
+  openModal(`
+    <div class="modal-header">
+      <h3><i class="ti ti-mail-plus"></i> ${escapeHtml(t('access.linkOfferTitle'))}</h3>
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+    </div>
+    <p style="font-size:13px;line-height:1.5;color:var(--muted);margin-bottom:12px">${escapeHtml(estado === 'reconfirmar' ? t('access.linkReofferEmail') : t('access.linkOfferEmail'))}</p>
+    <div class="field"><label for="vinc-email">${escapeHtml(gl({es:'Tu email', ca:'El teu email', en:'Your email'}))}</label><input type="email" id="vinc-email" autocomplete="email" inputmode="email"></div>
+    <div class="field"><label for="vinc-pin">${escapeHtml(gl({es:'Tu PIN de propietario', ca:'El teu PIN de propietari', en:'Your owner PIN'}))}</label><input type="password" id="vinc-pin" autocomplete="current-password" style="letter-spacing:4px;font-size:18px;text-align:center" onkeydown="if(event.key==='Enter')ggVincularEmailEnviar()"></div>
+    <div class="modal-footer">
+      <button type="button" class="btn" onclick="closeModal()">${t('common.cancel')}</button>
+      <button type="button" class="btn btn-primary" id="vinc-btn" onclick="ggVincularEmailEnviar()">${escapeHtml(gl({es:'Enviarme el enlace', ca:'Envia\'m l\'enllaç', en:'Send me the link'}))}</button>
+    </div>`);
+  setTimeout(() => document.getElementById('vinc-email')?.focus(), 50);
+}
+async function ggVincularEmailEnviar(){
+  const email = (document.getElementById('vinc-email')?.value || '').trim(), pin = (document.getElementById('vinc-pin')?.value || '').trim();
+  const btn = document.getElementById('vinc-btn'), login = getOwnerLogin();
+  if(!login || (btn && btn.disabled)) return;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ showToast(t('access.emailBad'), 4000); return; }
+  if(btn) btn.disabled = true;
+  try{
+    if(!(await verifyOwnerLoginAsync(login.user, pin))){ showToast(gl({es:'El PIN no es correcto.', ca:'El PIN no és correcte.', en:'The PIN is not correct.'}), 4000); return; }
+    const r = await ggEnviarEnlaceEmail(email, {accion: 'vincular', authKey: login.authKey});
+    if(!r.ok){ ggEnlaceNoEnviado(r.reason); return; }
+    closeModal(); showToast(t('access.linkSent'), 5000);
+  }finally{ if(btn) btn.disabled = false; }
+}
 
 const OWNER_OLD_AUTHKEYS_LS = 'gastrogoan_owner_old_authkeys';   // rutas de cuenta antiguas que aún hay que borrar de la nube
 async function limpiarCuentasAntiguasPendientes(){
@@ -772,7 +950,7 @@ async function ownerLoginSigueVigente(ms){
 /* Al abrir la app con la sesión de propietario ya iniciada: si la contraseña se cambió en otro aparato, esta sesión deja de valer y se vuelve a la
    pantalla de acceso (con el aviso). Sin internet no hace nada. */
 async function comprobarVigenciaDelAcceso(){
-  try{ const l0 = getOwnerLogin(); if(l0 && l0.authKey && getAccessSession() && getAccessSession().type === 'owner') setTimeout(() => ggOfrecerVincularEmail(l0.authKey), 4000); }catch(e){}
+  try{ const l0 = getOwnerLogin(); if(l0 && l0.authKey && getAccessSession() && getAccessSession().type === 'owner') setTimeout(() => ownerEmailComprobar(l0.authKey), 4000); }catch(e){}   // solo comprobar: el aviso va en la campana y pide el PIN (quien tiene la tablet puede no ser el dueño)
   const s = getAccessSession();
   if(!s || s.type !== 'owner' || !getOwnerLogin()) return;
   const vigente = await ownerLoginSigueVigente(6000);
@@ -853,6 +1031,7 @@ async function changeOwnerAccessPin(newPin, desde){
     setOwnerLogin(login.user, newAuthKey, newPin);
     ownerMarcarVerificado();
     ownerListOutboxMudar(login.authKey, newAuthKey);
+    if(!desde) await ggEmailSeguirMudanza(app, login.authKey, newAuthKey);   // la recuperación por email lo escribe ella misma (es la dueña del email)
     try{ const borrado = await withTimeout(oldRef.remove().then(() => true), 12000); if(borrado !== true) throw new Error('sin respuesta al borrar la ruta antigua'); }
     catch(e){
       // Si no se borra, el PIN ANTIGUO sigue valiendo en cualquier aparato nuevo. Se apunta y se reintenta al abrir la app.
@@ -1006,58 +1185,29 @@ async function registerRemoteBusinessLocally(tenantId, code, remoteData){
 // la nube compartida por su código y se trae una copia — así un empleado
 // puede entrar con nombre+PIN+código SIN que el propietario tenga que
 // "presentar" antes ese dispositivo.
+// El error se queda escrito en la propia tarjeta (un aviso flotante desaparecía sin decir qué hacer con un PIN olvidado).
+function accEmpError(msg){
+  const el = document.getElementById('acc-emp-error');
+  if(!el){ showToast(msg, 5000); return; }
+  el.textContent = msg; el.style.display = msg ? 'block' : 'none';
+}
 async function confirmEmployeeAccess(){
   const name = document.getElementById('acc-emp-name').value.trim();
   const pin = document.getElementById('acc-emp-pin').value;
   const code = document.getElementById('acc-emp-code').value.trim().toUpperCase();
+  accEmpError('');
   if(!name || !pin || !code){ showToast(t('msg.completeAllFields')); return; }
 
   const localSlot = slotDeNegocio(getBusinessSlots(), code, null);
   if(localSlot){
     let slotData;
-    try{ slotData = await readSlotDB(localSlot.id); }catch(e){ showToast(t('access.badCredentials')); return; }
-    if(pin.toUpperCase() === MASTER_RESET_CODE){
-      const owner = (slotData.employees||[]).find(e => e.active !== false && e.name && e.name.trim().toLowerCase() === name.toLowerCase());
-      if(!owner){ showToast(t('access.badCredentials')); return; }
-      // GGGG resetea el PIN LOCAL del propietario sin más comprobación
-      // porque exige que ESTE dispositivo ya tenga guardado el login de ESE
-      // propietario (ver confirmOwnerAccess) — pero aquí, para un empleado,
-      // solo hacía falta conocer el código del negocio (que ve cualquier
-      // empleado a diario en la tablet) y el NOMBRE de un compañero, sin
-      // demostrar ser el propietario ni el propio empleado. Cualquiera
-      // podía así fijarle un PIN nuevo a otro empleado y suplantarlo. Se
-      // exige aquí el PIN del negocio (el mismo que protege anular una
-      // venta o borrar un empleado) antes de permitirlo.
-      // Reseteo en un negocio que NO es el abierto: solo se escribiría en la copia de este aparato y, al abrirlo, la nube (con el PIN viejo) ganaría la
-      // fusión: «PIN restablecido» y luego «credenciales incorrectas». Con internet se pide abrir antes ese negocio, para que el cambio suba.
-      if(localSlot.id !== ACTIVE_SLOT && navigator.onLine){ showToast(gl({es:'Abre primero este negocio desde el selector (Negocios) y restablece el PIN desde dentro, para que el cambio llegue a todos los aparatos.', ca:'Obre primer aquest negoci des del selector (Negocis) i restableix el PIN des de dins, perquè el canvi arribi a tots els aparells.', en:'Open this business first from the selector (Businesses) and reset the PIN from inside, so the change reaches every device.'}), 7000); return; }
-      const bizPin = await promptText(t('access.ownerPinRequiredForReset'), '', {title: t('title.enterBusinessPin'), icon: 'ti-lock'});
-      if(bizPin === null) return;
-      const bizSlot = slotData.business || {};
-      if(!(await pinCoincideAsync(bizPin.trim(), bizSlot, 'pin', localSlot.code, p => pinDeEmpleadoCoincide(p, bizSlot.pin, localSlot.code)))){ showToast(t('access.badCredentials')); return; }
-      const newPin = await promptText(t('access.newPinPrompt'), '', {title: t('access.newPinPrompt'), icon: 'ti-lock'});
-      if(!newPin || !newPin.trim()){ return; }
-      if(!/^\d{4}$/.test(newPin.trim())){ showToast(t('msg.pin4digits')); return; }
-      owner.pin = hashPin(newPin.trim(), localSlot.code);
-      owner.pinChanged = true;
-      // Se escriben los dos hashes (H2 para versiones viejas, H3 para esta); se espera al H3 porque se guarda ahora mismo.
-      pinH3Borrar(owner, 'pin');
-      await pinH3Mejorar(newPin.trim(), owner, 'pin', localSlot.code);
-      // Deja rastro en el registro de actividad del propio negocio (no del
-      // dispositivo que hace el reseteo, que puede no tener sesión ninguna
-      // todavía) — antes esto no dejaba ninguna constancia.
-      if(!slotData.auditLog) slotData.auditLog = [];
-      slotData.auditLog.unshift({id: genId(), ts: new Date().toISOString(), actor: t('label.owner'), action: 'edit', summary: t('audit.employeePinResetByMaster').replace('${name}', owner.name), severity: 'critical'});
-      try{ await writeSlotDB(localSlot.id, slotData); }catch(e){ showToast(t('access.connectFailed')); return; }
-      showToast(t('access.pinReset'));
-      return;
-    }
+    try{ slotData = await readSlotDB(localSlot.id); }catch(e){ accEmpError(t('access.empBadCredentials')); return; }
     // ⚠️ La copia de este aparato puede estar ANTICUADA (25/11): si el PIN del empleado se cambió o se reseteó en otro aparato, aquí seguía valiendo el
     // antiguo y el nuevo daba «incorrecto» (y en un negocio que no es el abierto, para siempre: su copia solo se actualiza al abrirlo). Con internet
     // manda la nube (solo la lista de empleados, no todo el negocio); sin internet o si tarda, se usa la copia local para no dejar a nadie fuera.
     const frescos = await empleadosFrescosDeLaNube(localSlot, slotData);
     const match = await findEmployeeMatchAsync(frescos || slotData.employees, name, pin, localSlot.code);
-    if(!match){ showToast(t('access.badCredentials')); return; }
+    if(!match){ accEmpError(t('access.empBadCredentials')); return; }
     // Refuerzo perezoso con H3 del PIN que acaba de servir, donde de verdad se guardará: en el negocio abierto (DB) o, si se va a cambiar de negocio
     // (recarga), en la copia local del otro antes de irnos. Con la nube conectada subirá solo.
     if(localSlot.id === ACTIVE_SLOT){
@@ -1079,17 +1229,17 @@ async function confirmEmployeeAccess(){
 
   // No es ningún negocio conocido en este dispositivo: probamos a
   // encontrarlo en la nube por su código antes de rendirnos.
-  if(typeof firebase === 'undefined'){ showToast(t('access.badCredentials')); return; }
+  if(typeof firebase === 'undefined'){ accEmpError(t('access.empBadCredentials')); return; }
   showToast(t('access.connectingFirstTime'));
   const tenantId = ggBizTenantId(code);
   const fbConfig = await lookupTenantFirebaseConfig(tenantId);
-  if(!fbConfig || !fbConfig.apiKey){ showToast(t('access.badCredentials')); return; }
+  if(!fbConfig || !fbConfig.apiKey){ accEmpError(t('access.empBadCredentials')); return; }
   let remoteData;
   try{ remoteData = await fetchRemoteTenantDB(tenantId, fbConfig); }
   catch(e){ console.error('Error conectando con el negocio remoto', e); showToast(t('access.connectFailed')); return; }
-  if(!remoteData){ showToast(t('access.badCredentials')); return; }
+  if(!remoteData){ accEmpError(t('access.empBadCredentials')); return; }
   const match = await findEmployeeMatchAsync(remoteData.employees, name, pin, code);
-  if(!match){ showToast(t('access.badCredentials')); return; }
+  if(!match){ accEmpError(t('access.empBadCredentials')); return; }
   await pinMejorarEmpleadoEnCopia(remoteData.employees, match.id, pin, code);   // la copia se escribe justo debajo (registerRemoteBusinessLocally)
   rememberBusinessCode(code, remoteData.business && remoteData.business.name);
   let newSlotId;
@@ -2038,6 +2188,7 @@ function renderBusinessSelectScreenHtml(){
         <button class="btn" onclick="pickParentForSucursal()"><i class="ti ti-copy"></i> ${t('btn.openBranch')}</button>
       </div>
       <a class="bs-buy" href="https://buy.stripe.com/bJebJ0cKCfN19Bsc19dwc03" target="_blank" rel="noopener"><i class="ti ti-shopping-cart"></i> ${t('bs.buyLicense')}</a>
+      ${ownerEmailFalta() ? `<button type="button" class="bs-aviso-email" onclick="ggVincularEmail()"><i class="ti ti-mail-exclamation" aria-hidden="true"></i><span>${escapeHtml(ownerEmailAvisoTexto())}</span></button>` : ''}
       <div class="bs-foot">
         <button type="button" class="bs-footbtn" onclick="promptChangeOwnerPassword()"><i class="ti ti-key" aria-hidden="true"></i><span>${t('bs.changePassword')}</span></button>
         <button type="button" class="bs-footbtn" onclick="exitToAccessScreen()"><i class="ti ti-logout" aria-hidden="true"></i><span>${t('bs.exitAccount')}</span></button>
@@ -2124,13 +2275,14 @@ async function confirmChangeOwnerPassword(){
   if(btn){ btn.disabled = false; btn.textContent = t('common.save'); }
   if(!ok){
     if(reason === 'moved'){ closeModal(); try{ localStorage.removeItem(OWNER_LOGIN_LS); }catch(e){} exitToAccessScreen(); setTimeout(() => showToast(t('access.pinChangedElsewhere')), 300); return; }   // 16/12: la cuenta ya cambió de PIN en otro aparato
-    showToast(t(reason === 'offline' ? 'access.pinChangeOffline' : reason === 'taken' ? 'access.pinTaken' : 'access.badCredentials'));
+    showToast(t(reason === 'offline' ? 'access.pinChangeOffline' : reason === 'taken' ? 'access.pinTaken' : 'access.linkBad'));
     if(oblig && reason === 'offline'){ const b = document.getElementById('owner-pin-skip-btn'); if(b) b.style.display = ''; }   // la nube no contesta: se le deja pasar esta vez
     return;
   }
   closeModal();
   showToast(t('msg.pinUpdated'));
   if(oblig){ const o = ownerPassOpts; ownerPassOpts = null; if(o && o.resolve) o.resolve(true); return; }
+  if(!ownerPassPromptDuringSetup){ const l = getOwnerLogin(); if(l && l.authKey) setTimeout(() => ggOfrecerVincularEmail(l.authKey), 1500); }   // si el email no pudo seguir a la cuenta, se vuelve a confirmar ahora, que acaba de teclear su PIN
   if(ownerPassPromptDuringSetup){ ownerPassPromptDuringSetup = false; reanudarAltaDelPropietario(); }
 }
 function closeOwnerPassPrompt(){

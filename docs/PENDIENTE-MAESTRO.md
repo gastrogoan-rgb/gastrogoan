@@ -23,8 +23,16 @@ Recorrida entera (acceso, selector, portada, Cocina, Sala, Gestión, página pú
 - [x] **Los lunes desaparecía lo que quedó sin hacer el domingo** en Distribución del trabajo y en «Mi puesto»: ahora avisa y «Verla» abre ese día (la prueba de «Mi puesto» fallaba todos los lunes por esto).
 - [x] La batería daba por buenas pruebas con casos en rojo, y dos pruebas compartían archivo de resultados.
 
-**Decisiones del dueño (no se ha tocado nada):**
-- [ ] **Código `GGGG`**: en una tablet donde el dueño haya entrado alguna vez, quien lo sepa puede cambiarle el PIN y dejarle fuera, y el código sale en el manual del cliente. Propuesta: quitarlo, porque ya existe recuperar el acceso por email.
+**Los tres encargos del dueño (25/12, en esta rama, SIN publicar):**
+- [x] **`GGGG` quitado del todo.** Escribirlo es un PIN incorrecto más. El propietario recupera el PIN **solo por email**; el del empleado lo restablece el propietario (Personal → su ficha → «Restablecer PIN a 1234»). Al quitarlo salieron tres callejones sin salida que `GGGG` tapaba, y están cubiertos:
+  - Dueño **sin email vinculado**: la app avisa sin bloquear (campana, selector de negocios y Mi Negocio → PIN del negocio → «Tu acceso de propietario») y, si ya olvidó el PIN, le dice que escriba a GastroGoan. Tú le das uno nuevo en el panel: ficha del cliente → **«Nuevo PIN»** (el botón no existía). Conserva sus negocios.
+  - Dueño que **cambió el PIN después** de vincular el email: el email apuntaba a la cuenta vieja y el enlace no servía. La app lo sabe y le pide confirmarlo otra vez. Con la regla opcional de abajo pasa solo.
+  - **Móvil lento al volver del correo**: la pantalla de entrada se pintaba tarde y cerraba la ventana del PIN nuevo, con el enlace ya gastado.
+- [ ] **Tú, ANTES DE PUBLICAR ESTA RAMA** · Firebase de la plataforma → Authentication → Método de acceso: comprobar que **«Vínculo del correo electrónico»** está activado y que `app.gastrogoan.com` está en Dominios autorizados. Sin eso, un dueño que olvide el PIN solo podrá entrar con el que le des tú desde el panel. **Y hacer una prueba real de punta a punta** (pedir el enlace, abrirlo en el móvil, poner un PIN nuevo): a primeros de diciembre quedó apuntado que en la app publicada fallaba con un error que nunca se llegó a leer (`docs/PLAN-MIERCOLES.md`), y no consta que se haya vuelto a probar. En el emulador funciona; en el Firebase de verdad no lo he podido comprobar.
+- [ ] **Tú, saberlo** · El plan gratuito de Firebase manda **5 enlaces de acceso al día para todos los clientes juntos**. Pasado el tope, la app dice que escriban a GastroGoan. Con el plan de pago por uso el tope es de 25.000.
+- [ ] **Tú (opcional)** · Pegar la regla propuesta del email (`reglas/propuesta-plataforma-email.json`, explicada en `reglas/NOTAS.md`): el email sigue a la cuenta al cambiar el PIN y nadie tiene que confirmarlo otra vez. Probada en el emulador con y sin ella.
+
+**Decisiones del dueño:**
 - [ ] **PIN de empleado sin límite de intentos** (4 cifras). Propuesta: espera corta tras 5 fallos.
 - [ ] **Tablas oficiales de 2027** (Seguridad Social, salario mínimo, módulos): cargarlas cuando se publiquen.
 - [ ] **Dos pestañas a la vez y sin internet**: hoy avisa y pregunta antes de cerrar; quitar el riesgo del todo es un cambio mayor.

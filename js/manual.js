@@ -5941,9 +5941,9 @@ const MANUAL_CHAPTERS = [
 <div class="manual-step"><div class="sn">2</div><div class="st">Pulsa <strong>Restablecer PIN a 1234</strong> y confirma. Al entrar, el empleado tendrá que elegir uno nuevo.</div></div>
 <p><strong>He olvidado mi PIN de propietario</strong></p>
 <ul>
-<li>Si sigues dentro en otro dispositivo: en el botón <strong>Negocios</strong> de la cabecera, abajo, <strong>Cambiar mi contraseña</strong>. Vale en todos tus dispositivos y necesita internet.</li>
-<li>Si no, en un dispositivo donde esa cuenta ya entró alguna vez: escribe tu usuario y en el campo PIN escribe <strong>GGGG</strong>; la app te pide fijar uno nuevo (6-12 letras o números).</li>
-<li>Si has perdido el PIN y todos los dispositivos, escribe a quien te vendió GastroGoan: puede reemitir tu cuenta con un PIN nuevo y recuperas tus negocios volviendo a canjear sus códigos.</li>
+<li>En la entrada de propietario escribe tu usuario y toca <strong>¿Olvidaste tu PIN?</strong>. Pon el email de tu cuenta, abre el enlace que te llega y elige un PIN nuevo (6-12 letras o números). Vale en todos tus dispositivos, y no se pierde nada. Necesita internet.</li>
+<li>Para eso tu cuenta tiene que tener email. Si no lo tiene, la <strong>campana</strong> te lo recuerda: tócalo, pon tu email y tu PIN y abre el enlace que recibes. También está en <strong>Mi Negocio → Tu acceso de propietario</strong>. Si cambias el PIN, puede que te pida confirmarlo otra vez.</li>
+<li>¿Lo has olvidado y tu cuenta no tiene email? Escríbenos a <strong>gastrogoan@gmail.com</strong> desde el email o el teléfono con el que compraste y dinos tu usuario: te damos un PIN nuevo y tus negocios siguen ahí. Entra con él primero en el dispositivo que usas siempre. Si te queda alguno con la sesión abierta, no la cierres.</li>
 </ul>
 <p><strong>«Ese código ya está en uso en otra cuenta»</strong></p>
 <p>Cada código de negocio pertenece a una sola cuenta de propietario, la primera que lo canjeó. Entra con <strong>esa</strong> cuenta (si es la tuya, aparecerá sola en <strong>Selecciona tu negocio</strong>). Si estás seguro de que es tuyo y nunca lo habías canjeado, escribe a quien te lo vendió.</p>
@@ -6092,9 +6092,9 @@ const MANUAL_CHAPTERS = [
 <div class="manual-step"><div class="sn">2</div><div class="st">Prem <strong>Restablir PIN a 1234</strong> i confirma. En entrar, l'empleat haurà de triar-ne un de nou.</div></div>
 <p><strong>He oblidat el meu PIN de propietari</strong></p>
 <ul>
-<li>Si encara ets dins en un altre dispositiu: al botó <strong>Negocis</strong> de la capçalera, a baix, <strong>Canviar la meva contrasenya</strong>. Val a tots els teus dispositius i necessita internet.</li>
-<li>Si no, en un dispositiu on aquest compte ja hagi entrat alguna vegada: escriu el teu usuari i al camp del PIN escriu <strong>GGGG</strong>; l'app et demana fixar-ne un de nou (6-12 lletres o números).</li>
-<li>Si has perdut el PIN i tots els dispositius, escriu a qui et va vendre GastroGoan: pot reemetre el teu compte amb un PIN nou i recuperes els negocis tornant a bescanviar-ne els codis.</li>
+<li>A l'entrada de propietari escriu el teu usuari i toca <strong>Has oblidat el teu PIN?</strong>. Posa l'email del teu compte, obre l'enllaç que t'arriba i tria un PIN nou (6-12 lletres o números). Val a tots els teus dispositius, i no es perd res. Necessita internet.</li>
+<li>Per a això el teu compte ha de tenir email. Si no en té, la <strong>campana</strong> t'ho recorda: toca-la, posa el teu email i el teu PIN i obre l'enllaç que reps. També és a <strong>El meu Negoci → El teu accés de propietari</strong>. Si canvies el PIN, pot ser que et demani tornar-lo a confirmar.</li>
+<li>L'has oblidat i el teu compte no té email? Escriu-nos a <strong>gastrogoan@gmail.com</strong> des de l'email o el telèfon amb què vas comprar i digue'ns el teu usuari: et donem un PIN nou i els teus negocis continuen allà. Entra-hi primer al dispositiu que fas servir sempre. Si te'n queda algun amb la sessió oberta, no la tanquis.</li>
 </ul>
 <p><strong>«Aquest codi ja s'està fent servir en un altre compte»</strong></p>
 <p>Cada codi de negoci pertany a un sol compte de propietari, el primer que el va bescanviar. Entra amb <strong>aquell</strong> compte (si és el teu, apareixerà sol a <strong>Selecciona el teu negoci</strong>). Si estàs segur que és teu i mai l'havies bescanviat, escriu a qui te'l va vendre.</p>
@@ -6243,9 +6243,9 @@ const MANUAL_CHAPTERS = [
 <div class="manual-step"><div class="sn">2</div><div class="st">Tap <strong>Reset PIN to 1234</strong> and confirm. On their next sign-in the employee will have to choose a new one.</div></div>
 <p><strong>I forgot my owner PIN</strong></p>
 <ul>
-<li>If you are still signed in on another device: on the header's <strong>Businesses</strong> button, at the bottom, <strong>Change my password</strong>. It works on all your devices and needs internet.</li>
-<li>If not, on a device where that account has signed in before: type your username and, in the PIN field, type <strong>GGGG</strong>; the app asks you to set a new one (6-12 letters or numbers).</li>
-<li>If you have lost the PIN and all your devices, write to whoever sold you GastroGoan: they can reissue your account with a new PIN, and you recover your businesses by redeeming their codes again.</li>
+<li>On the owner sign-in screen, type your username and tap <strong>Forgot your PIN?</strong>. Enter your account email, open the link you receive and choose a new PIN (6-12 letters or numbers). It works on all your devices and nothing is lost. Needs internet.</li>
+<li>For that, your account needs an email. If it has none, the <strong>bell</strong> reminds you: tap it, enter your email and your PIN, and open the link you receive. It is also under <strong>My Business → Your owner access</strong>. If you change your PIN, you may be asked to confirm it again.</li>
+<li>Forgot it and your account has no email? Write to us at <strong>gastrogoan@gmail.com</strong> from the email or phone you bought with and tell us your username: we give you a new PIN and your businesses are still there. Use it first on the device you normally use. If one of your devices is still signed in, do not sign out.</li>
 </ul>
 <p><strong>"That code is already in use on another account"</strong></p>
 <p>Each business code belongs to a single owner account, the first one that redeemed it. Sign in with <strong>that</strong> account (if it is yours, it will appear on its own in <strong>Select your business</strong>). If you are sure it is yours and you never redeemed it, write to whoever sold it to you.</p>

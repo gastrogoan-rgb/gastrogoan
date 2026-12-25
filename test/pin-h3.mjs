@@ -163,7 +163,7 @@ await caso('SIN WebCrypto: entra por el camino de siempre (con y sin H3 guardado
   assert.deepEqual(r, {disp: false, sin: true, conH3: true, mal: false, escribio: false});
 });
 
-// ── 5. Dueño: cuentas de antes, cambio de PIN y GGGG
+// ── 5. Dueño: cuentas de antes y cambio de PIN; GGGG ya no existe
 const claveVieja = await A.evaluate((u) => ggOwnerAuthKey(u, 'ABC234'), USER);
 await caso('La derivación de authKey NO cambia (es la ruta de la cuenta en la nube)', async () => {
   // Valor de referencia calculado con la implementación ANTERIOR a este cambio.
@@ -198,17 +198,20 @@ await caso('Dueño: «Cambiar PIN» escribe ambos hashes y la ruta nueva; el PIN
   assert.equal(l.authKey, await A.evaluate(u => ggOwnerAuthKey(u, 'XYZ789'), USER), 'authKey = derivación de siempre');
   assert.equal(await intentar(A, 'ABC234'), false); assert.equal(await intentar(A, 'XYZ789'), true);
 });
-await caso('Código maestro GGGG: sigue reseteando el acceso del dueño y deja los dos hashes', async () => {
+await caso('GGGG ya no es un código maestro (25/12): ni pide un PIN nuevo ni entra, y el PIN de siempre sigue valiendo', async () => {
   const r = await A.evaluate(async () => {
-    window.promptText = async () => 'NEW456';
-    window.__entro = false;
-    document.getElementById('acc-owner-user').value = 'casapaco'; document.getElementById('acc-owner-pin').value = 'GGGG';
-    await confirmOwnerAccess();
-    return window.__entro;
+    let preguntas = 0; window.promptText = async () => { preguntas++; return 'NEW456'; };
+    const clave = getOwnerLogin().authKey;
+    const res = [];
+    for(const x of ['GGGG', 'gggg']){
+      window.__entro = false;
+      document.getElementById('acc-owner-user').value = 'casapaco'; document.getElementById('acc-owner-pin').value = x;
+      await confirmOwnerAccess(); res.push(window.__entro);
+    }
+    return {res, preguntas, igual: getOwnerLogin().authKey === clave, maestro: typeof MASTER_RESET_CODE};
   });
-  assert.equal(r, true, 'GGGG debe entrar tras fijar el PIN nuevo');
-  assert.ok(await esperarH3(A, () => { const l = getOwnerLogin(); return l && l.pinHash3 && l.pinHash3De === l.pinHash; }), 'GGGG debe dejar H3');
-  assert.equal(await intentar(A, 'NEW456'), true); assert.equal(await intentar(A, 'XYZ789'), false);
+  assert.deepEqual(r, {res: [false, false], preguntas: 0, igual: true, maestro: 'undefined'}, JSON.stringify(r));
+  assert.equal(await intentar(A, 'XYZ789'), true); assert.equal(await intentar(A, 'NEW456'), false);
 });
 
 // ── 6. Entrada de empleado por «Acceso Empleados» (negocio abierto)
@@ -227,6 +230,11 @@ const empleado = (page, pin) => page.evaluate(async (pin, CODE) => {
   await confirmEmployeeAccess();
   const s = getAccessSession(); return !!(s && s.type === 'employee');
 }, pin, CODE);
+await caso('GGGG en el PIN del empleado tampoco es nada: no pide PIN nuevo ni entra', async () => {
+  const antes = await B.evaluate(() => { window.__preg = 0; window.promptText = async () => { window.__preg++; return '5555'; }; return DB.employees[0].pin; });
+  assert.equal(await empleado(B, 'GGGG'), false);
+  assert.deepEqual(await B.evaluate(() => [window.__preg, DB.employees[0].pin]), [0, antes]);
+});
 await caso('Acceso de empleado con hash de antes: entra y su PIN queda reforzado con H3 en el negocio abierto', async () => {
   assert.equal(await empleado(B, '1111'), true);
   assert.ok(await esperarH3(B, () => DB.employees[0].pin3), 'no se reforzó');

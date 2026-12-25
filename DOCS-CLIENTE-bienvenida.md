@@ -97,12 +97,14 @@ sin sorpresas en mitad del servicio.
 
 ## 🔑 ¿Y si olvido mi PIN?
 
-Si te queda **algún dispositivo donde ya hubieras entrado**, lo arreglas tú mismo en 10
-segundos: escribe **`GGGG`** en la casilla del PIN y te dejará elegir uno nuevo. Te valdrá en
-todos tus dispositivos.
+Lo arreglas tú mismo: en la entrada de propietario escribe tu usuario y toca **¿Olvidaste tu PIN?**
+Te llega un enlace al email, lo abres y eliges un PIN nuevo, que te vale en todos tus dispositivos.
 
-Si has perdido el PIN **y todos los dispositivos** a la vez, escríbenos: te damos uno nuevo y
-recuperas tus locales volviendo a canjear tus códigos. **No se pierde ningún dato.**
+Para eso tu cuenta tiene que tener **tu email**: al darte de alta te mandamos un enlace para
+guardarlo. Ábrelo. Si no lo hiciste, la campana de la app te lo recuerda.
+
+¿Sin email y sin PIN? Escríbenos desde el email o el teléfono con el que compraste: te damos un PIN
+nuevo con todos tus locales dentro. **No se pierde ningún dato.**
 
 > Por eso conviene guardar tu usuario, tu PIN y tu código en las notas del móvil o en un email.
 

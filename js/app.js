@@ -8884,6 +8884,7 @@ function renderMiNegocio(){
         </div>
       </div>
       <button class="btn btn-sm" onclick="changeOwnerPin()"><i class="ti ti-key"></i> ${t('mn.ownerAccess.changePin')}</button>
+      ${isOwnerSession() ? `<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)"><h4 style="margin:0 0 6px;font-size:14px">${gl({es:'Tu acceso de propietario', ca:'El teu accés de propietari', en:'Your owner access'})}</h4><div id="mn-email-fila">${ownerEmailFilaHtml()}</div></div>` : ''}
     </div>
 
     ${renderExternalConnectionsCard()}
@@ -11030,7 +11031,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     if(typeof marcharPedidosProgramadosQueYaTocan === 'function') marcharPedidosProgramadosQueYaTocan();
   }, 60000);
 
-  setTimeout(() => {
+  const pintarEntrada = () => {
     const splash = document.getElementById('app-splash');
     if(splash) splash.classList.add('hide');
     // La pantalla de "Acceso Empleados / Acceso Propietarios" es siempre lo
@@ -11051,7 +11052,9 @@ window.addEventListener('DOMContentLoaded', async () => {
       return;
     }
     showAccessSelectScreen();
-  }, 1800);
+  };
+  // Quien vuelve del correo (recuperar el PIN, vincular el email) sigue DESPUÉS de pintar la entrada: pintarla cierra cualquier ventana abierta.
+  setTimeout(() => { pintarEntrada(); ggEmailAlVolver(); }, 1800);
 
   // Si hay cambios pendientes de subir a la nube (agrupados) y el usuario
   // cierra la pestaña o cambia de app, los enviamos ya mismo para no perderlos.
