@@ -324,7 +324,7 @@ function pruneLimpiezaLogs(){
 function limpiezaEstadoHoy(){
   const area = currentArea();
   const hoy = todayStr();
-  const reg = key => (DB.limpieza[key]||[]).find(e => e.fecha === hoy && (e.area||'cocina') === area) || null;
+  const reg = key => { const dia = lpDiaProtocolo(key === 'cierreLog' ? 'cierre' : 'apertura'); return (DB.limpieza[key]||[]).find(e => e.fecha === dia && (e.area||'cocina') === area) || null; };
   const tareasHoy = limpiezaTareasParaDia(new Date());
   const checks = limpiezaChecksFor(limpiezaMonthKeyFor(new Date()));
   const hechas = tareasHoy.filter(tk => limpiezaCheckInfo(checks, tk.id)).length;
@@ -485,9 +485,12 @@ async function removeManosPaso(i){
    mientras se rellena (no se sincronizan a medias); al guardar pasan al registro de hoy. */
 let lpBorrador = {};   // {'cocina:apertura': {fecha, resp:{i:true|false}, nota:{i:texto}}}
 let lpEditandoPasos = {};  // {apertura:bool, cierre:bool}
+/* De qué día es el protocolo que se está rellenando (25/12). El CIERRE que se hace a las 00:40 es el del día que acaba: apuntado al día nuevo, la noche
+   salía «sin cierre» y, peor, esa noche ya no se podía registrar el suyo («ya está registrado hoy»). Hasta las 6 de la mañana cuenta como la víspera. */
+function lpDiaProtocolo(type){ return type === 'cierre' && new Date().getHours() < 6 ? diaAnteriorStr(todayStr()) : todayStr(); }
 function lpBorradorDe(type){
   const k = currentArea() + ':' + type;
-  const hoy = todayStr();
+  const hoy = lpDiaProtocolo(type);
   if(!lpBorrador[k] || lpBorrador[k].fecha !== hoy) lpBorrador[k] = {fecha: hoy, resp: {}, nota: {}};
   return lpBorrador[k];
 }
@@ -502,8 +505,8 @@ function lpCheckNota(type, i, texto){ lpBorradorDe(type).nota[i] = texto; }
 function lpEditarPasos(type, si){ lpEditandoPasos[type] = !!si; lpBorradorReset(type); renderLimpiezaProtocolo(); }
 function renderLimpiezaProtocolo(){
   const box = document.getElementById('limpieza-tab-content');
-  const hoy = todayStr();
   const renderBlock = (title, icon, type) => {
+    const hoy = lpDiaProtocolo(type);
     const pasos = limpiezaProtocoloPasos(type);
     const logKey = type==='apertura' ? 'aperturaLog' : 'cierreLog';
     const log = (DB.limpieza[logKey] || []).filter(e => (e.area||'cocina')===currentArea());
@@ -593,7 +596,8 @@ function moveProtocoloPaso(type,i,dir){
 function registerProtocoloCompliance(type){
   const logKey = type==='apertura' ? 'aperturaLog' : 'cierreLog';
   const area = currentArea();
-  const already = (DB.limpieza[logKey]||[]).find(e => e.fecha===todayStr() && (e.area||'cocina')===area);
+  const dia = lpDiaProtocolo(type);
+  const already = (DB.limpieza[logKey]||[]).find(e => e.fecha===dia && (e.area||'cocina')===area);
   if(already){
     showToast(t('msg.complianceAlreadyToday').replace('${name}', already.responsableNombre || '?'));
     return;
@@ -607,7 +611,7 @@ function registerProtocoloCompliance(type){
   const now = new Date();
   const authorId = getChatAuthor();
   DB.limpieza[logKey].push({
-    id: genId(), fecha: todayStr(), hora: now.toTimeString().slice(0,5),
+    id: genId(), fecha: dia, hora: now.toTimeString().slice(0,5),
     responsableId: authorId==='owner' ? null : authorId,
     responsableNombre: getChatAuthorName(authorId),
     area: currentArea(),
@@ -683,12 +687,15 @@ async function deleteLimpiezaTarea(id){
 // a aparecer. El checkKey de si se hizo o no sí es siempre por mes concreto
 // (monthKey), en DB.limpieza.checksMes, para las dos.
 function limpiezaTareasParaDia(date){
-  const day = date.getDate();
-  const fecha = dateStr(date);
-  return DB.limpieza.tareas.filter(t => (t.zona||'cocina')===currentArea() && (
-    (t.tipo === 'mensual' && parseInt(t.diaMes)===day) ||
-    (t.tipo === 'puntual' && t.fecha === fecha)
-  ));
+  return DB.limpieza.tareas.filter(t => (t.zona||'cocina')===currentArea() && limpiezaTocaEseDia(t, date));
+}
+// ¿Toca esa tarea ese día? Una mensual puesta el 29, 30 o 31 toca el ÚLTIMO día en los meses que no llegan: antes desaparecía sin avisar (la campana
+// del día 31 no se limpiaba en cinco meses del año y nadie lo veía, 25/12). La misma regla en Limpieza, Distribución y el resumen al fichar.
+function limpiezaTocaEseDia(tarea, date){
+  if(tarea.tipo === 'puntual') return tarea.fecha === dateStr(date);
+  if(tarea.tipo !== 'mensual') return false;
+  const ultimo = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+  return Math.min(parseInt(tarea.diaMes) || 0, ultimo) === date.getDate();
 }
 function limpiezaMonthKeyFor(date){
   return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}`;
@@ -1050,7 +1057,7 @@ function renderLimpiezaLog(key){
      APPCC hay que poder enseñarlo en una inspección, y borrarlo sigue
      exigiendo el PIN de negocio y quedando auditado. */
   const LOG_VISIBLES = 10;
-  const todos = [...entries].slice().reverse();
+  const todos = [...entries].reverse().sort((a, b) => String((b.fecha||'') + (b.hora||'')).localeCompare(String((a.fecha||'') + (a.hora||''))));   // por FECHA de la lectura: lo apuntado a posteriori va en su sitio
   const visibles = limpiezaLogVerTodo[key] ? todos : todos.slice(0, LOG_VISIBLES);
   const ocultos = todos.length - visibles.length;
 
@@ -1136,6 +1143,8 @@ async function addLimpiezaLogEntry(key){
   if(fechaEl && fechaEl.value > todayStr()){ showToast(t('msg.dateCannotBeFuture')); return; }
   if(key === 'temperaturas'){
     const tempVal = parseFloat(document.getElementById(`lp-${key}-temp`).value);
+    // Una lectura sin equipo o sin grados no sirve en una inspección, y luego solo se quita con el PIN (25/12: «Registrar» en blanco la guardaba igual).
+    if(!document.getElementById(`lp-${key}-equipo`).value.trim() || isNaN(tempVal)){ showToast(gl({es:'Escribe el equipo y los grados.', ca:'Escriu l\'equip i els graus.', en:'Enter the equipment and the temperature.'})); return; }
     // No bloquea (podría ser un dato real raro), pero avisa de que igual es
     // un error de tecleo antes de guardar algo como "950°C" sin darse cuenta.
     if(!isNaN(tempVal) && (tempVal < -60 || tempVal > 300) && !(await confirmModal(t('msg.confirmExtremeTemp').replace('${temp}', tempVal)))) return;
@@ -1149,6 +1158,7 @@ async function addLimpiezaLogEntry(key){
   });
   if(key === 'temperaturas'){
     entry.estado = computeTempEstado(entry.tipo, parseFloat(entry.temp)) || null;
+    if(!entry.hora && (!entry.fecha || entry.fecha === todayStr())) entry.hora = new Date().toTimeString().slice(0, 5);   // la hora es parte del registro
   }
   entry.zona = currentArea();
   // Registro APPCC: queda quién lo introdujo, según la sesión con la que se
@@ -1707,9 +1717,7 @@ function distTareasDelDia(emp, ds, idx, date){
   ensureLimpiezaData();
   const monthKey = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}`;
   const checksMes = DB.limpieza.checksMes[monthKey] || {};
-  DB.limpieza.tareas.filter(lt => lt.responsableId === emp.id && (lt.zona||'cocina') === (emp.area||'cocina') && (
-    (lt.tipo === 'mensual' && lt.diaMes === date.getDate()) || (lt.tipo === 'puntual' && lt.fecha === ds)
-  )).forEach(lt => out.push({k:'limp', id:lt.id, text: lt.area + (lt.producto ? ` (${lt.producto})` : ''), done:!!limpiezaCheckInfo(checksMes, lt.id), canToggle:canToggleLimpiezaTarea(lt), monthKey}));
+  DB.limpieza.tareas.filter(lt => lt.responsableId === emp.id && (lt.zona||'cocina') === (emp.area||'cocina') && limpiezaTocaEseDia(lt, date)).forEach(lt => out.push({k:'limp', id:lt.id, text: lt.area + (lt.producto ? ` (${lt.producto})` : ''), done:!!limpiezaCheckInfo(checksMes, lt.id), canToggle:canToggleLimpiezaTarea(lt), monthKey}));
   getPromosForEmployeeDate(emp.id, ds).forEach(p => out.push({k:'promo', id:p.id, text:p.titulo, done:!!(promoDoneInfo(p, ds) || {}).done}));
   // Tareas del Plan 360º que el propietario ha pasado a ESTE empleado (17/11): salen el día que toca, como «Puesta por el coach».
   if(DB.business && DB.business.plan360StartDate) (DB.business.plan360Program || []).filter(d => d && d.phase === 'trabajo').forEach(d => {
@@ -2367,7 +2375,7 @@ function distProdVerReceta(tipo, nombre){
 // Hoja de producción del día (solo propietario): por empleado y el total de cada cosa. También sale impresa: lo que se ve en pantalla se imprime.
 function distProdDelDia(ds){
   const date = new Date(ds + 'T12:00:00'), idx = (date.getDay() + 6) % 7, filas = [];
-  (DB.employees || []).filter(e => e && e.activo !== false && (e.area || 'cocina') === currentArea()).forEach(e => {
+  (DB.employees || []).filter(e => e && e.active !== false && (e.area || 'cocina') === currentArea()).forEach(e => {
     distTareasDelDia(e, ds, idx, date).filter(x => x.prodInfo).forEach(x => filas.push({emp: e.name, hecho: !!x.done, ...x.prodInfo}));
   });
   return filas;

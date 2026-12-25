@@ -56,6 +56,25 @@ function fichPrevisto(e, fecha){
   const trabaja = !!turno && !['D', 'V', 'B'].includes(turno.tipo);
   return {turno: trabaja ? turno : null, horas: trabaja ? turnoHours(turno) : 0};
 }
+/* Turno partido (25/12): dos tramos, dos fichajes. Antes todo se comparaba con la entrada de la mañana y con el día entero: el segundo fichaje salía siempre
+   «Llegó tarde (+480 min)», si faltaba la noche solo decía «menos horas» y el arreglo que proponía iba de las 12:00 a las 24:00 seguidas (el descanso, pagado). */
+function fichTramos(turno){
+  if(!turno || !turno.entrada || !turno.salida) return [];
+  const out = [{entrada: turno.entrada, salida: turno.salida}];
+  if(turno.tipo === 'P' && turno.entrada2 && turno.salida2) out.push({entrada: turno.entrada2, salida: turno.salida2});
+  return out;
+}
+function fichIntervalo(fecha, ent, sal){
+  const a = new Date(`${fecha}T${ent}:00`); let b = new Date(`${fecha}T${sal}:00`);
+  if(b <= a) b = new Date(b.getTime() + 24 * 3600000);
+  return [a.getTime(), b.getTime()];
+}
+// Fin de un fichaje para comparar: si no hay salida, hasta ahora (con el tope de 16 h de un olvido).
+function fichFin(f){ return f.salida ? new Date(f.salida).getTime() : Math.min(Date.now(), new Date(f.entrada).getTime() + FICH_ABIERTO_MAX_H * 3600000); }
+function fichSolape(f, iv){ return f.entrada ? Math.min(fichFin(f), iv[1]) - Math.max(new Date(f.entrada).getTime(), iv[0]) : 0; }
+function fichTramosSinCubrir(turno, fecha, delDia){
+  return fichTramos(turno).filter(tr => { const iv = fichIntervalo(fecha, tr.entrada, tr.salida); return !delDia.some(f => fichSolape(f, iv) > 0); });
+}
 const FICH_TIPOS = {
   sinfichar: {g:3, c:'rojo', l:{es:'Sin fichar', ca:'Sense fitxar', en:'No clock-in'}},
   sinsalida: {g:3, c:'rojo', l:{es:'Sin salida', ca:'Sense sortida', en:'No clock-out'}},
@@ -68,14 +87,19 @@ const FICH_TIPOS = {
 
 /* Todo lo del mes, calculado de una vez y sin tocar nada:
    → {empleados:[{e, resumen:{…}}], incidencias:[{empId, nombre, fecha, tipo, detalle, fichajeId, previsto, abierta}]} */
-function fichCalcular(anio, mes){
+function fichCalcular(anio, mes, todoElEquipo){
   const dias = fichDiasDelMes(anio, mes), hoy = todayStr(), pref = fichMesClave(anio, mes);
-  const emps = (typeof areaEmployees === 'function' ? areaEmployees() : (DB.employees || [])).filter(e => e && e.activo !== false);
+  // `todoElEquipo`: las dos áreas (el fichero de la nómina y los avisos). El campo es `active`: se miraba `activo`, que no existe, y quien ya no trabaja
+  // aquí seguía saliendo cada mes como «sin fichar». Si fichó ese mes SÍ sale (se le deben esas horas), sin faltas a partir de su último día.
+  const ultimoFich = id => (DB.fichajes || []).reduce((m, f) => f.employeeId === id && (f.fecha || '').startsWith(pref) && f.fecha > m ? f.fecha : m, '');
+  const emps = (todoElEquipo || typeof areaEmployees !== 'function' ? (DB.employees || []) : areaEmployees()).filter(e => e && (e.active !== false || ultimoFich(e.id)));
   const incidencias = [], empleados = [];
   emps.forEach(e => {
     const R = {diasFichados: 0, horas: 0, previstas: 0, extra: 0, sinTurno: 0, baja: 0, vacaciones: 0, sinfichar: 0, sinsalida: 0, tarde: 0, menos: 0, corregidos: 0};
     const fs = (DB.fichajes || []).filter(f => f.employeeId === e.id && (f.fecha || '').startsWith(pref));
+    const hasta = e.active === false ? ultimoFich(e.id) : '9999';
     dias.forEach(fecha => {
+      if(fecha > hasta) return;
       const ausencia = fichAusencia(e, fecha), prev = fichPrevisto(e, fecha);
       const delDia = fs.filter(f => f.fecha === fecha);
       if(ausencia === 'baja') R.baja++; else if(ausencia === 'vacaciones') R.vacaciones++;
@@ -96,14 +120,20 @@ function fichCalcular(anio, mes){
         const h = fichajeHoras(f); horasDia += h;
         if(f.manual || f.editado){ R.corregidos++; incidencias.push({empId: e.id, nombre: e.name, fecha, tipo: 'corregido', detalle: (f.manual ? gl({es:'Añadido a mano', ca:'Afegit a mà', en:'Added by hand'}) : gl({es:'Corregido', ca:'Corregit', en:'Corrected'})) + (f.motivo ? ' · ' + fichMotivoTxt(f.motivo) : '') + (f.motivoNota ? ' · ' + f.motivoNota : ''), fichajeId: f.id, previsto: prev.turno ? turnoHorarioLabel(prev.turno) : '', abierta: false}); }
         if(prev.turno && f.entrada && prev.turno.entrada){
-          const [ph, pm] = prev.turno.entrada.split(':').map(Number), en = new Date(f.entrada);
-          const retraso = (en.getHours() * 60 + en.getMinutes()) - (ph * 60 + pm);
+          const en = new Date(f.entrada), enMin = en.getHours() * 60 + en.getMinutes();
+          const minDe = h => { const [ph, pm] = h.split(':').map(Number); return ph * 60 + pm; };
+          // El tramo al que corresponde esta entrada: el de hora de inicio más cercana.
+          const tramo = fichTramos(prev.turno).sort((a, b) => Math.abs(enMin - minDe(a.entrada)) - Math.abs(enMin - minDe(b.entrada)))[0] || prev.turno;
+          const retraso = enMin - minDe(tramo.entrada);
           if(retraso > FICH_TARDE_MIN && retraso < 12 * 60 && !f.manual && !f.editado) inc('tarde', gl({es:`Entró a las ${fichHoraTxt(f.entrada)} (+${retraso} min)`, ca:`Va entrar a les ${fichHoraTxt(f.entrada)} (+${retraso} min)`, en:`Clocked in at ${fichHoraTxt(f.entrada)} (+${retraso} min)`}), f);
         }
       });
       if(horasDia > 0) R.diasFichados++;
       R.horas += horasDia;
       if(!prev.turno){ if(horasDia > 0){ R.sinTurno += horasDia; inc('sinturno', gl({es:`Trabajó ${fmtDuracion(horasDia)} sin turno planificado`, ca:`Va treballar ${fmtDuracion(horasDia)} sense torn planificat`, en:`Worked ${fmtDuracion(horasDia)} with no planned shift`}), delDia[0]); } }
+      else if(fecha < hoy && !ausencia && fichTramosSinCubrir(prev.turno, fecha, delDia).length){
+        fichTramosSinCubrir(prev.turno, fecha, delDia).forEach(tr => inc('sinfichar', gl({es:`Turno partido: falta el tramo ${tr.entrada}-${tr.salida}`, ca:`Torn partit: falta el tram ${tr.entrada}-${tr.salida}`, en:`Split shift: ${tr.entrada}-${tr.salida} is missing`})));
+      }
       else if(horasDia > 0 && !delDia.some(f => !f.salida)){
         const dif = horasDia - prev.horas;
         if(dif > FICH_UMBRAL_H){ R.extra += dif; inc('extra', gl({es:`+${fmtDuracion(dif)} sobre el turno (${fmtDuracion(prev.horas)})`, ca:`+${fmtDuracion(dif)} sobre el torn (${fmtDuracion(prev.horas)})`, en:`+${fmtDuracion(dif)} over the shift (${fmtDuracion(prev.horas)})`}), delDia[0]); }
@@ -251,8 +281,11 @@ function fichAbrirEditor(empId, fecha, fichajeId){
   const f = fichajeId != null ? (DB.fichajes || []).find(x => x.id === fichajeId) : null;
   const prev = fichPrevisto(e, fecha);
   fichEditCtx = {empId, fecha, fichajeId};
-  const ent = f ? fichHoraTxt(f.entrada) : (prev.turno ? prev.turno.entrada : '');
-  const sal = f ? fichHoraTxt(f.salida) : (prev.turno ? (prev.turno.tipo === 'P' && prev.turno.salida2 ? prev.turno.salida2 : prev.turno.salida) : '');
+  // Al añadir se proponen los tramos del turno que faltan: con turno partido, dos (el descanso de en medio no se trabaja ni se paga).
+  const faltan = f ? [] : fichTramosSinCubrir(prev.turno, fecha, (DB.fichajes || []).filter(x => x.employeeId === empId && x.fecha === fecha));
+  const prop = faltan[0] || null, prop2 = faltan[1] || null;
+  const ent = f ? fichHoraTxt(f.entrada) : (prop ? prop.entrada : '');
+  const sal = f ? fichHoraTxt(f.salida) : (prop ? prop.salida : '');
   const motivoIni = f ? (!f.salida ? 'olvido-salida' : 'otro') : 'olvido-ambos';
   openModal(`
     <div class="modal-header">
@@ -264,6 +297,10 @@ function fichAbrirEditor(empId, fecha, fichajeId){
       <div class="field"><label for="fich-ent">${escapeHtml(gl({es:'Entrada', ca:'Entrada', en:'Clock-in'}))}</label><input type="time" id="fich-ent" value="${ent}"></div>
       <div class="field"><label for="fich-sal">${escapeHtml(gl({es:'Salida', ca:'Sortida', en:'Clock-out'}))}</label><input type="time" id="fich-sal" value="${sal}"></div>
     </div>
+    ${prop2 ? `<div class="field-row">
+      <div class="field"><label for="fich-ent2">${escapeHtml(gl({es:'Entrada (segundo tramo)', ca:'Entrada (segon tram)', en:'Clock-in (second part)'}))}</label><input type="time" id="fich-ent2" value="${prop2.entrada}"></div>
+      <div class="field"><label for="fich-sal2">${escapeHtml(gl({es:'Salida (segundo tramo)', ca:'Sortida (segon tram)', en:'Clock-out (second part)'}))}</label><input type="time" id="fich-sal2" value="${prop2.salida}"></div>
+    </div>` : ''}
     <div class="field">
       <label for="fich-motivo">${escapeHtml(gl({es:'Motivo (queda registrado)', ca:'Motiu (queda registrat)', en:'Reason (recorded)'}))}</label>
       <select id="fich-motivo">${FICH_MOTIVOS.map(m => `<option value="${m.k}"${m.k === motivoIni ? ' selected' : ''}>${escapeHtml(gl(m.l))}</option>`).join('')}</select>
@@ -287,6 +324,9 @@ function fichAplicar(empId, fecha, ev, sv, motivo, nota, fichajeId){
   let salida = new Date(`${fecha}T${sv}:00`);
   if(salida <= entrada) salida = new Date(salida.getTime() + 24 * 3600000);   // turno de noche: sale al día siguiente (igual que al fichar)
   if((salida - entrada) / 3600000 > 20) return {ok:false, error: gl({es:'Más de 20 horas seguidas: revisa las horas.', ca:'Més de 20 hores seguides: revisa les hores.', en:'More than 20 hours: check the times.'})};
+  // Dos fichajes que se pisan pagarían dos veces las mismas horas.
+  const pisa = (DB.fichajes || []).find(x => x.employeeId === empId && x.id !== fichajeId && x.entrada && fichSolape(x, [entrada.getTime(), salida.getTime()]) > 60000);
+  if(pisa) return {ok:false, error: gl({es:'Se pisa con otro fichaje: ', ca:'Es trepitja amb un altre fitxatge: ', en:'It overlaps another clock-in: '}) + fichHoraTxt(pisa.entrada) + '–' + (fichHoraTxt(pisa.salida) || '…') + '. ' + gl({es:'Corrige ese primero.', ca:'Corregeix aquest primer.', en:'Fix that one first.'})};
   const por = (typeof loggedInEmployeeId === 'function' && loggedInEmployeeId() != null) ? loggedInEmployeeId() : 'owner';
   const ahora = new Date().toISOString();
   let f = fichajeId != null ? (DB.fichajes || []).find(x => x.id === fichajeId) : null;
@@ -306,9 +346,15 @@ function fichAplicar(empId, fecha, ev, sv, motivo, nota, fichajeId){
 }
 function fichGuardar(){
   const c = fichEditCtx; if(!c || !isOwnerSession()) return;
-  const r = fichAplicar(c.empId, c.fecha, document.getElementById('fich-ent').value, document.getElementById('fich-sal').value,
-    document.getElementById('fich-motivo').value, document.getElementById('fich-nota').value.trim(), c.fichajeId);
+  const v = id => { const el = document.getElementById(id); return el ? el.value : ''; };
+  const motivo = v('fich-motivo'), nota = v('fich-nota').trim(), e2 = v('fich-ent2'), s2 = v('fich-sal2');
+  if(!!e2 !== !!s2){ showToast(t('msg.indicateBothTimes')); return; }
+  const r = fichAplicar(c.empId, c.fecha, v('fich-ent'), v('fich-sal'), motivo, nota, c.fichajeId);
   if(!r.ok){ showToast(r.error); return; }
+  if(e2 && s2){
+    const r2 = fichAplicar(c.empId, c.fecha, e2, s2, motivo, nota, null);
+    if(!r2.ok){ if(c.fichajeId == null) DB.fichajes = DB.fichajes.filter(x => x !== r.f); showToast(r2.error); return; }   // o los dos tramos o ninguno
+  }
   saveDB();
   closeModal();
   showToast(gl({es:'Fichaje guardado y registrado', ca:'Fitxatge desat i registrat', en:'Clock-in saved and recorded'}));
@@ -320,7 +366,19 @@ function fichGuardar(){
    El empleado no toca su registro: pide el cambio con la fecha, las horas y el porqué, y el propietario lo aprueba o lo rechaza.
    Aprobada, se convierte en un fichaje (o corrige el de ese día) con motivo «Lo pidió el empleado» y rastro; rechazada, queda anotada. */
 function fichSolicitudesPendientes(){ return (DB.fichajeSolicitudes || []).filter(r => r.status === 'pending'); }
-function fichSolicitar(empId){
+// El olvido que el empleado tiene sin contar: un fichaje de los últimos 7 días que se quedó sin salida y para el que aún no ha pedido nada.
+function fichOlvidoDe(empId){
+  const lim = addDaysStr(todayStr(), -7);
+  return (DB.fichajes || []).filter(f => f.employeeId === empId && f.fecha >= lim && fichajeOlvidado(f) && !(DB.fichajeSolicitudes || []).some(r => r.employeeId === empId && r.fecha === f.fecha && r.status === 'pending'))
+    .sort((a, b) => b.fecha.localeCompare(a.fecha))[0] || null;
+}
+function fichOlvidoHtml(empId){
+  const f = fichOlvidoDe(empId); if(!f) return '';
+  const dia = fichFechaLegible(f.fecha), h = fichHoraTxt(f.entrada);
+  return `<div class="pr-aviso fj-olvido"><i class="ti ti-clock-exclamation"></i><div class="pr-aviso-txt">${escapeHtml(gl({es:`El ${dia} entraste a las ${h} y no fichaste la salida: esas horas no cuentan hasta que lo digas.`, ca:`El ${dia} vas entrar a les ${h} i no vas fitxar la sortida: aquestes hores no compten fins que ho diguis.`, en:`On ${dia} you clocked in at ${h} and never clocked out: those hours do not count until you report it.`}))}</div>
+    <div class="pr-aviso-bt"><button type="button" class="btn btn-sm btn-fino is-on" onclick="fichSolicitar(${empId},'${f.fecha}','${h}')">${escapeHtml(gl({es:'Decir a qué hora salí', ca:'Dir a quina hora vaig sortir', en:'Say when I left'}))}</button></div></div>`;
+}
+function fichSolicitar(empId, fechaIni, entIni){
   const e = DB.employees.find(x => x.id === empId); if(!e) return;
   const hoy = todayStr(), min = addDaysStr(hoy, -31);
   const mias = (DB.fichajeSolicitudes || []).filter(r => r.employeeId === empId).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')).slice(0, 4);
@@ -331,9 +389,9 @@ function fichSolicitar(empId){
       <button class="modal-close" onclick="closeModal()">&times;</button>
     </div>
     <p class="fj-sub">${escapeHtml(gl({es:'Indica cuándo trabajaste de verdad. El propietario lo revisa antes de que cuente.', ca:'Indica quan has treballat de veritat. El propietari ho revisa abans que compti.', en:'Say when you really worked. The owner reviews it before it counts.'}))}</p>
-    <div class="field"><label for="fsol-fecha">${escapeHtml(gl({es:'Día', ca:'Dia', en:'Day'}))}</label><input type="date" id="fsol-fecha" value="${hoy}" min="${min}" max="${hoy}"></div>
+    <div class="field"><label for="fsol-fecha">${escapeHtml(gl({es:'Día', ca:'Dia', en:'Day'}))}</label><input type="date" id="fsol-fecha" value="${escapeHtml(fechaIni || hoy)}" min="${min}" max="${hoy}"></div>
     <div class="field-row">
-      <div class="field"><label for="fsol-ent">${escapeHtml(gl({es:'Entrada', ca:'Entrada', en:'Clock-in'}))}</label><input type="time" id="fsol-ent"></div>
+      <div class="field"><label for="fsol-ent">${escapeHtml(gl({es:'Entrada', ca:'Entrada', en:'Clock-in'}))}</label><input type="time" id="fsol-ent" value="${escapeHtml(entIni || '')}"></div>
       <div class="field"><label for="fsol-sal">${escapeHtml(gl({es:'Salida', ca:'Sortida', en:'Clock-out'}))}</label><input type="time" id="fsol-sal"></div>
     </div>
     <div class="field"><label for="fsol-nota">${escapeHtml(gl({es:'¿Qué pasó?', ca:'Què ha passat?', en:'What happened?'}))}</label><input type="text" id="fsol-nota" maxlength="140" autocomplete="off" placeholder="${escapeHtml(gl({es:'Ej.: la tablet no cargaba', ca:'Ex.: la tauleta no carregava', en:'E.g. the tablet would not load'}))}"></div>
@@ -361,7 +419,11 @@ function fichResolverSolicitud(id, ok){
   if(!isOwnerSession()) return;
   const r = (DB.fichajeSolicitudes || []).find(x => x.id === id); if(!r || r.status !== 'pending') return;
   if(ok){
-    const previo = (DB.fichajes || []).find(f => f.employeeId === r.employeeId && f.fecha === r.fecha);
+    /* Qué fichaje corrige: el que coincide con las horas que pide, o el que se quedó sin salida. Antes era «el primero de ese día»: con turno partido, pedir la
+       noche olvidada MACHACABA el fichaje del mediodía y se perdían esas horas (25/12). Si no coincide con ninguno, es un fichaje más. */
+    const iv = fichIntervalo(r.fecha, r.entrada, r.salida), delDia = (DB.fichajes || []).filter(f => f.employeeId === r.employeeId && f.fecha === r.fecha);
+    const abierto = delDia.find(f => !f.salida && f.entrada && new Date(f.entrada).getTime() < iv[1]);
+    const previo = abierto || delDia.filter(f => fichSolape(f, iv) > 0).sort((a, b) => fichSolape(b, iv) - fichSolape(a, iv))[0] || null;
     const res = fichAplicar(r.employeeId, r.fecha, r.entrada, r.salida, 'solicitud', r.nota, previo ? previo.id : null);
     if(!res.ok){ showToast(res.error); return; }
   }
@@ -385,7 +447,7 @@ function fichSolicitudesHtml(){
 
 /* ───────── Descarga para la nómina ───────── */
 function fichHojas(anio, mes){
-  const C = fichCalcular(anio, mes), pref = fichMesClave(anio, mes), b = DB.business || {};
+  const C = fichCalcular(anio, mes, true), pref = fichMesClave(anio, mes), b = DB.business || {};   // la nómina es de TODOS: antes el resumen salía solo con el área abierta
   const T = FICH_TIPOS, hora = iso => fichHoraTxt(iso);
   const titulo = (txt) => [txt + ' · ' + t('months.full')[mes] + ' ' + anio, b.name || '', b.cif || ''];
   const resumen = {nombre: gl({es:'Resumen', ca:'Resum', en:'Summary'}), cabecera: 2, filas: [titulo(gl({es:'Incidencias de fichajes', ca:'Incidències de fitxatges', en:'Clock-in incidents'})), [],

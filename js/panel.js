@@ -686,13 +686,16 @@ function avisosLista(){
       const lim = new Date(Date.now() - 3 * 86400000), hoyD = new Date(), vistos = [];
       [lim, hoyD].forEach(d => { const k = d.getFullYear() * 12 + d.getMonth(); if(!vistos.includes(k)) vistos.push(k); });
       const desde = dateStr(lim), hoyS = todayStr();
-      let nFi = 0;
+      /* Las DOS áreas (25/12): se contaba solo la carpeta en la que estabas y los olvidos de Sala no avisaban nunca. Una línea por área, que lleva a la suya. */
+      const porArea = {cocina: 0, sala: 0};
       if(typeof fichCalcular === 'function') [lim, hoyD].filter((d, i, a) => a.findIndex(x => x.getMonth() === d.getMonth()) === i).forEach(d => {
-        nFi += fichCalcular(d.getFullYear(), d.getMonth()).incidencias.filter(i => i.abierta && i.fecha >= desde && i.fecha < hoyS).length;
+        fichCalcular(d.getFullYear(), d.getMonth(), true).incidencias.filter(i => i.abierta && i.fecha >= desde && i.fecha < hoyS).forEach(i => {
+          const e = (DB.employees || []).find(x => x.id === i.empId); porArea[e && e.area === 'sala' ? 'sala' : 'cocina']++;
+        });
       });
-      if(nFi > 0) filas.push({id: 'fichInc', icon: 'ti-clock-exclamation', warn: true, count: nFi,
-        html: '<strong>' + nFi + '</strong> · ' + gl({es: 'Fichajes por revisar (sin fichar o sin salida, últimos 3 días)', ca: 'Fitxatges per revisar (sense fitxar o sense sortida, últims 3 dies)', en: 'Clock-ins to review (missing or no clock-out, last 3 days)'}),
-        ir: "currentFolder='cocina'; setHorariosTab('fichajes'); navigate('horarios')"});
+      ['cocina', 'sala'].forEach(area => { const nFi = porArea[area]; if(nFi > 0) filas.push({id: 'fichInc' + (area === 'sala' ? 'Sala' : ''), icon: 'ti-clock-exclamation', warn: true, count: nFi,
+        html: '<strong>' + nFi + '</strong> · ' + gl({es: 'Fichajes por revisar (sin fichar o sin salida, últimos 3 días)', ca: 'Fitxatges per revisar (sense fitxar o sense sortida, últims 3 dies)', en: 'Clock-ins to review (missing or no clock-out, last 3 days)'}) + ' · ' + (area === 'sala' ? 'Sala' : gl({es: 'Cocina', ca: 'Cuina', en: 'Kitchen'})),
+        ir: `currentFolder='${area}'; setHorariosTab('fichajes'); navigate('horarios')`}); });
     }catch(e){}
     (DB.fichajeSolicitudes || []).filter(r => r.status === 'pending').forEach(r => {
       const emp = (DB.employees || []).find(e => e.id === r.employeeId);

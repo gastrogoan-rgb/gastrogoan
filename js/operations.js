@@ -934,13 +934,18 @@ function openTipsSplitModal(closureId){
   const desde = new Date(c.desde), hasta = new Date(c.hasta);
   const sales = DB.sales.filter(s => {
     if(s.status === 'anulada') return false;
+    // Las ventas de ESE cierre son las que llevan su marca. Se exigía además que fueran del mismo día que el cierre: cerrando a las 00:30 salía «0,00 €» de propinas (25/12).
+    if(s.cierreId) return s.cierreId === c.id;
     if(s.date !== c.fecha) return false;
     if(!s.createdAt) return true;
     const dt = new Date(s.createdAt);
     return dt > desde && dt <= hasta;
   });
   const totalPropinas = sales.reduce((s,x)=>s+(x.propina||0),0);
-  const workers = (DB.fichajes||[]).filter(f => f.fecha===c.fecha && new Date(f.entrada) < hasta && (!f.salida || new Date(f.salida) > desde));
+  // Quién trabajó: quien estuvo fichado dentro del periodo que cubren esas ventas (no «quien fichó con fecha del cierre»). Un olvido de salida cuenta 16 h como mucho.
+  const horasVentas = sales.map(s => s.createdAt ? new Date(s.createdAt).getTime() : NaN).filter(n => !isNaN(n));
+  const ini = Math.min(desde.getTime(), ...(horasVentas.length ? horasVentas : [Infinity]));
+  const workers = (DB.fichajes||[]).filter(f => f.entrada && new Date(f.entrada) < hasta && fichFin(f) > ini);
   const employees = [...new Set(workers.map(f=>f.employeeId))].map(id=>DB.employees.find(e=>e.id===id)).filter(Boolean);
   const perPerson = employees.length ? totalPropinas / employees.length : 0;
   openModal(`

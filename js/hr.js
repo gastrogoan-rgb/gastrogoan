@@ -5463,20 +5463,24 @@ function turnoHorarioLabel(t){
 // Contempla turnos partidos (dos franjas) y turnos que cruzan medianoche.
 function isEmployeeOnShiftNow(employeeId){
   if(empEnBaja(employeeId)) return false;   // de baja: no está de turno aunque quedara alguno puesto
-  const turno = (DB.turnos||[]).find(x => x.employeeId === employeeId && x.fecha === todayStr());
-  if(!turno || ['D','V','B'].includes(turno.tipo)) return false;
   const now = new Date();
   const nowMin = now.getHours()*60 + now.getMinutes();
-  const inRange = (entrada, salida) => {
-    if(!entrada || !salida) return false;
-    const [eh,em] = entrada.split(':').map(Number);
-    const [sh,sm] = salida.split(':').map(Number);
-    const e = eh*60+em, s = sh*60+sm;
-    return s > e ? (nowMin >= e && nowMin <= s) : (nowMin >= e || nowMin <= s);
+  // A las 00:30 quien trabaja es el turno de noche de AYER, no el de esta noche: se miraba solo el de hoy y el último pedido no encontraba repartidor (25/12).
+  const enTurno = (fecha, desfase) => {
+    const turno = (DB.turnos||[]).find(x => x.employeeId === employeeId && x.fecha === fecha);
+    if(!turno || ['D','V','B'].includes(turno.tipo)) return false;
+    const ahora = nowMin + desfase;
+    const inRange = (entrada, salida) => {
+      if(!entrada || !salida) return false;
+      const [eh,em] = entrada.split(':').map(Number);
+      const [sh,sm] = salida.split(':').map(Number);
+      const e = eh*60+em; let s = sh*60+sm;
+      if(s <= e) s += 1440;
+      return ahora >= e && ahora <= s;
+    };
+    return inRange(turno.entrada, turno.salida) || (turno.tipo === 'P' && inRange(turno.entrada2, turno.salida2));
   };
-  if(inRange(turno.entrada, turno.salida)) return true;
-  if(turno.tipo === 'P' && inRange(turno.entrada2, turno.salida2)) return true;
-  return false;
+  return enTurno(todayStr(), 0) || enTurno(diaAnteriorStr(todayStr()), 1440);
 }
 
 /* ============================================================
@@ -6991,8 +6995,11 @@ function fmtDuracion(hours){
   return `${h}h ${String(m).padStart(2,'0')}m`;
 }
 function getOpenFichaje(employeeId){
-  return (DB.fichajes||[]).find(f => f.employeeId===employeeId && !f.salida);
+  // Uno que se quedó sin salida (más de 16 h) ya no es «estar trabajando» (25/12): bloqueaba la entrada del día siguiente y, al pulsar «Salida» para poder
+  // fichar, se cerraba con la hora de hoy (25 h de golpe en la nómina). Queda como «sin salida» para que el propietario lo corrija.
+  return (DB.fichajes||[]).find(f => f.employeeId===employeeId && !f.salida && !fichajeOlvidado(f));
 }
+function fichajeOlvidado(f){ return !f.salida && !!f.entrada && (Date.now() - new Date(f.entrada).getTime()) > FICH_ABIERTO_MAX_H * 3600000; }
 // Un fichaje sin salida de más de 16 h NO cuenta horas «hasta ahora»: era un olvido de fichar la salida y sumaba días enteros a la nómina.
 const FICH_ABIERTO_MAX_H = 16;
 function fichajeHoras(f){
@@ -7020,6 +7027,8 @@ const JORNADA_MAX_SEGUIDA_H = 9;
 function checkDescansoWarning(employeeId){
   const fichajes = (DB.fichajes||[]).filter(f => f.employeeId===employeeId && f.salida).sort((a,b) => new Date(b.salida) - new Date(a.salida));
   if(!fichajes.length) return null;
+  // Las 12 h son entre JORNADAS: volver por la noche en un turno partido no es una jornada nueva (avisaba todos los días a medio equipo, 25/12).
+  if(fichajes[0].fecha === todayStr()) return null;
   const lastSalida = new Date(fichajes[0].salida);
   const gapH = (Date.now() - lastSalida) / 3600000;
   if(gapH < DESCANSO_MIN_ENTRE_JORNADAS_H) return t('hr.descanso.tooShort').replace('${h}', gapH.toFixed(1)).replace('${min}', DESCANSO_MIN_ENTRE_JORNADAS_H);
@@ -7208,7 +7217,7 @@ function openEmployeeFicharModal(employeeId){
       <div class="pr-fichar">
         <button type="button" class="btn btn-fino is-on" ${open?'disabled':''} onclick="quickFichaje(${e.id}, 'entrada')"><i class="ti ti-login"></i> ${t('hr2.clockIn')}</button>
         <button type="button" class="btn btn-fino is-off" ${!open?'disabled':''} onclick="quickFichaje(${e.id}, 'salida')"><i class="ti ti-logout"></i> ${t('hr2.clockOut')}</button>
-      </div>`}
+      </div>${fichOlvidoHtml(e.id)}`}
       <div class="st-resumen st-resumen-modal">
         ${celda(t('hr2.hoursThisWeek'), fmtDuracion(horasSemana))}
         ${celda(t('hr2.hoursThisMonth'), fmtDuracion(horasMes))}
@@ -7544,7 +7553,7 @@ function showShiftBriefing(employeeId){
   const turnoLine = turno
     ? `${(SHIFT_TYPES[turno.tipo]||SHIFT_TYPES.C).label}${turno.entrada ? ` (${turno.entrada}${turno.salida?'–'+turno.salida:''})` : ''}`
     : t('briefing.noTurnoToday');
-  const tareasHoy = ((DB.limpieza||{}).tareas||[]).filter(lt => lt.tipo==='mensual' && lt.responsableId===employeeId && lt.diaMes===new Date().getDate() && (lt.zona||'cocina')===area);
+  const tareasHoy = ((DB.limpieza||{}).tareas||[]).filter(lt => lt.responsableId===employeeId && limpiezaTocaEseDia(lt, new Date()) && (lt.zona||'cocina')===area);
   const reservasHoy = area==='sala' ? DB.reservations.filter(r => r.date===today && (r.status==='confirmada'||r.status==='pendiente')).length : null;
   const handoffNote = getShiftHandoffNote(area, today);
   const descansoWarning = checkDescansoWarning(employeeId);
@@ -7595,12 +7604,14 @@ function openFichajeHistoryModal(employeeId){
               const turno = turnoForDate(employeeId, f.fecha);
               const planned = turno ? turnoHours(turno) : null;
               const actual = f.salida ? fichajeHoras(f) : null;
-              const mismatch = planned!=null && actual!=null && Math.abs(actual-planned) > FICHAJE_TURNO_MISMATCH_THRESHOLD;
+              // Lo previsto es del DÍA: con turno partido se compara la suma de los dos fichajes, no cada mitad con el total.
+              const delDia = (DB.fichajes||[]).filter(x => x.employeeId===employeeId && x.fecha===f.fecha), sumaDia = delDia.every(x => x.salida) ? delDia.reduce((a,x) => a + fichajeHoras(x), 0) : null;
+              const mismatch = planned!=null && sumaDia!=null && Math.abs(sumaDia-planned) > FICHAJE_TURNO_MISMATCH_THRESHOLD;
               return `
               <tr>
                 <td>${escapeHtml(f.fecha)}</td>
                 <td>${fmtHora(f.entrada)}</td>
-                <td>${f.salida ? fmtHora(f.salida) : `<span class="badge badge-green">${t('hr2.inProgress')}</span>`}</td>
+                <td>${f.salida ? fmtHora(f.salida) : fichajeOlvidado(f) ? `<span class="badge badge-red">${escapeHtml(gl({es:'Sin salida', ca:'Sense sortida', en:'No clock-out'}))}</span>` : `<span class="badge badge-green">${t('hr2.inProgress')}</span>`}</td>
                 <td style="${mismatch?'color:var(--red);font-weight:700':''}">${actual!=null ? fmtDuracion(actual) : '—'}${mismatch?` <i class="ti ti-alert-triangle" title="${t('hr2.shiftMismatch')}"></i>`:''}</td>
                 <td style="color:var(--muted)">${planned!=null ? fmtDuracion(planned) : '—'}</td>
                 <td class="actions-cell"><button class="btn btn-sm btn-icon" title="${t('hr2.fixClockInTitle')}" onclick="requestFichajeEditPin(${f.id})"><i class="ti ti-lock-edit"></i></button></td>
@@ -7677,6 +7688,7 @@ function saveEditedFichaje(fichajeId){
   const entradaVal = document.getElementById('edit-fichaje-entrada').value;
   const salidaVal = document.getElementById('edit-fichaje-salida').value;
   if(!entradaVal || !salidaVal){ showToast(t('msg.indicateBothTimes')); return; }
+  if(typeof geIsDateClosed === 'function' && geIsDateClosed(f.fecha)){ showToast(t('hr.te.monthClosedError')); return; }   // misma regla que en la pestaña Fichajes
   const entradaDate = new Date(`${f.fecha}T${entradaVal}:00`);
   let salidaDate = new Date(`${f.fecha}T${salidaVal}:00`);
   // Turno de noche (entrada 23:00, salida 06:00): si la hora de salida es
@@ -7693,6 +7705,7 @@ function saveEditedFichaje(fichajeId){
   f.editado = new Date().toISOString();
   // GG-023: la global `loggedEmployeeId` no existe; quien es el empleado de la sesión lo dice loggedInEmployeeId().
   f.editadoPor = (typeof loggedInEmployeeId === 'function' && loggedInEmployeeId() != null) ? loggedInEmployeeId() : 'owner';
+  (f.historial = f.historial || []).push({ts: f.editado, por: f.editadoPor, antes: {entrada: f.entrada || null, salida: f.salida || null}, despues: {entrada: entradaDate.toISOString(), salida: salidaDate.toISOString()}, motivo: 'otro', nota: gl({es:'Corregido desde su ficha', ca:'Corregit des de la seva fitxa', en:'Corrected from their file'})});
   f.entrada = entradaDate.toISOString();
   f.salida = salidaDate.toISOString();
   saveDB();
