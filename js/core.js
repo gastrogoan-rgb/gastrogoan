@@ -15247,7 +15247,7 @@ const huellaEnVuelo = {};
 const comprobandoSubida = new Map();   // bloque → la conexión por la que sube; mientras no conteste, ese bloque no se vuelve a mandar
 /* Subidas que se cortaron justo a la mitad: se mandaron, pero la conexión cayó antes del «recibido», así que pudieron llegar o no. Si al volver la nube
    tiene exactamente eso, es lo NUESTRO y no de otro aparato: sin esto los contadores volvían a sumarlo (se vendía 1 y se descontaban 2). */
-const subidaDudosa = {};               // bloque → {huella, json, ts: cuándo salió}
+const subidaDudosa = {};               // bloque → {huella, json, ts: cuándo salió, hueco: el de su firma}
 let repetirSubida = false, subidasRechazadas = 0;
 function eraNuestraSubidaCortada(key, huella){
   const d = subidaDudosa[key];
@@ -15262,9 +15262,10 @@ function eraNuestraSubidaCortada(key, huella){
    que escribió otro aparato, cada uno deja un ACUSE, el sello de lo que vio y la hora (`tenants/{id}/acuses/{bloque}/{aparato}/{0-19}`, unos bytes, siempre los
    mismos huecos). Va por la misma conexión y delante de la subida: quien ve la subida ve también el acuse. Un aparato sin actualizar no los deja, y
    entonces queda como estaba.
-   Que la nube tenga EXACTAMENTE lo que se mandó tampoco prueba que sea lo nuestro: la otra tablet pudo vender la misma cerveza desde el mismo punto, y se
-   perdía una de las dos. Por eso cada aparato deja también el sello de lo último que ha subido ÉL (hueco `p`): si otro dice que eso es suyo, lo es; si no
-   lo reclama nadie, es lo nuestro. */
+   Ese sello no basta: la otra tablet pudo vender la misma ración desde el mismo punto y dejar EXACTAMENTE lo mismo (con tres tablets restando de una en
+   una pasa a menudo). Por eso cada aparato firma también lo que sube ÉL (huecos `m0`-`m59`): si otro dice que eso es suyo, no es lo nuestro. */
+const FIRMAS_POR_APARATO = 60;
+let firmaTurno = Math.floor(Math.random() * FIRMAS_POR_APARATO);
 const ACUSES_POR_APARATO = 20;
 let acuseTurno = Math.floor(Math.random() * ACUSES_POR_APARATO);
 const deOtroAparato = new Set();      // bloques cuyo contenido de la nube lo escribió otro (o no se sabe quién, al arrancar)
@@ -15282,12 +15283,17 @@ function dejarAcuse(key){
   acuseTurno = (acuseTurno + 1) % ACUSES_POR_APARATO;
   try{ cloudRef.parent.child('acuses/' + key + '/' + getOrCreateDeviceId() + '/' + acuseTurno).set({s: selloDeHuella(huellaNube[key]), t: firebase.database.ServerValue.TIMESTAMP}).catch(() => {}); }catch(e){}
 }
-function dejarAcusePropio(key, ref){
+function refFirma(key, ref, hueco){ return ref.parent.child('acuses/' + key + '/' + getOrCreateDeviceId() + '/m' + hueco); }
+function firmarSubida(key, ref, hueco){
   if(!BLOQUES_CON_CONTADORES.has(key) || !ref.parent) return;
   Promise.resolve().then(() => {   // en cuanto Firebase haya mandado la subida: va justo detrás de ella
     if(cloudRef !== ref || !huellaEnVuelo[key]) return;
-    try{ ref.parent.child('acuses/' + key + '/' + getOrCreateDeviceId() + '/p').set({s: selloDeHuella(huellaEnVuelo[key]), t: firebase.database.ServerValue.TIMESTAMP}).catch(() => {}); }catch(e){}
+    try{ refFirma(key, ref, hueco).set({s: selloDeHuella(huellaEnVuelo[key]), t: firebase.database.ServerValue.TIMESTAMP}).catch(() => {}); }catch(e){}
   });
+}
+function borrarFirma(key, ref, hueco){   // al final no se subió
+  if(!BLOQUES_CON_CONTADORES.has(key) || !ref.parent) return;
+  try{ refFirma(key, ref, hueco).remove().catch(() => {}); }catch(e){}
 }
 function aclararSubidaCortada(key, valor, soloEsperar){
   if(aclarando[key]){ if(!soloEsperar) aclarando[key].valor = valor; return aclarando[key].hecho; }
@@ -15300,12 +15306,13 @@ function aclararSubidaCortada(key, valor, soloEsperar){
       const sello = selloDeHuella(d.huella), dif = Number(s[1].val()) || 0, todos = Object.assign({}, s[0].val());
       delete todos[getOrCreateDeviceId()];
       const vale = x => !!x && x.s === sello && x.t >= d.ts + dif - 3000;
-      llego = igual ? !Object.values(todos).some(ap => ap && vale(ap.p))
-        : Object.values(todos).some(ap => Object.keys(ap || {}).some(h => h !== 'p' && vale(ap[h])));
+      const hay = firma => Object.values(todos).some(ap => Object.keys(ap || {}).some(h => (h[0] === 'm') === firma && vale(ap[h])));
+      llego = !hay(true) && (igual || hay(false));
     }catch(e){}
     delete aclarando[key];
     if(cloudRef !== ref) return;   // la conexión se ha rehecho: el arranque nuevo vuelve a comparar todo
     if(subidaDudosa[key] === d) delete subidaDudosa[key];
+    if(!llego) borrarFirma(key, ref, d.hueco);
     if(llego && lastSyncedSnapshot){ lastSyncedSnapshot[key] = d.json; guardarBaseSync([key]); }
     aplicarBloqueRemotoSeguro(key, yo.valor);
   })();
@@ -15323,7 +15330,8 @@ function huellaDeNube(v){
    null si se cayó la conexión (se repite solo al volver, ver el oyente de .info/connected). */
 function subirBloqueComprobando(key, json){
   const ref = cloudRef;
-  let limpio = sinIndefinidos(DB[key]), enviado = json, primera = true, ajeno = null, yaEstaba = false, salio = Date.now();
+  let limpio = sinIndefinidos(DB[key]), enviado = json, primera = true, ajeno = null, yaEstaba = false;
+  const salio = Date.now(), hueco = firmaTurno = (firmaTurno + 1) % FIRMAS_POR_APARATO;
   comprobandoSubida.set(key, ref);
   subidaEnVuelo[key] = enviado; huellaEnVuelo[key] = huellaDeNube(limpio);
   dejarAcuse(key);
@@ -15349,19 +15357,20 @@ function subirBloqueComprobando(key, json){
       subidaEnVuelo[key] = enviado; huellaEnVuelo[key] = huellaDeNube(limpio);
     }
     primera = false;
-    dejarAcusePropio(key, ref);
+    firmarSubida(key, ref, hueco);
     return limpio;
   }, undefined, false).then(res => {
     soltar();
     if(cloudRef !== ref) return false;
     if(res.committed){ apuntar(huellaDeNube(res.snapshot.val())); return true; }
+    borrarFirma(key, ref, hueco);
     if(yaEstaba || !ajeno) return true;
     if(subidaDudosa[key] && cloudRef.parent) return aclararSubidaCortada(key, ajeno.valor, true).then(() => false);
     // Puede haber llegado ya por el oyente de bloques (y estar fundido); si no, se funde aquí con lo que ha dicho el servidor.
     if(huellaNube[key] !== ajeno.hay && !aplicarBloqueRemotoSeguro(key, ajeno.valor)) throw new Error('No se pudo fundir «' + key + '»');
     return false;
   }, e => {
-    const cortada = {huella: huellaEnVuelo[key], json: enviado, ts: salio};
+    const cortada = {huella: huellaEnVuelo[key], json: enviado, ts: salio, hueco};
     soltar();
     const motivo = String((e && e.message) || '');
     if(motivo === 'disconnect'){ if(cloudRef === ref) subidaDudosa[key] = cortada; return null; }

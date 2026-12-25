@@ -471,12 +471,20 @@ function activeSales(){
   const c = ventasActivasCache;
   if(c && c.src === v && c.n === v.length) return c.arr;
   const arr = v.filter(s => s.status !== 'anulada');
-  if(c){ c.src = v; c.n = v.length; c.arr = arr; }
+  if(c){ c.src = v; c.n = v.length; c.arr = arr; c.meses = null; c.iva = {}; }
   return arr;
+}
+/* Las ventas válidas de un mes ('2026-12'). Tesorería, Beneficio y Caja y la Cuenta de Resultados preguntan por cada mes decenas de veces, y cada pregunta
+   volvía a mirar TODAS las ventas (25/12): dentro de un repintado se reparten por mes una sola vez. */
+function ventasActivasDelMes(mesStr){
+  const todas = activeSales(), c = ventasActivasCache;
+  if(!c) return todas.filter(v => (v.date||'').startsWith(mesStr));
+  if(!c.meses){ c.meses = {}; todas.forEach(v => { const k = (v.date||'').slice(0, 7); (c.meses[k] = c.meses[k] || []).push(v); }); }
+  return c.meses[mesStr] || [];
 }
 function conVentasEnCache(fn){
   if(ventasActivasCache) return fn();   // ya dentro de un repintado
-  ventasActivasCache = {src: null, n: -1, arr: null};
+  ventasActivasCache = {src: null, n: -1, arr: null, meses: null, iva: {}};
   try{ return fn(); }finally{ ventasActivasCache = null; }
 }
 function salesTotalForRange(startDate, endDate){
@@ -541,7 +549,7 @@ function geVentasIvaGroupsMes(year, month){
   const mesStr = `${year}-${String(month+1).padStart(2,'0')}`;
   const fallbackRate = (DB.business.ticket && DB.business.ticket.ivaPct!=null) ? parseFloat(DB.business.ticket.ivaPct) : 10;
   const groups = {};
-  activeSales().filter(v=>(v.date||'').startsWith(mesStr)).forEach(sale => {
+  ventasActivasDelMes(mesStr).forEach(sale => {
     const porTipo = ivaDeTicketPorTipo(sale);   // por ticket y tipo, redondeado (GG-025): igual que el 303 y los libros
     Object.keys(porTipo).forEach(r => {
       if(porTipo[r].gross <= 0) return;
@@ -592,7 +600,7 @@ function geAjustarSenalesIva(groups, mesStr){
     const f = r.depositPagoFecha ? diaLocalDe(r.depositPagoFecha) : '';
     if(r.depositConfirmed && !r.depositNeedsRefund && f >= SENAL_IVA_DESDE && f.startsWith(mesStr)) add(parseFloat(r.depositPagoImporte)||0, 1);
   });
-  activeSales().filter(v => (v.date||'').startsWith(mesStr) && v.senal > 0 && v.senalPagoFecha && diaLocalDe(v.senalPagoFecha) >= SENAL_IVA_DESDE)
+  ventasActivasDelMes(mesStr).filter(v => v.senal > 0 && v.senalPagoFecha && diaLocalDe(v.senalPagoFecha) >= SENAL_IVA_DESDE)
     .forEach(v => add(parseFloat(v.senal)||0, -1));
 }
 function geFacturacionNetaMes(year, month){

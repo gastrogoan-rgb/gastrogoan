@@ -575,7 +575,7 @@ function entMonederoLiquidar(k){
   const d = entRepartosEntregadosDe(todayStr())[k] || {efectivo: 0};
   m.contado = contado; m.esperado = Math.round(((parseFloat(m.fondo) || 0) + d.efectivo) * 100) / 100; m.diferencia = Math.round((contado - m.esperado) * 100) / 100; m.cerrado = true; m.ts = new Date().toISOString();
   // Solo se guardan los últimos 60 días: sin esto el bloque del negocio crecería para siempre.
-  const lim = new Date(Date.now() - 60 * 86400000).toISOString().slice(0, 10);
+  const lim = dateStr(new Date(Date.now() - 60 * 86400000));
   Object.keys(DB.business.repartoMonederos).forEach(f => { if(f < lim) delete DB.business.repartoMonederos[f]; });
   saveDB(); entAbrirMonedero();
 }
@@ -989,7 +989,7 @@ function entOfrecerCompensacion(order){
     const v = ventanaPromesaPedido(order); if(!v || !order.entregadoAt) return;
     const tarde = Math.round((new Date(order.entregadoAt) - new Date(v.hasta)) / 60000);
     if(tarde < (parseInt(p.compensarMin) || 10)) return;
-    const hasta = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+    const hasta = dateStr(new Date(Date.now() + 30 * 86400000));
     const cod = 'LO' + Math.random().toString(36).slice(2, 7).toUpperCase();
     confirmModal(gl({es:'El pedido llegó ' + tarde + ' min tarde. ¿Preparar un código de ' + pct + ' % para el cliente?', ca:'La comanda ha arribat ' + tarde + ' min tard. Preparar un codi del ' + pct + ' % per al client?', en:'The order arrived ' + tarde + ' min late. Prepare a ' + pct + ' % code for the customer?'}), {confirmLabel: gl({es:'Preparar código', ca:'Preparar codi', en:'Prepare code'})}).then(ok => {
       if(!ok) return;

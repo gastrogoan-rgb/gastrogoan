@@ -6795,7 +6795,7 @@ body.ent-alarma .tp-togo-tit i,body.ent-alarma .tp-togo-tabs .btn:first-child i{
   .tp-mesa.is-libre{min-height:76px;gap:2px}
   .tp-mesas-herr{flex-wrap:nowrap}
   .tp-mesas-herr .tp-buscar{flex:1 1 auto;width:auto;min-width:0}
-  #avisos-fab .chat-badge,#chat-fab .chat-badge{top:-7px;right:-7px}
+  #avisos-fab .chat-badge,#chat-fab .chat-badge{top:-11px;right:-2px;min-width:16px;height:16px}   /* sobre SU botón y sin tapar el icono: a −7 px el de la campana caía encima del chat */
   /* Cocina: dos filas de botones de UNA línea (icono fuera: el rótulo ya lo dice todo) */
   .kds-toolbar .btn.btn-fino{flex-direction:row;min-height:44px;padding:4px 4px;white-space:nowrap;font-size:12px}
   .kds-toolbar .btn.btn-fino .ti{display:none}
@@ -8087,9 +8087,9 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
 /* Proveedores (17/12): nombre y los CUATRO botones (info · artículos · historial · ⋯) en UNA fila, también en PC. */
 .pv-grid{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
 .pv-card{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:12px 14px}
-.pv-card .pv-nombre{flex:1 1 120px;min-width:0}
+.pv-card .pv-nombre{flex:1 1 120px;min-width:min-content;max-width:100%}   /* si la palabra más larga no cabe al lado, bajan los botones: salía «Distribucion / s Camp» */
 .pv-card .pv-acc{border-top:0;padding-top:0;margin-top:0;flex:none;flex-wrap:nowrap;gap:4px}
-@media (max-width:400px){.pv-grid{grid-template-columns:1fr}}
+@media (max-width:400px){.pv-grid{grid-template-columns:1fr}.pv-card .pv-nombre > .ti{display:none}}
 
 /* Aviso con texto de la alarma de pendientes (17/12): estés donde estés, dice QUÉ suena. */
 #gg-alarma-pend{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--vvt,0px) + 62px);z-index:9000;display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:min(680px,calc(100vw - 24px));padding:10px 14px;background:var(--red-l);border:1px solid var(--red);color:var(--red);border-radius:3px;font-size:14px;box-shadow:0 6px 18px rgba(28,26,23,.14)}

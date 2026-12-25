@@ -670,7 +670,7 @@ function avisosLista(){
     try{
       const lim = new Date(Date.now() - 3 * 86400000), hoyD = new Date(), vistos = [];
       [lim, hoyD].forEach(d => { const k = d.getFullYear() * 12 + d.getMonth(); if(!vistos.includes(k)) vistos.push(k); });
-      const desde = lim.toISOString().slice(0, 10), hoyS = todayStr();
+      const desde = dateStr(lim), hoyS = todayStr();
       let nFi = 0;
       if(typeof fichCalcular === 'function') [lim, hoyD].filter((d, i, a) => a.findIndex(x => x.getMonth() === d.getMonth()) === i).forEach(d => {
         nFi += fichCalcular(d.getFullYear(), d.getMonth()).incidencias.filter(i => i.abierta && i.fecha >= desde && i.fecha < hoyS).length;

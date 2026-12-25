@@ -194,7 +194,8 @@ const GE = (function(){
     // Entrar en Gestión Económica desde otra pantalla empieza arriba (tab() ya no sube si la pestaña es la misma).
     if(typeof scrollContentToTop==='function') scrollContentToTop();
   }
-  function tab(name){
+  function tab(name){ return conVentasEnCache(() => pintarTab(name)); }   // las ventas se recorren una vez por pantalla, no una por cifra
+  function pintarTab(name){
     // Solo se sube al principio al CAMBIAR de pestaña. Muchas acciones (guardar un gasto, marcar algo, cambiar un periodo) repintan la
     // pestaña con tab(<la misma>) y antes devolvían al hostelero arriba del todo, perdiendo el sitio donde estaba trabajando.
     const previa = document.querySelector('#view-economia .ge-tab-panel.active');
@@ -233,7 +234,7 @@ const GE = (function(){
   function variablesMes(mes, año=currentYear()){ return variablesActivos().filter(v=>parseInt(v.mes)===mes && parseInt(v.año)===año); }
   function facturacionMes(mes, año=currentYear()){
     const mesStr = `${año}-${String(mes+1).padStart(2,'0')}`;
-    return activeSales().filter(v=>(v.date||'').startsWith(mesStr)).reduce((s,v)=>s+parseFloat(v.total||0),0);
+    return ventasActivasDelMes(mesStr).reduce((s,v)=>s+parseFloat(v.total||0),0);
   }
   // % de IVA de reserva por defecto (Ajustes > Facturación, 10% si no se ha
   // tocado) — solo se usa como último recurso para líneas de venta que no
@@ -257,7 +258,9 @@ const GE = (function(){
     const groups = {};
     let sinAsignar = 0;
     const fallbackRate = ivaVentasPct();
-    activeSales().filter(v=>(v.date||'').startsWith(mesStr)).forEach(sale => {
+    const delMes = ventasActivasDelMes(mesStr), guardado = ventasActivasCache && ventasActivasCache.iva[mesStr];
+    if(guardado) return guardado;   // mismo repintado, mismo mes: ya está sumado (nadie modifica el resultado)
+    delMes.forEach(sale => {
       const descPct = parseFloat(sale.descuentoPct)||0;
       (sale.items||[]).forEach(line => {
         const grossLine = (parseFloat(line.price)||0) * (parseFloat(line.qty)||0) * (1 - descPct/100);
@@ -273,7 +276,9 @@ const GE = (function(){
     });
     geAjustarSenalesIva(groups, mesStr);
     geAjustarAnulaciones(groups, mesStr, fallbackRate);
-    return {groups, sinAsignar};
+    const res = {groups, sinAsignar};
+    if(ventasActivasCache) ventasActivasCache.iva[mesStr] = res;
+    return res;
   }
   // Facturación sin IVA: el IVA cobrado no es ingreso del negocio, hay que reservarlo para Hacienda.
   function facturacionNetaMes(mes, año=currentYear()){
@@ -341,7 +346,7 @@ const GE = (function(){
   }
   function ivaSoportadoComisionesMes(mes, año=currentYear()){
     const mesStr = `${año}-${String(mes+1).padStart(2,'0')}`;
-    return activeSales().filter(v=>(v.date||'').startsWith(mesStr) && !(v.plataforma && v.plataforma.facturaReal)).reduce((s,v)=>s+(parseFloat(v.comisionPlataforma||0) - comisionPlataformaNeta(v)),0);
+    return ventasActivasDelMes(mesStr).filter(v=>!(v.plataforma && v.plataforma.facturaReal)).reduce((s,v)=>s+(parseFloat(v.comisionPlataforma||0) - comisionPlataformaNeta(v)),0);
   }
   // IVA neto a liquidar con Hacienda (modelo 303): repercutido en ventas menos soportado en compras e inversiones.
   // Si es negativo, Hacienda te lo debe a ti (a tu favor).
@@ -361,7 +366,7 @@ const GE = (function(){
   // como el resto de gastos de esta hoja.
   function comisionesMes(mes, año=currentYear()){
     const mesStr = `${año}-${String(mes+1).padStart(2,'0')}`;
-    return activeSales().filter(v=>(v.date||'').startsWith(mesStr)).reduce((s,v)=>s+comisionPlataformaNeta(v),0);
+    return ventasActivasDelMes(mesStr).reduce((s,v)=>s+comisionPlataformaNeta(v),0);
   }
   // Cuota mensual de inversiones CAPEX financiadas a plazos, mientras dure el pago.
   function capexCuotaMes(mes, año=currentYear()){
@@ -579,6 +584,19 @@ const GE = (function(){
      no la declaración oficial (amortización real, prorrateo por horas de
      personal a tiempo parcial, etc. los ajusta siempre la gestoría). */
   const MODULOS_ANIO = 2026;
+  // El año de las tablas oficiales que lleva la app (módulos, cotizaciones y salario mínimo). Desde el 1 de enero siguiente, y hasta que se actualicen, las
+  // pantallas que las usan lo DICEN: antes seguían calculando con las del año pasado sin avisar (25/12).
+  const TABLAS_ANIO = 2026;
+  // Índice por inicio de actividad: 0,80 el primer año y 0,90 el segundo, contados desde HOY y no desde el año de la tabla (en 2027, quien abrió en 2026
+  // seguía con el de primer año y quien abría en 2027 se quedaba sin ninguno). La pantalla guarda el año como texto: por eso parseInt.
+  function indiceInicio(anio){ const n = currentYear() - parseInt(anio); return n === 0 ? 0.80 : n === 1 ? 0.90 : 1; }
+  function avisoTablasHtml(cual){
+    if(currentYear() <= TABLAS_ANIO) return '';
+    const a = TABLAS_ANIO, y = currentYear();
+    return `<p class="txt-xs gg-aviso-tablas" style="color:var(--amber-dark);margin:6px 0 10px"><i class="ti ti-alert-triangle"></i> ` + (cual === 'modulos'
+      ? gl({es:`Calculado con los módulos de ${a}: los de ${y} aún no están en la app. Confirma las cifras con tu gestoría.`, ca:`Calculat amb els mòduls de ${a}: els de ${y} encara no són a l'app. Confirma les xifres amb la teva gestoria.`, en:`Worked out with the ${a} rates: the ${y} ones are not in the app yet. Check the figures with your accountant.`})
+      : gl({es:`Cotizaciones y salario mínimo de ${a}: los de ${y} aún no están en la app. Confirma los porcentajes con tu gestoría; puedes escribirlos arriba.`, ca:`Cotitzacions i salari mínim de ${a}: els de ${y} encara no són a l'app. Confirma els percentatges amb la teva gestoria; els pots escriure a dalt.`, en:`Contributions and minimum wage for ${a}: the ${y} ones are not in the app yet. Check the percentages with your accountant; you can type them above.`})) + '</p>';
+  }
   // rendimiento neto anual por unidad (IRPF) y cuota devengada anual por
   // unidad (IVA simplificado) — dos tablas DISTINTAS aunque compartan los
   // módulos, cada una con su propio valor en euros.
@@ -678,9 +696,8 @@ const GE = (function(){
     if(diasT){
       const idx = idxTemporada;
       minorado *= idx; indiceAplicado = {tipo:'temporada', valor:idx};
-    } else if(parseInt(mc.anioInicio) === MODULOS_ANIO || parseInt(mc.anioInicio) === MODULOS_ANIO-1){
-      // La pantalla guarda el año como texto: con === estricto el índice de inicio nunca se aplicaba.
-      const idx = parseInt(mc.anioInicio) === MODULOS_ANIO ? 0.80 : 0.90;
+    } else if(indiceInicio(mc.anioInicio) < 1){
+      const idx = indiceInicio(mc.anioInicio);
       minorado *= idx; indiceAplicado = {tipo:'inicio', valor:idx};
     }
     if(!pequena && minorado > ep.excesoIrpf){
@@ -1089,6 +1106,7 @@ const GE = (function(){
           <div class="ge-kpi"><div class="lbl">${t('hr.gf.totalCompanyCost')}</div><div class="val" id="gf-auto-total" style="color:var(--ink)">0,00 €</div></div>
         </div>
         <p id="gf-auto-smi" class="txt-xs" style="display:none;color:var(--red);margin:-4px 0 10px"><i class="ti ti-alert-triangle"></i> ${t('hr.gf.bajoSmi').replace('${smi}', fmtMoney(SMI_ANUAL))}</p>
+        ${avisoTablasHtml('nomina')}
       </div>
       ${autoCalc && !(fiscalPerfil().personaFisica && gfEsRetribucionTitular(g)) ? gfExtrasFormHtml(g) : ''}
       ` : ''}
@@ -3442,6 +3460,7 @@ const GE = (function(){
       </div>`;
     }
     box.innerHTML = `
+      ${avisoTablasHtml('modulos')}
       <p class="mod-nota"><i class="ti ti-info-circle"></i> ${t('hr.modulos.disclaimer').replace('${anio}', MODULOS_ANIO)}</p>
       <div class="ge-section">
         <div class="ge-sec-head"><h4><i class="ti ti-adjustments"></i> ${t('hr.modulos.configTitle')}</h4></div>
@@ -4429,7 +4448,7 @@ const GE = (function(){
     // Inversión del sujeto pasivo (Uber Eats y demás plataformas que
     // facturan desde fuera): el IVA se autoliquida y se deduce a la vez —
     // no cambia lo que se paga, pero tiene que figurar en el 303.
-    const isp = porQ(m => { const mesStr = `${año}-${String(m+1).padStart(2,'0')}`; return activeSales().filter(v=>(v.date||'').startsWith(mesStr) && v.plataforma && v.plataforma.isp && !v.plataforma.facturaReal).reduce((s,v)=>s+(parseFloat(v.comisionPlataforma)||0)*0.21,0); });
+    const isp = porQ(m => { const mesStr = `${año}-${String(m+1).padStart(2,'0')}`; return ventasActivasDelMes(mesStr).filter(v=>v.plataforma && v.plataforma.isp && !v.plataforma.facturaReal).reduce((s,v)=>s+(parseFloat(v.comisionPlataforma)||0)*0.21,0); });
     if(isp[4] > 0.005) rows.push([t('hr.libro.isp'), ...isp]);
     const comidas = porQ(m => { const mesStr = `${año}-${String(m+1).padStart(2,'0')}`; return (DB.mermas||[]).filter(x=>x.motivo==='comidaPersonal' && (x.fecha||'').startsWith(mesStr)).reduce((s,x)=>s+(parseFloat(x.coste)||0),0); });
     if(comidas[4] > 0.005) rows.push([t('hr.libro.comidasPersonal'), ...comidas]);
@@ -5356,7 +5375,7 @@ const GE = (function(){
   // isDateClosed, nifDeProveedor y renderVariables los usa también la
   // lectura de facturas con foto (js/operations.js), que guarda la compra
   // con las mismas reglas que el formulario a mano.
-  const api = {iva303AcumuladoHasta, bcPrevisionCaja, obligacionesPendientes, isDateClosed, nifDeProveedor, renderVariables, init, tab, renderVentas, setGVPeriodo, setTePeriodo, setVentasYear, setVentasMonth, setVentasPeriodo, setVentasTipoFiltro, irPrimeroSinMesPago, newGF, newGFFromEmployee, editGF, dupGF, gfAvisoPrestamo, saveGF, deleteGF, toggleGFAutoCalc, recalcGFAuto, gfContratoCambia, gvRellenarNif, descargarLibroGestor, ocultarChecklist, gfExtrasCargarMes, gfExtrasRecalc, nominaExtrasMes, ssEmpresaDeBrutoMes, nifPrefijoUE, hoja349, nuevoSueldoTitular, sinSueldoTitular, descargarPaqueteGestor, compartirPaqueteGestor, pgTipoCambia, construirPaqueteGestor, hojaEmitidas, hojaRecibidas, hojaResultados, hojaImpuestos, hojaIvaPorTipo, hojaAvisos, hojaPersonal, hojaJornada, editarExistencias, nuevoDividendo, nuevoVale, guardarVale, canjearVale, nuevoOtroIngreso, guardarOtroIngreso, borrarOtroIngreso, setMonth, setGVSearch, setGVYear, newGV, editGV, saveGV, marcarPagadaGV, renderObjetivos, objSetGran, objPeriodoCb, objTrimestrePaso, objEditar, objGuardar, objQuitar, anularGV, anularGVGroup, editFoodCostObj, calcPE, peUseRealData, peFoodCostCambia, peUsarFoodCostReal, peSaveScenario, peLoadScenario, peDeleteScenario, newCapex, editCapex, dupCapex, setCxFiltro, saveCapex, deleteCapex, toggleCapexFinanciado, setMonthTe, setTeYear, setTePeriodo, toggleCierreTe, adjustDistPct, setPctImpuesto, renderTesoreria, setCDRYear, setCDRGranularidad, setCdrGrafTab, cdrAyuda, cdrComoSeCalcula, setCDRPeriodo, renderPlatos, setPlatosPeriod, setPlatosCustom, openExportModal, exportMonth, emailMonth, copyMonthSummary, renderModulos, saveModulosField, calcModulos: calcularModulos, modulosEpigrafes: () => MODULOS_EPIGRAFES, pctEfectivo: pctImpuestoEfectivoMes, sugerenciaSociedad: sugerenciaImpuestoSociedad, gfAttachFactura, gfRemoveFactura, gvAttachFactura, gvRemoveFactura, sueltaAttach, verFacturaGV, sueltaUpload, sueltaDelete, sueltaUsar, downloadMonthInvoices, ivaVentasMes, ivaLiquidarMes, comisionesMes, libroIngresos, libroGastos, libroBienesInversion, resumenAño, registroJornada, impuestoMes, resultadoAntesImpMes, resultadoMes, pagoACuentaTrimestre, calcNomina, retencionIrpfTrabajador, renderBC, setBcTab, bcGuardarSaldo, bcMesDatos, bcAgregar, bcPeriodo, facturacionNetaMes, ivaVentasMes, ivaLiquidarQTD, iva303TrimestreAPagar, perdidasCompensables, baseAnualEstimada, optsImpuesto, tipoImpuestoAño, totalVariablesNetoMes, retDividendosMes, comisionesMes, capexCuotaMes, variablesMes};
+  const api = {indiceInicio, avisoTablas: avisoTablasHtml, iva303AcumuladoHasta, bcPrevisionCaja, obligacionesPendientes, isDateClosed, nifDeProveedor, renderVariables, init, tab, renderVentas, setGVPeriodo, setTePeriodo, setVentasYear, setVentasMonth, setVentasPeriodo, setVentasTipoFiltro, irPrimeroSinMesPago, newGF, newGFFromEmployee, editGF, dupGF, gfAvisoPrestamo, saveGF, deleteGF, toggleGFAutoCalc, recalcGFAuto, gfContratoCambia, gvRellenarNif, descargarLibroGestor, ocultarChecklist, gfExtrasCargarMes, gfExtrasRecalc, nominaExtrasMes, ssEmpresaDeBrutoMes, nifPrefijoUE, hoja349, nuevoSueldoTitular, sinSueldoTitular, descargarPaqueteGestor, compartirPaqueteGestor, pgTipoCambia, construirPaqueteGestor, hojaEmitidas, hojaRecibidas, hojaResultados, hojaImpuestos, hojaIvaPorTipo, hojaAvisos, hojaPersonal, hojaJornada, editarExistencias, nuevoDividendo, nuevoVale, guardarVale, canjearVale, nuevoOtroIngreso, guardarOtroIngreso, borrarOtroIngreso, setMonth, setGVSearch, setGVYear, newGV, editGV, saveGV, marcarPagadaGV, renderObjetivos, objSetGran, objPeriodoCb, objTrimestrePaso, objEditar, objGuardar, objQuitar, anularGV, anularGVGroup, editFoodCostObj, calcPE, peUseRealData, peFoodCostCambia, peUsarFoodCostReal, peSaveScenario, peLoadScenario, peDeleteScenario, newCapex, editCapex, dupCapex, setCxFiltro, saveCapex, deleteCapex, toggleCapexFinanciado, setMonthTe, setTeYear, setTePeriodo, toggleCierreTe, adjustDistPct, setPctImpuesto, renderTesoreria, setCDRYear, setCDRGranularidad, setCdrGrafTab, cdrAyuda, cdrComoSeCalcula, setCDRPeriodo, renderPlatos, setPlatosPeriod, setPlatosCustom, openExportModal, exportMonth, emailMonth, copyMonthSummary, renderModulos, saveModulosField, calcModulos: calcularModulos, modulosEpigrafes: () => MODULOS_EPIGRAFES, pctEfectivo: pctImpuestoEfectivoMes, sugerenciaSociedad: sugerenciaImpuestoSociedad, gfAttachFactura, gfRemoveFactura, gvAttachFactura, gvRemoveFactura, sueltaAttach, verFacturaGV, sueltaUpload, sueltaDelete, sueltaUsar, downloadMonthInvoices, ivaVentasMes, ivaLiquidarMes, comisionesMes, libroIngresos, libroGastos, libroBienesInversion, resumenAño, registroJornada, impuestoMes, resultadoAntesImpMes, resultadoMes, pagoACuentaTrimestre, calcNomina, retencionIrpfTrabajador, renderBC, setBcTab, bcGuardarSaldo, bcMesDatos, bcAgregar, bcPeriodo, facturacionNetaMes, ivaVentasMes, ivaLiquidarQTD, iva303TrimestreAPagar, perdidasCompensables, baseAnualEstimada, optsImpuesto, tipoImpuestoAño, totalVariablesNetoMes, retDividendosMes, comisionesMes, capexCuotaMes, variablesMes};
   // GE se expone como objeto global (window.GE) para que los onclick="GE.x()"
   // del HTML funcionen — pero eso también significa que cualquiera con la
   // consola del navegador puede llamar GE.saveGF()/GE.deleteCapex()/etc.
