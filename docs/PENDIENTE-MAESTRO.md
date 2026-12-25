@@ -32,8 +32,9 @@ Recorrida entera (acceso, selector, portada, Cocina, Sala, Gestión, página pú
 - [ ] **Tú, saberlo** · El plan gratuito de Firebase manda **5 enlaces de acceso al día para todos los clientes juntos**. Pasado el tope, la app dice que escriban a GastroGoan. Con el plan de pago por uso el tope es de 25.000.
 - [ ] **Tú (opcional)** · Pegar la regla propuesta del email (`reglas/propuesta-plataforma-email.json`, explicada en `reglas/NOTAS.md`): el email sigue a la cuenta al cambiar el PIN y nadie tiene que confirmarlo otra vez. Probada en el emulador con y sin ella.
 
+- [x] **Freno a los intentos de PIN.** Tras 5 fallos seguidos hay que esperar 30 s, y cada fallo más dobla la espera (tope 5 minutos), con la cuenta atrás a la vista. Vale en los nueve sitios donde se teclea un PIN (empleado, propietario y negocio). Cuenta por persona y por aparato, aguanta recargar y los cambios de hora, y no para el servicio: los demás entran y una sesión abierta sigue cobrando. Límite: frena a quien prueba en la pantalla, no a quien sepa usar las herramientas del navegador en ese aparato.
+
 **Decisiones del dueño:**
-- [ ] **PIN de empleado sin límite de intentos** (4 cifras). Propuesta: espera corta tras 5 fallos.
 - [ ] **Tablas oficiales de 2027** (Seguridad Social, salario mínimo, módulos): cargarlas cuando se publiquen.
 - [ ] **Dos pestañas a la vez y sin internet**: hoy avisa y pregunta antes de cerrar; quitar el riesgo del todo es un cambio mayor.
 

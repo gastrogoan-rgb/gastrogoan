@@ -173,6 +173,13 @@ Los dos pasos del generador son **independientes**: a un cliente que ya tiene cu
 - ⚠️ **Los correos son un bien escaso**: el plan gratuito de Firebase deja 5 enlaces de acceso al DÍA para toda la plataforma. Nada de reenvíos automáticos; `ggEnlaceNoEnviado` distingue el cupo agotado.
 - **Dueño sin email que olvida el PIN**: `ownerSinSalidaAyuda` le dice que escriba a GastroGoan; en el generador, carpeta del cliente → «🔑 Nuevo PIN» (`resetOwnerPinFor`) crea la cuenta nueva CON sus negocios y borra las anteriores que conozca. Si él había cambiado el PIN, la ruta vieja la borra su propio aparato al entrar con el nuevo (`ownerAbsorberCuentaAnterior`).
 
+### Freno a los intentos de PIN (25/12)
+
+- ⚠️ **Todo campo que pida un PIN existente pasa por `pinProbar(o)`** (`core.js`, «FRENO A LOS INTENTOS DE PIN»), que comprueba, cuenta y pinta la espera. No compares un PIN por tu cuenta: `test/pin-freno.mjs` lee el código y da rojo si aparece un `<input type="password">` sin él. Cada campo declara un `PIN_CAMPO_*` (`campo`, `boton`, `ids`, `comprobar`).
+- 5 fallos seguidos → 30 s; cada fallo más dobla (tope 5 min); acertar lo pone a cero. Vive en `localStorage` (`gastrogoan_pin_freno`), **por persona y aparato**, no viaja a la nube. Se guarda lo que QUEDA, no la hora de fin: cambiar el reloj no alarga la espera.
+- «Sin internet» no cuenta como fallo (`neutro`). En los campos que aceptan el PIN propio o el del negocio, el fallo cuenta contra los dos y acertar el propio NO perdona los del negocio.
+- `resetEmployeePin` quita la espera de esa persona en el aparato donde se restablece. Límite conocido: no frena a quien use las herramientas del navegador en ese aparato.
+
 ### Sesión
 
 `getAccessSession()` → `{type: 'owner'|'employee', employeeId, area, ts}`.

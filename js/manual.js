@@ -78,6 +78,7 @@ const MANUAL_CHAPTERS = [
 <li>Cada empleado ve <strong>solo su panel</strong> en Distribución del Trabajo, aunque conozca el PIN de un compañero.</li>
 <li>Cancelar o anular (reservas, pedidos, ventas) es del propietario o de un empleado con permiso de edición.</li>
 <li>El <strong>PIN del negocio</strong> (Mi Negocio) es otra cosa: 4 dígitos que se le piden a un empleado para confirmar acciones delicadas, como anular una venta cobrada o borrar un empleado (el propietario solo confirma con un aviso). Viene como 1234 hasta que lo cambies. No da acceso a Gestión.</li>
+<li><strong>PIN incorrecto cinco veces seguidas</strong>: hay que esperar 30 segundos para volver a probar, y cada fallo más dobla la espera (hasta 5 minutos). Debajo del campo se ve la cuenta atrás, y recargar no la quita. Es por persona y por aparato: los demás entran como siempre y una sesión abierta sigue cobrando. Al acertar, vuelve a cero.</li>
 <li>La casilla <strong>Activo</strong> de la ficha corta el acceso al instante sin borrar nada, útil en bajas temporales.</li>
 </ul>
 
@@ -173,6 +174,7 @@ const MANUAL_CHAPTERS = [
 <li>Cada empleat veu <strong>només el seu panell</strong> a Distribució de la Feina, encara que conegui el PIN d'un company.</li>
 <li>Cancel·lar o anul·lar (reserves, comandes, vendes) és del propietari o d'un empleat amb permís d'edició.</li>
 <li>El <strong>PIN del negoci</strong> (El Meu Negoci) és una altra cosa: 4 dígits que es demanen a un empleat per confirmar accions delicades, com anul·lar una venda cobrada o esborrar un empleat (el propietari només confirma amb un avís). Ve com 1234 fins que el canviïs. No dona accés a Gestió.</li>
+<li><strong>PIN incorrecte cinc vegades seguides</strong>: cal esperar 30 segons per tornar a provar, i cada error més dobla l'espera (fins a 5 minuts). Sota el camp es veu el compte enrere, i recarregar no el treu. És per persona i per aparell: els altres entren com sempre i una sessió oberta continua cobrant. Quan encertes, torna a zero.</li>
 <li>La casella <strong>Actiu</strong> de la fitxa talla l'accés a l'instant sense esborrar res, útil en baixes temporals.</li>
 </ul>
 
@@ -268,6 +270,7 @@ const MANUAL_CHAPTERS = [
 <li>Each employee sees <strong>only their own panel</strong> in Work Distribution, even if they know a colleague's PIN.</li>
 <li>Cancelling or voiding (reservations, orders, sales) belongs to the owner or an employee with edit permission.</li>
 <li>The <strong>Business PIN</strong> (My Business) is something else: 4 digits asked from an employee to confirm delicate actions, such as voiding a charged sale or deleting an employee (the owner just confirms with a prompt). It is 1234 until you change it. It does not give access to Management.</li>
+<li><strong>Wrong PIN five times in a row</strong>: you have to wait 30 seconds before trying again, and each further mistake doubles the wait (up to 5 minutes). The countdown shows below the field, and reloading does not clear it. It is per person and per device: everyone else signs in as usual and an open session keeps taking payments. Getting it right resets it.</li>
 <li>The <strong>Active</strong> checkbox on a staff record cuts access instantly without deleting anything, handy for temporary leave.</li>
 </ul>
 

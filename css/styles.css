@@ -5588,6 +5588,11 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--olive);outline-o
 .bs-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;padding-top:14px;border-top:1px solid var(--border)}
 .bs-foot-solo{grid-template-columns:1fr}
 /* Falta el email para recuperar el PIN: tira discreta sobre el pie del selector (25/12). */
+/* Freno a los intentos de PIN: cuenta atrás (o intentos que quedan) debajo del campo */
+.pin-freno:empty{display:none}
+.pin-freno{display:flex;align-items:flex-start;gap:8px;margin-top:8px;padding:9px 11px;background:#FBF3DF;border:1px solid #E3CC8E;border-radius:var(--r-s);font-size:13px;line-height:1.4;font-weight:500;color:#5E3D00;text-align:left}
+.pin-freno .ti{font-size:17px;color:#8A5A00;flex:none;margin-top:1px}
+.pin-freno b{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
 .bs-aviso-email{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin-top:4px;padding:10px 12px;background:#FBF3DF;border:1px solid #E3CC8E;border-radius:var(--r-s);font-family:inherit;font-size:13px;line-height:1.4;font-weight:500;color:var(--ink);text-align:left;cursor:pointer}
 .bs-aviso-email .ti{font-size:19px;color:#8A5A00;flex:none}
 .bs-aviso-email:hover{border-color:var(--ink)}

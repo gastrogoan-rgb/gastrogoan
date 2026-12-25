@@ -1836,6 +1836,7 @@ function renderDistList(){
 // Para ver el trabajo de un empleado: el propietario entra directo; un empleado, solo al SUYO (su sesión ya demostró quién es).
 // A un compañero NO se entra, ni con su PIN: lo que se ve ahí es de él.
 let distPendingPinEmployeeId = null;
+const PIN_CAMPO_DIST = {campo: 'dist-pin-input', boton: 'dist-pin-btn', negocio: true, persona: () => { const e = DB.employees.find(x => x.id === distPendingPinEmployeeId); return e ? pinFrenoIdEmpleado(e.name) : ''; }};
 function openDistEmployee(id){
   const e = DB.employees.find(x=>x.id===id);
   if(!e) return;
@@ -1856,16 +1857,17 @@ function openDistEmployee(id){
     </div>
     <div class="modal-footer">
       <button type="button" class="btn btn-fino" onclick="closeModal()">${t('common.cancel')}</button>
-      <button type="button" class="btn btn-fino is-on" onclick="confirmDistEmployeePin()">${t('common.unlock')}</button>
+      <button type="button" class="btn btn-fino is-on" id="dist-pin-btn" onclick="confirmDistEmployeePin()">${t('common.unlock')}</button>
     </div>
   `);
+  pinFrenoVigilar(PIN_CAMPO_DIST);
   setTimeout(()=>document.getElementById('dist-pin-input')?.focus(), 50);
 }
 async function confirmDistEmployeePin(){
   const e = DB.employees.find(x=>x.id===distPendingPinEmployeeId);
   if(!e) return;
-  const val = document.getElementById('dist-pin-input').value;
-  if(!(await pinMatchesEmployeeOrBusinessAsync(val, e))){ showToast(t('msg.pinIncorrect')); return; }
+  const r = await pinProbar({...PIN_CAMPO_DIST, negocio: e.active !== false, comprobar: val => pinPropioCoincideAsync(val, e)});
+  if(!r.ok){ if(!r.frenado && !r.ocupado) showToast(t('msg.pinIncorrectEmp'), 5000); return; }
   closeModal();
   openDistEmployeeAuthed(e.id);
 }

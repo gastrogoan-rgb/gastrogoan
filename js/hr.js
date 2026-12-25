@@ -6858,6 +6858,7 @@ async function resetEmployeePin(id){
   e.pin = hashPin('1234', codigoNegocioParaPin());
   pinH3Borrar(e, 'pin');   // el H3 del PIN anterior ya no corresponde (el de fábrica se queda solo en H2)
   e.pinChanged = false;
+  pinFrenoOlvidar(pinFrenoIdEmpleado(e.name));   // con el PIN de fábrica recién puesto no tiene que esperar por los fallos de antes (en este aparato)
   logPersonalEvent('pinReset', {name: e.name});
   saveDB();
   showToast(t('msg.pinResetDone'));
@@ -7076,6 +7077,7 @@ function openEmployeePersonalCard(employeeId){
   requestEmployeePersonalPin(employeeId);
 }
 let personalPendingPinEmployeeId = null;
+const PIN_CAMPO_PERSONAL = {campo: 'personal-pin-input', boton: 'personal-pin-btn', negocio: true, persona: () => { const e = DB.employees.find(x => x.id === personalPendingPinEmployeeId); return e ? pinFrenoIdEmpleado(e.name) : ''; }};
 function requestEmployeePersonalPin(employeeId){
   const e = DB.employees.find(x=>x.id===employeeId);
   if(!e) return;
@@ -7092,9 +7094,10 @@ function requestEmployeePersonalPin(employeeId){
     </div>
     <div class="modal-footer">
       <button class="btn" onclick="closeModal()">${t('common.cancel')}</button>
-      <button class="btn btn-primary" onclick="confirmEmployeePersonalPin()">${t('common.unlock')}</button>
+      <button class="btn btn-primary" id="personal-pin-btn" onclick="confirmEmployeePersonalPin()">${t('common.unlock')}</button>
     </div>
   `);
+  pinFrenoVigilar(PIN_CAMPO_PERSONAL);
   setTimeout(()=>document.getElementById('personal-pin-input')?.focus(), 50);
 }
 // Un PIN "coincide" si es el del propio empleado, o si es el PIN del negocio
@@ -7110,22 +7113,18 @@ function pinMatchesEmployeeOrBusiness(val, employee){
   if(pinDeEmpleadoCoincide(val, storedPin, codigoNegocioParaPin())) return true;
   return pinDeNegocioCoincide(val);
 }
-// Versión que PREFIERE el H3 (PBKDF2) y refuerza con él los PIN que aún solo tienen H2. La síncrona se mantiene para quien no puede esperar.
-async function pinEmpleadoONegocioAsync(val, employee){
-  if(employee.active === false) return {ok: false, propio: false};
+// El PIN del propio empleado (nunca el del negocio: ese lo mira pinProbar aparte, con su propio freno). PREFIERE el H3 (PBKDF2) y refuerza con él los PIN
+// que aún solo tienen H2. La síncrona se mantiene para quien no puede esperar.
+async function pinPropioCoincideAsync(val, employee){
+  if(!employee || employee.active === false) return false;
   const cod = codigoNegocioParaPin();
-  if(await pinCoincideAsync(val, employee, 'pin', cod, p => pinDeEmpleadoCoincide(p, employee.pin || '1234', cod), () => saveDB())) return {ok: true, propio: true};
-  return {ok: await pinDeNegocioCoincideAsync(val), propio: false};
-}
-async function pinMatchesEmployeeOrBusinessAsync(val, employee){
-  return (await pinEmpleadoONegocioAsync(val, employee)).ok;
+  return pinCoincideAsync(val, employee, 'pin', cod, p => pinDeEmpleadoCoincide(p, employee.pin || '1234', cod), () => saveDB());
 }
 async function confirmEmployeePersonalPin(){
   const e = DB.employees.find(x=>x.id===personalPendingPinEmployeeId);
   if(!e) return;
-  const val = document.getElementById('personal-pin-input').value;
-  const r = await pinEmpleadoONegocioAsync(val, e);
-  if(!r.ok){ showToast(t('msg.pinIncorrect')); return; }
+  const r = await pinProbar({...PIN_CAMPO_PERSONAL, negocio: e.active !== false, comprobar: val => pinPropioCoincideAsync(val, e)});
+  if(!r.ok){ if(!r.frenado && !r.ocupado) showToast(t('msg.pinIncorrectEmp'), 5000); return; }
   const wasOwnPin = r.propio;
   personalFicharAuthMethod = wasOwnPin ? 'self' : 'business_pin';
   if(!hasAnsweredMoodThisWeek(e.id)){ promptMoodCheckin(e.id); return; }
@@ -7621,6 +7620,7 @@ function openFichajeHistoryModal(employeeId){
 // el modo edición esté ya desbloqueado): evita que un empleado se "añada"
 // horas de más aunque tenga el dispositivo en la mano.
 let fichajePendingEditId = null;
+const PIN_CAMPO_FICHAJE = {campo: 'fichaje-edit-pin-input', boton: 'fichaje-edit-pin-btn', negocio: true};
 function requestFichajeEditPin(fichajeId){
   fichajePendingEditId = fichajeId;
   openModal(`
@@ -7635,20 +7635,17 @@ function requestFichajeEditPin(fichajeId){
     </div>
     <div class="modal-footer">
       <button class="btn" onclick="openFichajeHistoryModal(${(DB.fichajes||[]).find(x=>x.id===fichajeId)?.employeeId})">${t('common.cancel')}</button>
-      <button class="btn btn-primary" onclick="confirmFichajeEditPin()">${t('common.unlock')}</button>
+      <button class="btn btn-primary" id="fichaje-edit-pin-btn" onclick="confirmFichajeEditPin()">${t('common.unlock')}</button>
     </div>
   `);
+  pinFrenoVigilar(PIN_CAMPO_FICHAJE);
   setTimeout(()=>document.getElementById('fichaje-edit-pin-input')?.focus(), 50);
 }
 async function confirmFichajeEditPin(){
   const f = (DB.fichajes||[]).find(x=>x.id===fichajePendingEditId);
   if(!f) return;
-  const val = document.getElementById('fichaje-edit-pin-input').value;
-  const match = await pinDeNegocioCoincideAsync(val);
-  if(!match){
-    showToast(t('msg.pinIncorrect'));
-    return;
-  }
+  const r = await pinProbar(PIN_CAMPO_FICHAJE);
+  if(!r.ok){ if(!r.frenado && !r.ocupado) showToast(t('msg.pinIncorrect')); return; }
   openEditFichajeModal(fichajePendingEditId);
 }
 function openEditFichajeModal(fichajeId){

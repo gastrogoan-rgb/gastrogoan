@@ -74,7 +74,7 @@ await A.evaluate(CODE => {
   DB.business.pin = hashPin('9999', CODE);
 }, CODE);
 await caso('Cuenta de ANTES (H2): el PIN entra y NO falla nada', async () => {
-  assert.equal(await A.evaluate(CODE => pinMatchesEmployeeOrBusinessAsync('1111', DB.employees[0]), CODE), true);
+  assert.equal(await A.evaluate(CODE => pinPropioCoincideAsync('1111', DB.employees[0]), CODE), true);
 });
 await caso('…y se actualiza a H3 sin perder el H2 (pin3 vigente, pin intacto)', async () => {
   assert.ok(await esperarH3(A, () => DB.employees[0].pin3), 'no se escribió pin3');
@@ -82,19 +82,19 @@ await caso('…y se actualiza a H3 sin perder el H2 (pin3 vigente, pin intacto)'
   assert.match(e.pin3, /^H3:/); assert.equal(e.pin3De, e.pin); assert.match(e.pin, /^H2:/, 'el H2 sigue ahí');
 });
 await caso('Formato H: (el más antiguo) también entra y se refuerza', async () => {
-  assert.equal(await A.evaluate(() => pinMatchesEmployeeOrBusinessAsync('2222', DB.employees[1])), true);
+  assert.equal(await A.evaluate(() => pinPropioCoincideAsync('2222', DB.employees[1])), true);
   assert.ok(await esperarH3(A, () => DB.employees[1].pin3), 'no se escribió pin3');
   assert.match(await A.evaluate(() => DB.employees[1].pin), /^H:/);
 });
 await caso('Con H3 vigente, un PIN EQUIVOCADO no entra y el correcto sí', async () => {
-  const r = await A.evaluate(async () => [await pinMatchesEmployeeOrBusinessAsync('1112', DB.employees[0]), await pinMatchesEmployeeOrBusinessAsync('1111', DB.employees[0]), await pinMatchesEmployeeOrBusinessAsync('', DB.employees[0])]);
+  const r = await A.evaluate(async () => [await pinPropioCoincideAsync('1112', DB.employees[0]), await pinPropioCoincideAsync('1111', DB.employees[0]), await pinPropioCoincideAsync('', DB.employees[0])]);
   assert.deepEqual(r, [false, true, false]);
 });
 await caso('Con H3 vigente decide SOLO el H3: aunque el H2 coincidiera, un PIN que no es no entra (se simula alterando el pin3)', async () => {
   const r = await A.evaluate(async CODE => {
     const e = DB.employees[0]; const orig = e.pin3;
     e.pin3 = await hashPinH3('7777', CODE);   // el H3 es de OTRO PIN, el H2 sigue siendo el de 1111
-    const r = await pinMatchesEmployeeOrBusinessAsync('1111', e);
+    const r = await pinPropioCoincideAsync('1111', e);
     e.pin3 = orig; return r;
   }, CODE);
   assert.equal(r, false);
@@ -106,9 +106,11 @@ await caso('PIN del negocio: entra con H2, se refuerza con H3 y se guarda en DB.
   assert.equal(await A.evaluate(() => pinDeNegocioCoincideAsync('9999')), true);
 });
 await caso('El PIN del negocio sirve para fichar (rama «o el del negocio») y NO se copia como H3 del empleado', async () => {
-  const r = await A.evaluate(async () => { const e = DB.employees[0]; const antes = e.pin3; const ok = await pinMatchesEmployeeOrBusinessAsync('9999', e); return {ok, igual: e.pin3 === antes}; });
+  const r = await A.evaluate(async () => { const e = DB.employees[0]; const antes = e.pin3; let abre = null; const o = openEmployeeFicharModal; openEmployeeFicharModal = id => { abre = id; }; const m = hasAnsweredMoodThisWeek; hasAnsweredMoodThisWeek = () => true;
+    requestEmployeePersonalPin(e.id); document.getElementById('personal-pin-input').value = '9999'; await confirmEmployeePersonalPin(); openEmployeeFicharModal = o; hasAnsweredMoodThisWeek = m; closeModal();
+    return {ok: abre === e.id && personalFicharAuthMethod === 'business_pin', igual: e.pin3 === antes}; });
   assert.equal(r.ok, true); assert.equal(r.igual, true);
-  assert.equal(await A.evaluate(() => pinMatchesEmployeeOrBusinessAsync('1111', DB.employees[0])), true, 'su propio PIN sigue valiendo');
+  assert.equal(await A.evaluate(() => pinPropioCoincideAsync('1111', DB.employees[0])), true, 'su propio PIN sigue valiendo');
 });
 
 // ── 3. VERSIONES MEZCLADAS
@@ -121,12 +123,12 @@ await caso('Un aparato VIEJO cambia el PIN (escribe pin nuevo y deja el pin3 vie
     const e = DB.employees[0];
     e.pin = hashPin('3333', CODE);   // lo que haría una versión sin H3
     const vigente = pinH3Vigente(e, 'pin');   // se mide ANTES de validar: validar lanza el refuerzo en segundo plano
-    return {nuevo: await pinMatchesEmployeeOrBusinessAsync('3333', e), viejo: await pinMatchesEmployeeOrBusinessAsync('1111', e), vigente};
+    return {nuevo: await pinPropioCoincideAsync('3333', e), viejo: await pinPropioCoincideAsync('1111', e), vigente};
   }, CODE);
   assert.deepEqual(r, {nuevo: true, viejo: false, vigente: false}, JSON.stringify(r));
   assert.ok(await esperarH3(A, () => pinH3Vigente(DB.employees[0], 'pin')), 'debe refrescar el H3 con el PIN nuevo');
-  assert.equal(await A.evaluate(() => pinMatchesEmployeeOrBusinessAsync('3333', DB.employees[0])), true);
-  assert.equal(await A.evaluate(() => pinMatchesEmployeeOrBusinessAsync('1111', DB.employees[0])), false);
+  assert.equal(await A.evaluate(() => pinPropioCoincideAsync('3333', DB.employees[0])), true);
+  assert.equal(await A.evaluate(() => pinPropioCoincideAsync('1111', DB.employees[0])), false);
 });
 await caso('Cambiar el PIN en esta versión escribe los DOS hashes (H2 + H3 nuevo) y descarta el H3 antiguo', async () => {
   const r = await A.evaluate(async CODE => {
@@ -140,7 +142,7 @@ await caso('Resetear el PIN de un empleado (vuelve al de fábrica) borra su H3: 
   const r = await A.evaluate(async CODE => {
     const e = DB.employees[0]; e.pin = hashPin('1234', CODE); pinH3Borrar(e, 'pin');
     const sinH3 = e.pin3 === undefined;   // antes de validar: validar el 1234 lanza su propio refuerzo en segundo plano
-    return {fabrica: await pinMatchesEmployeeOrBusinessAsync('1234', e), anterior: await pinMatchesEmployeeOrBusinessAsync('4444', e), sinH3};
+    return {fabrica: await pinPropioCoincideAsync('1234', e), anterior: await pinPropioCoincideAsync('4444', e), sinH3};
   }, CODE);
   assert.deepEqual(r, {fabrica: true, anterior: false, sinH3: true}, JSON.stringify(r));
 });
@@ -152,11 +154,11 @@ await caso('SIN WebCrypto: entra por el camino de siempre (con y sin H3 guardado
     Object.defineProperty(crypto, 'subtle', {value: undefined, configurable: true});
     try{
       const luis = {id: 9, name: 'Eva', active: true, pin: hashPin('5555', CODE)};
-      const sin = await pinMatchesEmployeeOrBusinessAsync('5555', luis);
+      const sin = await pinPropioCoincideAsync('5555', luis);
       const con = {id: 10, name: 'Pepe', active: true, pin: hashPin('6666', CODE), pin3: 'H3:150000:AAAA:BBBB', pin3De: null};
       con.pin3De = con.pin;
-      const conH3 = await pinMatchesEmployeeOrBusinessAsync('6666', con);
-      const mal = await pinMatchesEmployeeOrBusinessAsync('6667', con);
+      const conH3 = await pinPropioCoincideAsync('6666', con);
+      const mal = await pinPropioCoincideAsync('6667', con);
       return {disp: pinH3Disponible(), sin, conH3, mal, escribio: luis.pin3 !== undefined};
     } finally { if(sub) Object.defineProperty(crypto, 'subtle', sub); else delete crypto.subtle; }
   }, CODE);

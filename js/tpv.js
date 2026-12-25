@@ -1086,6 +1086,8 @@ function puedeCancelar(){
 // Pide el PIN del negocio antes de ejecutar una acción sensible (rechazar un
 // pedido online, borrar una mesa...), en vez de un simple confirm().
 let businessPinPendingAction = null;
+// Su propio PIN (si entró como empleado) o el del negocio. NUNCA el de otro compañero: se compara solo con la ficha de quien tiene la sesión.
+const PIN_CAMPO_ACCION = {campo: 'biz-pin-action-input', boton: 'biz-pin-action-btn', negocio: true, persona: () => { const e = empleadoDeLaSesion(); return e ? pinFrenoIdEmpleado(e.name) : ''; }};
 /* El PIN de una acción sensible es para que un empleado no pueda anular una
    venta o borrar un empleado por su cuenta. Al PROPIETARIO, que ya ha
    entrado con su usuario y su PIN, volvérselo a pedir cada vez solo estorba:
@@ -1126,17 +1128,16 @@ async function requestBusinessPinAction(title, desc, actionFn){
     </div>
     <div class="modal-footer">
       <button class="btn" onclick="closeModal()">${t('common.cancel')}</button>
-      <button class="btn btn-danger" onclick="confirmBusinessPinAction()">${t('common.confirm')}</button>
+      <button class="btn btn-danger" id="biz-pin-action-btn" onclick="confirmBusinessPinAction()">${t('common.confirm')}</button>
     </div>
   `);
+  pinFrenoVigilar(PIN_CAMPO_ACCION);
   setTimeout(()=>document.getElementById('biz-pin-action-input')?.focus(), 50);
 }
 async function confirmBusinessPinAction(){
   const val = document.getElementById('biz-pin-action-input').value;
-  // Su propio PIN (si entró como empleado) o el del negocio. NUNCA el de otro compañero: se compara solo con la ficha de quien tiene la sesión.
-  const emp = empleadoDeLaSesion();
-  const match = emp ? (await pinEmpleadoONegocioAsync(val, emp)).ok : await pinDeNegocioCoincideAsync(val);
-  if(!match){ showToast(t('msg.pinIncorrect')); return; }
+  const r = await pinProbar({...PIN_CAMPO_ACCION, comprobar: p => pinPropioCoincideAsync(p, empleadoDeLaSesion())});
+  if(!r.ok){ if(!r.frenado && !r.ocupado) showToast(t('msg.pinIncorrect')); return; }
   const fn = businessPinPendingAction;
   businessPinPendingAction = null;
   closeModal();

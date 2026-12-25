@@ -347,6 +347,7 @@ function renderAccessScreen(){
       ${accessScreenMode === 'choice' ? accesoFraseYFechaHtml() : ''}
     </div>`;
   screen.classList.remove('hide');
+  pinFrenoVigilar(PIN_CAMPO_PROPIETARIO); pinFrenoVigilar(PIN_CAMPO_EMPLEADO);   // si estaba en espera, la cuenta atrás ya sale puesta
 }
 // «Tu sesión se cerró por…»: sin esto, un acceso que aparece solo se lee como un fallo de la app.
 function accesoAvisoCierreHtml(){
@@ -419,6 +420,7 @@ function accEmpElegirCodigo(code){
 function accEmpCodigoCambia(){
   const v = ((document.getElementById('acc-emp-code') || {}).value || '').trim().toUpperCase();
   document.querySelectorAll('#acc-biz-chips .acc-biz-chip[data-code]').forEach(b => { const on = b.dataset.code === v; b.classList.toggle('is-sel', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  pinFrenoVigilar(PIN_CAMPO_EMPLEADO);   // otro negocio u otra persona: su cuenta atrás, no la del anterior
 }
 function renderEmployeeAccessFormHtml(){
   const recientes = getRecentBusinessCodes(), nombres = getRecentBusinessNames();
@@ -429,7 +431,7 @@ function renderEmployeeAccessFormHtml(){
       <p class="access-card-lead">${t('access.employeeDesc')}</p>
       <div class="field">
         <label>${t('common.name')}</label>
-        <input type="text" id="acc-emp-name" placeholder="${t('ph.employeeName')}">
+        <input type="text" id="acc-emp-name" placeholder="${t('ph.employeeName')}" oninput="pinFrenoVigilar(PIN_CAMPO_EMPLEADO)">
       </div>
       <div class="field">
         <label>${t('label.accessPin')}</label>
@@ -445,7 +447,7 @@ function renderEmployeeAccessFormHtml(){
         </div>` : ''}
       </div>
       <div id="acc-emp-error" role="alert" style="display:none;font-size:13px;line-height:1.45;color:var(--red);margin-top:2px"></div>
-      <button class="btn btn-primary" style="width:100%;margin-top:6px" onclick="confirmEmployeeAccess()">${t('common.unlock')}</button>
+      <button class="btn btn-primary" id="acc-emp-btn" style="width:100%;margin-top:6px" onclick="confirmEmployeeAccess()">${t('common.unlock')}</button>
     </div>
   `;
 }
@@ -463,7 +465,7 @@ function renderOwnerAccessFormHtml(){
       <p class="access-card-lead">${login ? t('access.ownerDesc') : t('access.ownerSetupDesc')}</p>
       <div class="field">
         <label>${t('access.ownerUser')}</label>
-        <input type="text" id="acc-owner-user" autocomplete="username" placeholder="${t('ph.ownerUser')}" style="font-size:18px;text-align:center" value="${escapeHtml(login?.user || '')}">
+        <input type="text" id="acc-owner-user" autocomplete="username" placeholder="${t('ph.ownerUser')}" style="font-size:18px;text-align:center" value="${escapeHtml(login?.user || '')}" oninput="pinFrenoVigilar(PIN_CAMPO_PROPIETARIO)">
       </div>
       <div class="field">
         <label>${t('access.ownerPin')}</label>
@@ -530,26 +532,54 @@ async function confirmOwnerAccess(){
   ownerAccessEnCurso = true;
   try{ return await confirmOwnerAccessInterno(); } finally { ownerAccessEnCurso = false; }
 }
-async function confirmOwnerAccessInterno(){
-  const user = (document.getElementById('acc-owner-user')?.value || '').trim();
-  const pin = (document.getElementById('acc-owner-pin')?.value || '').trim();
-  const errEl = document.getElementById('acc-owner-error');
-  const showErr = key => { if(errEl){ errEl.textContent = t(key); errEl.style.display = 'block'; } else showToast(t(key)); };
-  if(!user || !pin){ showErr('access.ownerBadCredentials'); return; }
-
+// ¿Vale este PIN? Devuelve {local:true} | {authKey} (cuenta comprobada en la nube), false, o {neutro} si no se ha podido saber.
+async function ownerComprobarPin(user, pin){
   // Camino rápido y sin internet: esta cuenta ya entró en este dispositivo.
   // ⚠️ Pero el PIN guardado aquí puede ser el ANTIGUO (25/11, el dueño: «al cambiar la contraseña sigue valiendo la antigua»): al cambiarlo en otro
   // aparato, este conserva su copia y la daba por buena para siempre. Con internet se comprueba que la cuenta sigue en la ruta de ese PIN; si ya no
   // está, el PIN cambió y se pide el nuevo. Sin internet (o si la nube tarda) NO se bloquea a nadie: un restaurante sin wifi tiene que poder abrir.
   if(await verifyOwnerLoginAsync(user, pin)){
-    ownerPinCortoAnotar(pin);
     const vigente = await ownerLoginSigueVigente(3000);
-    if(vigente === false){
-      try{ localStorage.removeItem(OWNER_LOGIN_LS); }catch(e){}
-      showErr('access.pinChangedElsewhere');
-      return;
-    }
-    if(vigente === null){
+    return vigente === false ? {neutro: 'cambiado'} : {local: true, vigente};
+  }
+  // Primera vez aquí (o PIN de la compra en un dispositivo donde ya se
+  // cambió por otro): hay que comprobar la cuenta contra la plataforma.
+  const btn = document.getElementById('acc-owner-btn');
+  if(btn){ btn.disabled = true; btn.textContent = t('gate.newLicenseChecking'); }
+  const authKey = ggOwnerAuthKey(user, pin);
+  let ok = null;
+  try{ ok = await verifyOwnerAccountOnPlatform(authKey); }
+  finally{ if(btn){ btn.disabled = false; btn.textContent = t('common.unlock'); } }
+  return ok === null ? {neutro: 'offline'} : ok ? {authKey} : false;
+}
+const PIN_CAMPO_PROPIETARIO = {campo: 'acc-owner-pin', boton: 'acc-owner-btn', persona: () => { const u = ggOwnerUser((document.getElementById('acc-owner-user') || {}).value); return u ? pinFrenoIdPropietario(u) : ''; }};
+async function confirmOwnerAccessInterno(){
+  const user = (document.getElementById('acc-owner-user')?.value || '').trim();
+  const pin = (document.getElementById('acc-owner-pin')?.value || '').trim();
+  const errEl = document.getElementById('acc-owner-error');
+  const showErr = key => { if(errEl){ errEl.textContent = t(key); errEl.style.display = 'block'; } else showToast(t(key)); };
+  if(!ggOwnerUser(user) || !pin){ showErr('access.ownerBadCredentials'); return; }
+  const r = await pinProbar({...PIN_CAMPO_PROPIETARIO, comprobar: p => ownerComprobarPin(user, p)});
+  if(r.frenado){ if(errEl) errEl.style.display = 'none'; return; }   // la cuenta atrás ya está debajo del PIN
+  if(r.neutro === 'cambiado'){
+    try{ localStorage.removeItem(OWNER_LOGIN_LS); }catch(e){}
+    showErr('access.pinChangedElsewhere');
+    return;
+  }
+  if(r.neutro){
+    showErr('access.licenseOffline');
+    // Línea de diagnóstico (30/11): sin ella, «falta de conexión» no dice si falló el SDK de Firebase, el service worker o la red.
+    try{
+      const diag = ' [sdk:' + (typeof firebase === 'undefined' ? 'NO' : 'sí') + ' · sw:' + ((navigator.serviceWorker && navigator.serviceWorker.controller) ? 'sí' : 'no') + ' · red:' + (navigator.onLine ? 'sí' : 'NO') + ' · v:' + (typeof GG_BUILD !== 'undefined' ? GG_BUILD : '?') + (window.__ggPlatErr ? ' · err:' + String(window.__ggPlatErr).slice(0, 70) : '') + ']';
+      if(errEl) errEl.textContent += diag;
+    }catch(e){}
+    return;
+  }
+  if(!r.ok){ if(!r.ocupado) showErr('access.ownerBadCredentials'); return; }
+
+  if(r.dato.local){
+    ownerPinCortoAnotar(pin);
+    if(r.dato.vigente === null){
       // No se pudo comprobar la cuenta (sin internet): pasados 7 días sin comprobarla no se entra salvo emergencia de 24 h; desde el día 5 se avisa.
       const est = ownerConexionEstado(), tx = ownerConexionTextos();
       if(est.estado === 'caducado'){
@@ -562,24 +592,7 @@ async function confirmOwnerAccessInterno(){
     return;
   }
 
-  // Primera vez aquí (o PIN de la compra en un dispositivo donde ya se
-  // cambió por otro): hay que comprobar la cuenta contra la plataforma.
-  const btn = document.getElementById('acc-owner-btn');
-  if(btn){ btn.disabled = true; btn.textContent = t('gate.newLicenseChecking'); }
-  const authKey = ggOwnerAuthKey(user, pin);
-  const ok = await verifyOwnerAccountOnPlatform(authKey);
-  if(btn){ btn.disabled = false; btn.textContent = t('common.unlock'); }
-  if(ok === null){
-    showErr('access.licenseOffline');
-    // Línea de diagnóstico (30/11): sin ella, «falta de conexión» no dice si falló el SDK de Firebase, el service worker o la red.
-    try{
-      const diag = ' [sdk:' + (typeof firebase === 'undefined' ? 'NO' : 'sí') + ' · sw:' + ((navigator.serviceWorker && navigator.serviceWorker.controller) ? 'sí' : 'no') + ' · red:' + (navigator.onLine ? 'sí' : 'NO') + ' · v:' + (typeof GG_BUILD !== 'undefined' ? GG_BUILD : '?') + (window.__ggPlatErr ? ' · err:' + String(window.__ggPlatErr).slice(0, 70) : '') + ']';
-      if(errEl) errEl.textContent += diag;
-    }catch(e){}
-    return;
-  }
-  if(!ok){ showErr('access.ownerBadCredentials'); return; }
-  const previo = getOwnerLogin();
+  const authKey = r.dato.authKey, previo = getOwnerLogin();
   setOwnerLogin(user, authKey, pin);
   // Este aparato conocía la MISMA cuenta con otro PIN (GastroGoan le acaba de dar uno nuevo): lo que solo tuviera la anterior pasa a esta y la anterior se cierra.
   if(previo && previo.authKey && previo.authKey !== authKey && previo.user === ggOwnerUser(user)) ownerAbsorberCuentaAnterior(previo.authKey, authKey).catch(e => console.error('cuenta anterior', e));
@@ -896,6 +909,7 @@ async function ggVincularEmail(){
       <button type="button" class="btn" onclick="closeModal()">${t('common.cancel')}</button>
       <button type="button" class="btn btn-primary" id="vinc-btn" onclick="ggVincularEmailEnviar()">${escapeHtml(gl({es:'Enviarme el enlace', ca:'Envia\'m l\'enllaç', en:'Send me the link'}))}</button>
     </div>`);
+  pinFrenoVigilar(pinCampoCuentaAbierta('vinc-pin', 'vinc-btn'));
   setTimeout(() => document.getElementById('vinc-email')?.focus(), 50);
 }
 async function ggVincularEmailEnviar(){
@@ -905,11 +919,12 @@ async function ggVincularEmailEnviar(){
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ showToast(t('access.emailBad'), 4000); return; }
   if(btn) btn.disabled = true;
   try{
-    if(!(await verifyOwnerLoginAsync(login.user, pin))){ showToast(gl({es:'El PIN no es correcto.', ca:'El PIN no és correcte.', en:'The PIN is not correct.'}), 4000); return; }
+    const p = await pinProbar({...pinCampoCuentaAbierta('vinc-pin', ''), comprobar: x => verifyOwnerLoginAsync(login.user, x)});
+    if(!p.ok){ if(!p.frenado && !p.ocupado) showToast(gl({es:'El PIN no es correcto.', ca:'El PIN no és correcte.', en:'The PIN is not correct.'}), 4000); return; }
     const r = await ggEnviarEnlaceEmail(email, {accion: 'vincular', authKey: login.authKey});
     if(!r.ok){ ggEnlaceNoEnviado(r.reason); return; }
     closeModal(); showToast(t('access.linkSent'), 5000);
-  }finally{ if(btn) btn.disabled = false; }
+  }finally{ if(btn) btn.disabled = false; const c = pinCampoCuentaAbierta('vinc-pin', 'vinc-btn'); if(pinFrenoEspera(c.persona())) pinFrenoVigilar(c); }
 }
 
 const OWNER_OLD_AUTHKEYS_LS = 'gastrogoan_owner_old_authkeys';   // rutas de cuenta antiguas que aún hay que borrar de la nube
@@ -1112,6 +1127,115 @@ function pinDeNegocioCoincide(pin, storedPin){
   const bp = (storedPin === undefined) ? (DB.business && DB.business.pin) : storedPin;
   return pinDeEmpleadoCoincide(pin, bp, codigoNegocioParaPin());
 }
+/* ===== FRENO A LOS INTENTOS DE PIN (25/12, encargo del dueño) =====
+   El PIN de un empleado son 10.000 combinaciones y se podían probar sin parar. Tras 5 fallos seguidos hay que esperar 30 s, y cada fallo más dobla la espera
+   (tope 5 min). Acertar lo pone a cero. TODOS los campos donde se teclea un PIN pasan por pinProbar(): ninguno compara por su cuenta.
+   · Cuenta por PERSONA y por APARATO: el que está en espera no le cierra el paso a otro, y una sesión abierta sigue cobrando como siempre.
+   · Aguanta una recarga (localStorage). No viaja a la nube: bloquear a alguien en todas las tablets por lo que pasa en una sí pararía el servicio.
+   · Hora del aparato: se guarda lo que QUEDA por esperar, no la hora a la que acaba. Atrasar el reloj no alarga la espera ni la congela (con la app abierta
+     manda performance.now, que no sigue al reloj); como mucho se espera lo que quedaba. Adelantarlo la acorta, pero el contador de fallos no baja.
+   · Límite conocido: frena a quien prueba en la pantalla, no a quien sepa abrir las herramientas del navegador en ese aparato. */
+const PIN_FRENO_LS = 'gastrogoan_pin_freno';
+const PIN_FRENO_FALLOS = 5, PIN_FRENO_BASE = 30000, PIN_FRENO_TOPE = 300000, PIN_FRENO_OLVIDO = 12 * 3600000;
+let pinFrenoMem = null;          // aparato sin localStorage: al menos mientras la app siga abierta
+const pinFrenoAnclas = {};       // clave → {visto, mono}: desde cuándo cuenta el reloj interno
+function pinFrenoLeer(){
+  if(pinFrenoMem) return pinFrenoMem;
+  try{ const o = JSON.parse(localStorage.getItem(PIN_FRENO_LS) || '{}'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; }catch(e){ return {}; }
+}
+function pinFrenoGuardar(o){
+  const ks = Object.keys(o);
+  if(ks.length > 60) ks.sort((a, b) => ((o[a] || {}).ts || 0) - ((o[b] || {}).ts || 0)).slice(0, ks.length - 60).forEach(k => { delete o[k]; });
+  try{ localStorage.setItem(PIN_FRENO_LS, JSON.stringify(o)); pinFrenoMem = null; }catch(e){ pinFrenoMem = o; }
+}
+function pinFrenoAnclar(id, e, resta){
+  e.resta = Math.max(0, Math.min(PIN_FRENO_TOPE, Math.round(resta))); e.visto = Date.now();
+  pinFrenoAnclas[id] = {visto: e.visto, mono: performance.now()};
+}
+// Milisegundos que le quedan por esperar (0 = puede probar).
+function pinFrenoEspera(id){
+  const o = pinFrenoLeer(), e = o[id];
+  if(!e || !(e.resta > 0)) return 0;
+  const a = pinFrenoAnclas[id], porHora = Math.max(0, Date.now() - (Number(e.visto) || 0));
+  const pasado = (a && a.visto === e.visto) ? Math.max(porHora, performance.now() - a.mono) : porHora;
+  pinFrenoAnclar(id, e, e.resta - pasado);
+  pinFrenoGuardar(o);
+  return e.resta;
+}
+// Anota un fallo. Devuelve {espera, quedan}: la espera que toca y, si aún no toca, cuántos intentos quedan antes.
+function pinFrenoFallo(id){
+  const o = pinFrenoLeer(), ahora = Date.now();
+  let e = o[id]; if(!e || !(e.n > 0) || (e.ts && ahora - e.ts > PIN_FRENO_OLVIDO)) e = {n: 0};
+  e.n++; e.ts = ahora;
+  if(e.n >= PIN_FRENO_FALLOS) pinFrenoAnclar(id, e, PIN_FRENO_BASE * Math.pow(2, Math.min(8, e.n - PIN_FRENO_FALLOS)));
+  o[id] = e; pinFrenoGuardar(o);
+  return {espera: e.resta || 0, quedan: Math.max(0, PIN_FRENO_FALLOS - e.n)};
+}
+function pinFrenoOlvidar(id){ const o = pinFrenoLeer(); if(o[id]){ delete o[id]; pinFrenoGuardar(o); } delete pinFrenoAnclas[id]; }
+// Las claves: el propietario por su usuario; el empleado por negocio y nombre (igual en la entrada, que solo sabe eso, que dentro de la app); el PIN del
+// negocio por quien lo está probando (la sesión abierta), para que los fallos de uno no frenen a otro.
+function pinFrenoIdPropietario(user){ return 'owner:' + ggOwnerUser(user); }
+function pinFrenoIdEmpleado(nombre, codigo){ return 'emp:' + String((codigo === undefined ? codigoNegocioParaPin() : codigo) || '').trim().toUpperCase() + ':' + String(nombre || '').trim().toLowerCase(); }
+function pinFrenoIdArea(area){ let s = null; try{ s = getAccessSession(); }catch(e){} return 'area:' + (codigoNegocioParaPin() || '') + ':' + area + ':' + ((s && s.employeeId) || ''); }   // el PIN de un área no dice de quién es
+function pinFrenoIdNegocio(){
+  let s = null; try{ s = getAccessSession(); }catch(e){}
+  return 'neg:' + (codigoNegocioParaPin() || '') + ':' + (s && s.type === 'employee' ? s.employeeId : s && s.type === 'owner' ? 'dueno' : '');
+}
+// Campos que piden el PIN del propietario con la sesión ya abierta (cambiar el PIN, vincular el email).
+function pinCampoCuentaAbierta(campo, boton){ return {campo, boton, persona: () => { const l = getOwnerLogin(); return l ? pinFrenoIdPropietario(l.user) : ''; }}; }
+/* El ÚNICO sitio donde se comprueba un PIN tecleado.
+   o = {campo: id del input, persona: () => clave ('' = no hay nadie que contar), comprobar: async pin => …, negocio: true si ese campo admite también el PIN del negocio, boton: id del botón}
+   `comprobar` devuelve algo cierto (vale), false (no vale) o {neutro: …} (NO se ha podido saber, p. ej. sin internet: ni cuenta como fallo ni lo perdona).
+   Devuelve {ok, propio, dato} o {ok:false, frenado | vacio | ocupado | neutro | espera}. */
+const pinProbando = {};
+async function pinProbar(o){
+  const el = document.getElementById(o.campo), pin = String((el && el.value) || '').trim();
+  if(!pin) return {ok: false, vacio: true};
+  if(pinProbando[o.campo]) return {ok: false, ocupado: true};   // doble toque o doble Enter: contaría dos fallos
+  pinProbando[o.campo] = true;
+  try{
+    const yo = (o.persona && o.persona()) || '', neg = o.negocio ? pinFrenoIdNegocio() : '';
+    const frenoYo = yo ? pinFrenoEspera(yo) : 0, frenoNeg = neg ? pinFrenoEspera(neg) : 0;
+    if(yo ? frenoYo : frenoNeg){ pinFrenoVigilar(o); return {ok: false, frenado: true}; }
+    let r = false;
+    if(yo && o.comprobar){
+      r = await o.comprobar(pin);
+      if(r && r.neutro){ return {ok: false, neutro: r.neutro, dato: r}; }
+      if(r){ pinFrenoOlvidar(yo); pinFrenoVigilar(o); return {ok: true, propio: true, dato: r}; }
+    }
+    if(neg && !frenoNeg && await pinDeNegocioCoincideAsync(pin)){ pinFrenoOlvidar(neg); if(yo) pinFrenoOlvidar(yo); pinFrenoVigilar(o); return {ok: true, propio: false}; }
+    // Un valor que no es ninguno de los dos cuenta contra los dos: si no, acertar el propio PIN de vez en cuando dejaría probar sin límite el del negocio.
+    const f = yo ? pinFrenoFallo(yo) : {espera: 0, quedan: PIN_FRENO_FALLOS}, g = (neg && !frenoNeg) ? pinFrenoFallo(neg) : f;
+    const peor = yo ? f : g;
+    if(el){ try{ el.focus(); el.select(); }catch(e){} }
+    pinFrenoVigilar(o, peor.quedan);
+    return {ok: false, espera: peor.espera, quedan: peor.quedan, negocioEnEspera: frenoNeg > 0};
+  } finally { delete pinProbando[o.campo]; }
+}
+function pinFrenoReloj(ms){ const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+// Pinta debajo del campo la cuenta atrás (o los intentos que quedan) y apaga el botón mientras dure. Se llama al abrir la ventana, al fallar y al cambiar de persona.
+const pinFrenoTimers = {};
+function pinFrenoVigilar(o, quedan){
+  clearTimeout(pinFrenoTimers[o.campo]); delete pinFrenoTimers[o.campo];
+  const el = document.getElementById(o.campo); if(!el) return;
+  const yo = (o.persona && o.persona()) || '', neg = o.negocio ? pinFrenoIdNegocio() : '';
+  const eYo = yo ? pinFrenoEspera(yo) : 0, eNeg = neg ? pinFrenoEspera(neg) : 0, para = yo ? eYo : eNeg;
+  let nota = document.getElementById(o.campo + '-freno');
+  if(!nota){ nota = document.createElement('div'); nota.id = o.campo + '-freno'; nota.className = 'pin-freno'; nota.setAttribute('role', 'status'); el.insertAdjacentElement('afterend', nota); }
+  let modo = '', texto = '', resta = 0;
+  if(para){ modo = 'espera'; resta = para; texto = gl({es:'Demasiados PIN incorrectos seguidos. Podrás volver a probar en', ca:'Massa PIN incorrectes seguits. Podràs tornar a provar d\'aquí a', en:'Too many wrong PINs in a row. You can try again in'}); }
+  else if(eNeg){ modo = 'negocio'; resta = eNeg; texto = gl({es:'El PIN personal sí vale. El del negocio se podrá volver a probar en', ca:'El PIN personal sí que val. El del negoci es podrà tornar a provar d\'aquí a', en:'The personal PIN still works. The business one can be tried again in'}); }
+  else if(quedan > 0 && quedan <= 2){ modo = 'quedan' + quedan; texto = quedan === 1 ? gl({es:'Te queda 1 intento antes de tener que esperar.', ca:'Et queda 1 intent abans d\'haver d\'esperar.', en:'1 try left before you have to wait.'}) : gl({es:'Te quedan 2 intentos antes de tener que esperar.', ca:'Et queden 2 intents abans d\'haver d\'esperar.', en:'2 tries left before you have to wait.'}); }
+  // El texto se reescribe solo al cambiar de situación: los segundos van aparte para que un lector de pantalla no los cante uno a uno.
+  if(nota.dataset.modo !== modo){ nota.dataset.modo = modo; nota.innerHTML = modo ? `<i class="ti ${resta ? 'ti-hourglass' : 'ti-alert-triangle'}" aria-hidden="true"></i><span>${escapeHtml(texto)}${resta ? ' <b aria-live="off"></b>' : ''}</span>` : ''; }
+  const b = nota.querySelector('b'); if(b) b.textContent = pinFrenoReloj(resta);
+  const btn = o.boton ? document.getElementById(o.boton) : null;
+  if(btn){
+    if(para && !btn.disabled){ btn.disabled = true; btn.dataset.freno = '1'; }
+    else if(!para && btn.dataset.freno === '1'){ btn.disabled = false; delete btn.dataset.freno; }
+  }
+  if(resta) pinFrenoTimers[o.campo] = setTimeout(() => pinFrenoVigilar(o), Math.min(1000, (resta % 1000) || 1000) + 20);
+}
 // Los códigos de negocio (8 caracteres al azar) no hay quien se los
 // aprenda de memoria, y el empleado tiene que teclearlo cada vez que entra
 // en un dispositivo que no guardó su sesión. Se recuerdan aquí, en ESTE
@@ -1191,6 +1315,37 @@ function accEmpError(msg){
   if(!el){ showToast(msg, 5000); return; }
   el.textContent = msg; el.style.display = msg ? 'block' : 'none';
 }
+const PIN_CAMPO_EMPLEADO = {campo: 'acc-emp-pin', boton: 'acc-emp-btn', persona: () => {
+  const v = id => ((document.getElementById(id) || {}).value || '').trim(), n = v('acc-emp-name'), c = v('acc-emp-code');
+  return n && c ? pinFrenoIdEmpleado(n, c) : '';
+}};
+// Busca al empleado con ese nombre, PIN y código. Devuelve lo que hace falta para entrar, false (no coincide) o {neutro} (no se ha podido mirar).
+async function empleadoComprobarPin(name, pin, code){
+  const localSlot = slotDeNegocio(getBusinessSlots(), code, null);
+  if(localSlot){
+    let slotData;
+    try{ slotData = await readSlotDB(localSlot.id); }catch(e){ return {neutro: 'sinDatos'}; }
+    // ⚠️ La copia de este aparato puede estar ANTICUADA (25/11): si el PIN del empleado se cambió o se reseteó en otro aparato, aquí seguía valiendo el
+    // antiguo y el nuevo daba «incorrecto» (y en un negocio que no es el abierto, para siempre: su copia solo se actualiza al abrirlo). Con internet
+    // manda la nube (solo la lista de empleados, no todo el negocio); sin internet o si tarda, se usa la copia local para no dejar a nadie fuera.
+    const frescos = await empleadosFrescosDeLaNube(localSlot, slotData);
+    const match = await findEmployeeMatchAsync(frescos || slotData.employees, name, pin, localSlot.code);
+    return match ? {match, localSlot, slotData} : false;
+  }
+  // No es ningún negocio conocido en este dispositivo: probamos a
+  // encontrarlo en la nube por su código antes de rendirnos.
+  if(typeof firebase === 'undefined') return {neutro: 'sinDatos'};
+  showToast(t('access.connectingFirstTime'));
+  const tenantId = ggBizTenantId(code);
+  const fbConfig = await lookupTenantFirebaseConfig(tenantId);
+  if(!fbConfig || !fbConfig.apiKey) return {neutro: 'sinDatos'};
+  let remoteData;
+  try{ remoteData = await fetchRemoteTenantDB(tenantId, fbConfig); }
+  catch(e){ console.error('Error conectando con el negocio remoto', e); return {neutro: 'conexion'}; }
+  if(!remoteData) return {neutro: 'sinDatos'};
+  const match = await findEmployeeMatchAsync(remoteData.employees, name, pin, code);
+  return match ? {match, tenantId, remoteData} : false;
+}
 async function confirmEmployeeAccess(){
   const name = document.getElementById('acc-emp-name').value.trim();
   const pin = document.getElementById('acc-emp-pin').value;
@@ -1198,16 +1353,12 @@ async function confirmEmployeeAccess(){
   accEmpError('');
   if(!name || !pin || !code){ showToast(t('msg.completeAllFields')); return; }
 
-  const localSlot = slotDeNegocio(getBusinessSlots(), code, null);
+  const r = await pinProbar({...PIN_CAMPO_EMPLEADO, comprobar: p => empleadoComprobarPin(name, p, code)});
+  if(r.frenado || r.ocupado) return;   // la cuenta atrás ya está debajo del PIN
+  if(r.neutro === 'conexion'){ showToast(t('access.connectFailed')); return; }
+  if(!r.ok){ accEmpError(t('access.empBadCredentials')); return; }
+  const {match, localSlot, slotData, tenantId, remoteData} = r.dato;
   if(localSlot){
-    let slotData;
-    try{ slotData = await readSlotDB(localSlot.id); }catch(e){ accEmpError(t('access.empBadCredentials')); return; }
-    // ⚠️ La copia de este aparato puede estar ANTICUADA (25/11): si el PIN del empleado se cambió o se reseteó en otro aparato, aquí seguía valiendo el
-    // antiguo y el nuevo daba «incorrecto» (y en un negocio que no es el abierto, para siempre: su copia solo se actualiza al abrirlo). Con internet
-    // manda la nube (solo la lista de empleados, no todo el negocio); sin internet o si tarda, se usa la copia local para no dejar a nadie fuera.
-    const frescos = await empleadosFrescosDeLaNube(localSlot, slotData);
-    const match = await findEmployeeMatchAsync(frescos || slotData.employees, name, pin, localSlot.code);
-    if(!match){ accEmpError(t('access.empBadCredentials')); return; }
     // Refuerzo perezoso con H3 del PIN que acaba de servir, donde de verdad se guardará: en el negocio abierto (DB) o, si se va a cambiar de negocio
     // (recarga), en la copia local del otro antes de irnos. Con la nube conectada subirá solo.
     if(localSlot.id === ACTIVE_SLOT){
@@ -1226,20 +1377,6 @@ async function confirmEmployeeAccess(){
     resumeEmployeeSession();
     return;
   }
-
-  // No es ningún negocio conocido en este dispositivo: probamos a
-  // encontrarlo en la nube por su código antes de rendirnos.
-  if(typeof firebase === 'undefined'){ accEmpError(t('access.empBadCredentials')); return; }
-  showToast(t('access.connectingFirstTime'));
-  const tenantId = ggBizTenantId(code);
-  const fbConfig = await lookupTenantFirebaseConfig(tenantId);
-  if(!fbConfig || !fbConfig.apiKey){ accEmpError(t('access.empBadCredentials')); return; }
-  let remoteData;
-  try{ remoteData = await fetchRemoteTenantDB(tenantId, fbConfig); }
-  catch(e){ console.error('Error conectando con el negocio remoto', e); showToast(t('access.connectFailed')); return; }
-  if(!remoteData){ accEmpError(t('access.empBadCredentials')); return; }
-  const match = await findEmployeeMatchAsync(remoteData.employees, name, pin, code);
-  if(!match){ accEmpError(t('access.empBadCredentials')); return; }
   await pinMejorarEmpleadoEnCopia(remoteData.employees, match.id, pin, code);   // la copia se escribe justo debajo (registerRemoteBusinessLocally)
   rememberBusinessCode(code, remoteData.business && remoteData.business.name);
   let newSlotId;
@@ -2247,6 +2384,7 @@ function promptChangeOwnerPassword(duringSetup, opts){
       <button class="btn btn-primary" id="owner-pin-save-btn" onclick="confirmChangeOwnerPassword()">${t('common.save')}</button>
     </div>
   `);
+  if(pideActual) pinFrenoVigilar(pinCampoCuentaAbierta('owner-cur-pass', 'owner-pin-save-btn'));
   setTimeout(()=>document.getElementById(pideActual ? 'owner-cur-pass' : 'owner-new-pass-1')?.focus(), 50);
   // Sin conexión desde el principio: se ofrece pasar ya (solo en el modo obligatorio).
   if(oblig && typeof navigator !== 'undefined' && navigator.onLine === false) setTimeout(() => { const b = document.getElementById('owner-pin-skip-btn'); if(b) b.style.display = ''; }, 100);
@@ -2262,7 +2400,8 @@ async function confirmChangeOwnerPassword(){
   const curEl = document.getElementById('owner-cur-pass');
   if(curEl){
     const lg = getOwnerLogin();
-    if(!curEl.value || !lg || !(await verifyOwnerLoginAsync(lg.user, curEl.value.trim()))){ showToast(gl({es:'El PIN actual no es correcto.', ca:'El PIN actual no és correcte.', en:'The current PIN is not correct.'})); return; }
+    const r = lg ? await pinProbar({...pinCampoCuentaAbierta('owner-cur-pass', 'owner-pin-save-btn'), comprobar: p => verifyOwnerLoginAsync(lg.user, p)}) : {ok: false};
+    if(!r.ok){ if(!r.frenado && !r.ocupado) showToast(gl({es:'El PIN actual no es correcto.', ca:'El PIN actual no és correcte.', en:'The current PIN is not correct.'})); return; }
   }
   if(!/^[0-9A-Za-z]{6,12}$/.test(p1)){ showToast(t('msg.ownerPinFormat')); return; }
   if(p1 !== p2){ showToast(t('msg.pinNoMatch')); return; }
