@@ -1,0 +1,4 @@
+{"id": "siete-finales-1", "trabajos": [
+ {"escena": "petit", "calidad": "final", "crudo": 1}, {"escena": "libro", "calidad": "final", "crudo": 1}, {"escena": "asesoria", "calidad": "final", "crudo": 1}, {"escena": "mentalidad", "calidad": "final", "crudo": 1},
+ {"escena": "sobremi", "calidad": "final", "crudo": 1}, {"escena": "portada", "calidad": "final", "crudo": 1},
+ {"escena": "app", "toma": "m", "calidad": "final", "crudo": 1, "env": {"GG_FRANJA": "0,.43"}}, {"escena": "app", "toma": "d", "calidad": "final", "crudo": 1, "env": {"GG_FRANJA": ".27,.73"}}, {"escena": "app", "toma": "n", "calidad": "final", "crudo": 1, "env": {"GG_FRANJA": ".57,1"}}]}

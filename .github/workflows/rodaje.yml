@@ -1,0 +1,62 @@
+# La granja de imágenes de la web nueva: calcula en 3D las fotos y los planos (rodaje/), muchos a la vez.
+# Solo se pone en marcha cuando cambia rodaje/encargo.json en la rama de trabajo. No publica nada: deja los ficheros como artefactos.
+name: Rodaje
+on:
+  push:
+    branches: ['claude/beautiful-dijkstra-58bru6']
+    paths: ['rodaje/encargo.json']
+permissions:
+  contents: read
+concurrency:
+  group: rodaje
+  cancel-in-progress: false
+jobs:
+  reparte:
+    runs-on: ubuntu-24.04
+    outputs:
+      tandas: ${{ steps.r.outputs.tandas }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: rodaje}
+      - id: r
+        run: echo "tandas=$(python3 rodaje/granja.py reparte)" >> "$GITHUB_OUTPUT"
+  calcula:
+    needs: reparte
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        t: ${{ fromJson(needs.reparte.outputs.tandas) }}
+    name: ${{ matrix.t.id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            rodaje
+            fonts
+            web-cero/img
+            web-cero/tablet
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - uses: actions/cache@v4
+        with:
+          path: ~/rodaje-cache
+          key: rodaje-${{ matrix.t.escena }}-${{ matrix.t.calidad }}-v1
+          restore-keys: rodaje-${{ matrix.t.escena }}-
+      - name: Herramientas
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxrender1 libxi6 libxkbcommon0 libxkbcommon-x11-0 libsm6 libxfixes3 libxxf86vm1 libgl1 libegl1 >/dev/null
+          pip install -q bpy==5.3.1 pillow numpy opencv-python-headless scikit-image fonttools brotli
+      - name: Calcular
+        env:
+          GG_CACHE: /home/runner/rodaje-cache
+          T: ${{ toJson(matrix.t) }}
+        run: python rodaje/granja.py calcula "$T"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r-${{ matrix.t.id }}
+          path: rodaje/salida
+          retention-days: 4
+          compression-level: 0

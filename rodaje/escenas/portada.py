@@ -39,7 +39,7 @@ r = random.Random(8)
 for h in (1.32, 1.72):
     caja('balda', (3.6, .22, .035), (x, FO - .14, z + h), nogal, .003); caja('led', (3.5, .01, .01), (x, FO - .03, z + h + .03), brillo((1, .62, .30), 30, 5), 0)
     for i in range(24): objeto('wine_bottles_01', (x - 1.68 + i * .146 + r.uniform(-.01, .01), FO - .14, z + h + .018), r.uniform(0, 360), .95, solo=r.choice(('bordeaux', 'alsace', 'burgundy', 'champagne')))
-neon('hoy.', .58, (x, FO, z + 2.07), brillo(VERDE_LUZ, 30, 2.4), 'fina', .016); tablet('/tmp/claude-0/b3d/ref/app/resultado.png', (x + .12, 1.00, z + 1.255), (76, 0, -6), .46, 2.4); [objeto('metal_stool_01', (x + d, .55, z), 30 * i, alto=.74) for i, d in enumerate((-1.2, -.55, .72, 1.3))]; copa((x + .75, 1.05, z + 1.09), 1.1, True); copa((x - .55, 1.10, z + 1.09), 1.1, True)
+neon('hoy.', .58, (x, FO, z + 2.07), brillo(VERDE_LUZ, 30, 2.4), 'fina', .016); tablet('rodaje/datos/resultado.png', (x + .12, 1.00, z + 1.255), (76, 0, -6), .46, 2.4); [objeto('metal_stool_01', (x + d, .55, z), 30 * i, alto=.74) for i, d in enumerate((-1.2, -.55, .72, 1.3))]; copa((x + .75, 1.05, z + 1.09), 1.1, True); copa((x - .55, 1.10, z + 1.09), 1.1, True)
 for d in (-1.0, 0, 1.0): objeto('hanging_industrial_lamp', (x + d, 1.15, z + 1.86), 0, alto=.86); punto_luz((x + d, 1.15, z + 1.93), 9, CALIDO, .05)
 # ── 6 Le Petit Comité: la mesa
 x, z, *_ = cuarto(2, Z1, material_ph('old_stone_wall', escala=2.0, tinte=(1, .88, .72), claro=.8), roble); mantel(.95, 3.05, z + .76, .36, None, (x - .02, 1.95)); si = tinta(objeto('painted_wooden_chair_01', (0, 60, 0), 0, 1), (.62, .50, .36))
