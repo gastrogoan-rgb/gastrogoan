@@ -185,6 +185,7 @@ Cada paso va numerado (1, 2, 3… hasta hoy) y tiene su mundo:
 - **Cierre**: libro y texto son UN grupo centrado y la mesa se vuelve a llenar. En móvil, todo centrado.
 - En móvil tumbado la cámara baja con lo que se escribe (`dy`).
 - ⚠️ Textos de `LI_P` escritos aquí a partir de la historia que contó el dueño. Por confirmar con él: «No es un libro de recetas», lo de cenar de pie a la una y lo del lunes, el jefe y el turno doblado.
+- **Todo lo escrito va DENTRO del papel** (pedido del dueño): `liEstampa` dibuja la letra aparte, el papel se come parte de la tinta (`liRoe`), y se posa con su huella (sombra arriba, filo de luz abajo). Cada tecla golpea distinto (giro mínimo y un lado más flojo). Las fotos son de imprenta: negros de tinta y grano del papel. ⚠️ El grano (`liGrano`), siempre fino: con manchas grandes parece un trapo.
 - Prueba: `pruebas/inspector.mjs W H idioma '' libro`.
 
 ## Cierre del 24/12: «Sobre mí» completo (Trayectoria, Mentalidad, El libro) en es · ca · en
