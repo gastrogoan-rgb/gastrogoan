@@ -1,0 +1,8 @@
+/* ── entrar y salir, como las demás ── */
+let lV=0,lO=1,lP=0;const todoP=(u,dt)=>{ti+=dt;Q.ti=ti;for(const f of pinta)f(u,dt)},guion=()=>{const U=(...h)=>h.map(([u,s])=>[u*MU,s]),q=(a,s,h)=>[[a,s],[a,h]];return[U([.62,1.5],[A.b-.04,1.3],[A.b-.04,1.8]),U(...q(A.c+.95,3.0,2.2)),U(...q(A.d+.66,1.9,1.2),...T.s2.V.flatMap((_,i)=>[[A.d+.98+i*A.v+.42,1.5],[A.d+.98+i*A.v+.60,2.6]])),...(Q.guion||[]).flatMap(f=>f(U,q))]};
+/* tocar lleva la película al momento que toca y sigue */Q.salta=u=>{Peli.t=peT(u*MU);Peli.on=true;Peli.par=false};bo.addEventListener('click',()=>{if(lP<A.b)Q.salta(A.b)});
+return{Q,medir,todoP,guion,carga,paso(dt){if(sec===5)carga();if(sec!==5||C<R.fin){lp.hidden=true;return false}
+ if(hacia<0){if(lV<=0){lp.hidden=true;return false}lO=Math.max(0,lO-dt/.35);lp.style.opacity=lO;if(lO<=0){lV=0;lO=1;lp.style.opacity='';lp.scrollTop=0;lp.hidden=true;return false}return true}
+ lp.hidden=false;if(lV===0){lp.scrollTop=0;lP=0;document.fonts.load('40px PLUMA','aÁ');medir();peInicia(lp,guion());lp.focus({preventScroll:true})}lV+=dt;const o=peY()/(H*MU),k=quieto?1:1-Math.exp(-dt*10);lP+=(o-lP)*k;if(Math.abs(o-lP)<.0008)lP=o;todoP(lP,dt);return true},
+ re(){if(lV>0){medir();todoP(lP,0)}},ver(u){carga();for(const x of[li,me,yo,pa])x.hidden=true;ggSec(5,R.fin);hacia=1;lp.hidden=false;lp.style.opacity='';lO=1;medir();lV=9;peInicia(lp,guion());Peli.on=false;Peli.par=true;lP=u;lp.scrollTop=u*H*MU;for(let i=0;i<3;i++)todoP(u,.02);pePaso(0)}}})();
+window.ggLp=u=>lpc.ver(u);window.ggLpA=lpc.Q.A;window.ggLpL=()=>[...document.querySelectorAll('#lp img')].every(e=>!e.getAttribute('src')||e.complete)&&document.fonts.check('40px PLUMA');
