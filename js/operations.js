@@ -1410,9 +1410,21 @@ function pedidoOrderedBase(o){
   let base = 0;
   (o.items||[]).forEach(line => {
     const ing = getIngredient(line.ingredientId);
-    if(ing) base += (line.cantidad||0) * (ing.price||0);
+    if(ing) base += (line.cantidad||0) * pedidoPrecioLinea(o, line, ing);
   });
   return base;
+}
+// El precio de una línea: en un pedido RECIBIDO, el de aquella compra (`precioCompra`), no el de hoy. Con el de hoy, cada subida del proveedor reescribía los
+// totales de todas las compras pasadas y dejaban de coincidir con el gasto apuntado (25/12).
+function pedidoPrecioLinea(o, line, ing){
+  if(o && o.estado === 'RECIBIDO' && line.precioCompra != null) return Number(line.precioCompra) || 0;
+  return (ing && ing.price) || 0;
+}
+// Envío del pedido {base, iva %}: congelado al recibirlo (`o.envio`), por lo mismo; antes de recibirlo, el que tenga hoy el proveedor.
+function pedidoEnvio(o){
+  if(o && o.estado === 'RECIBIDO' && o.envio) return {base: Number(o.envio.base) || 0, ivaPct: Number(o.envio.ivaPct) || 0};
+  const prov = getProviderByName(o && o.supplier);
+  return {base: providerShippingCost(prov, pedidoOrderedBase(o || {})), ivaPct: providerShippingIvaPct(prov)};
 }
 
 /* ============================================================
@@ -1890,13 +1902,13 @@ function pedidoTotalConIva(o){
     const ing = getIngredient(line.ingredientId);
     if(!ing) return;
     const qty = isRecibido ? (line.cantidadRecibida!=null ? line.cantidadRecibida : 0) : (line.cantidad||0);
-    const base = qty * (ing.price||0);
+    const base = qty * pedidoPrecioLinea(o, line, ing);
     if(base <= 0) return;
     const ivaPct = ing.iva != null ? ing.iva : 0;
     total += base * (1 + ivaPct/100);
   });
-  total += providerShippingCost(getProviderByName(o.supplier), pedidoOrderedBase(o));
-  return total;
+  const envio = pedidoEnvio(o);   // con su IVA, como el desglose de la ficha (sin él, la lista y la ficha daban totales distintos)
+  return total + envio.base * (1 + envio.ivaPct / 100);
 }
 
 // Días transcurridos desde que un pedido se marcó como Enviado — para poder
@@ -1914,7 +1926,7 @@ function renderPedidoIvaBreakdownHtml(o, isRecibido){
     const ing = getIngredient(line.ingredientId);
     if(!ing) return;
     const qty = isRecibido ? (line.cantidadRecibida!=null ? line.cantidadRecibida : 0) : (line.cantidad||0);
-    const base = qty * (ing.price||0);
+    const base = qty * pedidoPrecioLinea(o, line, ing);
     if(base <= 0) return;
     if(ing.iva == null){ missingIva = true; return; }
     groups[ing.iva] = (groups[ing.iva]||0) + base;
@@ -1923,14 +1935,14 @@ function renderPedidoIvaBreakdownHtml(o, isRecibido){
   if(!rates.length && !missingIva) return '';
   const totalBase = rates.reduce((s,r)=>s+groups[r], 0);
   const totalIva = rates.reduce((s,r)=>s+groups[r]*r/100, 0);
-  const envio = providerShippingCost(getProviderByName(o.supplier), pedidoOrderedBase(o));
-  const envioIva = envio * providerShippingIvaPct(getProviderByName(o.supplier)) / 100;
+  const {base: envio, ivaPct: envioPct} = pedidoEnvio(o);
+  const envioIva = envio * envioPct / 100;
   return `
   <div class="pd-totales">
     ${rates.map(r => `
       <div><span>${t('label.taxBase')} ${r}%</span><b>${fmtMoney(groups[r])}</b></div>
       <div><span>${t('label.vat')} ${r}%</span><b>${fmtMoney(groups[r]*r/100)}</b></div>`).join('')}
-    ${envio > 0 ? `<div><span>${t('label.shipping')}</span><b>${fmtMoney(envio)}</b></div><div><span>${t('label.vat')} ${providerShippingIvaPct(getProviderByName(o.supplier))}% ${t('label.shipping').toLowerCase()}</span><b>${fmtMoney(envioIva)}</b></div>` : ''}
+    ${envio > 0 ? `<div><span>${t('label.shipping')}</span><b>${fmtMoney(envio)}</b></div><div><span>${t('label.vat')} ${envioPct}% ${t('label.shipping').toLowerCase()}</span><b>${fmtMoney(envioIva)}</b></div>` : ''}
     ${rates.length ? `<div class="pd-total"><span>${t('common.total')}</span><b>${fmtMoney(totalBase+totalIva+envio+envioIva)}</b></div>` : ''}
     ${missingIva ? `<p class="pd-falta"><i class="ti ti-alert-triangle"></i> ${t('msg.someIngredientsMissingIva')}</p>` : ''}
   </div>`;
@@ -2249,6 +2261,12 @@ function pdRecibidoVivo(inp, pedido){
   inp.classList.add(igual ? 'is-ok' : 'is-mal');
   if(fila) fila.classList.add(igual ? 'ok' : 'mal');
 }
+function pedidoGastoEnMesCerrado(id){
+  return ((DB.ge && DB.ge.variables) || []).filter(v => v.pedidoId === id).some(v => typeof geIsDateClosed === 'function' && geIsDateClosed(`${v.año}-${String((parseInt(v.mes) || 0) + 1).padStart(2, '0')}-01`));
+}
+function avisoPedidoMesCerrado(){
+  showToast(gl({es:'No se puede cambiar: los gastos de esta recepción están en un mes ya cerrado. Reabre ese mes o corrige con un gasto nuevo.', ca:'No es pot canviar: les despeses d\'aquesta recepció són en un mes ja tancat. Reobre aquest mes o corregeix amb una despesa nova.', en:'It cannot be changed: this delivery\'s expenses fall in a month that is already closed. Reopen that month or correct with a new expense.'}), 7000);
+}
 function setRecepcionQty(idx, value){
   const o = getPurchaseOrder(pedidoDetailId);
   if(!o || idx < 0 || idx >= (o.items||[]).length) return;
@@ -2257,6 +2275,8 @@ function setRecepcionQty(idx, value){
     renderPedidoDetail();
     return;
   }
+  // Como al deshacer la recepción (GG-039): si el gasto de esta compra está en un mes ya cerrado, no se reescribe.
+  if(o.estado === 'RECIBIDO' && pedidoGastoEnMesCerrado(o.id)){ avisoPedidoMesCerrado(); renderPedidoDetail(); return; }
   const line = o.items[idx];
   const raw = String(value == null ? '' : value).trim();
   if(raw === ''){ delete line.recibidoQty; delete line.recibidoCheck; }
@@ -2286,9 +2306,10 @@ function setRecepcionQty(idx, value){
       if(typeof logStockAdjustment === 'function') logStockAdjustment('ing', line.ingredientId, ing.name, before, s.qty, 'purchase');
       renderStock();
     }
+    const previos = (DB.ge.variables||[]).filter(v => v.pedidoId === o.id);
     DB.ge.variables = (DB.ge.variables||[]).filter(v => v.pedidoId !== o.id);
     o.gvCreated = false;
-    registerPedidoComoGastoVariable(o);
+    registerPedidoComoGastoVariable(o, previos);
   }
   o.comprobacion = pedidoComprobacionAuto(o);
   saveDB();
@@ -2357,7 +2378,7 @@ function gvCategoryForIngredient(ing){
    —desde la Mega Lista o desde el albarán al recibir un pedido— se anota en
    DB.preciosHistorial, que se sincroniza entre aparatos (fusión por id). */
 const PRECIOS_HISTORIAL_MAX = 1500;
-function registrarCambioPrecio(ing, precioNuevo, origen, proveedor){
+function registrarCambioPrecio(ing, precioNuevo, origen, proveedor, fechaPrecio){
   if(!ing) return;
   const antes = Number(ing.price) || 0;
   const despues = Math.round((Number(precioNuevo) || 0) * 10000) / 10000;
@@ -2368,6 +2389,7 @@ function registrarCambioPrecio(ing, precioNuevo, origen, proveedor){
     ingredientId: ing.id, nombre: ing.name, unidad: ing.unit || '',
     proveedor: proveedor || ing.supplier || '', antes, despues,
     pct: Math.round((despues - antes) / antes * 1000) / 10,
+    ...(fechaPrecio && fechaPrecio !== todayStr() ? {fechaPrecio} : {}),   // el día de la factura, cuando se apunta otro día
     origen, area: ing.area || 'cocina',
     actor: (typeof currentActorName === 'function') ? currentActorName() : ''
   });
@@ -2375,10 +2397,15 @@ function registrarCambioPrecio(ing, precioNuevo, origen, proveedor){
 }
 // El precio del albarán pasa a ser el precio del producto (y el del formato
 // de compra, para que la ficha siga cuadrando).
-function aplicarPrecioAlbaran(ing, precio, proveedor){
-  registrarCambioPrecio(ing, precio, 'albaran', proveedor);
+function aplicarPrecioAlbaran(ing, precio, proveedor, fechaPrecio){
+  registrarCambioPrecio(ing, precio, 'albaran', proveedor, fechaPrecio);
   ing.price = Math.round(precio * 10000) / 10000;
   if(ing.packQty > 0) ing.packPrice = Math.round(ing.price * ing.packQty * 100) / 100;
+}
+// ¿El precio que tiene hoy el producto es de una fecha POSTERIOR a la de esta factura? Apuntar en diciembre una factura de noviembre devolvía el producto al
+// precio de noviembre, y con él el escandallo de todos sus platos (25/12). La casilla «actualizar precio» nace entonces sin marcar.
+function precioPosteriorA(ingredientId, fecha){
+  return !!fecha && (DB.preciosHistorial || []).some(h => h.ingredientId === ingredientId && (h.fechaPrecio || h.fecha || '') > fecha);
 }
 function updatePedidoLinePrecio(idx, valor){
   const o = getPurchaseOrder(pedidoDetailId);
@@ -2612,11 +2639,14 @@ function pedidoPagoCardHtml(o){
 }
 
 // Al recibir un pedido, registra su coste en Gastos Variables (Gestión Económica), agrupado por categoría
-function registerPedidoComoGastoVariable(o){
+// `previos` (opcional): los gastos que este pedido ya tenía, al corregir lo recibido. Los nuevos conservan su fecha y su mes, la fecha de pago y si estaba
+// pagado: antes la corrección los sacaba del mes en que se compró y los metía en el de hoy como pendientes de pagar (25/12).
+function registerPedidoComoGastoVariable(o, previos){
   if(o.gvCreated) return;
+  const antes = (previos || [])[0] || null;
   // Con la factura ya cuadrada, el gasto es el de la factura (lo que de
   // verdad se paga), no la estimación con los precios de la Mega Lista.
-  if(pfFacturaLeida(o)){ pfGastoDesdeFactura(o, []); o.gvCreated = true; return; }
+  if(pfFacturaLeida(o)){ pfGastoDesdeFactura(o, previos || []); o.gvCreated = true; return; }
   // Se agrupa por categoría Y por tipo de IVA del ingrediente (ya no por un
   // único IVA de proveedor): dos ingredientes de la misma categoría pero con
   // IVA distinto (ej. dos bebidas, una al 10% y otra al 21%) generan dos
@@ -2635,23 +2665,26 @@ function registerPedidoComoGastoVariable(o){
   });
   // El envío se calcula sobre lo PEDIDO (no sobre lo recibido, como el resto
   // de este gasto): es lo que decide el proveedor al preparar el envío.
-  const envio = providerShippingCost(getProviderByName(o.supplier), pedidoOrderedBase(o));
+  if(!o.envio){ const e = pedidoEnvio({...o, estado: ''}); o.envio = {base: e.base, ivaPct: e.ivaPct}; }
+  const envio = o.envio.base;
   if(!Object.keys(byGroup).length && envio <= 0){ o.gvCreated = true; return; }
-  const fecha = todayStr();
+  const fecha = (antes && antes.fecha) || todayStr();
   const d = new Date(fecha + 'T12:00:00');   // 'AAAA-MM-DD' a secas se lee como UTC: en husos por detrás de UTC el día 1 caía en el mes anterior
   // Fecha de pago por defecto: 30 días desde la recepción (el plazo más
   // habitual con proveedores), editable luego desde el aviso de facturas
   // pendientes — no es más que un recordatorio, no afecta a ningún cálculo.
-  const pago = pagoDeCompra(o, o.supplier, fecha);   // GG-122: 30 días, o la fecha del cargo si es recibo domiciliado
+  const pago = antes && antes.fechaPago ? {fechaPago: antes.fechaPago, ...(antes.formaPago ? {formaPago: antes.formaPago} : {})} : pagoDeCompra(o, o.supplier, fecha);   // GG-122: 30 días, o la fecha del cargo si es recibo domiciliado
+  const pagada = !!antes && previos.every(v => v.pagada);
+  const mes = antes ? antes.mes : d.getMonth(), anio = antes ? antes.año : d.getFullYear();
   Object.values(byGroup).forEach(({cat, iva, base}) => {
     // El precio del ingrediente ya es la base sin IVA, y el importe del
     // gasto (como en el resto de Gestión Económica) también se guarda sin
     // IVA — el IVA se añade encima al mostrarlo, nunca se guarda ya incluido.
     const rec = {
-      id: genId(), mes: d.getMonth(), año: d.getFullYear(),
+      id: genId(), mes, año: anio,
       categoria: cat, proveedor: o.supplier, importe: Math.round(base*100)/100,
       fecha, pedidoId: o.id, auto: true,
-      ...pago, pagada: false, ...pfDatosFactura(o)
+      ...pago, pagada, ...pfDatosFactura(o)
     };
     if(iva != null) rec.iva = iva;
     DB.ge.variables.push(rec);
@@ -2661,11 +2694,11 @@ function registerPedidoComoGastoVariable(o){
     // Variables): 'OTROS' es la pensada precisamente para un extra así,
     // distinto de la materia prima del propio pedido.
     DB.ge.variables.push({
-      id: genId(), mes: d.getMonth(), año: d.getFullYear(),
+      id: genId(), mes, año: anio,
       categoria: 'OTROS', proveedor: o.supplier, importe: Math.round(envio*100)/100,
-      iva: providerShippingIvaPct(getProviderByName(o.supplier)), envio: true,
+      iva: o.envio.ivaPct, envio: true,
       fecha, pedidoId: o.id, auto: true,
-      ...pago, pagada: false, ...pfDatosFactura(o)
+      ...pago, pagada, ...pfDatosFactura(o)
     });
   }
   o.gvCreated = true;
@@ -3422,11 +3455,7 @@ function reallyRevertPedidoRecepcion(id, pin){
   const o = getPurchaseOrder(id);
   if(!o) return;
   // GG-039: deshacer la recepción borra los gastos que generó. Si alguno cae en un mes YA CERRADO (y enviado al gestor), no se reescribe ese mes: se avisa y no se toca nada.
-  const enMesCerrado = (DB.ge.variables||[]).filter(v => v.pedidoId === id).some(v => typeof geIsDateClosed === 'function' && geIsDateClosed(`${v.año}-${String((parseInt(v.mes) || 0) + 1).padStart(2, '0')}-01`));
-  if(enMesCerrado){
-    showToast(gl({es:'No se puede deshacer: los gastos de esta recepción están en un mes ya cerrado. Reabre ese mes o corrige con un gasto nuevo.', ca:'No es pot desfer: les despeses d\'aquesta recepció són en un mes ja tancat. Reobre aquest mes o corregeix amb una despesa nova.', en:'It cannot be undone: this delivery\'s expenses fall in a month that is already closed. Reopen that month or correct with a new expense.'}), 7000);
-    return;
-  }
+  if(pedidoGastoEnMesCerrado(id)){ avisoPedidoMesCerrado(); return; }
   (o.items||[]).forEach(line => {
     const ing = getIngredient(line.ingredientId);
     if(!ing) return;
@@ -3442,6 +3471,7 @@ function reallyRevertPedidoRecepcion(id, pin){
   });
   DB.ge.variables = (DB.ge.variables||[]).filter(v => v.pedidoId !== id);
   o.gvCreated = false;
+  delete o.envio;
   o.estado = 'ENVIADO';
   delete o.recibidoPor;
   renderStock();
@@ -3606,7 +3636,7 @@ function lfCasarLineas(f){
     const s = lfSugerirIngrediente(f.proveedor, l.descripcion);
     l.ingredientId = s ? s.id : null;
     l.como = s ? s.como : '';
-    l.actualizarPrecio = true;
+    l.actualizarPrecio = l.ingredientId == null || !precioPosteriorA(l.ingredientId, f.fecha);
     lfRecalcularLinea(l);
   });
 }
@@ -3739,7 +3769,7 @@ function lfPintarRevision(){
             </div></div>
         </div>
         ${l.unidadRara ? `<div style="color:var(--red);font-size:13px"><i class="ti ti-alert-triangle"></i> ${escapeHtml(t('lf.unitCheck').replace('${a}', l.unidad || '?').replace('${b}', ing.unit || '?'))}</div>` : ''}
-        ${antes && Math.abs(l.precioIng - antes) > 0.0001 ? `<label style="display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px"><input type="checkbox" ${l.actualizarPrecio ? 'checked' : ''} onchange="lfCambiarLinea(${i},'actualizarPrecio',this.checked)"> ${t('lf.updatePrice')}</label>` : ''}` : ''}
+        ${antes && Math.abs(l.precioIng - antes) > 0.0001 ? `<label style="display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px"><input type="checkbox" ${l.actualizarPrecio ? 'checked' : ''} onchange="lfCambiarLinea(${i},'actualizarPrecio',this.checked)"> ${t('lf.updatePrice')}</label>${precioPosteriorA(ing.id, f.fecha) ? `<div class="txt-xs lf-posterior" style="color:var(--muted)">${gl({es:'Hay un precio más reciente que esta factura: se deja el que está.', ca:'Hi ha un preu més recent que aquesta factura: es deixa el que hi ha.', en:'There is a more recent price than this invoice: the current one is kept.'})}</div>` : ''}` : ''}` : ''}
       </div>`;
     }).join('')}
     <button class="btn btn-sm" style="min-height:44px" onclick="lfAnadirLinea()"><i class="ti ti-plus"></i> ${t('lf.addLine')}</button>
@@ -3769,7 +3799,7 @@ function lfCambiarLinea(i, campo, valor){
   else if(campo === 'ingredientId'){
     // Los ids de la Mega Lista son números; el <select> los devuelve como texto.
     const ing = valor ? (DB.ingredients || []).find(x => String(x.id) === String(valor)) : null;
-    l.ingredientId = ing ? ing.id : null; l.como = ''; l.qtyManual = false;
+    l.ingredientId = ing ? ing.id : null; l.como = ''; l.qtyManual = false; l.actualizarPrecio = !ing || !precioPosteriorA(ing.id, lfEstado.fecha);
   }
   else if(campo === 'actualizarPrecio') l.actualizarPrecio = !!valor;
   else if(campo === 'qtyIng'){ l.qtyIng = lfNum(valor); l.qtyManual = true; }
@@ -3783,6 +3813,25 @@ function lfAnadirLinea(){
   withScrollPreserved(() => lfPintarRevision());
 }
 
+/* FACTURA REPETIDA (25/12). Nada avisaba al apuntar dos veces la misma factura (la foto se repite, o ya entró con el pedido): el gasto y su IVA contaban doble en
+   el 303 y en el resultado. Se pregunta antes de guardar; no se prohíbe, porque hay proveedores que repiten número cada año. */
+function facturaYaApuntada(proveedor, nif, numFactura, fecha, pedidoId){
+  const num = x => String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^0+/, '');
+  const n = num(numFactura); if(!n) return null;
+  const prov = lfNorm(proveedor), nf = num(nif), anio = String(fecha || '').slice(0, 4);
+  return ((DB.ge && DB.ge.variables) || []).find(v => num(v.numFactura) === n && (pedidoId == null || v.pedidoId !== pedidoId) && String(v.fecha || '').slice(0, 4) === anio
+    && (lfNorm(v.proveedor) === prov || (nf && num(v.nifProveedor) === nf))) || null;
+}
+// Pedido de ese proveedor ya recibido, sin factura enganchada, con un importe parecido y de esos días: su gasto YA está apuntado.
+function pedidoSinFacturaParecido(proveedor, base, fecha){
+  const dia = f => new Date(f + 'T12:00:00').getTime() / 86400000, prov = lfNorm(proveedor);
+  return (DB.purchaseOrders || []).filter(o => o.estado === 'RECIBIDO' && !o.factura && lfNorm(o.supplier) === prov).map(o => {
+    const gs = ((DB.ge && DB.ge.variables) || []).filter(v => v.pedidoId === o.id); return {o, fecha: gs.length ? gs[0].fecha : '', base: gs.reduce((x, v) => x + (Number(v.importe) || 0), 0)};
+  }).find(x => x.fecha && Math.abs(dia(x.fecha) - dia(fecha)) <= 15 && Math.abs(x.base - base) <= Math.max(1, base * 0.1)) || null;
+}
+const lfAvisoRepetida = v => gl({es:`La factura ${v.numFactura} de ${v.proveedor} ya está apuntada (${fechaLegibleCorta(v.fecha)}). Si la guardas otra vez, el gasto y su IVA contarán doble. ¿Guardarla igualmente?`,
+  ca:`La factura ${v.numFactura} de ${v.proveedor} ja està apuntada (${fechaLegibleCorta(v.fecha)}). Si la deses una altra vegada, la despesa i el seu IVA comptaran doble. Desar-la igualment?`,
+  en:`Invoice ${v.numFactura} from ${v.proveedor} is already recorded (${fechaLegibleCorta(v.fecha)}). Saving it again would count the expense and its VAT twice. Save it anyway?`});
 async function lfGuardar(){
   const f = lfEstado;
   if(!f) return;
@@ -3790,7 +3839,8 @@ async function lfGuardar(){
   const proveedor = (f.proveedor || '').trim().toUpperCase();
   if(!proveedor){ showToast(t('lf.needSupplier')); return; }
   if(!f.fecha){ showToast(t('lf.needDate')); return; }
-  const lineas = f.lineas.filter(l => l.total > 0);
+  // Las líneas en NEGATIVO (abono de envases, género devuelto, descuento) son parte de la factura: se tiraban y el gasto salía mayor que lo que se paga (25/12).
+  const lineas = f.lineas.filter(l => l.total);
   if(!lineas.length){ showToast(t('lf.noLines')); return; }
   if(GE.isDateClosed(f.fecha)){ showToast(t('hr.te.monthClosedError')); return; }
   // confirmModal usa la misma ventana que la revisión: si dice que no,
@@ -3800,6 +3850,15 @@ async function lfGuardar(){
     return;
   }
   if(lfEstado !== f) return;
+  const rep = facturaYaApuntada(proveedor, f.nif, f.numFactura, f.fecha), baseF = lfR2(lineas.reduce((x, l) => x + l.total, 0));
+  const ped = rep ? null : pedidoSinFacturaParecido(proveedor, baseF, f.fecha);
+  if(rep || ped){
+    const aviso = rep ? lfAvisoRepetida(rep) : gl({es:`Ya hay un gasto de ${fmtMoney(ped.base)} del pedido a ${proveedor} recibido el ${fechaLegibleCorta(ped.fecha)}. Si esta es su factura, cancela y adjúntala desde ese pedido (Cocina · Pedidos): si la guardas aquí, contará doble. ¿Guardarla igualmente?`,
+      ca:`Ja hi ha una despesa de ${fmtMoney(ped.base)} de la comanda a ${proveedor} rebuda el ${fechaLegibleCorta(ped.fecha)}. Si aquesta n'és la factura, cancel·la i adjunta-la des d'aquella comanda (Cuina · Comandes): si la deses aquí, comptarà doble. Desar-la igualment?`,
+      en:`There is already an expense of ${fmtMoney(ped.base)} from the order to ${proveedor} received on ${fechaLegibleCorta(ped.fecha)}. If this is its invoice, cancel and attach it from that order (Kitchen · Orders): saved here it would count twice. Save it anyway?`});
+    if(!(await confirmModal(aviso))){ if(lfEstado === f){ lfAbrirVentana(); lfPintarRevision(); } return; }
+    if(lfEstado !== f) return;
+  }
 
   // 1) El gasto, agrupado por categoría y tipo de IVA (mismo criterio que
   //    registerPedidoComoGastoVariable: el IVA de cada grupo es el real).
@@ -3813,7 +3872,7 @@ async function lfGuardar(){
     // Lo que entra de cada producto viaja con el gasto: sin esto, una compra
     // apuntada por factura (sin pedido) no existía para el «impacto al mes»
     // de las subidas, que solo miraba los pedidos recibidos.
-    if(ing && l.qtyIng > 0) g.compras.push({ingredientId: ing.id, qty: l.qtyIng});
+    if(ing && l.qtyIng) g.compras.push({ingredientId: ing.id, qty: l.qtyIng});
   });
   const [fy, fm] = f.fecha.split('-').map(Number);
   const pago = pagoDeCompra(null, proveedor, f.fecha);   // GG-122
@@ -3842,13 +3901,13 @@ async function lfGuardar(){
     if(l.actualizarPrecio && l.precioIng > 0 && Math.abs(l.precioIng - (Number(ing.price) || 0)) > 0.0001){
       // Producto sin precio todavía: registrarCambioPrecio no anota nada
       // (no hay con qué comparar) y aquí simplemente se le pone.
-      aplicarPrecioAlbaran(ing, l.precioIng, proveedor);
+      aplicarPrecioAlbaran(ing, l.precioIng, proveedor, f.fecha);
       precios++;
     }
-    if(f.stock && l.qtyIng > 0){
+    if(f.stock && l.qtyIng){
       const s = getStockEntry(ing.id);
       const before = s.qty || 0;
-      s.qty = Math.round((before + l.qtyIng) * 10000) / 10000;
+      s.qty = Math.max(0, Math.round((before + l.qtyIng) * 10000) / 10000);
       if(typeof logStockAdjustment === 'function') logStockAdjustment('ing', ing.id, ing.name, before, s.qty, 'purchase');
       stockTocado = true;
     }
@@ -3905,7 +3964,7 @@ function pfGastoDesdeFactura(o, previos){
   const fa = o.factura;
   const grupos = {};
   fa.lineas.forEach(l => {
-    if(!(l.total > 0)) return;
+    if(!l.total) return;   // en negativo cuenta: es un abono de la misma factura
     const ing = l.ingredientId != null ? getIngredient(l.ingredientId) : null;
     const cat = gvCategoryForIngredient(ing);
     const k = cat + '|' + (l.ivaPct || 0);
@@ -4049,7 +4108,7 @@ function pfCuadre(o, e){
   const recibido = o.estado === 'RECIBIDO';
   const porIng = {}, sobran = [];
   e.lineas.forEach(l => {
-    if(!(l.total > 0) && !l.cantidad) return;
+    if(!l.total && !l.cantidad) return;
     if(l.ingredientId == null || !(o.items || []).some(it => it.ingredientId === l.ingredientId)){ sobran.push(l); return; }
     const g = porIng[l.ingredientId] || (porIng[l.ingredientId] = {qty: 0, total: 0, lineas: []});
     g.qty += Number(l.qtyIng) || 0; g.total += Number(l.total) || 0; g.lineas.push(l);
@@ -4066,7 +4125,7 @@ function pfCuadre(o, e){
     }
     const qtyFactura = Math.round(g.qty * 10000) / 10000;
     const precioFactura = qtyFactura > 0 ? Math.round(g.total / qtyFactura * 10000) / 10000 : 0;
-    const precioAntes = ing ? Number(ing.price) || 0 : 0;
+    const precioAntes = pedidoPrecioLinea(o, it, ing);   // recibido: el precio con el que entró, no el de hoy
     const pct = precioAntes && precioFactura ? Math.round((precioFactura - precioAntes) / precioAntes * 1000) / 10 : 0;
     const fila = {ingredientId: it.ingredientId, nombre, unidad, qtyPedido, qtyFactura, precioAntes, precioFactura, pct,
       actualizarPrecio: g.lineas.every(l => l.actualizarPrecio !== false)};
@@ -4148,12 +4207,13 @@ function pfConfirmar(){
   const o = getPurchaseOrder(e.pedidoId);
   if(!o){ pfCancelar(); return; }
   if(!e.fecha){ showToast(t('lf.needDate')); return; }
+  const rep = facturaYaApuntada(o.supplier, e.nif, e.numFactura, e.fecha, o.id);
   const fa = {facturaId: e.facturaId, numFactura: e.numFactura || '', fecha: e.fecha, nif: e.nif || '',
     leida: !!e.leida, ts: new Date().toISOString(), actor: (typeof currentActorName === 'function') ? currentActorName() : ''};
   let precios = 0;
   if(e.leida){
     const c = pfCuadre(o, e);
-    fa.lineas = e.lineas.filter(l => l.total > 0).map(l => ({descripcion: l.descripcion || '', ingredientId: l.ingredientId != null ? l.ingredientId : null,
+    fa.lineas = e.lineas.filter(l => l.total).map(l => ({descripcion: l.descripcion || '', ingredientId: l.ingredientId != null ? l.ingredientId : null,
       qtyIng: Number(l.qtyIng) || 0, total: l.total, ivaPct: l.ivaPct || 0}));
     fa.base = lfCuotasDeLineas(e).base; fa.total = c.totalFactura; fa.totalPedido = c.totalPedido;
     // Las diferencias se ANOTAN tal como estaban al confirmar: es el papel
@@ -4172,8 +4232,8 @@ function pfConfirmar(){
     c.filas.forEach(f => {
       if(!f.cambiaPrecio || !f.actualizarPrecio) return;
       const ing = getIngredient(f.ingredientId);
-      if(!ing) return;
-      aplicarPrecioAlbaran(ing, f.precioFactura, o.supplier);
+      if(!ing || Math.abs((Number(ing.price) || 0) - f.precioFactura) <= 0.0001) return;
+      aplicarPrecioAlbaran(ing, f.precioFactura, o.supplier, e.fecha);
       precios++;
     });
     // 2) Stock: SOLO si se pidió, y como ajuste aparte. cantidadRecibida no
@@ -4221,5 +4281,6 @@ function pfConfirmar(){
   closeModal();
   if(fa.ajusteStock && typeof renderStock === 'function'){ try{ renderStock(); }catch(err){} }
   if(pedidoDetailId === o.id){ try{ renderPedidoDetail(); }catch(err){} }
-  showToast(t('pf.saved').replace('${n}', precios));
+  if(rep) showToast(gl({es:`Ojo: la factura ${rep.numFactura} de ${rep.proveedor} ya está apuntada aparte en Gastos (${fechaLegibleCorta(rep.fecha)}). Quita ese gasto para que no cuente doble.`, ca:`Compte: la factura ${rep.numFactura} de ${rep.proveedor} ja està apuntada a part a Despeses (${fechaLegibleCorta(rep.fecha)}). Treu aquella despesa perquè no compti doble.`, en:`Note: invoice ${rep.numFactura} from ${rep.proveedor} is already recorded separately in Expenses (${fechaLegibleCorta(rep.fecha)}). Remove that expense so it is not counted twice.`}), 12000);
+  else showToast(t('pf.saved').replace('${n}', precios));
 }

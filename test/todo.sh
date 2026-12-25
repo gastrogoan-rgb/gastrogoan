@@ -414,6 +414,7 @@ lanzar; node test/ano-nuevo.mjs > "$SALIDA/ano-nuevo.txt" 2>&1 & PANO=$!
 lanzar; node test/recarga-inmediata.mjs > "$SALIDA/recarga-inmediata.txt" 2>&1 & PRECI=$!
 lanzar; node test/remates-auditoria.mjs > "$SALIDA/remates-auditoria.txt" 2>&1 & PREMA=$!
 lanzar; node test/tpv-unidades.mjs > "$SALIDA/tpv-unidades.txt" 2>&1 & PTPVU=$!
+lanzar; node test/compras-historico.mjs > "$SALIDA/compras-historico.txt" 2>&1 & PCOMH=$!
 lanzar; node test/tpv-juntar-dividir.mjs > "$SALIDA/tpv-juntar-dividir.txt" 2>&1 & PTPVJ=$!
 lanzar; ANCHO=360 node test/ventanas-todas.mjs > "$SALIDA/ventanas-todas-360.txt" 2>&1 & PVT360=$!
 lanzar; ANCHO=1280 node test/ventanas-todas.mjs > "$SALIDA/ventanas-todas-1280.txt" 2>&1 & PVT1280=$!
@@ -813,6 +814,7 @@ espera $PAZAR "120 cuentas al azar (2×1, combos, vales, propinas, partes, mixto
 espera $PANO "Nochevieja con la app abierta: ventas, tickets y cierre en su sitio, y aviso de tablas oficiales de otro año" "$SALIDA/ano-nuevo.txt" "el cambio de año no rompe nada"
 espera $PRECI "Editar y recargar al instante no pierde el cambio; con el disco lleno avisa y sigue guardando" "$SALIDA/recarga-inmediata.txt" "se queda en el aparato"
 espera $PTPVJ "TPV: juntar mesas y dividir la cuenta con dinero ya puesto (señal, QR, pagos por móvil)" "$SALIDA/tpv-juntar-dividir.txt" "todos los casos de juntar y dividir pasaron"
+espera $PCOMH "Compras: totales históricos, corrección de lo recibido, abonos, facturas repetidas y atrasadas" "$SALIDA/compras-historico.txt" "todos los casos de compras pasaron"
 espera $PTPVU "TPV: añadir y quitar unidades (menús, pagado online, hora feliz, cupo, cocina y raciones)" "$SALIDA/tpv-unidades.txt" "todos los casos de unidades de la comanda pasaron"
 espera $PREMA "Remates de la auditoría: Panel compara lo comparable, formatos, recordatorios, Mi Negocio, comanda legible, contadores de dos aparatos y demo" "$SALIDA/remates-auditoria.txt" "todos los casos pasaron"
 espera $PTECL "Teclado del móvil abierto: la pantalla útil se queda en ~45 % y aun así se puede terminar (llegar al botón de guardar) cualquier formulario" "$SALIDA/teclado.txt" "con el teclado abierto se puede terminar cualquier formulario"
