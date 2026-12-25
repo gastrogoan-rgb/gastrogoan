@@ -125,7 +125,7 @@ await caso('Un grupo más grande que cualquier mesa ve el aviso de llamar/escrib
 });
 
 await caso('Elegir un hueco en la vista de día rellena los campos ocultos de fecha y hora', async () => {
-  await page.evaluate(() => { DB.tables = [{id:1, name:'Mesa 1', plazas:2}, {id:2, name:'Mesa 2', plazas:4}]; renderReservaCalendar(); });
+  await page.evaluate(() => { DB.tables = [{id:1, name:'Mesa 1', plazas:2}, {id:2, name:'Mesa 2', plazas:4}]; calDate = addDaysStr(todayStr(), 2); renderReservaCalendar(); });   // un día por venir: en uno pasado ya no se ofrece ninguna hora (25/12)
   const slot = await page.evaluate(() => {
     const btns = [...document.querySelectorAll('#r-cal button:not([disabled])')].filter(b => /^\d\d:\d\d$/.test(b.textContent.trim()));
     if(!btns.length) return null;
