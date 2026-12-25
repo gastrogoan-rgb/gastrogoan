@@ -49,7 +49,7 @@ await caso('Un gasto con día de pago y «avisar 3 días antes» avisa a 2 días
   const r = await recibos();
   assert.equal(r.length, 1, JSON.stringify(r));
   assert.equal(r[0].id, 'recibo:1:2026-10-16');
-  assert.match(r[0].label, /ALQUILER/); assert.match(r[0].label, /1210,00/); assert.match(r[0].label, /vence en 2 días/);
+  assert.match(r[0].label, /ALQUILER/); assert.match(r[0].label, /1\.210,00/); assert.match(r[0].label, /vence en 2 días/);
   assert.equal(r[0].campana && r[0].soloDueno && r[0].ocultable, true, 'debe salir en la campana, solo propietario y con «Visto»');
 });
 await caso('El día del pago dice «vence hoy» (en rojo) y al pasar el día el aviso caduca solo', async () => {

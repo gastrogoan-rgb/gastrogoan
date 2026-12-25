@@ -78,6 +78,7 @@ const MANUAL_CHAPTERS = [
 <li>Cada empleado ve <strong>solo su panel</strong> en Distribución del Trabajo, aunque conozca el PIN de un compañero.</li>
 <li>Cancelar o anular (reservas, pedidos, ventas) es del propietario o de un empleado con permiso de edición.</li>
 <li>El <strong>PIN del negocio</strong> (Mi Negocio) es otra cosa: 4 dígitos que se le piden a un empleado para confirmar acciones delicadas, como anular una venta cobrada o borrar un empleado (el propietario solo confirma con un aviso). Viene como 1234 hasta que lo cambies. No da acceso a Gestión.</li>
+<li><strong>PIN incorrecto cinco veces seguidas</strong>: hay que esperar 30 segundos para volver a probar, y cada fallo más dobla la espera (hasta 5 minutos). Debajo del campo se ve la cuenta atrás, y recargar no la quita. Es por persona y por aparato: los demás entran como siempre y una sesión abierta sigue cobrando. Al acertar, vuelve a cero.</li>
 <li>La casilla <strong>Activo</strong> de la ficha corta el acceso al instante sin borrar nada, útil en bajas temporales.</li>
 </ul>
 
@@ -173,6 +174,7 @@ const MANUAL_CHAPTERS = [
 <li>Cada empleat veu <strong>només el seu panell</strong> a Distribució de la Feina, encara que conegui el PIN d'un company.</li>
 <li>Cancel·lar o anul·lar (reserves, comandes, vendes) és del propietari o d'un empleat amb permís d'edició.</li>
 <li>El <strong>PIN del negoci</strong> (El Meu Negoci) és una altra cosa: 4 dígits que es demanen a un empleat per confirmar accions delicades, com anul·lar una venda cobrada o esborrar un empleat (el propietari només confirma amb un avís). Ve com 1234 fins que el canviïs. No dona accés a Gestió.</li>
+<li><strong>PIN incorrecte cinc vegades seguides</strong>: cal esperar 30 segons per tornar a provar, i cada error més dobla l'espera (fins a 5 minuts). Sota el camp es veu el compte enrere, i recarregar no el treu. És per persona i per aparell: els altres entren com sempre i una sessió oberta continua cobrant. Quan encertes, torna a zero.</li>
 <li>La casella <strong>Actiu</strong> de la fitxa talla l'accés a l'instant sense esborrar res, útil en baixes temporals.</li>
 </ul>
 
@@ -268,6 +270,7 @@ const MANUAL_CHAPTERS = [
 <li>Each employee sees <strong>only their own panel</strong> in Work Distribution, even if they know a colleague's PIN.</li>
 <li>Cancelling or voiding (reservations, orders, sales) belongs to the owner or an employee with edit permission.</li>
 <li>The <strong>Business PIN</strong> (My Business) is something else: 4 digits asked from an employee to confirm delicate actions, such as voiding a charged sale or deleting an employee (the owner just confirms with a prompt). It is 1234 until you change it. It does not give access to Management.</li>
+<li><strong>Wrong PIN five times in a row</strong>: you have to wait 30 seconds before trying again, and each further mistake doubles the wait (up to 5 minutes). The countdown shows below the field, and reloading does not clear it. It is per person and per device: everyone else signs in as usual and an open session keeps taking payments. Getting it right resets it.</li>
 <li>The <strong>Active</strong> checkbox on a staff record cuts access instantly without deleting anything, handy for temporary leave.</li>
 </ul>
 
@@ -2116,7 +2119,7 @@ const MANUAL_CHAPTERS = [
 <h4>Si eres el propietario: la lista del equipo</h4>
 <p>Al entrar ves primero a tu equipo:</p>
 <ul>
-<li>Arriba, tres cifras: <strong>Hoy hecho</strong> (tareas hechas de todo el equipo), <strong>Atrasadas</strong> (de días anteriores de esta semana) y <strong>Manual sin leer</strong>.</li>
+<li>Arriba, tres cifras: <strong>Hoy hecho</strong> (tareas hechas de todo el equipo), <strong>Atrasadas</strong> (de días anteriores de esta semana; el lunes, las del domingo) y <strong>Manual sin leer</strong>.</li>
 <li>Un buscador y <strong>Imprimir todo</strong>: una hoja por empleado con lo que lleva a su cargo y sus tareas de cada día de la semana.</li>
 <li>Una tarjeta por empleado: cuántas tareas lleva hechas hoy (con barra), su turno de hoy o <strong>Sin turno hoy</strong>, las atrasadas, si su manual está <strong>Leído</strong>, <strong>Por leer</strong> o <strong>Sin manual</strong>, y cuántos platos o rangos tiene. Pulsa la tarjeta (<strong>Abrir su puesto</strong>) para entrar. El icono de la esquina abre su ficha de fichaje.</li>
 </ul>
@@ -2182,7 +2185,7 @@ const MANUAL_CHAPTERS = [
 <h4>Si ets el propietari: la llista de l'equip</h4>
 <p>En entrar veus primer el teu equip:</p>
 <ul>
-<li>A dalt, tres xifres: <strong>Avui fet</strong> (tasques fetes de tot l'equip), <strong>Endarrerides</strong> (de dies anteriors d'aquesta setmana) i <strong>Manual sense llegir</strong>.</li>
+<li>A dalt, tres xifres: <strong>Avui fet</strong> (tasques fetes de tot l'equip), <strong>Endarrerides</strong> (de dies anteriors d'aquesta setmana; dilluns, les de diumenge) i <strong>Manual sense llegir</strong>.</li>
 <li>Un cercador i <strong>Imprimir tot</strong>: un full per empleat amb el que porta al seu càrrec i les seves tasques de cada dia de la setmana.</li>
 <li>Una targeta per empleat: quantes tasques porta fetes avui (amb barra), el seu torn d'avui o <strong>Sense torn avui</strong>, les endarrerides, si el seu manual és <strong>Llegit</strong>, <strong>Per llegir</strong> o <strong>Sense manual</strong>, i quants plats o rangs té. Prem la targeta (<strong>Obrir el seu lloc</strong>) per entrar. La icona de la cantonada obre la seva fitxa de fitxatge.</li>
 </ul>
@@ -2248,7 +2251,7 @@ const MANUAL_CHAPTERS = [
 <h4>If you are the owner: the team list</h4>
 <p>When you enter you first see your team:</p>
 <ul>
-<li>At the top, three figures: <strong>Done today</strong> (tasks done across the team), <strong>Overdue</strong> (from earlier days this week) and <strong>Manual unread</strong>.</li>
+<li>At the top, three figures: <strong>Done today</strong> (tasks done across the team), <strong>Overdue</strong> (from earlier days this week; on Mondays, Sunday's) and <strong>Manual unread</strong>.</li>
 <li>A search box and <strong>Print all</strong>: one sheet per employee with what they are in charge of and their tasks for each day of the week.</li>
 <li>One card per employee: how many tasks they have done today (with a bar), today's shift or <strong>No shift today</strong>, their overdue tasks, whether their manual is <strong>Manual read</strong>, <strong>Manual unread</strong> or <strong>No manual</strong>, and how many dishes or sections they have. Press the card (<strong>Open workspace</strong>) to go in. The icon in the corner opens their clock-in profile.</li>
 </ul>
@@ -2845,8 +2848,9 @@ const MANUAL_CHAPTERS = [
 <p>Al acabar el turno o el día, pulsa <strong>Cerrar caja</strong>. La ventana <strong>Cierre de caja / Arqueo</strong> te enseña:</p>
 <div class="manual-step"><div class="sn">1</div><div class="st">Las ventas desde el último cierre, por forma de pago (Efectivo, Tarjeta, Otro), más los <strong>descuentos</strong> y <strong>anulaciones</strong> del periodo, con quién los hizo.</div></div>
 <div class="manual-step"><div class="sn">2</div><div class="st">Si trabajas con Glovo, Uber Eats u otras (las que tengas activas en Mi Negocio), apunta en <strong>Ventas de plataformas externas</strong> lo que vendió cada una HOY, con IVA, y los pedidos si quieres. Cuenta como venta de delivery y su comisión entra en gastos con su IVA, pero <strong>no es efectivo ni tarjeta tuya</strong>: sale aparte («Cobrado por las plataformas, no entra en caja») y no cambia el efectivo esperado. Si vuelves a apuntarla el mismo día, la cifra se corrige (no se duplica); para quitarla, <strong>Anular lo apuntado hoy</strong> en el «⋯» de la plataforma.</div></div>
-<div class="manual-step"><div class="sn">3</div><div class="st">Escribe el <strong>Fondo de caja inicial</strong> (si lo hay) y cuenta el <strong>Efectivo contado en caja</strong> poniendo cuántas monedas y billetes hay de cada valor: el total sale solo.</div></div>
-<div class="manual-step"><div class="sn">4</div><div class="st">La app calcula el <strong>efectivo esperado</strong> y la <strong>diferencia</strong> (sobra o falta). Añade una nota si quieres y pulsa <strong>Confirmar cierre</strong>: se imprime el resumen.</div></div>
+<div class="manual-step"><div class="sn">3</div><div class="st">Si has <strong>pagado algo con dinero del cajón</strong> (el pan, el hielo), has metido cambio o te has llevado la recaudación, apúntalo con <strong>Sacar dinero</strong> o <strong>Meter dinero</strong>. Puedes hacerlo en el momento, sin cerrar la caja: se guarda y te espera ahí. Así el arqueo no dice que falta. No cuenta como gasto: si es una compra, regístrala también en Compras o en Gastos.</div></div>
+<div class="manual-step"><div class="sn">4</div><div class="st">Escribe el <strong>Fondo de caja inicial</strong> (si lo hay) y cuenta el <strong>Efectivo contado en caja</strong> poniendo cuántas monedas y billetes hay de cada valor: el total sale solo.</div></div>
+<div class="manual-step"><div class="sn">5</div><div class="st">La app calcula el <strong>efectivo esperado</strong> y la <strong>diferencia</strong> (sobra o falta). Añade una nota si quieres y pulsa <strong>Confirmar cierre</strong>: se imprime el resumen.</div></div>
 <p>Si algo no cuadra (cualquier descuadre, muchos descuentos de una misma persona o muchas anulaciones), la app te lo señala al cerrar. Puedes hacer varios cierres al día. En <strong>Historial de arqueos</strong> reimprimes cualquier cierre y, con el icono de dinero, ves el <strong>reparto de propinas</strong> entre quienes estuvieron fichados en ese turno. Una venta que llega tarde por sincronización entra en el siguiente cierre; nunca se pierde.</p>
 
 <h4>Lista de espera</h4>
@@ -2994,8 +2998,9 @@ const MANUAL_CHAPTERS = [
 <p>En acabar el torn o el dia, prem <strong>Tancar caixa</strong>. La finestra <strong>Tancament de caixa / Arqueig</strong> et mostra:</p>
 <div class="manual-step"><div class="sn">1</div><div class="st">Les vendes des de l'últim tancament, per forma de pagament (Efectiu, Targeta, Altre), més els <strong>descomptes</strong> i <strong>anul·lacions</strong> del període, amb qui els ha fet.</div></div>
 <div class="manual-step"><div class="sn">2</div><div class="st">Si treballes amb Glovo, Uber Eats o altres (les que tinguis actives a Mi Negocio), apunta a <strong>Vendes de plataformes externes</strong> el que va vendre cadascuna AVUI, amb IVA, i les comandes si vols. Compta com a venda de delivery i la seva comissió entra a despeses amb el seu IVA, però <strong>no és efectiu ni targeta teva</strong>: surt a part («Cobrat per les plataformes, no entra a caixa») i no canvia l'efectiu esperat. Si tornes a apuntar-la el mateix dia, la xifra es corregeix (no es duplica); per treure-la, <strong>Anul·la el que has apuntat avui</strong> al «⋯» de la plataforma.</div></div>
-<div class="manual-step"><div class="sn">3</div><div class="st">Escriu el <strong>Fons de caixa inicial</strong> (si n'hi ha) i compta l'<strong>Efectiu comptat a caixa</strong> posant quantes monedes i bitllets hi ha de cada valor: el total surt sol.</div></div>
-<div class="manual-step"><div class="sn">4</div><div class="st">L'app calcula l'<strong>efectiu esperat</strong> i la <strong>diferència</strong> (sobra o falta). Afegeix una nota si vols i prem <strong>Confirmar tancament</strong>: s'imprimeix el resum.</div></div>
+<div class="manual-step"><div class="sn">3</div><div class="st">Si has <strong>pagat alguna cosa amb diners del calaix</strong> (el pa, el gel), hi has posat canvi o t'has emportat la recaptació, apunta-ho amb <strong>Treure diners</strong> o <strong>Posar diners</strong>. Ho pots fer al moment, sense tancar la caixa: es desa i t'espera allà. Així l'arqueig no diu que falta. No compta com a despesa: si és una compra, registra-la també a Compres o a Despeses.</div></div>
+<div class="manual-step"><div class="sn">4</div><div class="st">Escriu el <strong>Fons de caixa inicial</strong> (si n'hi ha) i compta l'<strong>Efectiu comptat a caixa</strong> posant quantes monedes i bitllets hi ha de cada valor: el total surt sol.</div></div>
+<div class="manual-step"><div class="sn">5</div><div class="st">L'app calcula l'<strong>efectiu esperat</strong> i la <strong>diferència</strong> (sobra o falta). Afegeix una nota si vols i prem <strong>Confirmar tancament</strong>: s'imprimeix el resum.</div></div>
 <p>Si alguna cosa no quadra (qualsevol descuadrament, molts descomptes d'una mateixa persona o moltes anul·lacions), l'app t'ho assenyala en tancar. Pots fer diversos tancaments al dia. A <strong>Historial d'arqueigs</strong> reimprimeixes qualsevol tancament i, amb la icona de diners, veus el <strong>repartiment de propines</strong> entre qui va estar fitxat en aquell torn. Una venda que arriba tard per sincronització entra al tancament següent; mai es perd.</p>
 
 <h4>Llista d'espera</h4>
@@ -3143,8 +3148,9 @@ const MANUAL_CHAPTERS = [
 <p>At the end of the shift or the day, press <strong>Close register</strong>. The <strong>Cash closure / Till count</strong> window shows you:</p>
 <div class="manual-step"><div class="sn">1</div><div class="st">Sales since the last closing, by payment method (Cash, Card, Other), plus the period's <strong>discounts</strong> and <strong>voids</strong>, with who did them.</div></div>
 <div class="manual-step"><div class="sn">2</div><div class="st">If you work with Glovo, Uber Eats or similar (the ones you have active in My Business), enter under <strong>External platform sales</strong> what each sold TODAY, VAT included, and the number of orders if you like. It counts as delivery sales and its commission goes into expenses with its VAT, but it is <strong>not your cash or card</strong>: it appears separately («Collected by the platforms, not in the till») and does not change the expected cash. Entering it again the same day corrects the figure (it is not duplicated); to remove it, use <strong>Cancel today's entry</strong> in the platform's «⋯».</div></div>
-<div class="manual-step"><div class="sn">3</div><div class="st">Enter the <strong>Initial cash fund</strong> (if any) and count the <strong>Cash counted in till</strong> by entering how many coins and bills of each value there are: the total works itself out.</div></div>
-<div class="manual-step"><div class="sn">4</div><div class="st">The app calculates the <strong>expected cash</strong> and the <strong>difference</strong> (over or short). Add a note if you like and press <strong>Confirm closure</strong>: the summary is printed.</div></div>
+<div class="manual-step"><div class="sn">3</div><div class="st">If you <strong>paid for something with cash from the drawer</strong> (bread, ice), added change or took the takings to the bank, record it with <strong>Take cash out</strong> or <strong>Put cash in</strong>. You can do it on the spot, without closing the till: it is saved and waits for you there, so the count does not say money is missing. It is not an expense: if it is a purchase, record it in Purchasing or Expenses too.</div></div>
+<div class="manual-step"><div class="sn">4</div><div class="st">Enter the <strong>Initial cash fund</strong> (if any) and count the <strong>Cash counted in till</strong> by entering how many coins and bills of each value there are: the total works itself out.</div></div>
+<div class="manual-step"><div class="sn">5</div><div class="st">The app calculates the <strong>expected cash</strong> and the <strong>difference</strong> (over or short). Add a note if you like and press <strong>Confirm closure</strong>: the summary is printed.</div></div>
 <p>If something doesn't add up (any discrepancy, many discounts from one person or many voids), the app flags it when you close. You can do several closings a day. In <strong>Closure history</strong> you reprint any closing and, with the money icon, see the <strong>tip split</strong> among those who were clocked in during that shift. A sale that arrives late because of syncing goes into the next closing; it's never lost.</p>
 
 <h4>Waitlist</h4>
@@ -4428,7 +4434,7 @@ const MANUAL_CHAPTERS = [
 <div class="manual-step"><div class="sn">1</div><div class="st">Pulsa <strong>Añadir</strong>. Pon el <strong>Concepto</strong>, el <strong>importe sin IVA</strong>, el <strong>día de pago</strong> y la <strong>Periodicidad del pago</strong> (mensual, trimestral, anual…).</div></div>
 <div class="manual-step"><div class="sn">2</div><div class="st">Si no es mensual, elige el <strong>Mes de la factura</strong>: el gasto se reparte a lo largo del año, pero el IVA se deduce entero el mes de la factura.</div></div>
 <div class="manual-step"><div class="sn">3</div><div class="st">En gastos generales indica <strong>Proveedor</strong> y <strong>NIF</strong> (se recuerda para la próxima vez y alimenta el modelo 347), el <strong>tipo de IVA</strong> y, si procede, la <strong>Retención IRPF de la factura</strong>: alquiler del local 19 % (modelo 115) o profesional 15 % o 7 % (modelo 111). Puedes adjuntar la foto de la factura.</div></div>
-<div class="manual-step"><div class="sn">4</div><div class="st">En una <strong>nómina</strong>, marca <strong>Calcular el coste total a partir del sueldo neto</strong> y rellena bruto anual (si lo sabes), hijos, IRPF, contrato (indefinido, temporal, fijo discontinuo), grupo de cotización, pagas y jornada. La app calcula bruto, Seguridad Social de la empresa (con las bases de 2026) y coste total, y avisa si queda por debajo del salario mínimo.</div></div>
+<div class="manual-step"><div class="sn">4</div><div class="st">En una <strong>nómina</strong>, marca <strong>Calcular el coste total a partir del sueldo neto</strong> y rellena bruto anual (si lo sabes), hijos, IRPF, contrato (indefinido, temporal, fijo discontinuo), grupo de cotización, pagas y jornada. La app calcula bruto, Seguridad Social de la empresa y coste total con las tablas oficiales de cada año, y avisa si queda por debajo del salario mínimo. Al empezar el año, estas nóminas pasan solas a las tablas nuevas (lo verás en un aviso con lo que cambia el coste); los meses de antes no se tocan, ni los porcentajes que hayas puesto a mano. Si algún dato del año aún no está publicado, la ficha te dice cuál.</div></div>
 <div class="manual-warning"><i class="ti ti-alert-triangle"></i>Lo que cobra el titular (autónomo o comunidad de bienes) <strong>no es un gasto</strong>: márcalo con «Es lo que cobra el titular o un socio, no un empleado» o usa <strong>Mi sueldo (titular)</strong>. Sale debajo del resultado. Tu cuota de autónomos sí es un gasto: ponla aparte. En una sociedad, la nómina del administrador sí es gasto.</div>
 
 <h4>Gastos Variables</h4>
@@ -4483,7 +4489,7 @@ const MANUAL_CHAPTERS = [
 <p>Un negocio puede «ganar» en la Cuenta de Resultados y estar justo de dinero (o al revés). Esta pestaña te lleva del <strong>resultado neto</strong> a la <strong>caja estimada</strong> paso a paso: suma lo que no es gasto pero sí sale de tu cuenta (cuotas de préstamos, inversiones pagadas, IVA e IRPF por pagar…) y resta lo que es gasto pero no sale (amortización). Escribe en <strong>Saldo del banco</strong> lo que tienes hoy y verás el <strong>dinero disponible de verdad</strong> y la <strong>liquidez a 30, 60 y 90 días</strong>, con lo confirmado separado de lo estimado. Es una estimación: la app no ve tu banco.</p>
 
 <h4>Tus impuestos: previsión, cálculo y simulador</h4>
-<p>En <strong>Tesorería</strong>, la tarjeta de impuestos prevé cada modelo del trimestre (303, 111, 115, 130/131, 202…) con su importe, su fecha límite y un estado: <em>estimado</em>, <em>devengado</em>, <em>plazo pasado</em>, <em>presentado</em> o <em>pagado</em>. Además:</p>
+<p>En <strong>Tesorería</strong>, la tarjeta de impuestos prevé cada modelo del trimestre (303, 111, 115, 130/131, 202…) con su importe, su fecha límite y un estado: <em>estimado</em>, <em>devengado</em>, <em>plazo pasado</em>, <em>presentado</em> o <em>pagado</em>. Desde 2027 el <strong>modelo 130</strong> va al 19 % si dos años antes facturaste menos de 250.000 € (al 20 % si no): apunta esa cifra en <strong>Mi Negocio</strong>, junto a tus datos fiscales; sin ella la app aparta el 20 %. Además:</p>
 <div class="manual-step"><div class="sn">1</div><div class="st"><strong>Ver cálculo</strong> enseña el impuesto paso a paso, qué reglas se han usado (con su fuente y si están verificadas) y los avisos que lo limitan.</div></div>
 <div class="manual-step"><div class="sn">2</div><div class="st"><strong>Marcar</strong> te deja anotar que un modelo ya está presentado o pagado, con el <strong>importe real</strong>, y compara lo previsto con lo real.</div></div>
 <div class="manual-step"><div class="sn">3</div><div class="st"><strong>Simular</strong> te deja probar «¿y si vendo un 10 % más?» o «¿y si contrato a alguien?». Es solo una simulación: no toca ningún dato.</div></div>
@@ -4545,7 +4551,7 @@ const MANUAL_CHAPTERS = [
 <div class="manual-step"><div class="sn">1</div><div class="st">Prem <strong>Afegir</strong>. Posa el <strong>Concepte</strong>, l'<strong>import sense IVA</strong>, el <strong>dia de pagament</strong> i la <strong>Periodicitat del pagament</strong> (mensual, trimestral, anual…).</div></div>
 <div class="manual-step"><div class="sn">2</div><div class="st">Si no és mensual, tria el <strong>Mes de la factura</strong>: la despesa es reparteix al llarg de l'any, però l'IVA es dedueix sencer el mes de la factura.</div></div>
 <div class="manual-step"><div class="sn">3</div><div class="st">A despeses generals indica <strong>Proveïdor</strong> i <strong>NIF</strong> (es recorda per a la propera vegada i alimenta el model 347), el <strong>tipus d'IVA</strong> i, si cal, la <strong>Retenció IRPF de la factura</strong>: lloguer del local 19 % (model 115) o professional 15 % o 7 % (model 111). Pots adjuntar la foto de la factura.</div></div>
-<div class="manual-step"><div class="sn">4</div><div class="st">En una <strong>nòmina</strong>, marca <strong>Calcular el cost total a partir del sou net</strong> i omple brut anual (si el saps), fills, IRPF, contracte (indefinit, temporal, fix discontinu), grup de cotització, pagues i jornada. L'app calcula brut, Seguretat Social de l'empresa (amb les bases de 2026) i cost total, i avisa si queda per sota del salari mínim.</div></div>
+<div class="manual-step"><div class="sn">4</div><div class="st">En una <strong>nòmina</strong>, marca <strong>Calcular el cost total a partir del sou net</strong> i omple brut anual (si el saps), fills, IRPF, contracte (indefinit, temporal, fix discontinu), grup de cotització, pagues i jornada. L'app calcula brut, Seguretat Social de l'empresa i cost total amb les taules oficials de cada any, i avisa si queda per sota del salari mínim. En començar l'any, aquestes nòmines passen soles a les taules noves (ho veuràs en un avís amb el que canvia el cost); els mesos d'abans no es toquen, ni els percentatges que hagis posat a mà. Si alguna dada de l'any encara no està publicada, la fitxa et diu quina.</div></div>
 <div class="manual-warning"><i class="ti ti-alert-triangle"></i>El que cobra el titular (autònom o comunitat de béns) <strong>no és una despesa</strong>: marca-ho amb «És el que cobra el titular o un soci, no un empleat» o fes servir <strong>El meu sou (titular)</strong>. Surt sota el resultat. La teva quota d'autònoms sí que és una despesa: posa-la a part. En una societat, la nòmina de l'administrador sí que és despesa.</div>
 
 <h4>Despeses Variables</h4>
@@ -4600,7 +4606,7 @@ const MANUAL_CHAPTERS = [
 <p>Un negoci pot «guanyar» al Compte de Resultats i anar just de diners (o al revés). Aquesta pestanya et porta del <strong>resultat net</strong> a la <strong>caixa estimada</strong> pas a pas: suma el que no és despesa però sí que surt del teu compte (quotes de préstecs, inversions pagades, IVA i IRPF per pagar…) i resta el que és despesa però no surt (amortització). Escriu a <strong>Saldo del banc</strong> el que tens avui i veuràs els <strong>diners disponibles de veritat</strong> i la <strong>liquiditat a 30, 60 i 90 dies</strong>, amb el confirmat separat de l'estimat. És una estimació: l'app no veu el teu banc.</p>
 
 <h4>Els teus impostos: previsió, càlcul i simulador</h4>
-<p>A <strong>Tresoreria</strong>, la targeta d'impostos preveu cada model del trimestre (303, 111, 115, 130/131, 202…) amb el seu import, la data límit i un estat: <em>estimat</em>, <em>meritat</em>, <em>termini passat</em>, <em>presentat</em> o <em>pagat</em>. A més:</p>
+<p>A <strong>Tresoreria</strong>, la targeta d'impostos preveu cada model del trimestre (303, 111, 115, 130/131, 202…) amb el seu import, la data límit i un estat: <em>estimat</em>, <em>meritat</em>, <em>termini passat</em>, <em>presentat</em> o <em>pagat</em>. Des del 2027 el <strong>model 130</strong> va al 19 % si dos anys abans vas facturar menys de 250.000 € (al 20 % si no): apunta aquesta xifra a <strong>El Meu Negoci</strong>, al costat de les teves dades fiscals; sense ella l'app aparta el 20 %. A més:</p>
 <div class="manual-step"><div class="sn">1</div><div class="st"><strong>Veure càlcul</strong> mostra l'impost pas a pas, quines regles s'han fet servir (amb la font i si estan verificades) i els avisos que el limiten.</div></div>
 <div class="manual-step"><div class="sn">2</div><div class="st"><strong>Marcar</strong> et deixa anotar que un model ja està presentat o pagat, amb l'<strong>import real</strong>, i compara el previst amb el real.</div></div>
 <div class="manual-step"><div class="sn">3</div><div class="st"><strong>Simular</strong> et deixa provar «i si venc un 10 % més?» o «i si contracto algú?». És només una simulació: no toca cap dada.</div></div>
@@ -4662,7 +4668,7 @@ const MANUAL_CHAPTERS = [
 <div class="manual-step"><div class="sn">1</div><div class="st">Press <strong>Add</strong>. Enter the <strong>Concept</strong>, the <strong>amount excl. VAT</strong>, the <strong>payment day</strong> and the <strong>Payment frequency</strong> (monthly, quarterly, yearly…).</div></div>
 <div class="manual-step"><div class="sn">2</div><div class="st">If it isn't monthly, choose the <strong>Invoice month (if not monthly)</strong>: the expense is spread over the year, but the VAT is deducted in full in the invoice month.</div></div>
 <div class="manual-step"><div class="sn">3</div><div class="st">For general expenses give the <strong>Supplier</strong> and <strong>tax ID</strong> (remembered for next time and feeding form 347), the <strong>VAT type</strong> and, where relevant, the <strong>Income tax withholding on the invoice</strong>: premises rent 19% (form 115) or professional 15% or 7% (form 111). You can attach the invoice photo.</div></div>
-<div class="manual-step"><div class="sn">4</div><div class="st">For a <strong>payroll</strong> entry, tick <strong>Calculate total cost from the net salary</strong> and fill in annual gross (if known), children, income tax, contract (permanent, temporary, seasonal), contribution group, pay periods and working hours. The app calculates gross, employer Social Security (with 2026 bases) and total cost, and warns if it's under the minimum wage.</div></div>
+<div class="manual-step"><div class="sn">4</div><div class="st">For a <strong>payroll</strong> entry, tick <strong>Calculate total cost from the net salary</strong> and fill in annual gross (if known), children, income tax, contract (permanent, temporary, seasonal), contribution group, pay periods and working hours. The app calculates gross, employer Social Security and total cost with each year's official tables, and warns if it's under the minimum wage. When the year starts, these payroll entries move to the new tables by themselves (a notice shows how much the cost changes); earlier months are not touched, nor are percentages you typed in. If a figure for the year isn't published yet, the form says which one.</div></div>
 <div class="manual-warning"><i class="ti ti-alert-triangle"></i>What the owner takes (self-employed or joint ownership) is <strong>not an expense</strong>: mark it with "This is what the owner or a partner takes, not an employee" or use <strong>My pay (owner)</strong>. It appears below the result. Your self-employed contribution is an expense: enter it separately. In a company, the director's payroll is an expense.</div>
 
 <h4>Variable Expenses</h4>
@@ -4717,7 +4723,7 @@ const MANUAL_CHAPTERS = [
 <p>A business can "make money" on the Income Statement and still be short of cash (or the other way round). This tab takes you from the <strong>net result</strong> to the <strong>estimated cash</strong> step by step: it adds what is not an expense but does leave your account (loan instalments, paid investments, VAT and income tax owed…) and removes what is an expense but doesn't leave (depreciation). Type what you have today in <strong>Bank balance</strong> and you'll see the <strong>money really available</strong> and <strong>liquidity at 30, 60 and 90 days</strong>, with what is confirmed kept apart from what is estimated. It is an estimate: the app cannot see your bank.</p>
 
 <h4>Your taxes: forecast, calculation and simulator</h4>
-<p>In <strong>Treasury</strong>, the tax card forecasts each return of the quarter (303, 111, 115, 130/131, 202…) with its amount, its deadline and a status: <em>estimated</em>, <em>accrued</em>, <em>deadline passed</em>, <em>filed</em> or <em>paid</em>. Also:</p>
+<p>In <strong>Treasury</strong>, the tax card forecasts each return of the quarter (303, 111, 115, 130/131, 202…) with its amount, its deadline and a status: <em>estimated</em>, <em>accrued</em>, <em>deadline passed</em>, <em>filed</em> or <em>paid</em>. From 2027 <strong>form 130</strong> is charged at 19 % if you invoiced under €250,000 two years earlier (20 % otherwise): enter that figure in <strong>My Business</strong>, next to your tax details; without it the app sets aside 20 %. Also:</p>
 <div class="manual-step"><div class="sn">1</div><div class="st"><strong>See calculation</strong> shows the tax step by step, which rules were used (with their source and whether they are verified) and the notices that limit it.</div></div>
 <div class="manual-step"><div class="sn">2</div><div class="st"><strong>Mark</strong> lets you note that a return is already filed or paid, with the <strong>real amount</strong>, and compares forecast with real.</div></div>
 <div class="manual-step"><div class="sn">3</div><div class="st"><strong>Simulate</strong> lets you try "what if I sell 10 % more?" or "what if I hire someone?". It is only a simulation: it changes no data.</div></div>
@@ -5025,7 +5031,7 @@ const MANUAL_CHAPTERS = [
 <h4>Mantenimiento de datos</h4>
 <ul>
 <li><strong>Descargar copia de seguridad</strong> — Un archivo con todos los datos del negocio. Debajo ves cuándo fue la última; la app te avisa pasados 30 días.</li>
-<li><strong>Restaurar copia de seguridad</strong> — Sustituye <strong>todos</strong> los datos de este dispositivo por los del archivo; te pide escribir el nombre del negocio para confirmar.</li>
+<li><strong>Restaurar copia de seguridad</strong> — Tus fichas (platos, cartas, ingredientes, proveedores, clientes, equipo, stock y ajustes) vuelven a como estaban en el archivo, en todos tus aparatos. Las ventas, cierres, gastos, reservas y fichajes posteriores <strong>se conservan</strong>. Antes de aplicarlo te dice cuántas fichas vuelven y cuántas cambian, y te pide escribir el nombre del negocio.</li>
 <li><strong>Papelera</strong> — Guarda 30 días lo que borras (empleados, clientes, recetas, ingredientes, elaboraciones, reservas, pedidos). <strong>Restaurar</strong> o <strong>Borrar definitivamente</strong>.</li>
 <li><strong>Registro de actividad</strong> — Quién hizo qué y cuándo, con filtro por empleado: sesiones, anulaciones, descuentos, cierres de caja con descuadre, aperturas del cajón, cambios de stock y de precio, reseteos de PIN... Registra <strong>solo a los empleados</strong>, nunca lo que haces tú; lo delicado sale en rojo.</li>
 <li><strong>Avisos del navegador</strong> — <strong>Activar avisos</strong> para recibir mensajes urgentes del chat o un cierre de caja raro, aunque tengas otra pestaña abierta. Solo con el navegador abierto.</li>
@@ -5190,7 +5196,7 @@ const MANUAL_CHAPTERS = [
 <h4>Manteniment de dades</h4>
 <ul>
 <li><strong>Descarregar còpia de seguretat</strong> — Un fitxer amb totes les dades del negoci. A sota veus quan va ser l'última; l'app t'avisa passats 30 dies.</li>
-<li><strong>Restaurar còpia de seguretat</strong> — Substitueix <strong>totes</strong> les dades d'aquest dispositiu per les del fitxer; et demana escriure el nom del negoci per confirmar.</li>
+<li><strong>Restaurar còpia de seguretat</strong> — Les teves fitxes (plats, cartes, ingredients, proveïdors, clients, equip, estoc i ajustos) tornen a com estaven al fitxer, a tots els teus aparells. Les vendes, tancaments, despeses, reserves i fitxatges posteriors <strong>es conserven</strong>. Abans d'aplicar-ho et diu quantes fitxes tornen i quantes canvien, i et demana escriure el nom del negoci.</li>
 <li><strong>Paperera</strong> — Guarda 30 dies el que esborres (empleats, clients, receptes, ingredients, elaboracions, reserves, comandes). <strong>Restaurar</strong> o <strong>Esborrar definitivament</strong>.</li>
 <li><strong>Registre d'activitat</strong> — Qui va fer què i quan, amb filtre per empleat: sessions, anul·lacions, descomptes, tancaments de caixa amb descaix, obertures del calaix, canvis d'estoc i de preu, reinicis de PIN... Registra <strong>només els empleats</strong>, mai el que fas tu; el delicat surt en vermell.</li>
 <li><strong>Avisos del navegador</strong> — <strong>Activar avisos</strong> per rebre missatges urgents del xat o un tancament de caixa estrany, encara que tinguis una altra pestanya oberta. Només amb el navegador obert.</li>
@@ -5355,7 +5361,7 @@ const MANUAL_CHAPTERS = [
 <h4>Data maintenance</h4>
 <ul>
 <li><strong>Download backup</strong> — A file with all the business's data. Below you see when the last one was; the app warns you after 30 days.</li>
-<li><strong>Restore backup</strong> — Replaces <strong>all</strong> the data on this device with the file's; it asks you to type the business name to confirm.</li>
+<li><strong>Restore backup</strong> — Your records (dishes, menus, ingredients, suppliers, customers, team, stock and settings) go back to how they were in the file, on all your devices. Later sales, closings, expenses, bookings and clock-ins <strong>are kept</strong>. Before applying it, it tells you how many records come back and how many change, and asks you to type the business name.</li>
 <li><strong>Recycle bin</strong> — Keeps what you delete for 30 days (employees, customers, recipes, ingredients, preparations, reservations, orders). <strong>Restore</strong> or <strong>Delete permanently</strong>.</li>
 <li><strong>Activity log</strong> — Who did what and when, with a filter by employee: sign-ins, voids, discounts, cash closures with a mismatch, drawer openings, stock and price changes, PIN resets... It records <strong>employees only</strong>, never what you do; delicate items show in red.</li>
 <li><strong>Browser notifications</strong> — <strong>Enable notifications</strong> to receive urgent chat messages or an odd cash closure, even with another tab open. Only with the browser open.</li>
@@ -5773,7 +5779,7 @@ const MANUAL_CHAPTERS = [
 <p>Tus datos están en tu aparato y en tu nube, pero una copia tuya es la mejor tranquilidad. En <strong>Mi Negocio → Mantenimiento de datos</strong>:</p>
 <ul>
 <li><strong>Descargar copia de seguridad</strong>: un archivo con todo el negocio. Si pasa tiempo sin hacerla, la app te lo recuerda al entrar (cuando eres propietario) con el botón para descargarla en el momento.</li>
-<li><strong>Restaurar copia de seguridad</strong>: vuelve a cargar un archivo; te dice de qué negocio es y cuántas ventas contiene antes de aplicarlo.</li>
+<li><strong>Restaurar copia de seguridad</strong>: vuelve a cargar un archivo; te dice de qué negocio es, de cuándo, y qué vuelve y qué se conserva antes de aplicarlo.</li>
 <li><strong>Archivar datos antiguos</strong> (<strong>Archivar anterior a</strong> una fecha → <strong>Archivar y descargar</strong>): descarga primero un archivo con ventas, reservas, cierres y pedidos recibidos antiguos y, solo si se ha guardado bien y lo confirmas, los quita de la app para aligerarla. Esos datos <strong>salen de la app</strong>: guarda el archivo y pregunta a tu gestor cuánto tiempo debes conservarlo.</li>
 </ul>
 <p>Además, <strong>Cerrar mes</strong> en Tesorería bloquea las compras y las inversiones de ese mes para que no se cambien tras enviárselas al gestor, y los pedidos a proveedor recibidos no se borran (solo se deshace la recepción).</p>
@@ -5837,7 +5843,7 @@ const MANUAL_CHAPTERS = [
 <p>Les teves dades són al teu aparell i al teu núvol, però una còpia teva és la millor tranquil·litat. A <strong>El Meu Negoci → Manteniment de dades</strong>:</p>
 <ul>
 <li><strong>Descarregar còpia de seguretat</strong>: un arxiu amb tot el negoci. Si passa temps sense fer-la, l'app t'ho recorda en entrar (quan ets propietari) amb el botó per descarregar-la al moment.</li>
-<li><strong>Restaurar còpia de seguretat</strong>: torna a carregar un arxiu; et diu de quin negoci és i quantes vendes conté abans d'aplicar-lo.</li>
+<li><strong>Restaurar còpia de seguretat</strong>: torna a carregar un arxiu; et diu de quin negoci és, de quan, i què torna i què es conserva abans d'aplicar-lo.</li>
 <li><strong>Arxivar dades antigues</strong> (<strong>Arxivar anterior a</strong> una data → <strong>Arxivar i descarregar</strong>): descarrega primer un arxiu amb vendes, reserves, tancaments i comandes rebudes antigues i, només si s'ha desat bé i ho confirmes, les treu de l'app per alleugerir-la. Aquestes dades <strong>surten de l'app</strong>: guarda l'arxiu i pregunta al teu gestor quant de temps l'has de conservar.</li>
 </ul>
 <p>A més, <strong>Tancar mes</strong> a Tresoreria bloqueja les compres i les inversions d'aquell mes perquè no es canviïn després d'enviar-les al gestor, i les comandes a proveïdor rebudes no s'esborren (només es desfà la recepció).</p>
@@ -5901,7 +5907,7 @@ const MANUAL_CHAPTERS = [
 <p>Your data is on your device and in your cloud, but a copy of your own is the best peace of mind. In <strong>My Business → Data maintenance</strong>:</p>
 <ul>
 <li><strong>Download backup</strong>: a file with the whole business. If time passes without one, the app reminds you on entry (when you're the owner) with a button to download it right away.</li>
-<li><strong>Restore backup</strong>: loads a file again; it tells you which business it belongs to and how many sales it contains before applying it.</li>
+<li><strong>Restore backup</strong>: loads a file again; it tells you which business it belongs to, its date, and what comes back and what is kept before applying it.</li>
 <li><strong>Archive old data</strong> (<strong>Archive before</strong> a date → <strong>Archive and download</strong>): first downloads a file with old sales, bookings, cash closings and received orders and, only if it saved properly and you confirm, removes them from the app to lighten it. That data <strong>leaves the app</strong>: keep the file and ask your accountant how long you must keep it.</li>
 </ul>
 <p>In addition, <strong>Close month</strong> in Treasury locks that month's purchases and investments so they can't change after being sent to your accountant, and received supplier orders are never deleted (you can only undo the receipt).</p>
@@ -5941,9 +5947,9 @@ const MANUAL_CHAPTERS = [
 <div class="manual-step"><div class="sn">2</div><div class="st">Pulsa <strong>Restablecer PIN a 1234</strong> y confirma. Al entrar, el empleado tendrá que elegir uno nuevo.</div></div>
 <p><strong>He olvidado mi PIN de propietario</strong></p>
 <ul>
-<li>Si sigues dentro en otro dispositivo: en el botón <strong>Negocios</strong> de la cabecera, abajo, <strong>Cambiar mi contraseña</strong>. Vale en todos tus dispositivos y necesita internet.</li>
-<li>Si no, en un dispositivo donde esa cuenta ya entró alguna vez: escribe tu usuario y en el campo PIN escribe <strong>GGGG</strong>; la app te pide fijar uno nuevo (6-12 letras o números).</li>
-<li>Si has perdido el PIN y todos los dispositivos, escribe a quien te vendió GastroGoan: puede reemitir tu cuenta con un PIN nuevo y recuperas tus negocios volviendo a canjear sus códigos.</li>
+<li>En la entrada de propietario escribe tu usuario y toca <strong>¿Olvidaste tu PIN?</strong>. Pon el email de tu cuenta, abre el enlace que te llega y elige un PIN nuevo (6-12 letras o números). Vale en todos tus dispositivos, y no se pierde nada. Necesita internet.</li>
+<li>Para eso tu cuenta tiene que tener email. Si no lo tiene, la <strong>campana</strong> te lo recuerda: tócalo, pon tu email y tu PIN y abre el enlace que recibes. También está en <strong>Mi Negocio → Tu acceso de propietario</strong>. Si cambias el PIN, puede que te pida confirmarlo otra vez.</li>
+<li>¿Lo has olvidado y tu cuenta no tiene email? Escríbenos a <strong>gastrogoan@gmail.com</strong> desde el email o el teléfono con el que compraste y dinos tu usuario: te damos un PIN nuevo y tus negocios siguen ahí. Entra con él primero en el dispositivo que usas siempre. Si te queda alguno con la sesión abierta, no la cierres.</li>
 </ul>
 <p><strong>«Ese código ya está en uso en otra cuenta»</strong></p>
 <p>Cada código de negocio pertenece a una sola cuenta de propietario, la primera que lo canjeó. Entra con <strong>esa</strong> cuenta (si es la tuya, aparecerá sola en <strong>Selecciona tu negocio</strong>). Si estás seguro de que es tuyo y nunca lo habías canjeado, escribe a quien te lo vendió.</p>
@@ -6054,7 +6060,7 @@ const MANUAL_CHAPTERS = [
 
 <h4>Copias, borrados y datos</h4>
 <p><strong>¿Cómo hago una copia de seguridad?</strong> Mi Negocio → <strong>Mantenimiento de datos</strong> → <strong>Descargar copia de seguridad</strong>. Se guarda un archivo con todos los datos del negocio; guárdalo fuera del dispositivo. La app te lo recuerda si pasan 30 días.</p>
-<p><strong>¿Cómo la recupero?</strong> <strong>Restaurar copia de seguridad</strong> y elegir el archivo. Cuidado: sustituye todos los datos de este dispositivo y te pide escribir el nombre del negocio para confirmar.</p>
+<p><strong>¿Cómo la recupero?</strong> <strong>Restaurar copia de seguridad</strong> y elegir el archivo. Tus fichas y ajustes vuelven a como estaban en la copia, en todos tus aparatos; las ventas, cierres, gastos, reservas y fichajes posteriores se conservan. Si solo has borrado algo suelto, mira antes en la <strong>Papelera</strong>: no hace falta la copia.</p>
 <p><strong>He borrado algo por error</strong>: Mi Negocio → Mantenimiento de datos → <strong>Papelera</strong>. Guarda 30 días lo borrado (empleados, clientes, recetas, ingredientes, elaboraciones, reservas y pedidos) y se recupera con <strong>Restaurar</strong>. Las relaciones ya limpiadas, como los turnos de un empleado, hay que rehacerlas.</p>
 <p><strong>¿Por qué no puedo borrar este registro?</strong></p>
 <ul>
@@ -6092,9 +6098,9 @@ const MANUAL_CHAPTERS = [
 <div class="manual-step"><div class="sn">2</div><div class="st">Prem <strong>Restablir PIN a 1234</strong> i confirma. En entrar, l'empleat haurà de triar-ne un de nou.</div></div>
 <p><strong>He oblidat el meu PIN de propietari</strong></p>
 <ul>
-<li>Si encara ets dins en un altre dispositiu: al botó <strong>Negocis</strong> de la capçalera, a baix, <strong>Canviar la meva contrasenya</strong>. Val a tots els teus dispositius i necessita internet.</li>
-<li>Si no, en un dispositiu on aquest compte ja hagi entrat alguna vegada: escriu el teu usuari i al camp del PIN escriu <strong>GGGG</strong>; l'app et demana fixar-ne un de nou (6-12 lletres o números).</li>
-<li>Si has perdut el PIN i tots els dispositius, escriu a qui et va vendre GastroGoan: pot reemetre el teu compte amb un PIN nou i recuperes els negocis tornant a bescanviar-ne els codis.</li>
+<li>A l'entrada de propietari escriu el teu usuari i toca <strong>Has oblidat el teu PIN?</strong>. Posa l'email del teu compte, obre l'enllaç que t'arriba i tria un PIN nou (6-12 lletres o números). Val a tots els teus dispositius, i no es perd res. Necessita internet.</li>
+<li>Per a això el teu compte ha de tenir email. Si no en té, la <strong>campana</strong> t'ho recorda: toca-la, posa el teu email i el teu PIN i obre l'enllaç que reps. També és a <strong>El meu Negoci → El teu accés de propietari</strong>. Si canvies el PIN, pot ser que et demani tornar-lo a confirmar.</li>
+<li>L'has oblidat i el teu compte no té email? Escriu-nos a <strong>gastrogoan@gmail.com</strong> des de l'email o el telèfon amb què vas comprar i digue'ns el teu usuari: et donem un PIN nou i els teus negocis continuen allà. Entra-hi primer al dispositiu que fas servir sempre. Si te'n queda algun amb la sessió oberta, no la tanquis.</li>
 </ul>
 <p><strong>«Aquest codi ja s'està fent servir en un altre compte»</strong></p>
 <p>Cada codi de negoci pertany a un sol compte de propietari, el primer que el va bescanviar. Entra amb <strong>aquell</strong> compte (si és el teu, apareixerà sol a <strong>Selecciona el teu negoci</strong>). Si estàs segur que és teu i mai l'havies bescanviat, escriu a qui te'l va vendre.</p>
@@ -6205,7 +6211,7 @@ const MANUAL_CHAPTERS = [
 
 <h4>Còpies, esborrats i dades</h4>
 <p><strong>Com faig una còpia de seguretat?</strong> El Meu Negoci → <strong>Manteniment de dades</strong> → <strong>Descarregar còpia de seguretat</strong>. Es desa un fitxer amb totes les dades del negoci; guarda'l fora del dispositiu. L'app te ho recorda si passen 30 dies.</p>
-<p><strong>Com la recupero?</strong> <strong>Restaurar còpia de seguretat</strong> i triar el fitxer. Compte: substitueix totes les dades d'aquest dispositiu i et demana escriure el nom del negoci per confirmar.</p>
+<p><strong>Com la recupero?</strong> <strong>Restaurar còpia de seguretat</strong> i triar el fitxer. Les teves fitxes i ajustos tornen a com estaven a la còpia, a tots els teus aparells; les vendes, tancaments, despeses, reserves i fitxatges posteriors es conserven. Si només has esborrat alguna cosa solta, mira abans a la <strong>Paperera</strong>: no cal la còpia.</p>
 <p><strong>He esborrat alguna cosa per error</strong>: El Meu Negoci → Manteniment de dades → <strong>Paperera</strong>. Guarda 30 dies l'esborrat (empleats, clients, receptes, ingredients, elaboracions, reserves i comandes) i es recupera amb <strong>Restaurar</strong>. Les relacions ja netejades, com els torns d'un empleat, cal refer-les.</p>
 <p><strong>Per què no puc esborrar aquest registre?</strong></p>
 <ul>
@@ -6243,9 +6249,9 @@ const MANUAL_CHAPTERS = [
 <div class="manual-step"><div class="sn">2</div><div class="st">Tap <strong>Reset PIN to 1234</strong> and confirm. On their next sign-in the employee will have to choose a new one.</div></div>
 <p><strong>I forgot my owner PIN</strong></p>
 <ul>
-<li>If you are still signed in on another device: on the header's <strong>Businesses</strong> button, at the bottom, <strong>Change my password</strong>. It works on all your devices and needs internet.</li>
-<li>If not, on a device where that account has signed in before: type your username and, in the PIN field, type <strong>GGGG</strong>; the app asks you to set a new one (6-12 letters or numbers).</li>
-<li>If you have lost the PIN and all your devices, write to whoever sold you GastroGoan: they can reissue your account with a new PIN, and you recover your businesses by redeeming their codes again.</li>
+<li>On the owner sign-in screen, type your username and tap <strong>Forgot your PIN?</strong>. Enter your account email, open the link you receive and choose a new PIN (6-12 letters or numbers). It works on all your devices and nothing is lost. Needs internet.</li>
+<li>For that, your account needs an email. If it has none, the <strong>bell</strong> reminds you: tap it, enter your email and your PIN, and open the link you receive. It is also under <strong>My Business → Your owner access</strong>. If you change your PIN, you may be asked to confirm it again.</li>
+<li>Forgot it and your account has no email? Write to us at <strong>gastrogoan@gmail.com</strong> from the email or phone you bought with and tell us your username: we give you a new PIN and your businesses are still there. Use it first on the device you normally use. If one of your devices is still signed in, do not sign out.</li>
 </ul>
 <p><strong>"That code is already in use on another account"</strong></p>
 <p>Each business code belongs to a single owner account, the first one that redeemed it. Sign in with <strong>that</strong> account (if it is yours, it will appear on its own in <strong>Select your business</strong>). If you are sure it is yours and you never redeemed it, write to whoever sold it to you.</p>
@@ -6356,7 +6362,7 @@ const MANUAL_CHAPTERS = [
 
 <h4>Backups, deletions and data</h4>
 <p><strong>How do I make a backup?</strong> My Business → <strong>Data maintenance</strong> → <strong>Download backup</strong>. A file with all the business's data is saved; keep it off the device. The app reminds you after 30 days.</p>
-<p><strong>How do I recover it?</strong> <strong>Restore backup</strong> and choose the file. Careful: it replaces all the data on this device and asks you to type the business name to confirm.</p>
+<p><strong>How do I recover it?</strong> <strong>Restore backup</strong> and choose the file. Your records and settings go back to how they were in the backup, on all your devices; later sales, closings, expenses, bookings and clock-ins are kept. If you only deleted something, check the <strong>Trash</strong> first: you may not need the backup.</p>
 <p><strong>I deleted something by mistake</strong>: My Business → Data maintenance → <strong>Recycle bin</strong>. It keeps what you deleted for 30 days (employees, customers, recipes, ingredients, preparations, reservations and orders) and you recover it with <strong>Restore</strong>. Relationships already cleaned up, such as an employee's shifts, must be redone.</p>
 <p><strong>Why can't I delete this record?</strong></p>
 <ul>

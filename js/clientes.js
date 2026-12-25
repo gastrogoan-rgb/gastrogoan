@@ -178,7 +178,7 @@ function clTarjetaHtml(c, st){
     <div class="cl-card-cab">
       <span class="pr-av" style="--c:${c.erasedAt ? '#9A9A92' : '#8A7440'}">${escapeHtml(prIniciales(c.name))}</span>
       <div class="cl-card-nom"><b>${escapeHtml(c.name)}</b>
-        <small>${st.lastDate ? escapeHtml(t('label.daysAgo').replace('${n}', st.recency)) : escapeHtml(gl({es:'Sin visitas todavía', ca:'Sense visites encara', en:'No visits yet'}))}${st.visitas30d ? ' · ' + escapeHtml(gl({es:`${st.visitas30d} ${st.visitas30d === 1 ? 'visita' : 'visitas'} este mes`, ca:`${st.visitas30d} ${st.visitas30d === 1 ? 'visita' : 'visites'} aquest mes`, en:`${st.visitas30d} ${st.visitas30d === 1 ? 'visit' : 'visits'} this month`})) : ''}</small></div>
+        <small>${st.lastDate ? escapeHtml(haceDias(st.recency)) : escapeHtml(gl({es:'Sin visitas todavía', ca:'Sense visites encara', en:'No visits yet'}))}${st.visitas30d ? ' · ' + escapeHtml(gl({es:`${st.visitas30d} ${st.visitas30d === 1 ? 'visita' : 'visitas'} este mes`, ca:`${st.visitas30d} ${st.visitas30d === 1 ? 'visita' : 'visites'} aquest mes`, en:`${st.visitas30d} ${st.visitas30d === 1 ? 'visit' : 'visits'} this month`})) : ''}</small></div>
     </div>
     ${etiquetas ? `<div class="pm-ets">${etiquetas}</div>` : ''}
     <div class="cl-puntos" title="${escapeHtml(t('label.loyaltyPoints'))}"><div class="nv-barra" role="progressbar" aria-valuenow="${puntos}" aria-valuemin="0" aria-valuemax="10" aria-label="${escapeHtml(t('label.loyaltyPoints'))}"><span style="width:${pct}%"></span></div><b>${puntos}/10</b></div>
@@ -293,7 +293,7 @@ function openClientModal(id){
           <label for="client-notes">${escapeHtml(t('th.notes'))}</label>
           <textarea id="client-notes" class="lp-auto-alto cl-notas" rows="7" oninput="lpAuto(this)" placeholder="${escapeHtml(t('ph.additionalNotes'))}">${escapeHtml(c.notes || '')}</textarea>
         </div>
-        <label class="pm-opcion"><input type="checkbox" id="client-marketing-consent" ${c.marketingConsent !== false ? 'checked' : ''}><span>${escapeHtml(t('label.marketingConsent'))}</span></label>
+        <label class="pm-opcion"><input type="checkbox" id="client-marketing-consent" ${id && c.marketingConsent !== false ? 'checked' : ''}><span>${escapeHtml(t('label.marketingConsent'))}${id ? '' : `<small style="display:block;color:var(--muted)">${escapeHtml(gl({es:'Márcalo solo si te lo ha dicho: sin su permiso no se le pueden enviar promociones.', ca:'Marca-ho només si t\'ho ha dit: sense el seu permís no se li poden enviar promocions.', en:'Tick it only if they told you so: without their permission you cannot send promotions.'}))}</small>`}</span></label>
       </div>
       <div class="cl-ficha-der">
         ${id ? `
@@ -343,10 +343,11 @@ function clHistMas(){ clienteHistMax += 40; renderClienteHistorial(); }
 function clienteLineaTiempo(c){
   const ev = [];
   clientSales(c).forEach(s => ev.push({tipo:'pedido', fecha: s.date, orden: (s.createdAt || s.date), s}));
-  DB.reservations.filter(r => r.clientId === c.id || (r.clientName && r.clientName.trim().toLowerCase() === c.name.trim().toLowerCase()))
+  DB.reservations.filter(r => r.clientId != null ? r.clientId === c.id : (r.clientName && r.clientName.trim().toLowerCase() === c.name.trim().toLowerCase()))   // el nombre solo sirve si la reserva no tiene ficha: dos «María García» se mezclaban las reservas (como en clientSales)
+   
     .forEach(r => ev.push({tipo:'reserva', fecha: r.date, orden: r.date + ' ' + (r.time || ''), r}));
   valesDeCliente(c.id).forEach(v => {
-    ev.push({tipo:'vale', fecha: (v.createdAt || '').slice(0, 10), orden: v.createdAt || '', v, que:'emitido'});
+    ev.push({tipo:'vale', fecha: valeDiaLocal(v.createdAt), orden: v.createdAt || '', v, que:'emitido'});
     valeCanjes(v).forEach(k => ev.push({tipo:'vale', fecha: k.fecha, orden: k.fecha + 'T99', v, que:'canje', k}));
   });
   (c.rewardsHistory || []).forEach(r => ev.push({tipo:'premio', fecha: r.fecha, orden: r.fecha + 'T98', r}));
@@ -394,7 +395,7 @@ function renderClienteHistorial(){
       {et: t('label.visitsYear'), v: st.visitasYear, sub: escapeHtml(t('label.visits30d') + ': ' + st.visitas30d)},
       {et: t('label.totalYear'), v: fmtMoney(st.totalYear)},
       {et: t('label.avgTicket'), v: fmtMoney(st.ticketMedio)},
-      {et: t('label.lastVisit'), v: st.lastDate ? `<small>${escapeHtml(fechaLegibleCorta(st.lastDate))}</small>` : '—', sub: st.recency !== null ? escapeHtml(t('label.daysAgo').replace('${n}', st.recency)) : ''},
+      {et: t('label.lastVisit'), v: st.lastDate ? `<small>${escapeHtml(fechaLegibleCorta(st.lastDate))}</small>` : '—', sub: st.recency !== null ? escapeHtml(haceDias(st.recency)) : ''},
     ])}
     <div class="cl-chips" role="group">${filtros.map(([k, et, n]) => `<button type="button" class="btn btn-sm btn-fino${clienteHistTipo === k ? ' is-on' : ''}" aria-pressed="${clienteHistTipo === k}" onclick="clHistTipo('${k}')">${escapeHtml(et)} <b>${n}</b></button>`).join('')}</div>
     ${vis.length ? `<ul class="cl-lista-ev">${vis.map(fila).join('')}</ul>${ev.length > vis.length ? `<div class="pm-ver-mas"><button type="button" class="btn btn-sm btn-fino" onclick="clHistMas()">${escapeHtml(gl({es:`Ver ${Math.min(40, ev.length - vis.length)} más`, ca:`Veure'n ${Math.min(40, ev.length - vis.length)} més`, en:`Show ${Math.min(40, ev.length - vis.length)} more`}))}</button></div>` : ''}`
@@ -649,7 +650,7 @@ function valeTarjetaHtml(v){
       ${v.tipo === 'experiencia' ? `<small>${fmtMoney(v.importe)} · ${escapeHtml(gl({es:'experiencia', ca:'experiència', en:'experience'}))}</small>` : ''}</div>
     <div class="cl-vale-datos">
       ${v.paraNombre || v.clienteNombre ? `<span><i class="ti ti-user"></i> ${escapeHtml(v.paraNombre || v.clienteNombre)}</span>` : ''}
-      <span><i class="ti ti-calendar"></i> ${escapeHtml(gl({es:'Emitido ', ca:'Emès ', en:'Issued '}))}${escapeHtml((v.createdAt || '').slice(0, 10))}</span>
+      <span><i class="ti ti-calendar"></i> ${escapeHtml(gl({es:'Emitido ', ca:'Emès ', en:'Issued '}))}${escapeHtml(valeDiaLocal(v.createdAt))}</span>
       <span class="${e === 'caducado' || (dias !== null && dias <= 30 && usable) ? 'cl-aviso-vence' : ''}"><i class="ti ti-hourglass"></i> ${escapeHtml(v.venceEn ? (e === 'caducado' ? gl({es:'Caducó el ', ca:'Va caducar el ', en:'Expired on '}) : gl({es:'Vence el ', ca:'Venç el ', en:'Expires on '})) + v.venceEn : valeVence(v))}${usable && dias !== null && dias <= 30 && dias >= 0 ? ` (${escapeHtml(gl({es:`en ${dias} días`, ca:`d'aquí ${dias} dies`, en:`in ${dias} days`}))})` : ''}</span>
       ${e === 'canjeado' ? `<span><i class="ti ti-check"></i> ${escapeHtml(gl({es:'Canjeado ', ca:'Bescanviat ', en:'Redeemed '}))}${escapeHtml((valeCanjes(v).slice(-1)[0] || {}).fecha || '')}</span>` : ''}
     </div>

@@ -28,3 +28,8 @@ test/.ux-tmp/
 __pycache__/
 *.pyc
 __sdk_vn/
+__sdk_se/
+web-cero/index.html
+
+# La app dentro de la web nueva: la monta web-cero/demo-web.mjs desde la publicada
+web-cero/demo/

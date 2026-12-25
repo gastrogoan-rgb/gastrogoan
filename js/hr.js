@@ -182,6 +182,7 @@ const GE = (function(){
   }
   function init(){
     if(isGestionLocked('economia')){ denyGestionAccess(); return; }
+    if(nominasAlDia()) saveDB();
     fotoExistenciasAuto();
     plan360ActualizarKpis();
     renderChecklist();
@@ -194,7 +195,8 @@ const GE = (function(){
     // Entrar en Gestión Económica desde otra pantalla empieza arriba (tab() ya no sube si la pestaña es la misma).
     if(typeof scrollContentToTop==='function') scrollContentToTop();
   }
-  function tab(name){
+  function tab(name){ return conVentasEnCache(() => pintarTab(name)); }   // las ventas se recorren una vez por pantalla, no una por cifra
+  function pintarTab(name){
     // Solo se sube al principio al CAMBIAR de pestaña. Muchas acciones (guardar un gasto, marcar algo, cambiar un periodo) repintan la
     // pestaña con tab(<la misma>) y antes devolvían al hostelero arriba del todo, perdiendo el sitio donde estaba trabajando.
     const previa = document.querySelector('#view-economia .ge-tab-panel.active');
@@ -233,7 +235,7 @@ const GE = (function(){
   function variablesMes(mes, año=currentYear()){ return variablesActivos().filter(v=>parseInt(v.mes)===mes && parseInt(v.año)===año); }
   function facturacionMes(mes, año=currentYear()){
     const mesStr = `${año}-${String(mes+1).padStart(2,'0')}`;
-    return activeSales().filter(v=>(v.date||'').startsWith(mesStr)).reduce((s,v)=>s+parseFloat(v.total||0),0);
+    return ventasActivasDelMes(mesStr).reduce((s,v)=>s+parseFloat(v.total||0),0);
   }
   // % de IVA de reserva por defecto (Ajustes > Facturación, 10% si no se ha
   // tocado) — solo se usa como último recurso para líneas de venta que no
@@ -257,7 +259,9 @@ const GE = (function(){
     const groups = {};
     let sinAsignar = 0;
     const fallbackRate = ivaVentasPct();
-    activeSales().filter(v=>(v.date||'').startsWith(mesStr)).forEach(sale => {
+    const delMes = ventasActivasDelMes(mesStr), guardado = ventasActivasCache && ventasActivasCache.iva[mesStr];
+    if(guardado) return guardado;   // mismo repintado, mismo mes: ya está sumado (nadie modifica el resultado)
+    delMes.forEach(sale => {
       const descPct = parseFloat(sale.descuentoPct)||0;
       (sale.items||[]).forEach(line => {
         const grossLine = (parseFloat(line.price)||0) * (parseFloat(line.qty)||0) * (1 - descPct/100);
@@ -273,7 +277,9 @@ const GE = (function(){
     });
     geAjustarSenalesIva(groups, mesStr);
     geAjustarAnulaciones(groups, mesStr, fallbackRate);
-    return {groups, sinAsignar};
+    const res = {groups, sinAsignar};
+    if(ventasActivasCache) ventasActivasCache.iva[mesStr] = res;
+    return res;
   }
   // Facturación sin IVA: el IVA cobrado no es ingreso del negocio, hay que reservarlo para Hacienda.
   function facturacionNetaMes(mes, año=currentYear()){
@@ -341,7 +347,7 @@ const GE = (function(){
   }
   function ivaSoportadoComisionesMes(mes, año=currentYear()){
     const mesStr = `${año}-${String(mes+1).padStart(2,'0')}`;
-    return activeSales().filter(v=>(v.date||'').startsWith(mesStr) && !(v.plataforma && v.plataforma.facturaReal)).reduce((s,v)=>s+(parseFloat(v.comisionPlataforma||0) - comisionPlataformaNeta(v)),0);
+    return ventasActivasDelMes(mesStr).filter(v=>!(v.plataforma && v.plataforma.facturaReal)).reduce((s,v)=>s+(parseFloat(v.comisionPlataforma||0) - comisionPlataformaNeta(v)),0);
   }
   // IVA neto a liquidar con Hacienda (modelo 303): repercutido en ventas menos soportado en compras e inversiones.
   // Si es negativo, Hacienda te lo debe a ti (a tu favor).
@@ -361,7 +367,7 @@ const GE = (function(){
   // como el resto de gastos de esta hoja.
   function comisionesMes(mes, año=currentYear()){
     const mesStr = `${año}-${String(mes+1).padStart(2,'0')}`;
-    return activeSales().filter(v=>(v.date||'').startsWith(mesStr)).reduce((s,v)=>s+comisionPlataformaNeta(v),0);
+    return ventasActivasDelMes(mesStr).reduce((s,v)=>s+comisionPlataformaNeta(v),0);
   }
   // Cuota mensual de inversiones CAPEX financiadas a plazos, mientras dure el pago.
   function capexCuotaMes(mes, año=currentYear()){
@@ -440,16 +446,16 @@ const GE = (function(){
       return cola.filter(x => año - x.y <= limite).reduce((s,x)=>s+x.v, 0);
     });
   }
-  function irpfModulosAnual(){
-    const r = calcularModulos();
-    return r ? irpfActividad(r.rendimientoAnual, {sinDificilJustificacion:true}) : 0;
+  function irpfModulosAnual(año=currentYear()){
+    const r = calcularModulos(año);
+    return r ? irpfActividad(r.rendimientoAnual, {sinDificilJustificacion:true, año}) : 0;
   }
   // Tipo efectivo del año (0..1): lo que se enseña en la etiqueta.
   function tipoImpuestoAño(año=currentYear()){
     return memo('t'+año, () => {
       if(modulosAplica()){
-        const r = calcularModulos();
-        return r && r.rendimientoAnual > 0 ? irpfModulosAnual() / r.rendimientoAnual : 0;
+        const r = calcularModulos(año);
+        return r && r.rendimientoAnual > 0 ? irpfModulosAnual(año) / r.rendimientoAnual : 0;
       }
       const base = Math.max(0, baseAnualEstimada(año) - perdidasCompensables(año));
       const opts = optsImpuesto(año);
@@ -458,7 +464,7 @@ const GE = (function(){
   }
   function impuestoAcumulado(mes, año){
     if(mes < 0) return 0;
-    if(modulosAplica()) return irpfModulosAnual() * (mes+1) / 12;
+    if(modulosAplica()) return irpfModulosAnual(año) * (mes+1) / 12;
     const acum = baseMesesAño(año).slice(0, mes+1).reduce((s,v)=>s+v,0);
     return Math.max(0, acum - perdidasCompensables(año)) * tipoImpuestoAño(año);
   }
@@ -486,7 +492,8 @@ const GE = (function(){
     return memo('sug', () => sugerenciaImpuestoSociedad().pct);
   }
   // Pago a cuenta del trimestre del mes visto, según la forma:
-  //  · autónomo en directa / CB: modelo 130 = 20% del rendimiento
+  //  · autónomo en directa / CB: modelo 130 = 20% del rendimiento (desde
+  //    2027, 19 % con ventas < 250.000 €: pf130Tipo, js/tablas-oficiales.js)
   //    acumulado del año − lo ya pagado en los trimestres anteriores
   //    (art. 110 RIRPF). En una CB lo presenta cada comunero por su parte,
   //    pero la suma es la misma.
@@ -498,7 +505,7 @@ const GE = (function(){
     const p = fiscalPerfil();
     const q = Math.floor(mes/3);
     if(modulosAplica()){
-      const r = calcularModulos();
+      const r = calcularModulos(año);
       return r ? {modelo:'131', importe:r.pago131Q[q]} : null;
     }
     if(p.personaFisica){
@@ -513,14 +520,15 @@ const GE = (function(){
       const rnAnt = baseMesesAño(año-1).reduce((s,v)=>s+v,0);
       // Pérdidas del año anterior (rnAnt < 0) = «igual o inferior a 9.000 €» → 100 € (BOE, RIRPF art. 110.3.c). Exactamente 0 = sin dato: no se supone nada.
       const dedTrim = rnAnt === 0 ? 0 : rnAnt <= 9000 ? 100 : rnAnt <= 10000 ? 75 : rnAnt <= 11000 ? 50 : rnAnt <= 12000 ? 25 : 0;
+      const pct = pf130Tipo(año).pct;
       let pagado = 0;
       for(let k=0;k<q;k++){
         const acum = meses.slice(0, k*3+3).reduce((s,v)=>s+v,0);
-        pagado += Math.max(0, (acum - pfDificilJustificacion(acum, año))*0.20 - dedTrim*(k+1) - pagado);
+        pagado += Math.max(0, (acum - pfDificilJustificacion(acum, año, k))*pct - dedTrim*(k+1) - pagado);
       }
       const acum = meses.slice(0, mes+1).reduce((s,v)=>s+v,0);
-      // Casilla 02 del 130: en simplificada incluye el 5 % de difícil justificación del acumulado (ver pfDificilJustificacion).
-      return {modelo:'130', importe: Math.max(0, (acum - pfDificilJustificacion(acum, año))*0.20 - dedTrim*(q+1) - pagado)};
+      // Casilla 02 del 130: en simplificada incluye la difícil justificación del acumulado (ver pfDificilJustificacion; en 2026, el 10 % solo en el 4.º trimestre).
+      return {modelo:'130', pct, importe: Math.max(0, (acum - pfDificilJustificacion(acum, año, q))*pct - dedTrim*(q+1) - pagado)};
     }
     // El 202 de abril se calcula sobre el último impuesto YA presentado (el de
     // N-2, porque el de N-1 no se presenta hasta julio); octubre y diciembre,
@@ -570,38 +578,19 @@ const GE = (function(){
      MÓDULOS (estimación objetiva de IRPF + régimen simplificado de IVA)
      ============================================================
      Solo para quien tributa por módulos — se activa a mano en
-     config().regimenFiscal === 'modulos'. Las cifras son las de la Orden
-     HAC/1425/2025 (BOE-A-2025-25272, hostelería), verificadas contra el
-     propio texto del BOE, no de una web de terceros. ⚠️ Hacienda publica
-     una orden NUEVA cada diciembre: esta tabla hay que revisarla cada año
-     (MODULOS_ANIO lo deja a la vista para no olvidarlo).
+     config().regimenFiscal === 'modulos'. Las cifras de cada año (Orden de
+     módulos) están en js/tablas-oficiales.js, contrastadas con el BOE.
      No sustituye a la gestoría — es una PREVISIÓN para planificar caja,
      no la declaración oficial (amortización real, prorrateo por horas de
      personal a tiempo parcial, etc. los ajusta siempre la gestoría). */
-  const MODULOS_ANIO = 2026;
-  // rendimiento neto anual por unidad (IRPF) y cuota devengada anual por
-  // unidad (IVA simplificado) — dos tablas DISTINTAS aunque compartan los
-  // módulos, cada una con su propio valor en euros.
-  const MODULOS_EPIGRAFES = {
-    '671.4': { nombre:'Restaurantes de dos tenedores',
-      irpf:{asalariado:3709.88, noAsalariado:17434.55, kw:201.55, mesa:585.77, maqA:1077.06, maqB:3810.65},
-      iva:{empleado:2993.81, kw:150.57, mesa:168.29, maqA:239.15, maqB:841.46}, excesoIrpf:51617.08, cuotaMinimaIvaPct:13, ingresoPct:4 },
-    '671.5': { nombre:'Restaurantes de un tenedor',
-      irpf:{asalariado:3602.80, noAsalariado:16174.82, kw:125.97, mesa:220.45, maqA:1077.06, maqB:3810.65},
-      iva:{empleado:2400.36, kw:70.86, mesa:124.00, maqA:239.15, maqB:841.46}, excesoIrpf:38081.38, cuotaMinimaIvaPct:20, ingresoPct:6 },
-    '672': { nombre:'Cafeterías',
-      irpf:{asalariado:1448.68, noAsalariado:13743.56, kw:478.69, mesa:377.92, maqA:957.39, maqB:3747.67},
-      iva:{empleado:2356.07, kw:124.00, mesa:70.86, maqA:221.43, maqB:832.60}, excesoIrpf:39070.26, cuotaMinimaIvaPct:13, ingresoPct:4 },
-    '673.1': { nombre:'Cafés y bares de categoría especial',
-      irpf:{asalariado:4056.30, noAsalariado:15538.66, kw:321.23, mesa:233.04, barra:371.62, maqA:957.39, maqB:2903.66},
-      iva:{empleado:3294.97, kw:69.09, mesa:60.23, barra:77.95, maqA:221.43, maqB:655.45}, excesoIrpf:30586.03, cuotaMinimaIvaPct:6, ingresoPct:2 },
-    '673.2': { nombre:'Otros cafés y bares',
-      irpf:{asalariado:1643.93, noAsalariado:11413.08, kw:94.48, mesa:119.67, barra:163.76, maqA:806.23, maqB:2947.75},
-      iva:{empleado:2577.52, kw:47.83, mesa:56.69, barra:62.89, maqA:177.15, maqB:655.45}, excesoIrpf:19084.78, cuotaMinimaIvaPct:6, ingresoPct:2 },
-    '676': { nombre:'Chocolaterías, heladerías y horchaterías',
-      irpf:{asalariado:2418.67, noAsalariado:20016.97, kw:541.68, mesa:220.45, maqA:806.23, maqB:0},
-      iva:{empleado:3817.55, kw:141.72, mesa:46.05, maqA:177.15, maqB:0}, excesoIrpf:25528.25, cuotaMinimaIvaPct:20, ingresoPct:6 },
-  };
+  // Índice por inicio de actividad: 0,80 el primer año y 0,90 el segundo, contados desde el año que se calcula (antes, desde el de la tabla: en 2027 quien abrió en
+  // 2026 seguía con el de primer año). La pantalla guarda el año como texto: por eso parseInt.
+  function indiceInicio(anio, año=currentYear()){ const n = año - parseInt(anio); return n === 0 ? 0.80 : n === 1 ? 0.90 : 1; }
+  // El aviso de «esto aún es del año pasado», con el dato exacto (js/tablas-oficiales.js). Vacío si todo lo que usa esa pantalla es del año en curso.
+  function avisoTablasHtml(cual){
+    const txt = avisoTablasTxt(cual, currentYear());
+    return txt ? `<p class="txt-xs gg-aviso-tablas" style="color:var(--amber-dark);margin:6px 0 10px"><i class="ti ti-alert-triangle"></i> ${escapeHtml(txt)}</p>` : '';
+  }
   function modulosConfig(){
     const c = config();
     if(!c.modulos) c.modulos = {};
@@ -619,7 +608,7 @@ const GE = (function(){
   // Fase 1 → Fase 4 del anexo de la Orden: ver IRPF_MODULOS_REGLAS arriba.
   function calcularModulos(año=currentYear()){
     const mc = modulosConfig();
-    const ep = MODULOS_EPIGRAFES[mc.epigrafe];
+    const ep = tablaOficial('modulos', año).v[mc.epigrafe];
     if(!ep) return null;
     const asalariados = modulosPersonalAsalariado();
     // Temporada (Orden, instrucciones del Anexo II): potencia, mesas y barra se
@@ -678,9 +667,8 @@ const GE = (function(){
     if(diasT){
       const idx = idxTemporada;
       minorado *= idx; indiceAplicado = {tipo:'temporada', valor:idx};
-    } else if(parseInt(mc.anioInicio) === MODULOS_ANIO || parseInt(mc.anioInicio) === MODULOS_ANIO-1){
-      // La pantalla guarda el año como texto: con === estricto el índice de inicio nunca se aplicaba.
-      const idx = parseInt(mc.anioInicio) === MODULOS_ANIO ? 0.80 : 0.90;
+    } else if(indiceInicio(mc.anioInicio, año) < 1){
+      const idx = indiceInicio(mc.anioInicio, año);
       minorado *= idx; indiceAplicado = {tipo:'inicio', valor:idx};
     }
     if(!pequena && minorado > ep.excesoIrpf){
@@ -688,8 +676,9 @@ const GE = (function(){
       minorado += exceso;
     }
 
-    // Fase 4: reducción general del 5%, siempre.
-    const rendimientoAnual = minorado * 0.95;
+    // Fase 4: reducción general (5 %; en 2026, 10 %, que en los pagos fraccionados cuenta desde el del 4.º trimestre: js/tablas-oficiales.js).
+    const redGeneral = tablaOficial('modulosReduccion', año).v;
+    const rendimientoAnual = minorado * (1 - redGeneral.anual), rendimientoPagos = minorado * (1 - redGeneral.pagos);
 
     // Pago fraccionado trimestral (Modelo 131): 4% / 3% (≤1 asalariado) / 2% (ninguno).
     const pctPago = asalariados===0 ? 0.02 : asalariados<=1 ? 0.03 : 0.04;
@@ -703,7 +692,7 @@ const GE = (function(){
       for(let k=0; k<12 && rest>0; k++){ const m=(ini+k)%12, d=Math.min(rest, dm(m)); diasQ[Math.floor(m/3)] += d; rest -= d; }
     }
     // 131: igual cada trimestre todo el año; en temporada, solo por los días abiertos.
-    const pago131Q = diasT ? diasQ.map(d => rendimientoAnual * pctPago * d / diasT) : [0,1,2,3].map(()=>pagoTrimestralIrpf);
+    const pago131Q = [0,1,2,3].map(q => (q === 3 ? rendimientoAnual : rendimientoPagos) * pctPago * (diasT ? diasQ[q] / diasT : 1));
 
     // IVA simplificado: su propia tabla (cuota devengada, no rendimiento),
     // con el 1% de "difícil justificación" y el IVA soportado REAL de las
@@ -794,11 +783,11 @@ const GE = (function(){
     const gfEmployeeIds = new Set(personal.filter(g => g.employeeId != null).map(g => g.employeeId));
     const gfNames = new Set(personal.filter(g => g.employeeId == null).map(g => g.nombre.trim().toLowerCase()));
     const empSuggestions = DB.employees.filter(e => !gfEmployeeIds.has(e.id) && !gfNames.has(e.name.trim().toLowerCase()));
-    document.getElementById('gf-sugeridos').innerHTML = empSuggestions.length ? `
+    document.getElementById('gf-sugeridos').innerHTML = nominasAlDiaHtml() + (empSuggestions.length ? `
         <div class="gf-sug">
           <span class="gf-sug-t"><i class="ti ti-users"></i> ${t('hr.gf.employeesNoCost')}</span>
           <span class="gf-sug-b">${empSuggestions.map(e => `<button type="button" class="btn btn-sm" onclick="GE.newGFFromEmployee(${e.id})"><i class="ti ti-plus"></i> ${escapeHtml(e.name)}</button>`).join('')}</span>
-        </div>` : '';
+        </div>` : '');
     renderGFList('gf-fijos', generales);
     document.getElementById('gf-total-val').innerHTML = `${fmtMoney(totN)} <small>+ ${t('common.vat')} ${fmtMoney(ivFijos)} = ${fmtMoney(totalFijos())}</small>`;
     gfRenderResumen(personal.concat(generales), totN);
@@ -1027,7 +1016,7 @@ const GE = (function(){
     // (g.retPct) se reparte con un valor típico de IRPF (15%) y el resto a
     // SS trabajador, para no cambiarle el bruto ya calculado a nadie.
     const irpfPctVal = g.irpfPct != null ? g.irpfPct : (g.retPct != null ? Math.min(15, g.retPct) : 15);
-    const ssTrabPctVal = g.ssTrabPct != null ? g.ssTrabPct : (g.retPct != null ? Math.max(0, g.retPct - 15) : SS_2026.indefinido.trabajador);
+    const ssTrabPctVal = g.ssTrabPct != null ? g.ssTrabPct : (g.retPct != null ? Math.max(0, g.retPct - 15) : ssTiposContrato('indefinido').trabajador);
     openModal(`
       <div class="modal-header"><h3>${title}</h3><button class="modal-close" onclick="closeModal()">&times;</button></div>
       <div class="gf-mh">${gl({es:'Qué gasto es', ca:'Quina despesa és', en:'What it is'})}</div>
@@ -1080,7 +1069,7 @@ const GE = (function(){
         </div>
         <div class="field-row">
           <div class="field"><label>${t('hr.gf.ssTrabPct')}</label><input type="number" id="gf-f-sstrabpct" min="0" max="99" step="0.1" value="${ssTrabPctVal}" oninput="GE.recalcGFAuto()"></div>
-          <div class="field"><label>${t('hr.gf.companySsPct')}</label><input type="number" id="gf-f-sspct" min="0" max="100" step="0.1" value="${g.ssPct!=null?g.ssPct:SS_2026.indefinido.empresa}" oninput="GE.recalcGFAuto()"></div>
+          <div class="field"><label>${t('hr.gf.companySsPct')}</label><input type="number" id="gf-f-sspct" min="0" max="100" step="0.1" value="${g.ssPct!=null?g.ssPct:ssTiposContrato(g.contrato).empresa}" oninput="GE.recalcGFAuto()"></div>
         </div>
         <div class="ge-kpi-grid" style="margin-bottom:10px">
           <div class="ge-kpi"><div class="lbl">${t('hr.gf.grossSalary')}</div><div class="val" id="gf-auto-bruto">0,00 €</div></div>
@@ -1088,7 +1077,8 @@ const GE = (function(){
           <div class="ge-kpi"><div class="lbl">${t('hr.gf.irpfWithheld')}</div><div class="val" id="gf-auto-irpf" style="color:var(--amber-dark)">0,00 €</div></div>
           <div class="ge-kpi"><div class="lbl">${t('hr.gf.totalCompanyCost')}</div><div class="val" id="gf-auto-total" style="color:var(--ink)">0,00 €</div></div>
         </div>
-        <p id="gf-auto-smi" class="txt-xs" style="display:none;color:var(--red);margin:-4px 0 10px"><i class="ti ti-alert-triangle"></i> ${t('hr.gf.bajoSmi').replace('${smi}', fmtMoney(SMI_ANUAL))}</p>
+        <p id="gf-auto-smi" class="txt-xs" style="display:none;color:var(--red);margin:-4px 0 10px"><i class="ti ti-alert-triangle"></i> ${t('hr.gf.bajoSmi').replace('${smi}', fmtMoney(tablaOficial('smiMes').v * 14))}</p>
+        ${avisoTablasHtml('nomina')}
       </div>
       ${autoCalc && !(fiscalPerfil().personaFisica && gfEsRetribucionTitular(g)) ? gfExtrasFormHtml(g) : ''}
       ` : ''}
@@ -1160,27 +1150,17 @@ const GE = (function(){
   // trabajador ya van descontados DENTRO del bruto, no son coste aparte:
   // es dinero del propio sueldo del empleado que la empresa retiene y
   // paga por él, no un gasto extra del negocio).
-  // Cotización 2026 (Orden de cotización; MEI 0,90%: 0,75 empresa + 0,15
-  // trabajador). Empresa: contingencias comunes 23,60 + desempleo (5,50
-  // indefinido / 6,70 temporal) + FOGASA 0,20 + FP 0,60 + MEI 0,75 +
-  // accidentes de trabajo de hostelería (CNAE 56: 0,80 IT + 0,70 IMS).
-  // Trabajador: 4,70 + desempleo (1,55 / 1,60) + FP 0,10 + MEI 0,15.
-  // ⚠️ Revisar cada enero: el MEI sube cada año hasta 2029.
-  const SS_2026 = {
-    indefinido: {empresa:32.15, trabajador:6.50},
-    temporal:   {empresa:33.35, trabajador:6.55},
-    // Socio-administrador de una SL con control efectivo: no cotiza como asalariado
-    // (va en el RETA, cuota de autónomos aparte como gasto fijo) y su retención es
-    // del 35 % (19 % si la sociedad facturó menos de 100.000 € el año anterior).
-    administrador: {empresa:0, trabajador:0},
-  };
-  // Salario mínimo interprofesional 2026 a jornada completa: 1.221 €/mes en
-  // 14 pagas. ⚠️ Revisar cada año (lo fija un real decreto, normalmente en
-  // enero o febrero). El convenio de hostelería de cada provincia suele
-  // estar por encima: esto solo avisa del suelo legal.
-  const SMI_ANUAL = 1221 * 14;
+  // Los tipos, las bases y el salario mínimo de cada año están en js/tablas-oficiales.js.
+  // Socio-administrador de una SL con control efectivo: no cotiza como asalariado
+  // (va en el RETA, cuota de autónomos aparte como gasto fijo) y su retención es
+  // del 35 % (19 % si la sociedad facturó menos de 100.000 € el año anterior).
+  function ssTiposContrato(contrato, año){
+    if(contrato === 'administrador') return {empresa:0, trabajador:0};
+    const T = tablaOficial('ssTipos', año).v;
+    return contrato === 'temporal' ? T.temporal : T.indefinido;
+  }
   function gfContratoCambia(){
-    const c = SS_2026[document.getElementById('gf-f-contrato').value] || SS_2026.indefinido;
+    const c = ssTiposContrato(document.getElementById('gf-f-contrato').value);
     document.getElementById('gf-f-sspct').value = c.empresa;
     document.getElementById('gf-f-sstrabpct').value = c.trabajador;
     if(document.getElementById('gf-f-contrato').value === 'administrador'){
@@ -1194,31 +1174,25 @@ const GE = (function(){
   // bruto × 14/12 (más la SS, que también se cotiza prorrateada). Sin esto,
   // el coste anual de una plantilla de 14 pagas salía un 16% corto, y en
   // junio y diciembre la caja se quedaba sin prever.
-  // Bases de cotización 2026 (Orden PJC/297/2026): la SS no se paga sobre
-  // el sueldo tal cual, sino sobre una BASE con suelo (según el grupo de
-  // cotización, proporcional a la jornada si es parcial) y techo (5.101,20
-  // €/mes). Por encima del techo, la cotización de solidaridad (art. 19 bis
-  // LGSS): 1,15% hasta un 10% más, 1,25% hasta un 50% más y 1,46% del
-  // resto; la empresa paga unas 5/6 partes. Y cada contrato temporal de
-  // menos de 30 días cuesta 33,62 € más al terminar (art. 151 LGSS).
-  // ⚠️ Revisar cada año con la nueva Orden de cotización.
-  const BASE_MAX_2026 = 5101.20;
-  const BASE_MIN_2026 = {1:1989.30, 2:1649.70, 3:1435.20};   // grupos 4 a 11: 1.424,40
-  const BASE_MIN_RESTO_2026 = 1424.40;
-  const SOLIDARIDAD_2026 = [[0.10, 0.96], [0.50, 1.04], [Infinity, 1.22]];   // % empresa por tramo
-  const CONTRATO_CORTO_2026 = 33.62;
+  // La SS no se paga sobre el sueldo tal cual, sino sobre una BASE con suelo
+  // (según el grupo de cotización, proporcional a la jornada si es parcial) y
+  // techo. Por encima del techo, la cotización de solidaridad (art. 19 bis
+  // LGSS), por tramos. Y cada contrato temporal de menos de 30 días lleva un
+  // recargo al terminar (art. 151 LGSS). Las cifras de cada año:
+  // js/tablas-oficiales.js.
   // Seguridad Social de la EMPRESA sobre un bruto mensual: la base con suelo
   // y techo, más la solidaridad por encima del techo. Lo usan la nómina base
   // (calcNomina) y las horas extra (nominaExtrasMes), para que una y otra
   // cotizen igual y el tope no se aplique dos veces.
   function ssEmpresaDeBrutoMes(brutoMes, ssPct, opts={}){
     const jornada = Math.min(100, Math.max(1, parseFloat(opts.jornada) || 100)) / 100;
-    const baseMin = (BASE_MIN_2026[parseInt(opts.grupo)] || BASE_MIN_RESTO_2026) * jornada;
-    const base = Math.min(BASE_MAX_2026, Math.max(baseMin, brutoMes));
+    const mins = tablaOficial('baseMin', opts.año).v, tope = tablaOficial('baseMax', opts.año).v;
+    const baseMin = (mins[parseInt(opts.grupo)] || mins.resto) * jornada;
+    const base = Math.min(tope, Math.max(baseMin, brutoMes));
     let solidaridad = 0, desde = 0;
-    const exceso = Math.max(0, brutoMes - BASE_MAX_2026);
-    for(const [hastaPct, pct] of SOLIDARIDAD_2026){
-      const hasta = hastaPct * BASE_MAX_2026;
+    const exceso = Math.max(0, brutoMes - tope);
+    for(const [hastaPct, pct] of tablaOficial('solidaridad', opts.año).v){
+      const hasta = hastaPct * tope;
       if(exceso <= desde) break;
       solidaridad += (Math.min(exceso, hasta) - desde) * pct / 100;
       desde = hasta;
@@ -1230,7 +1204,7 @@ const GE = (function(){
     const bruto = retPct < 100 ? neto / (1 - retPct/100) : 0;
     const brutoMes = bruto * (pagas||12) / 12;
     const ss = ssEmpresaDeBrutoMes(brutoMes, ssPct, opts);
-    const cortos = (parseFloat(opts.contratosCortos) || 0) * CONTRATO_CORTO_2026;
+    const cortos = (parseFloat(opts.contratosCortos) || 0) * tablaOficial('contratoCorto', opts.año).v;
     const ssEmpresa = ss.ssEmpresa + cortos;
     return {bruto, brutoMes, base: ss.base, ssEmpresa, irpfMensual: brutoMes * irpfPct/100, total: brutoMes + ssEmpresa};
   }
@@ -1238,7 +1212,7 @@ const GE = (function(){
   // sobre el bruto mensual de la nómina de convenio (g.brutoMes, g.ssPct,
   // g.ssTrabPct, g.irpfPct, g.grupo, g.jornada).
   // · Cotizan a la SS las horas extra y los pluses que se marquen como «cotizan»:
-  //   suman a la base de cotización, con el mismo tope de 5.101,20 € que el sueldo.
+  //   suman a la base de cotización, con el mismo tope que el sueldo.
   //   Lo que pasa del tope solo paga la solidaridad.
   // · El IRPF se aplica al tipo de la nómina: es una APROXIMACIÓN (la retención
   //   real de un mes con extras depende del algoritmo AEAT completo).
@@ -1253,7 +1227,7 @@ const GE = (function(){
     const cot = cent(horasImp + plusCot);          // lo que cotiza
     const total = cent(cot + plusNoCot);           // todo lo que cobra el empleado por extras
     const B0 = Math.max(0, parseFloat(g.brutoMes) || 0);
-    const ssDelta = ssEmpresaDeBrutoMes(B0 + cot, g.ssPct, g).ssEmpresa - ssEmpresaDeBrutoMes(B0, g.ssPct, g).ssEmpresa;
+    const ssDelta = ssEmpresaDeBrutoMes(B0 + cot, g.ssPct, g).ssEmpresa - ssEmpresaDeBrutoMes(B0, g.ssPct, g).ssEmpresa;   // g.año: el del mes de los extras
     const ssTrabDelta = cot * (parseFloat(g.ssTrabPct) || 0) / 100;
     const irpfDelta = total * (parseFloat(g.irpfPct) || 0) / 100;
     return {
@@ -1265,15 +1239,14 @@ const GE = (function(){
       netoDelta: cent(total - ssTrabDelta - irpfDelta),
     };
   }
-  // Retención de IRPF de un trabajador por el algoritmo oficial de la AEAT 2026
-  // (versión de 10/09/2026), sin discapacidad, pensiones ni movilidad. Trabajador
-  // soltero o sin cónyuge a cargo (situación 3) por defecto. Devuelve el tipo en %.
+  // Retención de IRPF de un trabajador por el algoritmo oficial de la AEAT (límites y
+  // rebaja de cada año: js/tablas-oficiales.js), sin discapacidad, pensiones ni movilidad.
+  // Trabajador soltero o sin cónyuge a cargo (situación 3) por defecto. Devuelve el tipo en %.
   const RET_ESCALA = [[12450,19],[20200,24],[35200,30],[60000,37],[300000,45],[Infinity,47]];
-  const RET_LIMITE_EXCL = [15876, 16342, 16867];      // situación 3: 0 / 1 / 2+ hijos
   function retencionIrpfTrabajador(retrib, cotizTrab, o={}){
     if(!(retrib > 0)) return 0;
     const hijos = Math.max(0, parseInt(o.hijos) || 0);
-    const limite = RET_LIMITE_EXCL[Math.min(2, hijos)];
+    const R = tablaOficial('retencion', o.año).v, limite = (o.limites || R.limites)[Math.min(2, hijos)];
     if(retrib <= limite) return 0;
     const rnt = retrib - cotizTrab;
     let red = 0;
@@ -1284,11 +1257,85 @@ const GE = (function(){
     const escala = b => { let c = 0, d = 0; for(const [h, p] of RET_ESCALA){ if(b <= d) break; c += (Math.min(b, h) - d) * p/100; d = h; } return c; };
     const minimo = 5550 + [2400, 2700, 4000].slice(0, hijos).reduce((s,v)=>s+v, 0) + Math.max(0, hijos - 3) * 4500;
     let cuota = Math.max(0, escala(base) - escala(minimo));
+    // Rebaja de los sueldos bajos (desde 2027). Va ANTES del tope del 43 %: con ese orden 20.000 € brutos sin hijos dan el 7,03 %, que es lo que sale en los
+    // ejemplos publicados; al revés darían 5,69 %.
+    const mi = R.minoracion;
+    if(mi) cuota = Math.max(0, cuota - Math.max(0, mi.importe - mi.baja * Math.max(0, retrib - mi.hasta)));
     if(retrib <= 35200) cuota = Math.min(cuota, 0.43 * (retrib - limite));
     let tipo = Math.floor(cuota / retrib * 10000) / 100;
     if(o.temporal) tipo = Math.max(2, tipo);   // contrato < 1 año: mínimo 2 % (art. 86.2 RIRPF)
     return tipo;
   }
+  /* NÓMINAS AL DÍA AL CAMBIAR DE AÑO. Una nómina automática se guarda YA calculada (importe, SS, IRPF), así que en enero seguía costando lo que decían las tablas
+     del año anterior hasta que alguien la abría y la guardaba. Ahora pasa sola a las del año nuevo, sin tocar los meses de antes:
+       · Lo que escribió el dueño se respeta: un porcentaje puesto a mano se queda; solo se mueve el que era exactamente el de la tabla de su año.
+       · Con el bruto anual escrito, la retención y el neto se recalculan (igual que en la ficha). Sin él, el neto y la retención se quedan como están.
+       · En el histórico (DB.ge.fijosLog) se apunta el cambio con fecha del día 1 del primer mes ABIERTO del año: diciembre sigue leyendo su foto, y un mes ya cerrado
+         no se mueve. Las fotos que ya hubiera de este año se corrigen en su sitio.
+     Es determinista y va marcado (`g.tablas`): dos aparatos que lo hagan a la vez escriben lo mismo, y no se repite. */
+  function nominaEnTablas(g, de, a){
+    const td = ssTiposContrato(g.contrato, de), ta = ssTiposContrato(g.contrato, a), igual = (x, y) => Math.abs((parseFloat(x) || 0) - y) < 0.0005;
+    const ssPct = igual(g.ssPct, td.empresa) ? ta.empresa : (parseFloat(g.ssPct) || 0), ssTrabPct = igual(g.ssTrabPct, td.trabajador) ? ta.trabajador : (parseFloat(g.ssTrabPct) || 0);
+    let irpfPct = parseFloat(g.irpfPct) || 0, sueldoNeto = parseFloat(g.sueldoNeto) || 0;
+    const pagas = parseInt(g.pagas) || 12, B = parseFloat(g.brutoAnual) || 0;
+    if(B > 0){
+      const ssTrab = B * ssTrabPct / 100;
+      if(g.contrato !== 'administrador') irpfPct = retencionIrpfTrabajador(B, ssTrab, {hijos: g.hijosTrab, temporal: g.contrato === 'temporal', año: a});
+      sueldoNeto = +((B - ssTrab - B * irpfPct / 100) / pagas).toFixed(2);
+    }
+    const nom = calcNomina(sueldoNeto, irpfPct, ssTrabPct, ssPct, pagas, {grupo: g.grupo, jornada: g.jornada, contratosCortos: g.contratosCortos, año: a});
+    const fd = g.mesesActivos >= 1 && g.mesesActivos < 12 ? g.mesesActivos / 12 : 1;
+    return {ssPct, ssTrabPct, irpfPct, sueldoNeto, sueldoBruto: nom.bruto, ssEmpresa: nom.ssEmpresa * fd, irpfMensual: nom.irpfMensual * fd, importe: +(nom.total * fd).toFixed(2)};
+  }
+  function nominasAlDia(){
+    const hoy = new Date(), a = hoy.getFullYear(), T = TABLAS_OFICIALES[a];
+    if(!T) return null;   // sin tablas de este año no hay nada que mover (y la ficha ya dice cuáles usa)
+    // `rev`: si a mitad de año se cargan más datos del mismo año (la Orden de cotización, retroactiva a enero), se vuelven a calcular.
+    const suAño = g => parseInt(g.tablas) || 2026;   // sin marca = guardada antes del 25/12/2026
+    const viejas = fijos().filter(g => g.categoria === 'PERSONAL' && g.autoCalc && (suAño(g) < a || (suAño(g) === a && a > 2026 && (g.tablasRev || 0) < (T.rev || 0))));
+    if(!viejas.length) return null;
+    const ym = m => `${a}-${String(m + 1).padStart(2, '0')}`;
+    let mes = 0; while(mes <= hoy.getMonth() && (ge().cierres || []).includes(ym(mes))) mes++;
+    if(mes > hoy.getMonth()) return null;   // todo lo que va de año está cerrado: se hará cuando empiece el mes siguiente
+    const desde = ym(mes) + '-01', finAntes = `${a - 1}-12-31`, log = ge().fijosLog = ge().fijosLog || [];
+    const copia = (e, fecha) => Object.assign(JSON.parse(JSON.stringify(e)), {fecha}), porFecha = () => log.sort((x, y) => x.fecha.localeCompare(y.fecha));
+    // Sin ninguna foto anterior, el año pasado se quedaría leyendo la nueva: se apunta antes cómo estaba (solo si el negocio ya usaba la app entonces).
+    const inicio = geInicioActividad();
+    if(!log.some(e => e.fecha < desde) && inicio && inicio <= finAntes){ if(log.length) log.push(copia(porFecha()[0], finAntes)); else snapshotGeFijosNeto(finAntes); }
+    porFecha();
+    const cambios = viejas.map(g => ({g, importe: parseFloat(g.importe) || 0, irpf: parseFloat(g.irpfMensual) || 0, n: nominaEnTablas(g, suAño(g), a)}));
+    const pf = fiscalPerfil().personaFisica;
+    const corrige = e => (e.items || []).forEach(it => {
+      const c = cambios.find(x => x.g.id === it.id); if(!c || Math.abs((parseFloat(it.importe) || 0) - c.importe) > 0.005) return;   // una foto con otro sueldo no es esta nómina
+      const d = c.n.importe - c.importe, tit = gfEsRetribucionTitular(c.g);
+      it.importe = c.n.importe; if(it.sueldoBruto != null){ it.sueldoBruto = c.n.sueldoBruto; it.ssEmpresa = c.n.ssEmpresa; it.irpfMensual = c.n.irpfMensual; }
+      e.totalNeto += d; e.totalGross += d; e.personalNeto += d; if(tit && e.retribTitular != null) e.retribTitular += d;
+      if(!(pf && tit) && e.irpfMensual != null) e.irpfMensual += c.n.irpfMensual - c.irpf;
+    });
+    const vigente = log.filter(e => e.fecha < desde).pop(), hayDesde = log.some(e => e.fecha === desde), hayMas = log.some(e => e.fecha >= desde);
+    if(vigente && !hayDesde && vigente.items) log.push(copia(vigente, desde));
+    log.filter(e => e.fecha >= desde).forEach(corrige);
+    cambios.forEach(({g, n}) => {
+      const de = suAño(g);
+      if(de < a) g.porAnio = {...(g.porAnio || {}), [de]: {ssPct: g.ssPct, ssTrabPct: g.ssTrabPct, irpfPct: g.irpfPct, sueldoBruto: g.sueldoBruto, pagas: g.pagas, grupo: g.grupo, jornada: g.jornada}};
+      Object.assign(g, n, {tablas: a, tablasRev: T.rev || 0});
+    });
+    if(vigente && !vigente.items && !hayMas) snapshotGeFijosNeto(desde);   // foto antigua sin detalle: se toma la de ahora
+    porFecha();
+    const dif = cambios.reduce((s, c) => s + c.n.importe - c.importe, 0);
+    ge().nominasAlDia = {año: a, n: cambios.length, dif: +dif.toFixed(2)};   // lo cuenta Gastos fijos hasta que el dueño dice «Entendido»
+    return ge().nominasAlDia;
+  }
+  function nominasAlDiaHtml(){
+    const x = ge().nominasAlDia; if(!x || x.visto) return '';
+    const d = Math.abs(x.dif) < 0.005 ? gl({es:'el coste no cambia', ca:'el cost no canvia', en:'the cost does not change'}) : gl({es:'coste al mes: ', ca:'cost al mes: ', en:'monthly cost: '}) + (x.dif > 0 ? '+' : '−') + fmtMoney(Math.abs(x.dif));
+    return `<div class="gf-aldia" role="status"><i class="ti ti-refresh"></i><span>${escapeHtml(gl({
+      es:`Nóminas automáticas calculadas ya con las tablas oficiales de ${x.año} (${d}). Los meses de antes no se tocan. Repasa el neto y la retención con tu gestoría.`,
+      ca:`Nòmines automàtiques calculades ja amb les taules oficials de ${x.año} (${d}). Els mesos d'abans no es toquen. Repassa el net i la retenció amb la teva gestoria.`,
+      en:`Automatic payrolls now use the official ${x.año} tables (${d}). Earlier months stay as they were. Go over net pay and withholding with your accountant.`}))}</span>
+      <button class="btn btn-sm" onclick="GE.nominasAlDiaVisto()">${gl({es:'Entendido', ca:'Entesos', en:'Got it'})}</button></div>`;
+  }
+  function nominasAlDiaVisto(){ if(ge().nominasAlDia) ge().nominasAlDia.visto = true; saveDB(); renderFijos(); }
   // Fijo discontinuo: solo cuesta los meses de actividad (cotiza y cobra en esos meses).
   // El gasto se reparte en 12 para que el coste del AÑO sea el real.
   function factorDiscontinuo(){
@@ -1308,9 +1355,10 @@ const GE = (function(){
     if(!(B > 0)) return;
     const ssTrabPct = parseFloat(document.getElementById('gf-f-sstrabpct').value) || 0;
     const pagas = parseInt((document.getElementById('gf-f-pagas')||{}).value) || 12;
-    const temporal = (document.getElementById('gf-f-contrato')||{}).value === 'temporal';
+    const contrato = (document.getElementById('gf-f-contrato')||{}).value;
     const ssTrab = B * ssTrabPct / 100;
-    const tipo = retencionIrpfTrabajador(B, ssTrab, {hijos: (document.getElementById('gf-f-hijos')||{}).value, temporal});
+    // El administrador no va por la tabla de los trabajadores: su retención es fija (35 % o 19 %) y está escrita en su campo.
+    const tipo = contrato === 'administrador' ? (parseFloat(document.getElementById('gf-f-irpfpct').value) || 0) : retencionIrpfTrabajador(B, ssTrab, {hijos: (document.getElementById('gf-f-hijos')||{}).value, temporal: contrato === 'temporal'});
     document.getElementById('gf-f-irpfpct').value = tipo;
     document.getElementById('gf-f-neto').value = ((B - ssTrab - B * tipo / 100) / pagas).toFixed(2);
   }
@@ -1333,7 +1381,7 @@ const GE = (function(){
     if(smiEl){
       const anual = bruto * (pagasEl ? parseInt(pagasEl.value) : 12);
       const jor = Math.min(100, Math.max(1, parseFloat(nominaOpts().jornada) || 100)) / 100;
-      smiEl.style.display = (anual > 0 && anual < SMI_ANUAL * jor) ? '' : 'none';
+      smiEl.style.display = (anual > 0 && anual < tablaOficial('smiMes').v * 14 * jor) ? '' : 'none';
     }
   }
   // Horas extra y pluses por MES (g.extrasMes['AAAA-MM'] = {horas, precioHora, plusCot, plusNoCot}).
@@ -1372,7 +1420,7 @@ const GE = (function(){
     const pagas = parseInt((document.getElementById('gf-f-pagas')||{}).value) || 12;
     const nom = calcNomina(num('gf-f-neto'), num('gf-f-irpfpct'), num('gf-f-sstrabpct'), num('gf-f-sspct'), pagas, nominaOpts());
     const {ex} = gfExtrasLeerForm();
-    const r = nominaExtrasMes(ex, {brutoMes: nom.brutoMes, ssPct: num('gf-f-sspct'), ssTrabPct: num('gf-f-sstrabpct'), irpfPct: num('gf-f-irpfpct'), grupo: nominaOpts().grupo, jornada: nominaOpts().jornada});
+    const r = nominaExtrasMes(ex, {brutoMes: nom.brutoMes, ssPct: num('gf-f-sspct'), ssTrabPct: num('gf-f-sstrabpct'), irpfPct: num('gf-f-irpfpct'), grupo: nominaOpts().grupo, jornada: nominaOpts().jornada, año: parseInt(gfExtrasLeerForm().ym) || currentYear()});
     el.textContent = fmtMoney(r.costeEmpresa);
   }
   // Al cambiar de mes en la ficha, se cargan los importes de ESE mes (si los hay).
@@ -1432,6 +1480,7 @@ const GE = (function(){
       Object.assign(data, nominaOpts());
       const bruto = nom.bruto;
       data.autoCalc = true;
+      data.tablas = currentYear(); data.tablasRev = (TABLAS_OFICIALES[currentYear()] || {}).rev || 0;   // con qué tablas se ha calculado (nominasAlDia)
       data.pagas = pagas;
       data.contrato = document.getElementById('gf-f-contrato').value;
       data.sueldoNeto = neto;
@@ -1468,6 +1517,7 @@ const GE = (function(){
     }
     if(editingGF){
       const existing = fijos().find(x=>x.id===editingGF);
+      if(existing.porAnio) data.porAnio = existing.porAnio;   // cómo era la nómina en los años anteriores (horas extra de esos meses)
       Object.keys(existing).forEach(k=>delete existing[k]);
       Object.assign(existing, {id:editingGF}, data);
     }else{
@@ -2566,12 +2616,13 @@ const GE = (function(){
   function cdrComoSeCalcula(){
     const L = o => gl(o);
     const p = fiscalPerfil(), b = DB.business || {};
+    const Tis = tiposIsAño(currentYear()).micro, yIs = currentYear(), Dif = irpfDificil(yIs), difP = Math.round(Dif.pct*100), difT = fmtDecimales(Dif.tope, 0, 0);
     const forma = modulosAplica() ? 'modulos' : (b.formaJuridica || '');
     const tribut = {
       modulos: L({es:'<b>Autónomo en módulos (estimación objetiva).</b> Tu IRPF no sale de lo que ganas de verdad, sino de los módulos de tu actividad (personal, superficie, consumo de energía…). Por eso aquí el impuesto es una cifra repartida por meses, y el IVA sale de la cuota del régimen simplificado, no de lo vendido. El cálculo está en la pestaña Módulos.', ca:'<b>Autònom en mòduls (estimació objectiva).</b> El teu IRPF no surt del que guanyes de debò, sinó dels mòduls de la teva activitat (personal, superfície, consum d\'energia…). Per això aquí l\'impost és una xifra repartida per mesos, i l\'IVA surt de la quota del règim simplificat, no del que s\'ha venut.', en:'<b>Self-employed under modules (objective estimation).</b> Your income tax does not come from what you really earn but from your activity modules (staff, floor area, energy use…). So the tax here is a figure spread over months, and VAT comes from the simplified-regime fee, not from sales.'}),
-      autonomo: L({es:'<b>Autónomo en estimación directa.</b> Tributas por el IRPF con la escala por tramos (del 19 % al 47 %) sobre el beneficio del año, con el mínimo personal y el 5 % de gastos de difícil justificación (máx. 2.000 €) ya descontados, y las reducciones que te correspondan. Lo que te pagas a ti no es gasto: sale debajo del resultado. Si tienes otros ingresos (una nómina, alquileres), tu tipo real será algo mayor.', ca:'<b>Autònom en estimació directa.</b> Tributes per l\'IRPF amb l\'escala per trams (del 19 % al 47 %) sobre el benefici de l\'any, amb el mínim personal i el 5 % de despeses de difícil justificació (màx. 2.000 €) ja descomptats, i les reduccions que et corresponguin. El que et pagues a tu no és despesa: surt sota del resultat. Si tens altres ingressos (una nòmina, lloguers), el teu tipus real serà una mica més alt.', en:'<b>Self-employed, direct estimation.</b> You pay income tax on the stepped scale (19 % to 47 %) on the year\'s profit, with the personal allowance and the 5 % hard-to-document expenses (max 2,000 €) already deducted, plus any reductions you qualify for. What you pay yourself is not an expense: it comes below the result. With other income (a salary, rents) your real rate will be somewhat higher.'}),
+      autonomo: L({es:`<b>Autónomo en estimación directa.</b> Tributas por el IRPF con la escala por tramos (del 19 % al 47 %) sobre el beneficio del año, con el mínimo personal y el ${difP} % de gastos de difícil justificación (máx. ${difT} €) ya descontados, y las reducciones que te correspondan. Lo que te pagas a ti no es gasto: sale debajo del resultado. Si tienes otros ingresos (una nómina, alquileres), tu tipo real será algo mayor.`, ca:`<b>Autònom en estimació directa.</b> Tributes per l'IRPF amb l'escala per trams (del 19 % al 47 %) sobre el benefici de l'any, amb el mínim personal i el ${difP} % de despeses de difícil justificació (màx. ${difT} €) ja descomptats, i les reduccions que et corresponguin. El que et pagues a tu no és despesa: surt sota del resultat. Si tens altres ingressos (una nòmina, lloguers), el teu tipus real serà una mica més alt.`, en:`<b>Self-employed, direct estimation.</b> You pay income tax on the stepped scale (19 % to 47 %) on the year's profit, with the personal allowance and the ${difP} % hard-to-document expenses (max ${difT} €) already deducted, plus any reductions you qualify for. What you pay yourself is not an expense: it comes below the result. With other income (a salary, rents) your real rate will be somewhat higher.`}),
       cb: L({es:'<b>Comunidad de bienes.</b> La comunidad no paga impuesto sobre el beneficio: se reparte entre los comuneros según su porcentaje y cada uno tributa por su parte en su IRPF, con su propia escala. Hay que anotar los comuneros en Mi Negocio.', ca:'<b>Comunitat de béns.</b> La comunitat no paga impost sobre el benefici: es reparteix entre els comuners segons el seu percentatge i cadascú tributa per la seva part en el seu IRPF, amb la seva pròpia escala. Cal anotar els comuners a Mi Negocio.', en:'<b>Community of property (CB).</b> The community itself pays no profit tax: profit is split among the members by percentage and each is taxed on their share in their own income tax, with their own scale. Members must be entered in My Business.'}),
-      sociedad: L({es:'<b>Sociedad (SL, SA…).</b> Pagas el Impuesto sobre Sociedades sobre el beneficio del año: un tipo reducido si eres nueva o de poca facturación (15 %, o 19–21 % en 2026 si facturas menos de 1 millón) y el general (25 %) en otro caso. El sueldo del administrador sí es gasto. Las pérdidas de años anteriores se compensan sin límite de tiempo.', ca:'<b>Societat (SL, SA…).</b> Pagues l\'Impost sobre Societats sobre el benefici de l\'any: un tipus reduït si ets nova o de poca facturació (15 %, o 19–21 % el 2026 si factures menys d\'1 milió) i el general (25 %) en cas contrari. El sou de l\'administrador sí és despesa. Les pèrdues d\'anys anteriors es compensen sense límit de temps.', en:'<b>Company (SL, SA…).</b> You pay Corporate Income Tax on the year\'s profit: a reduced rate if you are new or small (15 %, or 19–21 % in 2026 under 1 million turnover) and the general 25 % otherwise. The director\'s salary is an expense. Past losses can be offset with no time limit.'}),
+      sociedad: L({es:`<b>Sociedad (SL, SA…).</b> Pagas el Impuesto sobre Sociedades sobre el beneficio del año: un tipo reducido si eres nueva o de poca facturación (15 %, o ${Tis[0]}–${Tis[1]} % en ${yIs} si facturas menos de 1 millón) y el general (25 %) en otro caso. El sueldo del administrador sí es gasto. Las pérdidas de años anteriores se compensan sin límite de tiempo.`, ca:`<b>Societat (SL, SA…).</b> Pagues l'Impost sobre Societats sobre el benefici de l'any: un tipus reduït si ets nova o de poca facturació (15 %, o ${Tis[0]}–${Tis[1]} % el ${yIs} si factures menys d'1 milió) i el general (25 %) en cas contrari. El sou de l'administrador sí és despesa. Les pèrdues d'anys anteriors es compensen sense límit de temps.`, en:`<b>Company (SL, SA…).</b> You pay Corporate Income Tax on the year's profit: a reduced rate if you are new or small (15 %, or ${Tis[0]}–${Tis[1]} % in ${yIs} under 1 million turnover) and the general 25 % otherwise. The director's salary is an expense. Past losses can be offset with no time limit.`}),
       cooperativa: L({es:'<b>Cooperativa.</b> Tributa por el Impuesto sobre Sociedades con su régimen propio (Ley 20/1990): el excedente se reduce con las dotaciones obligatorias a los fondos y se aplica un tipo reducido; si es especialmente protegida, además una bonificación del 50 %. La app solo trata el resultado cooperativo: lo extracooperativo lo ajusta tu gestoría.', ca:'<b>Cooperativa.</b> Tributa per l\'Impost sobre Societats amb el seu règim propi (Llei 20/1990): l\'excedent es redueix amb les dotacions obligatòries als fons i s\'aplica un tipus reduït; si és especialment protegida, a més una bonificació del 50 %. L\'app només tracta el resultat cooperatiu: l\'extracooperatiu l\'ajusta el teu gestor.', en:'<b>Cooperative.</b> Taxed under Corporate Income Tax with its own regime (Law 20/1990): the surplus is reduced by the compulsory fund allocations and a reduced rate applies; if specially protected, a further 50 % allowance. The app only handles the cooperative result: the non-cooperative part is adjusted by your accountant.'}),
       '': L({es:'<b>Todavía no se ha indicado la forma jurídica del negocio.</b> Sin ella no se puede calcular el impuesto con exactitud: la fija quien te da de alta.', ca:'<b>Encara no s\'ha indicat la forma jurídica del negoci.</b> Sense ella no es pot calcular l\'impost amb exactitud: la fixa qui et dona d\'alta.', en:'<b>The legal form of the business has not been set yet.</b> Without it the tax cannot be computed exactly: whoever signs you up sets it.'})
     }[forma] || '';
@@ -2885,7 +2936,7 @@ const GE = (function(){
     // las comisiones ya van en «otros costes variables», así no se cuentan dos veces.
     const enProducto = v => ['MATERIA PRIMA', 'BEBIDAS', 'CAFÉ/INFUSIONES'].includes(v.categoria);
     const real = fn > 0 ? variablesMes(hoy.getMonth(), hoy.getFullYear()).filter(enProducto).reduce((s, v) => s + (parseFloat(v.importe) || 0), 0) / fn * 100 : null;
-    document.getElementById('pe-fc-real').innerHTML = real == null ? '' : `${gl({es:'Tu food cost real este mes: ', ca:'El teu food cost real aquest mes: ', en:'Your actual food cost this month: '})}<b>${pct1(real)} %</b> <button type="button" class="btn btn-sm" onclick="GE.peUsarFoodCostReal(${Math.round(real)})">${gl({es:'Usarlo', ca:'Fer-lo servir', en:'Use it'})}</button>`;
+    document.getElementById('pe-fc-real').innerHTML = real == null ? '' : `${gl({es:'Tu food cost real este mes (compras ÷ ventas): ', ca:'El teu food cost real aquest mes (compres ÷ vendes): ', en:'Your actual food cost this month (purchases ÷ sales): '})}<b>${pct1(real)} %</b> <button type="button" class="btn btn-sm" onclick="GE.peUsarFoodCostReal(${Math.round(real)})">${gl({es:'Usarlo', ca:'Fer-lo servir', en:'Use it'})}</button>`;
     calcPE();
   }
   function peFoodCostCambia(){
@@ -3006,8 +3057,8 @@ const GE = (function(){
         <div class="pe-esc-n"><b>${escapeHtml(sc.name)}</b><small>${t('label.avgTicketPerCover')}: ${fmtMoney(sc.ticketMedio)} · ${sc.diasApertura} ${gl({es:'días', ca:'dies', en:'days'})} · ${t('label.targetFoodCost').replace(/\s*\(.*$/, '')} ${sc.foodCostObj} %</small></div>
         <div class="pe-esc-v">${r.ok ? `<b>${r.cubNec}</b><small>${gl({es:'cubiertos/mes', ca:'coberts/mes', en:'covers/mo'})}</small>` : '—'}</div>
         <div class="pe-esc-v">${r.ok ? `<b>${fmtMoney(r.ventasMin)}</b><small>${gl({es:'ventas mínimas', ca:'vendes mínimes', en:'minimum sales'})}</small>` : ''}</div>
-        <button type="button" class="btn btn-sm" onclick="GE.peLoadScenario('${escapeHtml(sc.name).replace(/'/g, '&#39;')}')">${gl({es:'Cargar', ca:'Carregar', en:'Load'})}</button>
-        ${ggMenuAcciones([{icono:'ti-trash', texto:t('hr.pe.deleteScenarioBtn'), fn:`GE.peDeleteScenario(${JSON.stringify(sc.name).replace(/"/g, "'")})`, peligro:true}])}
+        <button type="button" class="btn btn-sm" onclick="GE.peLoadScenario('${escapeJsAttr(sc.name)}')">${gl({es:'Cargar', ca:'Carregar', en:'Load'})}</button>
+        ${ggMenuAcciones([{icono:'ti-trash', texto:t('hr.pe.deleteScenarioBtn'), fn:`GE.peDeleteScenario(${JSON.stringify(sc.name)})`, peligro:true}])}
       </div>`;
     }).join('') : `<p class="te-nota">${gl({es:'Guarda un escenario («¿y si abro 6 días?», «¿y si subo precios?») y aquí los verás comparados.', ca:'Desa un escenari («i si obro 6 dies?», «i si pujo preus?») i aquí els veuràs comparats.', en:'Save a scenario («what if I open 6 days?», «what if I raise prices?») and you will see them compared here.'})}</p>`;
   }
@@ -3346,7 +3397,7 @@ const GE = (function(){
   function modulosEpigrafeOptionsHtml(sel){
     const nombres = t('hr.modulos.epigrafes') || {};
     return `<option value="" ${sel?'':'selected'} disabled>${t('hr.modulos.chooseEpigrafe')}</option>` +
-      Object.keys(MODULOS_EPIGRAFES).map(k => `<option value="${k}" ${sel===k?'selected':''}>${k} — ${nombres[k]||k}</option>`).join('');
+      Object.keys(tablaOficial('modulos').v).map(k => `<option value="${k}" ${sel===k?'selected':''}>${k} — ${nombres[k]||k}</option>`).join('');
   }
   function saveModulosField(field, val, isCheckbox){
     const mc = modulosConfig();
@@ -3364,7 +3415,7 @@ const GE = (function(){
     const r = calcularModulos();
     const L = o => gl(o);
     const num = (id, campo, extra, val) => `<input type="number" id="${id}" ${extra} value="${val != null && val !== '' ? val : ''}" onchange="GE.saveModulosField('${campo}', this.value)">`;
-    const epi = MODULOS_EPIGRAFES[mc.epigrafe];
+    const epi = tablaOficial('modulos').v[mc.epigrafe];
     const formulario = mc.epigrafe ? `
         <div class="gf-mh">${L({es:'Tu local', ca:'El teu local', en:'Your premises'})}</div>
         <div class="field-row">
@@ -3442,7 +3493,8 @@ const GE = (function(){
       </div>`;
     }
     box.innerHTML = `
-      <p class="mod-nota"><i class="ti ti-info-circle"></i> ${t('hr.modulos.disclaimer').replace('${anio}', MODULOS_ANIO)}</p>
+      ${avisoTablasHtml('modulos')}
+      <p class="mod-nota"><i class="ti ti-info-circle"></i> ${t('hr.modulos.disclaimer').replace('${anio}', tablaOficial('modulos').de)}</p>
       <div class="ge-section">
         <div class="ge-sec-head"><h4><i class="ti ti-adjustments"></i> ${t('hr.modulos.configTitle')}</h4></div>
         <div class="mod-cuerpo">
@@ -3878,7 +3930,7 @@ const GE = (function(){
       ...(realPer > 0 ? [{lbl:`${t('hr.gf.irpfWithheld')} · ${qLabel}`, real:irpfReserva, icon:'ti-receipt-tax', hint: irpfReserva>0.001 ? t('hr.te.setAsideQuarterly') : t('hr.te.irpfNotConfigured')}] : []),
       ...(ret115Reserva > 0.001 ? [{lbl:`${t('hr.te.ret115Reserve')} · ${qLabel}`, real:ret115Reserva, icon:'ti-receipt-tax', hint:t('hr.te.setAsideQuarterly')}] : []),
       ...(ret123Reserva > 0.001 ? [{lbl:`${t('hr.libro.res123')} · ${qLabel}`, real:ret123Reserva, icon:'ti-receipt-tax', hint:t('hr.te.setAsideQuarterly')}] : []),
-      ...(pagoCuenta && pagoCuenta.importe > 0.001 ? [{lbl:`${t('hr.te.pagoCuenta.'+pagoCuenta.modelo)} · ${qLabel}`, real:pagoCuenta.importe, icon:'ti-building-bank', hint:t('hr.te.pagoCuentaHint.'+pagoCuenta.modelo)}] : []),
+      ...(pagoCuenta && pagoCuenta.importe > 0.001 ? [{lbl:`${t('hr.te.pagoCuenta.'+pagoCuenta.modelo)} · ${qLabel}`, real:pagoCuenta.importe, icon:'ti-building-bank', hint: pagoCuenta.modelo === '130' && pf130Tipo(teYear).porque === 'sin' ? pf130Porque(teYear) : t('hr.te.pagoCuentaHint.'+pagoCuenta.modelo).replace('${pct}', Math.round((pagoCuenta.pct||0.2)*100))}] : []),
       ...(provImpuesto > 0.005 ? [{lbl:gl({es:'Impuesto sobre beneficios · acumulado del año', ca:'Impost sobre beneficis · acumulat de l\'any', en:'Profit tax · year to date'}), real:provImpuesto, icon:'ti-scale', hint:gl({es:'Lo que llevas generado. Los pagos a cuenta de arriba son parte de esto; el resto va con la declaración (Renta o Sociedades).', ca:'El que portes generat. Els pagaments a compte de dalt en són part; la resta va amb la declaració.', en:'What you have accrued. The prepayments above are part of this; the rest is paid with the annual return.'}), aparte:true}] : [])
     ];
     const resHtml = reservas.map(r => `<div class="te-row te-res${r.aparte ? ' is-aparte' : ''}">
@@ -4429,7 +4481,7 @@ const GE = (function(){
     // Inversión del sujeto pasivo (Uber Eats y demás plataformas que
     // facturan desde fuera): el IVA se autoliquida y se deduce a la vez —
     // no cambia lo que se paga, pero tiene que figurar en el 303.
-    const isp = porQ(m => { const mesStr = `${año}-${String(m+1).padStart(2,'0')}`; return activeSales().filter(v=>(v.date||'').startsWith(mesStr) && v.plataforma && v.plataforma.isp && !v.plataforma.facturaReal).reduce((s,v)=>s+(parseFloat(v.comisionPlataforma)||0)*0.21,0); });
+    const isp = porQ(m => { const mesStr = `${año}-${String(m+1).padStart(2,'0')}`; return ventasActivasDelMes(mesStr).filter(v=>v.plataforma && v.plataforma.isp && !v.plataforma.facturaReal).reduce((s,v)=>s+(parseFloat(v.comisionPlataforma)||0)*0.21,0); });
     if(isp[4] > 0.005) rows.push([t('hr.libro.isp'), ...isp]);
     const comidas = porQ(m => { const mesStr = `${año}-${String(m+1).padStart(2,'0')}`; return (DB.mermas||[]).filter(x=>x.motivo==='comidaPersonal' && (x.fecha||'').startsWith(mesStr)).reduce((s,x)=>s+(parseFloat(x.coste)||0),0); });
     if(comidas[4] > 0.005) rows.push([t('hr.libro.comidasPersonal'), ...comidas]);
@@ -4487,7 +4539,7 @@ const GE = (function(){
       const q = Math.floor((parseInt(v.date.slice(5,7))-1)/3);
       const dp = (DB.business.deliveryPlatforms||[]).find(x => String(x.id) === String(v.plataforma.id));
       const imp = v.plataforma.isp ? comisionPlataformaNeta(v) : parseFloat(v.comisionPlataforma);
-      sumar(v.plataforma.nombre || '—', (dp && dp.nif) || '', q, imp);
+      sumar(v.plataforma.nombre || '—', (dp && dp.nif) || (DB.business.nifPlataformas || {})[v.plataforma.id] || '', q, imp);   // de una plataforma ya borrada queda su NIF
     });
     const lista = Object.values(prov).map(p => [p.nombre, p.nif, ...p.q.map(n2), n2(p.q.reduce((a,b)=>a+b,0))]).filter(r => r[6] > 3005.06).sort((a,b)=>b[6]-a[6]);
     if(lista.length) rows.push(...lista); else rows.push([t('hr.libro.sin347')]);
@@ -5356,7 +5408,7 @@ const GE = (function(){
   // isDateClosed, nifDeProveedor y renderVariables los usa también la
   // lectura de facturas con foto (js/operations.js), que guarda la compra
   // con las mismas reglas que el formulario a mano.
-  const api = {iva303AcumuladoHasta, bcPrevisionCaja, obligacionesPendientes, isDateClosed, nifDeProveedor, renderVariables, init, tab, renderVentas, setGVPeriodo, setTePeriodo, setVentasYear, setVentasMonth, setVentasPeriodo, setVentasTipoFiltro, irPrimeroSinMesPago, newGF, newGFFromEmployee, editGF, dupGF, gfAvisoPrestamo, saveGF, deleteGF, toggleGFAutoCalc, recalcGFAuto, gfContratoCambia, gvRellenarNif, descargarLibroGestor, ocultarChecklist, gfExtrasCargarMes, gfExtrasRecalc, nominaExtrasMes, ssEmpresaDeBrutoMes, nifPrefijoUE, hoja349, nuevoSueldoTitular, sinSueldoTitular, descargarPaqueteGestor, compartirPaqueteGestor, pgTipoCambia, construirPaqueteGestor, hojaEmitidas, hojaRecibidas, hojaResultados, hojaImpuestos, hojaIvaPorTipo, hojaAvisos, hojaPersonal, hojaJornada, editarExistencias, nuevoDividendo, nuevoVale, guardarVale, canjearVale, nuevoOtroIngreso, guardarOtroIngreso, borrarOtroIngreso, setMonth, setGVSearch, setGVYear, newGV, editGV, saveGV, marcarPagadaGV, renderObjetivos, objSetGran, objPeriodoCb, objTrimestrePaso, objEditar, objGuardar, objQuitar, anularGV, anularGVGroup, editFoodCostObj, calcPE, peUseRealData, peFoodCostCambia, peUsarFoodCostReal, peSaveScenario, peLoadScenario, peDeleteScenario, newCapex, editCapex, dupCapex, setCxFiltro, saveCapex, deleteCapex, toggleCapexFinanciado, setMonthTe, setTeYear, setTePeriodo, toggleCierreTe, adjustDistPct, setPctImpuesto, renderTesoreria, setCDRYear, setCDRGranularidad, setCdrGrafTab, cdrAyuda, cdrComoSeCalcula, setCDRPeriodo, renderPlatos, setPlatosPeriod, setPlatosCustom, openExportModal, exportMonth, emailMonth, copyMonthSummary, renderModulos, saveModulosField, calcModulos: calcularModulos, modulosEpigrafes: () => MODULOS_EPIGRAFES, pctEfectivo: pctImpuestoEfectivoMes, sugerenciaSociedad: sugerenciaImpuestoSociedad, gfAttachFactura, gfRemoveFactura, gvAttachFactura, gvRemoveFactura, sueltaAttach, verFacturaGV, sueltaUpload, sueltaDelete, sueltaUsar, downloadMonthInvoices, ivaVentasMes, ivaLiquidarMes, comisionesMes, libroIngresos, libroGastos, libroBienesInversion, resumenAño, registroJornada, impuestoMes, resultadoAntesImpMes, resultadoMes, pagoACuentaTrimestre, calcNomina, retencionIrpfTrabajador, renderBC, setBcTab, bcGuardarSaldo, bcMesDatos, bcAgregar, bcPeriodo, facturacionNetaMes, ivaVentasMes, ivaLiquidarQTD, iva303TrimestreAPagar, perdidasCompensables, baseAnualEstimada, optsImpuesto, tipoImpuestoAño, totalVariablesNetoMes, retDividendosMes, comisionesMes, capexCuotaMes, variablesMes};
+  const api = {indiceInicio, nominasAlDia, nominasAlDiaVisto, retencionTrabajador: retencionIrpfTrabajador, avisoTablas: avisoTablasHtml, iva303AcumuladoHasta, bcPrevisionCaja, obligacionesPendientes, isDateClosed, nifDeProveedor, renderVariables, init, tab, renderVentas, setGVPeriodo, setTePeriodo, setVentasYear, setVentasMonth, setVentasPeriodo, setVentasTipoFiltro, irPrimeroSinMesPago, newGF, newGFFromEmployee, editGF, dupGF, gfAvisoPrestamo, saveGF, deleteGF, toggleGFAutoCalc, recalcGFAuto, gfContratoCambia, gvRellenarNif, descargarLibroGestor, ocultarChecklist, gfExtrasCargarMes, gfExtrasRecalc, nominaExtrasMes, ssEmpresaDeBrutoMes, nifPrefijoUE, hoja349, nuevoSueldoTitular, sinSueldoTitular, descargarPaqueteGestor, compartirPaqueteGestor, pgTipoCambia, construirPaqueteGestor, hojaEmitidas, hojaRecibidas, hojaResultados, hojaImpuestos, hojaIvaPorTipo, hojaAvisos, hojaPersonal, hojaJornada, editarExistencias, nuevoDividendo, nuevoVale, guardarVale, canjearVale, nuevoOtroIngreso, guardarOtroIngreso, borrarOtroIngreso, setMonth, setGVSearch, setGVYear, newGV, editGV, saveGV, marcarPagadaGV, renderObjetivos, objSetGran, objPeriodoCb, objTrimestrePaso, objEditar, objGuardar, objQuitar, anularGV, anularGVGroup, editFoodCostObj, calcPE, peUseRealData, peFoodCostCambia, peUsarFoodCostReal, peSaveScenario, peLoadScenario, peDeleteScenario, newCapex, editCapex, dupCapex, setCxFiltro, saveCapex, deleteCapex, toggleCapexFinanciado, setMonthTe, setTeYear, setTePeriodo, toggleCierreTe, adjustDistPct, setPctImpuesto, renderTesoreria, setCDRYear, setCDRGranularidad, setCdrGrafTab, cdrAyuda, cdrComoSeCalcula, setCDRPeriodo, renderPlatos, setPlatosPeriod, setPlatosCustom, openExportModal, exportMonth, emailMonth, copyMonthSummary, renderModulos, saveModulosField, calcModulos: calcularModulos, modulosEpigrafes: () => tablaOficial('modulos').v, pctEfectivo: pctImpuestoEfectivoMes, sugerenciaSociedad: sugerenciaImpuestoSociedad, gfAttachFactura, gfRemoveFactura, gvAttachFactura, gvRemoveFactura, sueltaAttach, verFacturaGV, sueltaUpload, sueltaDelete, sueltaUsar, downloadMonthInvoices, ivaVentasMes, ivaLiquidarMes, comisionesMes, libroIngresos, libroGastos, libroBienesInversion, resumenAño, registroJornada, impuestoMes, resultadoAntesImpMes, resultadoMes, pagoACuentaTrimestre, calcNomina, retencionIrpfTrabajador, renderBC, setBcTab, bcGuardarSaldo, bcMesDatos, bcAgregar, bcPeriodo, facturacionNetaMes, ivaVentasMes, ivaLiquidarQTD, iva303TrimestreAPagar, perdidasCompensables, baseAnualEstimada, optsImpuesto, tipoImpuestoAño, totalVariablesNetoMes, retDividendosMes, comisionesMes, capexCuotaMes, variablesMes};
   // GE se expone como objeto global (window.GE) para que los onclick="GE.x()"
   // del HTML funcionen — pero eso también significa que cualquiera con la
   // consola del navegador puede llamar GE.saveGF()/GE.deleteCapex()/etc.
@@ -5444,20 +5496,24 @@ function turnoHorarioLabel(t){
 // Contempla turnos partidos (dos franjas) y turnos que cruzan medianoche.
 function isEmployeeOnShiftNow(employeeId){
   if(empEnBaja(employeeId)) return false;   // de baja: no está de turno aunque quedara alguno puesto
-  const turno = (DB.turnos||[]).find(x => x.employeeId === employeeId && x.fecha === todayStr());
-  if(!turno || ['D','V','B'].includes(turno.tipo)) return false;
   const now = new Date();
   const nowMin = now.getHours()*60 + now.getMinutes();
-  const inRange = (entrada, salida) => {
-    if(!entrada || !salida) return false;
-    const [eh,em] = entrada.split(':').map(Number);
-    const [sh,sm] = salida.split(':').map(Number);
-    const e = eh*60+em, s = sh*60+sm;
-    return s > e ? (nowMin >= e && nowMin <= s) : (nowMin >= e || nowMin <= s);
+  // A las 00:30 quien trabaja es el turno de noche de AYER, no el de esta noche: se miraba solo el de hoy y el último pedido no encontraba repartidor (25/12).
+  const enTurno = (fecha, desfase) => {
+    const turno = (DB.turnos||[]).find(x => x.employeeId === employeeId && x.fecha === fecha);
+    if(!turno || ['D','V','B'].includes(turno.tipo)) return false;
+    const ahora = nowMin + desfase;
+    const inRange = (entrada, salida) => {
+      if(!entrada || !salida) return false;
+      const [eh,em] = entrada.split(':').map(Number);
+      const [sh,sm] = salida.split(':').map(Number);
+      const e = eh*60+em; let s = sh*60+sm;
+      if(s <= e) s += 1440;
+      return ahora >= e && ahora <= s;
+    };
+    return inRange(turno.entrada, turno.salida) || (turno.tipo === 'P' && inRange(turno.entrada2, turno.salida2));
   };
-  if(inRange(turno.entrada, turno.salida)) return true;
-  if(turno.tipo === 'P' && inRange(turno.entrada2, turno.salida2)) return true;
-  return false;
+  return enTurno(todayStr(), 0) || enTurno(diaAnteriorStr(todayStr()), 1440);
 }
 
 /* ============================================================
@@ -5479,6 +5535,24 @@ function horarioFijoDe(employeeId){
   return (DB.horariosFijos||[]).find(h => h.employeeId===employeeId && h.activo!==false) || null;
 }
 
+function vacacionesAprobadas(employeeId, fecha){ return (DB.vacationRequests||[]).some(r => r.employeeId===employeeId && r.status==='approved' && r.fromDate<=fecha && r.toDate>=fecha); }
+/* Dos aparatos que abren Horarios sin haberse sincronizado generan cada uno SU turno del mismo día (ids distintos) y la fusión conserva los dos: la persona
+   salía dos veces y con el doble de horas (25/12). Queda uno por persona y día, y siempre el mismo en todos los aparatos: el puesto a mano manda sobre el
+   automático y, a igualdad, el de id más bajo. Solo se quita uno AUTOMÁTICO: dos puestos a mano no se tocan, los decide el dueño. */
+function quitarTurnosRepetidos(){
+  const porDia = new Map(), fuera = new Set();
+  (DB.turnos||[]).forEach(x => {
+    if(!x) return;
+    const k = x.employeeId + '|' + x.fecha, y = porDia.get(k);
+    if(!y){ porDia.set(k, x); return; }
+    if(x.origen !== 'fijo' && y.origen !== 'fijo') return;
+    const xGana = x.origen !== 'fijo' ? true : y.origen !== 'fijo' ? false : x.id < y.id;
+    fuera.add(xGana ? y : x); if(xGana) porDia.set(k, x);
+  });
+  if(fuera.size) DB.turnos = DB.turnos.filter(x => !fuera.has(x));
+  return fuera.size > 0;
+}
+
 // Genera (si hace falta) los turnos que faltan por delante para TODOS los
 // empleados con horario fijo activo. Se llama cada vez que se abre
 // Horarios — barato si no hay nada que generar (generadoHasta ya cubre la
@@ -5486,9 +5560,10 @@ function horarioFijoDe(employeeId){
 // que nadie recuerde tocar nada cada 4 semanas.
 function generarTurnosFijos(){
   if(!DB.horariosFijos || !DB.horariosFijos.length) return;
+  const quitados = quitarTurnosRepetidos();
   const hoy = todayStr();
   const limite = addDaysStr(hoy, HORIZONTE_HORARIO_FIJO_DIAS);
-  let cambiado = false;
+  let cambiado = quitados;
   DB.horariosFijos.forEach(hf => {
     if(hf.activo===false) return;
     if(!DB.employees.some(e => e.id===hf.employeeId)) return; // empleado borrado, por si acaso
@@ -5500,7 +5575,10 @@ function generarTurnosFijos(){
       // origen): nunca se pisa — ver comentario del bloque de arriba.
       const yaExiste = (DB.turnos||[]).some(x => x.employeeId===hf.employeeId && x.fecha===cursor);
       const deBaja = empEnBaja(hf.employeeId, cursor);   // de baja ese día: el patrón no genera turno
-      if(patronDia && patronDia.tipo && !yaExiste && !deBaja){
+      if(!yaExiste && !deBaja && vacacionesAprobadas(hf.employeeId, cursor)){   // de vacaciones: el patrón no le pone turno de trabajo encima (25/12)
+        DB.turnos.push({id: genId(), employeeId: hf.employeeId, fecha: cursor, tipo: 'V', entrada: '', salida: ''});
+        cambiado = true;
+      } else if(patronDia && patronDia.tipo && !yaExiste && !deBaja){
         DB.turnos.push({
           id: genId(), employeeId: hf.employeeId, fecha: cursor,
           tipo: patronDia.tipo,
@@ -6179,7 +6257,7 @@ function prAtencionHtml(pulse){
     const to = DB.employees.find(e=>e.id===r.toEmployeeId);
     const turno = (DB.turnos||[]).find(x=>x.id===r.fromTurnoId);
     filas.push(`<div class="pr-aviso"><i class="ti ti-replace"></i>
-      <div class="pr-aviso-txt">${t('swap.ownerPendingLine').replace('${from}', escapeHtml(from?from.name:'?')).replace('${to}', escapeHtml(to?to.name:'?')).replace('${date}', escapeHtml(turno?turno.fecha:'?'))}</div>
+      <div class="pr-aviso-txt">${t('swap.ownerPendingLine').replace('${from}', escapeHtml(from?from.name:'?')).replace('${to}', escapeHtml(to?to.name:'?')).replace('${date}', escapeHtml(turno?fechaLegibleCorta(turno.fecha):'?'))}</div>
       <div class="pr-aviso-bt"><button type="button" class="btn btn-sm btn-fino is-on" onclick="ownerApproveTurnoSwap(${r.id}, true)">${t('common.accept')}</button><button type="button" class="btn btn-sm btn-fino" onclick="ownerApproveTurnoSwap(${r.id}, false)">${t('common.reject')}</button></div></div>`);
   });
   pulse.vacations.forEach(r => {
@@ -6839,6 +6917,7 @@ async function resetEmployeePin(id){
   e.pin = hashPin('1234', codigoNegocioParaPin());
   pinH3Borrar(e, 'pin');   // el H3 del PIN anterior ya no corresponde (el de fábrica se queda solo en H2)
   e.pinChanged = false;
+  pinFrenoOlvidar(pinFrenoIdEmpleado(e.name));   // con el PIN de fábrica recién puesto no tiene que esperar por los fallos de antes (en este aparato)
   logPersonalEvent('pinReset', {name: e.name});
   saveDB();
   showToast(t('msg.pinResetDone'));
@@ -6883,7 +6962,8 @@ function saveEmployee(id){
     // Si deja de repartir con pedidos ya asignados, esos pedidos se quedaban
     // "en camino" apuntando a alguien que ya no reparte — autoAssignRepartidor
     // solo se dispara al crear el pedido, nunca al cambiar la plantilla.
-    if(eraRepartidor && !esRepartidor) liberarPedidosDeRepartidor(id);
+    // Lo mismo si se le desactiva o entra de baja hoy (25/12): sus pedidos seguían a su nombre y nadie más los veía como libres.
+    if(eraRepartidor && (!esRepartidor || emp.active === false || empEnBaja(emp))) liberarPedidosDeRepartidor(id);
   } else {
     // Nuevo empleado: se asigna automáticamente al área desde la que se crea, siempre activo.
     DB.employees.push({id: genId(), name, rol, color, phone, email, canUnlockEdit, esRepartidor, vacationDaysPerYear, area: currentArea(), pin:hashPin('1234', codigoNegocioParaPin()), pinChanged:false, active:true, fechaAlta: todayStr()});
@@ -6932,7 +7012,7 @@ function reallyDeleteEmployee(id, pin){
   // el id de un empleado que ya no existe — sin efecto visible hoy, pero un
   // informe futuro que recorra DB.sales directamente encontraría un dato
   // huérfano en vez de "sin asignar".
-  (DB.sales||[]).forEach(s => { if(s.camareroId===id) s.camareroId = null; });
+  (DB.sales||[]).forEach(s => { if(s.camareroId===id){ s.camareroId = null; if(e0) s.camareroNombre = e0.name; } });   // quién lo vendió se conserva por nombre
   (DB.limpieza && DB.limpieza.tareas||[]).forEach(t => { if(t.responsableId===id) t.responsableId = null; });
   if(DB.limpieza){
     Object.keys(DB.limpieza).forEach(key => {
@@ -6972,8 +7052,11 @@ function fmtDuracion(hours){
   return `${h}h ${String(m).padStart(2,'0')}m`;
 }
 function getOpenFichaje(employeeId){
-  return (DB.fichajes||[]).find(f => f.employeeId===employeeId && !f.salida);
+  // Uno que se quedó sin salida (más de 16 h) ya no es «estar trabajando» (25/12): bloqueaba la entrada del día siguiente y, al pulsar «Salida» para poder
+  // fichar, se cerraba con la hora de hoy (25 h de golpe en la nómina). Queda como «sin salida» para que el propietario lo corrija.
+  return (DB.fichajes||[]).find(f => f.employeeId===employeeId && !f.salida && !fichajeOlvidado(f));
 }
+function fichajeOlvidado(f){ return !f.salida && !!f.entrada && (Date.now() - new Date(f.entrada).getTime()) > FICH_ABIERTO_MAX_H * 3600000; }
 // Un fichaje sin salida de más de 16 h NO cuenta horas «hasta ahora»: era un olvido de fichar la salida y sumaba días enteros a la nómina.
 const FICH_ABIERTO_MAX_H = 16;
 function fichajeHoras(f){
@@ -7001,6 +7084,8 @@ const JORNADA_MAX_SEGUIDA_H = 9;
 function checkDescansoWarning(employeeId){
   const fichajes = (DB.fichajes||[]).filter(f => f.employeeId===employeeId && f.salida).sort((a,b) => new Date(b.salida) - new Date(a.salida));
   if(!fichajes.length) return null;
+  // Las 12 h son entre JORNADAS: volver por la noche en un turno partido no es una jornada nueva (avisaba todos los días a medio equipo, 25/12).
+  if(fichajes[0].fecha === todayStr()) return null;
   const lastSalida = new Date(fichajes[0].salida);
   const gapH = (Date.now() - lastSalida) / 3600000;
   if(gapH < DESCANSO_MIN_ENTRE_JORNADAS_H) return t('hr.descanso.tooShort').replace('${h}', gapH.toFixed(1)).replace('${min}', DESCANSO_MIN_ENTRE_JORNADAS_H);
@@ -7057,6 +7142,7 @@ function openEmployeePersonalCard(employeeId){
   requestEmployeePersonalPin(employeeId);
 }
 let personalPendingPinEmployeeId = null;
+const PIN_CAMPO_PERSONAL = {campo: 'personal-pin-input', boton: 'personal-pin-btn', negocio: true, persona: () => { const e = DB.employees.find(x => x.id === personalPendingPinEmployeeId); return e ? pinFrenoIdEmpleado(e.name) : ''; }};
 function requestEmployeePersonalPin(employeeId){
   const e = DB.employees.find(x=>x.id===employeeId);
   if(!e) return;
@@ -7073,9 +7159,10 @@ function requestEmployeePersonalPin(employeeId){
     </div>
     <div class="modal-footer">
       <button class="btn" onclick="closeModal()">${t('common.cancel')}</button>
-      <button class="btn btn-primary" onclick="confirmEmployeePersonalPin()">${t('common.unlock')}</button>
+      <button class="btn btn-primary" id="personal-pin-btn" onclick="confirmEmployeePersonalPin()">${t('common.unlock')}</button>
     </div>
   `);
+  pinFrenoVigilar(PIN_CAMPO_PERSONAL);
   setTimeout(()=>document.getElementById('personal-pin-input')?.focus(), 50);
 }
 // Un PIN "coincide" si es el del propio empleado, o si es el PIN del negocio
@@ -7091,22 +7178,18 @@ function pinMatchesEmployeeOrBusiness(val, employee){
   if(pinDeEmpleadoCoincide(val, storedPin, codigoNegocioParaPin())) return true;
   return pinDeNegocioCoincide(val);
 }
-// Versión que PREFIERE el H3 (PBKDF2) y refuerza con él los PIN que aún solo tienen H2. La síncrona se mantiene para quien no puede esperar.
-async function pinEmpleadoONegocioAsync(val, employee){
-  if(employee.active === false) return {ok: false, propio: false};
+// El PIN del propio empleado (nunca el del negocio: ese lo mira pinProbar aparte, con su propio freno). PREFIERE el H3 (PBKDF2) y refuerza con él los PIN
+// que aún solo tienen H2. La síncrona se mantiene para quien no puede esperar.
+async function pinPropioCoincideAsync(val, employee){
+  if(!employee || employee.active === false) return false;
   const cod = codigoNegocioParaPin();
-  if(await pinCoincideAsync(val, employee, 'pin', cod, p => pinDeEmpleadoCoincide(p, employee.pin || '1234', cod), () => saveDB())) return {ok: true, propio: true};
-  return {ok: await pinDeNegocioCoincideAsync(val), propio: false};
-}
-async function pinMatchesEmployeeOrBusinessAsync(val, employee){
-  return (await pinEmpleadoONegocioAsync(val, employee)).ok;
+  return pinCoincideAsync(val, employee, 'pin', cod, p => pinDeEmpleadoCoincide(p, employee.pin || '1234', cod), () => saveDB());
 }
 async function confirmEmployeePersonalPin(){
   const e = DB.employees.find(x=>x.id===personalPendingPinEmployeeId);
   if(!e) return;
-  const val = document.getElementById('personal-pin-input').value;
-  const r = await pinEmpleadoONegocioAsync(val, e);
-  if(!r.ok){ showToast(t('msg.pinIncorrect')); return; }
+  const r = await pinProbar({...PIN_CAMPO_PERSONAL, negocio: e.active !== false, comprobar: val => pinPropioCoincideAsync(val, e)});
+  if(!r.ok){ if(!r.frenado && !r.ocupado) showToast(t('msg.pinIncorrectEmp'), 5000); return; }
   const wasOwnPin = r.propio;
   personalFicharAuthMethod = wasOwnPin ? 'self' : 'business_pin';
   if(!hasAnsweredMoodThisWeek(e.id)){ promptMoodCheckin(e.id); return; }
@@ -7189,7 +7272,7 @@ function openEmployeeFicharModal(employeeId){
       <div class="pr-fichar">
         <button type="button" class="btn btn-fino is-on" ${open?'disabled':''} onclick="quickFichaje(${e.id}, 'entrada')"><i class="ti ti-login"></i> ${t('hr2.clockIn')}</button>
         <button type="button" class="btn btn-fino is-off" ${!open?'disabled':''} onclick="quickFichaje(${e.id}, 'salida')"><i class="ti ti-logout"></i> ${t('hr2.clockOut')}</button>
-      </div>`}
+      </div>${fichOlvidoHtml(e.id)}`}
       <div class="st-resumen st-resumen-modal">
         ${celda(t('hr2.hoursThisWeek'), fmtDuracion(horasSemana))}
         ${celda(t('hr2.hoursThisMonth'), fmtDuracion(horasMes))}
@@ -7228,7 +7311,7 @@ function renderIncomingSwapRequestsHtml(employeeId){
         const from = DB.employees.find(x=>x.id===r.fromEmployeeId);
         const turno = (DB.turnos||[]).find(x=>x.id===r.fromTurnoId);
         return `<div class="pr-aviso"><i class="ti ti-replace"></i>
-          <div class="pr-aviso-txt">${t('swap.incomingLine').replace('${name}', escapeHtml(from?from.name:'?')).replace('${date}', escapeHtml(turno?turno.fecha:'?'))}</div>
+          <div class="pr-aviso-txt">${t('swap.incomingLine').replace('${name}', escapeHtml(from?from.name:'?')).replace('${date}', escapeHtml(turno?fechaLegibleCorta(turno.fecha):'?'))}</div>
           <div class="pr-aviso-bt"><button type="button" class="btn btn-sm btn-fino is-on" onclick="respondTurnoSwapRequest(${r.id}, true)">${t('common.accept')}</button><button type="button" class="btn btn-sm btn-fino" onclick="respondTurnoSwapRequest(${r.id}, false)">${t('common.reject')}</button></div>
         </div>`;
       }).join('')}
@@ -7308,8 +7391,16 @@ function ownerApproveTurnoSwap(requestId, approve){
     // tenía uno propio esa fecha — las horas de esa semana descuadraban en
     // silencio (la vista solo mostraba/contaba uno de los dos). Se bloquea
     // igual que saveTurno bloquearía esa misma colisión.
+    // El turno puede haberse borrado o cambiado de persona desde que se pidió: antes decía «aprobado» sin cambiar nada (o se lo quitaba a un tercero).
+    if(!turno || turno.employeeId !== r.fromEmployeeId){
+      r.status = 'rejected'; r.decidedAt = new Date().toISOString(); saveDB();
+      showToast(gl({es:'Ese turno ya no existe o ya no es suyo: la petición se cierra sin cambiar nada.', ca:'Aquest torn ja no existeix o ja no és seu: la petició es tanca sense canviar res.', en:'That shift no longer exists or is no longer theirs: the request is closed with no changes.'}), 5000);
+      renderHorariosTab();
+      return;
+    }
     if(turno){
-      const yaTieneOtro = (DB.turnos||[]).some(t2 => t2.id !== turno.id && t2.employeeId === r.toEmployeeId && t2.fecha === turno.fecha);
+      const otros = (DB.turnos||[]).filter(t2 => t2.id !== turno.id && t2.employeeId === r.toEmployeeId && t2.fecha === turno.fecha);
+      const yaTieneOtro = otros.some(t2 => t2.tipo !== 'D');   // quien libra ese día es justo quien puede cubrirlo: su «descanso» no es otro turno
       if(yaTieneOtro){
         showToast(t('swap.targetAlreadyHasShift'));
         return;
@@ -7318,7 +7409,11 @@ function ownerApproveTurnoSwap(requestId, approve){
         showToast(gl({es:'Esa persona está de baja ese día: no se le puede pasar el turno.', ca:'Aquesta persona està de baixa aquest dia: no se li pot passar el torn.', en:'That person is on leave that day: the shift cannot be passed to them.'}), 6000);
         return;
       }
-      turno.employeeId = r.toEmployeeId;
+      // El descanso de quien cubre pasa a quien cede el turno. Los dos días quedan sueltos del horario fijo: si no, al tocar el patrón de uno de los dos
+      // el cambio aprobado desaparecía.
+      otros.forEach(t2 => { t2.employeeId = r.fromEmployeeId; delete t2.origen; });
+      if(!otros.length && horarioFijoDe(r.fromEmployeeId)) DB.turnos.push({id: genId(), employeeId: r.fromEmployeeId, fecha: turno.fecha, tipo: 'D', entrada: '', salida: ''});
+      turno.employeeId = r.toEmployeeId; delete turno.origen;
     }
     r.status = 'approved';
   }else{
@@ -7408,11 +7503,18 @@ function submitVacationRequest(employeeId){
   if(!fromDate || !toDate || toDate < fromDate){ showToast(t('vacation.badRange')); return; }
   const summary = vacationAllowanceSummary(employeeId);
   if(summary){
-    const requested = vacationDaysBetween(fromDate, toDate);
-    if(requested > summary.remaining){
-      showToast(t('vacation.notEnoughDays').replace('${requested}', requested).replace('${remaining}', summary.remaining), 5000);
-      return;
+    // Cada año tiene sus días: en diciembre, pedir enero se comparaba con lo que quedaba de ESTE año y decía que no le quedaban (25/12).
+    for(let y = parseInt(fromDate.slice(0,4)); y <= parseInt(toDate.slice(0,4)); y++){
+      const desde = fromDate < y+'-01-01' ? y+'-01-01' : fromDate, hasta = toDate > y+'-12-31' ? y+'-12-31' : toDate;
+      const requested = vacationDaysBetween(desde, hasta), remaining = Math.max(0, summary.total - vacationDaysCommitted(employeeId, String(y), ['approved','pending']));
+      if(requested > remaining){
+        showToast(t('vacation.notEnoughDays').replace('${requested}', requested).replace('${remaining}', remaining) + (String(y) === todayStr().slice(0,4) ? '' : ' (' + y + ')'), 5000);
+        return;
+      }
     }
+  }
+  if((DB.vacationRequests||[]).some(r => r.employeeId===employeeId && ['pending','approved'].includes(r.status) && r.fromDate<=toDate && r.toDate>=fromDate)){
+    showToast(gl({es:'Ya tienes una petición que cubre alguno de esos días.', ca:'Ja tens una petició que cobreix algun d\'aquests dies.', en:'You already have a request covering some of those days.'}), 5000); return;
   }
   if(!DB.vacationRequests) DB.vacationRequests = [];
   DB.vacationRequests.push({id: genId(), employeeId, fromDate, toDate, notes, status:'pending', createdAt: new Date().toISOString()});
@@ -7435,21 +7537,18 @@ function cancelVacationRequest(requestId, employeeId){
 function ownerRespondVacationRequest(requestId, approve){
   if(!isOwnerSession()) return;
   const r = (DB.vacationRequests||[]).find(x=>x.id===requestId);
-  if(!r) return;
+  if(!r || r.status !== 'pending') return;   // ya respondida (dos toques, o desde otro aparato)
   if(approve){
     r.status = 'approved';
-    let d = new Date(r.fromDate);
-    const end = new Date(r.toDate);
-    while(d <= end){
-      const fecha = dateStr(d);
+    // De día en día sobre el TEXTO de la fecha: con horas, el cambio de hora de octubre dejaba el último día sin vacaciones (y salía «sin fichar»).
+    for(let fecha = r.fromDate; fecha <= r.toDate; fecha = addDaysStr(fecha, 1)){
       // Si ya tenía un turno de trabajo normal asignado ese día, se
       // convertía en un fantasma: la vacación quedaba "aprobada" pero el
       // cuadrante seguía esperando que fichara ese turno. Aquí se convierte
       // el turno existente a vacaciones en vez de dejarlo tal cual.
       const existente = (DB.turnos||[]).find(t2 => t2.employeeId===r.employeeId && t2.fecha===fecha);
-      if(existente) existente.tipo = 'V';
+      if(existente){ existente.tipo = 'V'; delete existente.origen; }   // suelto del horario fijo: cambiar el patrón después borraba las vacaciones aprobadas
       else DB.turnos.push({id: genId(), employeeId: r.employeeId, fecha, tipo:'V', entrada:'', salida:''});
-      d.setDate(d.getDate()+1);
     }
   }else{
     r.status = 'rejected';
@@ -7483,31 +7582,45 @@ function saveShiftHandoffNote(area, text){
   else { delete DB.shiftHandoffNotes[key]; delete DB.shiftHandoffNotes[shiftHandoffEstadoKey(area)]; }
   saveDB();
 }
+/* La nota que dejó el turno ANTERIOR (25/12). Se guardan por día y solo se leía la de HOY: lo que escribía el turno de noche al cerrar —el caso más normal— no lo
+   veía nunca nadie a la mañana siguiente. Se enseña la última de los 3 días de antes (por si en medio se cerró) hasta que alguien la marque como hecha. */
+function shiftHandoffAnterior(area){
+  for(let i = 1; i <= 3; i++){
+    const fecha = addDaysStr(todayStr(), -i), texto = getShiftHandoffNote(area, fecha);
+    if(texto) return shiftHandoffEstado(area, fecha).hecha ? null : {fecha, texto};
+  }
+  return null;
+}
+function shiftHandoffAnteriorHtml(area){
+  const n = shiftHandoffAnterior(area); if(!n) return '';
+  return `<div class="dp-nota-ant"><div class="es-tit">${escapeHtml(t('briefing.handoffLabel'))} · ${escapeHtml(fichFechaLegible(n.fecha))}</div><p>${escapeHtml(n.texto)}</p>${shiftHandoffEstadoHtml(area, n.fecha)}</div>`;
+}
 // que: 'leida' (la marca quien la lee) · 'hecha' (lo que pedía la nota ya está hecho) · 'pendiente' (deshace «hecha»).
-function shiftHandoffMarcar(area, que){
-  if(!getShiftHandoffNote(area)) return;
-  const e = shiftHandoffEstado(area), quien = (typeof currentActorName === 'function' ? currentActorName() : '') || '—', ahora = new Date().toISOString();
+function shiftHandoffMarcar(area, que, fecha){
+  if(!getShiftHandoffNote(area, fecha)) return;
+  const e = shiftHandoffEstado(area, fecha), quien = (typeof currentActorName === 'function' ? currentActorName() : '') || '—', ahora = new Date().toISOString();
   if(que === 'leida'){ if(e.leidas[quien]) return; e.leidas[quien] = ahora; }
   else if(que === 'hecha') e.hecha = {por: quien, ts: ahora};
   else if(que === 'pendiente') e.hecha = null;
   if(!e.hecha) delete e.hecha;
-  DB.shiftHandoffNotes[shiftHandoffEstadoKey(area)] = JSON.stringify(e);
+  DB.shiftHandoffNotes[shiftHandoffEstadoKey(area, fecha)] = JSON.stringify(e);
   saveDB();
-  const box = document.getElementById('dp-nota-estado'); if(box) box.outerHTML = shiftHandoffEstadoHtml(area);
+  const box = document.getElementById('dp-nota-estado' + (fecha || '')); if(box) box.outerHTML = shiftHandoffEstadoHtml(area, fecha);
 }
-function shiftHandoffEstadoHtml(area){
-  if(!getShiftHandoffNote(area)) return '<div id="dp-nota-estado"></div>';
-  const e = shiftHandoffEstado(area), hh = iso => new Date(iso).toTimeString().slice(0, 5);
+function shiftHandoffEstadoHtml(area, fecha){
+  if(!getShiftHandoffNote(area, fecha)) return '<div id="dp-nota-estado"></div>';
+  const deDia = fecha ? `,'${fecha}'` : '';
+  const e = shiftHandoffEstado(area, fecha), hh = iso => new Date(iso).toTimeString().slice(0, 5);
   const yo = (typeof currentActorName === 'function' ? currentActorName() : '') || '—';
   const leidas = Object.keys(e.leidas).map(n => `${escapeHtml(n)} ${hh(e.leidas[n])}`).join(' · ');
   const a = escapeJsAttr(area);
-  return `<div id="dp-nota-estado" class="dp-nota-estado">
+  return `<div id="dp-nota-estado${fecha || ''}" class="dp-nota-estado">
     <span class="dp-nota-et ${leidas ? 'is-leida' : ''}"><i class="ti ti-${leidas ? 'eye-check' : 'eye-off'}"></i> ${leidas ? escapeHtml(gl({es:'Leída por', ca:'Llegida per', en:'Read by'})) + ' ' + leidas : escapeHtml(gl({es:'Sin leer', ca:'Sense llegir', en:'Unread'}))}</span>
     <span class="dp-nota-et ${e.hecha ? 'is-hecha' : ''}"><i class="ti ti-${e.hecha ? 'circle-check' : 'circle-dashed'}"></i> ${e.hecha ? escapeHtml(gl({es:'Hecha por', ca:'Feta per', en:'Done by'})) + ' ' + escapeHtml(e.hecha.por) + ' ' + hh(e.hecha.ts) : escapeHtml(gl({es:'Pendiente', ca:'Pendent', en:'Pending'}))}</span>
     <span class="dp-nota-bt">
-      ${e.leidas[yo] ? '' : `<button type="button" class="btn btn-sm btn-fino" onclick="shiftHandoffMarcar('${a}','leida')"><i class="ti ti-eye-check"></i> ${escapeHtml(gl({es:'Marcar como leída', ca:'Marcar com a llegida', en:'Mark as read'}))}</button>`}
-      ${e.hecha ? `<button type="button" class="btn btn-sm btn-fino" onclick="shiftHandoffMarcar('${a}','pendiente')">${escapeHtml(gl({es:'Deshacer «hecha»', ca:'Desfer «feta»', en:'Undo "done"'}))}</button>`
-                : `<button type="button" class="btn btn-sm btn-fino is-on" onclick="shiftHandoffMarcar('${a}','hecha')"><i class="ti ti-check"></i> ${escapeHtml(gl({es:'Marcar como hecha', ca:'Marcar com a feta', en:'Mark as done'}))}</button>`}
+      ${e.leidas[yo] ? '' : `<button type="button" class="btn btn-sm btn-fino" onclick="shiftHandoffMarcar('${a}','leida'${deDia})"><i class="ti ti-eye-check"></i> ${escapeHtml(gl({es:'Marcar como leída', ca:'Marcar com a llegida', en:'Mark as read'}))}</button>`}
+      ${e.hecha ? `<button type="button" class="btn btn-sm btn-fino" onclick="shiftHandoffMarcar('${a}','pendiente'${deDia})">${escapeHtml(gl({es:'Deshacer «hecha»', ca:'Desfer «feta»', en:'Undo "done"'}))}</button>`
+                : `<button type="button" class="btn btn-sm btn-fino is-on" onclick="shiftHandoffMarcar('${a}','hecha'${deDia})"><i class="ti ti-check"></i> ${escapeHtml(gl({es:'Marcar como hecha', ca:'Marcar com a feta', en:'Mark as done'}))}</button>`}
     </span>
   </div>`;
 }
@@ -7525,8 +7638,10 @@ function showShiftBriefing(employeeId){
   const turnoLine = turno
     ? `${(SHIFT_TYPES[turno.tipo]||SHIFT_TYPES.C).label}${turno.entrada ? ` (${turno.entrada}${turno.salida?'–'+turno.salida:''})` : ''}`
     : t('briefing.noTurnoToday');
-  const tareasHoy = ((DB.limpieza||{}).tareas||[]).filter(lt => lt.tipo==='mensual' && lt.responsableId===employeeId && lt.diaMes===new Date().getDate() && (lt.zona||'cocina')===area);
+  const tareasHoy = ((DB.limpieza||{}).tareas||[]).filter(lt => lt.responsableId===employeeId && limpiezaTocaEseDia(lt, new Date()) && (lt.zona||'cocina')===area);
   const reservasHoy = area==='sala' ? DB.reservations.filter(r => r.date===today && (r.status==='confirmada'||r.status==='pendiente')).length : null;
+  const yoMismo = (typeof currentActorName === 'function' ? currentActorName() : '') || '—';
+  const anterior = shiftHandoffAnterior(area), sinLeer = anterior && !shiftHandoffEstado(area, anterior.fecha).leidas[yoMismo] ? anterior : null;
   const handoffNote = getShiftHandoffNote(area, today);
   const descansoWarning = checkDescansoWarning(employeeId);
   openModal(`
@@ -7540,9 +7655,10 @@ function showShiftBriefing(employeeId){
       ${tareasHoy.length ? `<div><i class="ti ti-spray" style="width:18px"></i> ${t('briefing.cleaningTasksLabel').replace('${n}', tareasHoy.length)}: ${tareasHoy.map(x=>escapeHtml(x.producto||x.area||'')).join(', ')}</div>` : ''}
     </div>
     ${descansoWarning ? `<div class="card owner-only" style="margin-top:10px;border:1px solid var(--red);background:var(--red-l)"><i class="ti ti-alert-triangle" style="color:var(--red)"></i> ${escapeHtml(descansoWarning)}</div>` : ''}
+    ${sinLeer ? `<div class="card" style="margin-top:10px;background:var(--brand-cream)"><strong><i class="ti ti-arrow-forward-up"></i> ${t('briefing.handoffLabel')} (${escapeHtml(fichFechaLegible(sinLeer.fecha))}):</strong><br>${escapeHtml(sinLeer.texto)}</div>` : ''}
     ${handoffNote ? `<div class="card" style="margin-top:10px;background:var(--brand-cream)"><strong><i class="ti ti-arrow-forward-up"></i> ${t('briefing.handoffLabel')}:</strong><br>${escapeHtml(handoffNote)}</div>` : ''}
     <div class="modal-footer">
-      <button class="btn btn-primary" onclick="${handoffNote ? `shiftHandoffMarcar('${escapeJsAttr(area)}','leida');` : ''}closeModal()">${t('common.understood')}</button>
+      <button class="btn btn-primary" onclick="${sinLeer ? `shiftHandoffMarcar('${escapeJsAttr(area)}','leida','${sinLeer.fecha}');` : ''}${handoffNote ? `shiftHandoffMarcar('${escapeJsAttr(area)}','leida');` : ''}closeModal()">${t('common.understood')}</button>
     </div>
   `);
 }
@@ -7576,12 +7692,14 @@ function openFichajeHistoryModal(employeeId){
               const turno = turnoForDate(employeeId, f.fecha);
               const planned = turno ? turnoHours(turno) : null;
               const actual = f.salida ? fichajeHoras(f) : null;
-              const mismatch = planned!=null && actual!=null && Math.abs(actual-planned) > FICHAJE_TURNO_MISMATCH_THRESHOLD;
+              // Lo previsto es del DÍA: con turno partido se compara la suma de los dos fichajes, no cada mitad con el total.
+              const delDia = (DB.fichajes||[]).filter(x => x.employeeId===employeeId && x.fecha===f.fecha), sumaDia = delDia.every(x => x.salida) ? delDia.reduce((a,x) => a + fichajeHoras(x), 0) : null;
+              const mismatch = planned!=null && sumaDia!=null && Math.abs(sumaDia-planned) > FICHAJE_TURNO_MISMATCH_THRESHOLD;
               return `
               <tr>
                 <td>${escapeHtml(f.fecha)}</td>
                 <td>${fmtHora(f.entrada)}</td>
-                <td>${f.salida ? fmtHora(f.salida) : `<span class="badge badge-green">${t('hr2.inProgress')}</span>`}</td>
+                <td>${f.salida ? fmtHora(f.salida) : fichajeOlvidado(f) ? `<span class="badge badge-red">${escapeHtml(gl({es:'Sin salida', ca:'Sense sortida', en:'No clock-out'}))}</span>` : `<span class="badge badge-green">${t('hr2.inProgress')}</span>`}</td>
                 <td style="${mismatch?'color:var(--red);font-weight:700':''}">${actual!=null ? fmtDuracion(actual) : '—'}${mismatch?` <i class="ti ti-alert-triangle" title="${t('hr2.shiftMismatch')}"></i>`:''}</td>
                 <td style="color:var(--muted)">${planned!=null ? fmtDuracion(planned) : '—'}</td>
                 <td class="actions-cell"><button class="btn btn-sm btn-icon" title="${t('hr2.fixClockInTitle')}" onclick="requestFichajeEditPin(${f.id})"><i class="ti ti-lock-edit"></i></button></td>
@@ -7602,6 +7720,7 @@ function openFichajeHistoryModal(employeeId){
 // el modo edición esté ya desbloqueado): evita que un empleado se "añada"
 // horas de más aunque tenga el dispositivo en la mano.
 let fichajePendingEditId = null;
+const PIN_CAMPO_FICHAJE = {campo: 'fichaje-edit-pin-input', boton: 'fichaje-edit-pin-btn', negocio: true};
 function requestFichajeEditPin(fichajeId){
   fichajePendingEditId = fichajeId;
   openModal(`
@@ -7616,20 +7735,17 @@ function requestFichajeEditPin(fichajeId){
     </div>
     <div class="modal-footer">
       <button class="btn" onclick="openFichajeHistoryModal(${(DB.fichajes||[]).find(x=>x.id===fichajeId)?.employeeId})">${t('common.cancel')}</button>
-      <button class="btn btn-primary" onclick="confirmFichajeEditPin()">${t('common.unlock')}</button>
+      <button class="btn btn-primary" id="fichaje-edit-pin-btn" onclick="confirmFichajeEditPin()">${t('common.unlock')}</button>
     </div>
   `);
+  pinFrenoVigilar(PIN_CAMPO_FICHAJE);
   setTimeout(()=>document.getElementById('fichaje-edit-pin-input')?.focus(), 50);
 }
 async function confirmFichajeEditPin(){
   const f = (DB.fichajes||[]).find(x=>x.id===fichajePendingEditId);
   if(!f) return;
-  const val = document.getElementById('fichaje-edit-pin-input').value;
-  const match = await pinDeNegocioCoincideAsync(val);
-  if(!match){
-    showToast(t('msg.pinIncorrect'));
-    return;
-  }
+  const r = await pinProbar(PIN_CAMPO_FICHAJE);
+  if(!r.ok){ if(!r.frenado && !r.ocupado) showToast(t('msg.pinIncorrect')); return; }
   openEditFichajeModal(fichajePendingEditId);
 }
 function openEditFichajeModal(fichajeId){
@@ -7658,6 +7774,7 @@ function saveEditedFichaje(fichajeId){
   const entradaVal = document.getElementById('edit-fichaje-entrada').value;
   const salidaVal = document.getElementById('edit-fichaje-salida').value;
   if(!entradaVal || !salidaVal){ showToast(t('msg.indicateBothTimes')); return; }
+  if(typeof geIsDateClosed === 'function' && geIsDateClosed(f.fecha)){ showToast(t('hr.te.monthClosedError')); return; }   // misma regla que en la pestaña Fichajes
   const entradaDate = new Date(`${f.fecha}T${entradaVal}:00`);
   let salidaDate = new Date(`${f.fecha}T${salidaVal}:00`);
   // Turno de noche (entrada 23:00, salida 06:00): si la hora de salida es
@@ -7674,6 +7791,7 @@ function saveEditedFichaje(fichajeId){
   f.editado = new Date().toISOString();
   // GG-023: la global `loggedEmployeeId` no existe; quien es el empleado de la sesión lo dice loggedInEmployeeId().
   f.editadoPor = (typeof loggedInEmployeeId === 'function' && loggedInEmployeeId() != null) ? loggedInEmployeeId() : 'owner';
+  (f.historial = f.historial || []).push({ts: f.editado, por: f.editadoPor, antes: {entrada: f.entrada || null, salida: f.salida || null}, despues: {entrada: entradaDate.toISOString(), salida: salidaDate.toISOString()}, motivo: 'otro', nota: gl({es:'Corregido desde su ficha', ca:'Corregit des de la seva fitxa', en:'Corrected from their file'})});
   f.entrada = entradaDate.toISOString();
   f.salida = salidaDate.toISOString();
   saveDB();
@@ -7844,18 +7962,6 @@ function doFichaje(employeeId, action){
   }
   saveDB();
   closeModal();
-  // Si este fichaje de entrada venía de la pantalla de bloqueo (fichar para
-  // entrar en Cocina/Sala), retomamos la navegación pendiente en vez de
-  // simplemente refrescar la pestaña de Personal (que puede ni existir
-  // todavía, si aún no se había llegado a entrar en la carpeta).
-  if(action === 'entrada' && typeof fichaGatePendingView !== 'undefined' && fichaGatePendingView){
-    const resumeView = fichaGatePendingView;
-    fichaGatePendingView = null;
-    showToast(descansoWarning || t('msg.clockInRegistered'));
-    navigate(resumeView);
-    showShiftBriefing(employeeId);
-    return;
-  }
   renderHorariosTab();
   showToast(action === 'entrada' ? (descansoWarning || t('msg.clockInRegistered')) : t('msg.clockOutRegistered'));
   if(action === 'entrada') showShiftBriefing(employeeId);

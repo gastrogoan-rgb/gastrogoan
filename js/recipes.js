@@ -541,7 +541,7 @@ function esHojaDatos(){
   return escandalloHojaNueva || {name:'', ingredients:[], isBase: escandalloHoja.isBase, consumiblesPct:5, baseYield:1, baseUnit:'L'};
 }
 // Un decimal y coma, como el resto de cifras de la app (toFixed pintaba «28.0%»).
-function fmtPct1(v){ return (Number(v) || 0).toLocaleString('es-ES', {minimumFractionDigits:1, maximumFractionDigits:1}); }
+function fmtPct1(v){ return fmtDecimales(v, 1, 1); }
 function esPrecioFinal(priceBase, ivaPct){ return ivaPct == null ? priceBase : priceBase * (1 + ivaPct/100); }
 
 function esPintarHoja(estado){
@@ -690,8 +690,8 @@ function esPintarExtra(){
   const id = escandalloHoja.id;
   const alergenos = new Set();
   recipeModalLines.forEach(line => {
-    const fuente = line.type === 'base' ? getRecipe(line.baseRecipeId) : getIngredient(line.ingredientId);
-    ((fuente && fuente.allergens) || []).forEach(a => alergenos.add(a));
+    const ing = line.type === 'base' ? null : getIngredient(line.ingredientId);
+    (line.type === 'base' ? allergensForRecipe(getRecipe(line.baseRecipeId)) : (ing && ing.allergens) || []).forEach(a => alergenos.add(a));
   });
   const enCartas = id ? cartaPlatosUsingRecipe(id) : [];
   const enPlatos = id && escandalloHoja.isBase ? recipesUsingBaseRecipe(id) : [];
@@ -1002,8 +1002,7 @@ async function saveRecipe(id){
   const allergenSet = new Set();
   ingredients.forEach(line => {
     if(line.type === 'base'){
-      const base = getRecipe(line.baseRecipeId);
-      (base && base.allergens || []).forEach(a => allergenSet.add(a));
+      allergensForRecipe(getRecipe(line.baseRecipeId)).forEach(a => allergenSet.add(a));   // los de hoy, no la foto de cuando se guardó la base
       return;
     }
     const ing = getIngredient(line.ingredientId);
@@ -1018,6 +1017,15 @@ async function saveRecipe(id){
     // checkbox está deshabilitado al editar uno existente) — así una
     // elaboración nunca puede acabar puesta a la venta como plato, ni
     // viceversa.
+    // Cambiar en qué se mide una elaboración (L → ml) afecta a su stock y a las recetas que la llevan: ver unidadFactor en finance.js.
+    const uAntes = r.baseUnit || 'L';
+    if(r.isBase && baseUnit !== uAntes){
+      const f = unidadFactor(uAntes, baseUnit), usan = DB.recipes.filter(x => x.id !== id && (x.ingredients || []).some(l => l.type === 'base' && l.baseRecipeId === id)), el = (DB.elaboraciones || []).find(e => e.recipeId === id);
+      if(f != null){
+        usan.forEach(x => x.ingredients.forEach(l => { if(l.type === 'base' && l.baseRecipeId === id) l.qty = redondeaCant(l.qty * f); }));
+        if(el){ el.qty = redondeaCant(el.qty * f); el.min = redondeaCant(el.min * f); }
+      } else if((usan.length || (el && (el.qty || el.min))) && !(await confirmModal(avisoUnidadNoConvertible(name, uAntes, baseUnit, usan)))) return false;
+    }
     Object.assign(r, {name, price, priceBase, deliverySupplement, ivaPct, comensales, consumiblesPct, category, ingredients, allergens:[...allergenSet], isBase: r.isBase, baseYield, baseUnit});
   }else{
     recipeId = genId();
@@ -1179,7 +1187,8 @@ function confirmDeleteRecipe(id){
     // vuelve con ella en vez de quedar perdida para siempre — antes se
     // borraba directamente sin pasar por la papelera en absoluto.
     const ficha0 = (DB.fichas||[]).find(f => f.recipeId === id);
-    const r0ForTrash = ficha0 ? {...r0, _trashedFicha: ficha0} : r0;
+    const r0ForTrash = {...r0, _uso: usosParaPapelera('recipe', id)};   // carta, elaboración y recetas donde se usaba
+    if(ficha0) r0ForTrash._trashedFicha = ficha0;
     moveToTrash('recipe', r0ForTrash);
     logAudit('delete', t('audit.deletedRecipe').replace('${name}', r0.name), 'critical');
   }
@@ -1536,6 +1545,9 @@ function recipeComputedAllergens(r, visited){
     if(line.type === 'base'){
       const base = getRecipe(line.baseRecipeId);
       recipeComputedAllergens(base, visited).forEach(a => allergenSet.add(a));
+      // Lo marcado A MANO en la ficha de la elaboración (el gluten de una masa comprada, la traza que avisa el proveedor) también lo lleva el plato que la usa:
+      // antes se quedaba en la ficha de la base y el plato salía sin ese alérgeno en la carta, la comanda y la lista de la inspección (25/12).
+      if(base){ const fb = (DB.fichas || []).find(f => f.recipeId === base.id); ((fb && fb.allergens) || []).forEach(a => allergenSet.add(a)); }
       return;
     }
     const ing = getIngredient(line.ingredientId);

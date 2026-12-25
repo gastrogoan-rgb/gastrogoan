@@ -9,8 +9,17 @@ PUERTO_WEB=8951
 limpiar(){
   [ -n "${PID_EMU:-}" ] && kill "$PID_EMU" 2>/dev/null
   [ -n "${PID_WEB:-}" ] && kill "$PID_WEB" 2>/dev/null
+  # 25/12: PID_EMU es el subshell; firebase seguía vivo y la pasada siguiente hablaba con el emulador viejo (sus datos y sus reglas) sin saberlo.
+  for i in 1 2 3 4 5 6 7 8; do
+    vivos=0
+    for p in $(pgrep -f "firebase"); do
+      [ "$(readlink "/proc/$p/cwd" 2>/dev/null)" = "$TRABAJO/emu" ] && { vivos=1; kill "$p" 2>/dev/null; }
+    done
+    [ $vivos = 0 ] && break; sleep 1
+  done
 }
 trap limpiar EXIT
+if curl -s --noproxy '*' -o /dev/null -m 3 "http://127.0.0.1:9000/" 2>/dev/null; then echo "❌ ya hay un emulador en el puerto 9000: ciérralo antes (si no, se probaría contra los datos y las reglas del otro)"; exit 1; fi
 
 mkdir -p "$TRABAJO"
 
@@ -19,7 +28,7 @@ if [ ! -x "$TRABAJO/fbtools/node_modules/.bin/firebase" ]; then
   echo "→ instalando firebase-tools…"
   mkdir -p "$TRABAJO/fbtools"
   echo '{"name":"fbtools","private":true,"version":"1.0.0"}' > "$TRABAJO/fbtools/package.json"
-  (cd "$TRABAJO/fbtools" && npm install firebase-tools >/dev/null 2>&1)
+  (cd "$TRABAJO/fbtools" && npm install firebase-tools@15 >/dev/null 2>&1)
 fi
 if [ ! -f "$TRABAJO/sdk/node_modules/firebase/firebase-app-compat.js" ]; then
   echo "→ bajando el SDK de Firebase desde npm…"
@@ -119,7 +128,7 @@ echo "→ levantando los emuladores…"
     --only database,auth --project demo-gastrogoan > "$TRABAJO/emu.log" 2>&1 ) &
 PID_EMU=$!
 
-( cd "$RAIZ" && python3 -m http.server "$PUERTO_WEB" >/dev/null 2>&1 ) &
+( cd "$RAIZ" && exec python3 -m http.server "$PUERTO_WEB" >/dev/null 2>&1 ) &
 PID_WEB=$!
 
 for i in $(seq 1 30); do

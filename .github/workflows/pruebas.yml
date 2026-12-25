@@ -18,6 +18,8 @@ name: Pruebas
 on:
   push:
     branches: ['**']
+    # el taller de imágenes de la web y los documentos no tocan la app
+    paths-ignore: ['rodaje/**', 'docs/**']
   pull_request:
   workflow_dispatch:
 
@@ -30,7 +32,8 @@ concurrency:
 jobs:
   bateria:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # 25/12: con 400 pruebas la batería roza los 30 minutos y GitHub la cortaba a medias («cancelled»): main llevaba días en rojo sin un fallo de la app.
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
 
@@ -51,7 +54,7 @@ jobs:
       - name: Instalar dependencias
         run: |
           npm install --no-audit --no-fund
-          pip install fonttools brotli
+          pip install fonttools brotli pyyaml   # pyyaml: test/failover-dns.mjs valida los cloud-init
 
       # Las 84 pruebas llevan la ruta del navegador escrita a mano
       # (/opt/pw-browsers/chromium-1194/...), que es donde vive en el

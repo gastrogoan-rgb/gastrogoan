@@ -46,6 +46,7 @@ function rvTabsHtml(){
 
 function renderReservas(){
   markReservasSeen();
+  if(repararSenalesAMano()) saveDB();
   const searchInput = document.getElementById('reservas-search-input');
   const fila = document.getElementById('reservas-tabs-row');
   if(fila){ fila.innerHTML = rvTabsHtml(); }
@@ -134,13 +135,15 @@ function renderReservasPendingOnline(){
 }
 
 // «Mañana tienen reserva y aún no se les ha recordado»: una fila por reserva, con su botón.
+// Solo las CONFIRMADAS (25/12): el mensaje dice «te recordamos tu reserva… ¡Te esperamos!». Mandárselo a quien todavía no tiene la reserva aceptada
+// era confirmársela sin querer. Las pendientes ya salen arriba, en las solicitudes por confirmar.
 function renderReservasRemindersDue(){
   const box = document.getElementById('reservas-reminders-due');
   if(!box) return;
-  const tomorrowDate = dateStr(new Date(Date.now() + 86400000));
+  const tomorrowDate = addDaysStr(todayStr(), 1);
   const due = DB.reservations.filter(r =>
     r.date === tomorrowDate && !r.reminderSentAt && !r.llegada &&
-    (r.status === 'confirmada' || r.status === 'pendiente') && rvTelefono(r));
+    r.status === 'confirmada' && rvTelefono(r));
   if(!due.length){ box.innerHTML = ''; return; }
   box.innerHTML = `
     <section class="rv-bandeja">

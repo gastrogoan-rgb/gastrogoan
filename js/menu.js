@@ -339,6 +339,18 @@ function getTurnosForDate(dateStr){
 
 // Índice del turno (0,1,...) al que pertenece una hora dada, o null si no
 // hay horario configurado o la hora no encaja en ningún turno.
+/* Los tramos de HOY en minutos desde las 00:00 de hoy, contando la madrugada (25/12): un turno 20:00–01:30 acaba en el minuto 1530, y el de ANOCHE sigue
+   aquí como {ini:-240, fin:90}. Lo usan el aviso de última hora del TPV y el de cierre de caja pendiente. */
+function tramosDeHoyEnMinutos(){
+  const hoy = todayStr(), min = tr => { const a = timeStrToMinutes(tr.abre), c = timeStrToMinutes(tr.cierra); return {ini:a, fin: c <= a ? c + 1440 : c}; };
+  const deAnoche = (getTurnosForDate(diaAnteriorStr(hoy)) || []).map(min).filter(x => x.fin > 1440).map(x => ({ini: x.ini - 1440, fin: x.fin - 1440, deAnoche:true}));
+  return [...deAnoche, ...(getTurnosForDate(hoy) || []).map(min)];
+}
+// ¿Se puede reservar a esa hora? false = ese día está cerrado o la hora cae fuera de sus turnos. Sin horario puesto, sí.
+function horaDentroDeHorario(dateStr, time){
+  const turnos = getTurnosForDate(dateStr);
+  return turnos === null || getTurnoIndexForTime(dateStr, time) !== null;
+}
 function getTurnoIndexForTime(dateStr, time){
   const turnos = getTurnosForDate(dateStr);
   if(!turnos || !turnos.length) return null;
@@ -1623,6 +1635,7 @@ function backToMenuList(){
   ggGuardarSiHaceFalta(() => { menuEdit = null; menuBase = ''; renderMenu(); });
 }
 async function deleteMenu(id){
+  if(!isOwnerSession() && !editUnlocked) return;   // como deleteCarta
   if(!(await confirmModal(t('msg.confirmDeleteMenu')))) return;
   DB.menus = DB.menus.filter(m=>m.id!==id);
   DB.activeMenuIds = (DB.activeMenuIds||[]).filter(mid=>mid!==id);
@@ -1637,6 +1650,7 @@ function updateMenuFinalPriceDisplay(){
   document.getElementById('menu-f-precio-final').textContent = fmtMoney(base * (1 + iva/100));
 }
 function saveMenu(){
+  if(!isOwnerSession() && !editUnlocked) return false;   // como saveCarta
   const nombre = document.getElementById('menu-f-nombre').value.trim();
   if(!nombre){ showToast(t('msg.menuNameRequired')); return false; }
   const precioBaseStr = document.getElementById('menu-f-precio-base').value;

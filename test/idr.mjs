@@ -253,11 +253,13 @@ await caso('El coste lo pone la app aunque el modelo diga otra cosa', async ()=>
     c.mensajes = [{r:'yo', t:'Un plato con bacalao'}]; saveDB();
     await idrCrearPlatoReal(c.id);
     const receta = DB.recipes.find(x => x.id === idrCreacion(c.id).recipeId);
-    return {coste: recipeCost(receta), precio: receta.price};
+    return {coste: recipeCost(receta), precio: receta.price, base: receta.priceBase};
   });
   // 100*0,022 = 2,20 · +5% = 2,31 — y NO el 0,5 que decía el modelo
   assert.ok(Math.abs(r.coste - 2.31) < 0.001, `debería mandar el escandallo, salió ${r.coste}`);
-  assert.equal(r.precio, 18, 'el precio de venta es el que fijó el hostelero en el encargo, no el del modelo');
+  // El encargo pide el precio SIN IVA: en carta son 18 € + 10 % = 19,80 €. (Antes se ponía a 18 € con el IVA dentro: se regalaba el impuesto.)
+  assert.equal(r.base, 18, 'el precio sin IVA es el que fijó el hostelero en el encargo, no el del modelo');
+  assert.equal(r.precio, 19.8, 'y el de carta lleva el IVA encima');
   return 'manda el escandallo, no el modelo';
 });
 
@@ -520,7 +522,7 @@ await caso('Avisa si la carta pide más trabajo del que el equipo puede sacar', 
 
 await caso('La ingeniería de menú se calcula con SUS ventas, o calla', async ()=>{
   const r = await page.evaluate(()=>{
-    DB.ventas = [];
+    DB.sales = [];
     const sinDatos = idrIngenieriaMenu();
     // 60 ventas: un plato que se vende y deja, otro que se vende y no deja,
     // otro que deja pero no se vende, y un perro.
@@ -531,16 +533,26 @@ await caso('La ingeniería de menú se calcula con SUS ventas, o calla', async (
       if(i%2===0) l.push({name:'Caballo', qty:3, price:10, costeUnitario:7, bebida:false});
       if(i%20===0) l.push({name:'Puzle', qty:1, price:30, costeUnitario:5, bebida:false});
       if(i%25===0) l.push({name:'Perro', qty:1, price:8, costeUnitario:7, bebida:false});
-      items.push({id:i, date:'2026-08-01', items:l});
+      l.forEach(x => { x.ivaPct = 10; x.recipeId = 1; });
+      items.push({id:i, date:todayStr(), total:1, items:l});
     }
-    DB.ventas = items;
+    // Un plato sin escandallo no puede salir como «el más rentable», y una venta anulada no cuenta.
+    for(let i=0;i<10;i++) items.push({id:500+i, date:todayStr(), total:1, items:[{name:'Sin escandallo', qty:3, price:50, ivaPct:10}]});
+    for(let i=0;i<10;i++) items.push({id:600+i, date:todayStr(), total:1, status:'anulada', items:[{name:'Anulado', qty:3, price:20, costeUnitario:4, recipeId:1, ivaPct:10}]});
+    DB.sales = items;
     const g = idrIngenieriaMenu();
-    return {sinDatos, g, texto: idrIngenieriaTexto()};
+    const out = {sinDatos, g, texto: idrIngenieriaTexto(), todo: JSON.stringify(g), masVendidos: idrVentasTexto(),
+      dueno: plan360IngenieriaCarta(parseInt(todayStr().slice(0,4)), parseInt(todayStr().slice(5,7)) - 1)};
+    return out;   // las ventas se quedan: el caso siguiente comprueba que llegan al asistente
   });
   assert.equal(r.sinDatos, null, 'sin ventas suficientes debe callar, no inventar');
   assert.ok(r.g.estrella.includes('Estrella'), `estrellas: ${JSON.stringify(r.g)}`);
   assert.ok(r.g.puzle.includes('Puzle') || r.g.perro.includes('Puzle'), 'el puzle no se vende');
   assert.ok(r.texto.includes('Estrellas'));
+  assert.ok(!r.todo.includes('Sin escandallo'), 'un plato sin coste conocido no se clasifica');
+  assert.ok(!r.todo.includes('Anulado') && !r.masVendidos.includes('Anulado'), 'lo anulado no cuenta');
+  assert.ok(/Más vendidos: Estrella/.test(r.masVendidos), 'y el asistente ve lo que se vende: ' + r.masVendidos);
+  assert.deepEqual(r.g.estrella, r.dueno.estrellas.map(p => p.nombre), 'el mismo criterio que el informe del propietario');
   return 'clasifica los 4 grupos con datos reales';
 });
 
@@ -627,10 +639,10 @@ await caso('Sin precio en el encargo, propone el PVP que cumple el objetivo', as
     c.mensajes = [{r:'yo', t:'Un plato con bacalao'}]; saveDB();
     await idrCrearPlatoReal(c.id);
     const receta = DB.recipes.find(x=>x.id===idrCreacion(c.id).recipeId);
-    return {precio: receta.price, coste: recipeCost(receta), fc: recipeCost(receta)/receta.price*100};
+    return {precio: receta.price, coste: recipeCost(receta), fc: recipeFoodCostPct(receta)};
   });
-  // 200*0,022 = 4,40 · +5% = 4,62 → PVP para el 30% = 15,40
-  assert.ok(Math.abs(r.precio - 15.4) < 0.001, `PVP sugerido: ${r.precio}`);
+  // 200*0,022 = 4,40 · +5% = 4,62 → 15,40 sin IVA para el 30% → 16,94 con IVA → 17,00 en carta
+  assert.ok(Math.abs(r.precio - 17) < 0.001, `PVP sugerido: ${r.precio}`);
   assert.ok(Math.abs(r.fc - 30) < 0.5, `el food cost resultante debería ser el objetivo, es ${r.fc}`);
   return `coste ${r.coste.toFixed(2)} € → PVP sugerido ${r.precio} € (30%)`;
 });
@@ -852,7 +864,7 @@ await caso('Cada rol ve lo suyo en I+D y solo lo suyo', async ()=>{
 /* ─── Un negocio recién dado de alta ─── */
 await caso('En un negocio vacío I+D no se rompe y guía qué hacer', async ()=>{
   const r = await page.evaluate(()=>{
-    DB.idr = {}; DB.ingredients = []; DB.recipes = []; DB.cartas = []; DB.ventas = [];
+    DB.idr = {}; DB.ingredients = []; DB.recipes = []; DB.cartas = []; DB.sales = [];
     localStorage.removeItem('gastrogoan_idr_key');
     document.body.classList.add('owner-session','edit-unlocked'); editUnlocked = true;
     currentArea = () => 'cocina';
@@ -1272,6 +1284,8 @@ await caso('Las cantidades se pasan a la unidad en que el negocio compra', async
   // meter el 120 tal cual daba 120 KG de queso en la ficha técnica.
   const r = await page.evaluate(()=>({
     quesoEnKg: idrConvertirCantidad(120, 'g', 'kg'),
+    aceitePesado: idrConvertirCantidad(120, 'g', 'L'),
+    lecheEnKg: idrConvertirCantidad(500, 'ml', 'kg'),
     aceiteEnL: idrConvertirCantidad(30, 'ml', 'L'),
     alReves: idrConvertirCantidad(0.2, 'kg', 'g'),
     mismaUnidad: idrConvertirCantidad(120, 'g', 'g'),
@@ -1283,6 +1297,8 @@ await caso('Las cantidades se pasan a la unidad en que el negocio compra', async
   }));
   assert.equal(r.quesoEnKg, 0.12, '120 g de queso son 0,12 kg');
   assert.equal(r.aceiteEnL, 0.03, '30 ml son 0,03 L');
+  assert.equal(r.aceitePesado, 0.12, '120 g de algo que se compra por litros son 0,12 L (1 g ≈ 1 ml), nunca 120 L');
+  assert.equal(r.lecheEnKg, 0.5, 'y 500 ml de algo que se compra por kilos, 0,5 kg');
   assert.equal(r.alReves, 200, '0,2 kg son 200 g');
   assert.equal(r.mismaUnidad, 120, 'misma unidad, mismo número');
   assert.equal(r.gramosSueltos, 0.2, '"gr" también vale');

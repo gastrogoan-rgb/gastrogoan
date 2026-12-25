@@ -82,6 +82,36 @@ await caso('P1-3 Escribir nombre/NIF/dirección rehace el texto del contrato sin
   assert.ok(!/________/.test(con.texto.replace(/\s+/g, ' ').split('3. Tarifas')[0]));
   assert.equal(con.boton, false);
 });
+await caso('P1-3b Solo firma el contrato el propietario: con la sesión de un empleado (aunque sepa el PIN de Gestión) no se firma', async () => {
+  const r = await page.evaluate(() => {
+    const antes = localStorage.getItem('gastrogoan_access_session');
+    localStorage.setItem('gastrogoan_access_session', JSON.stringify({type: 'employee', employeeId: 77, ts: Date.now()}));
+    const dueno = plan360EsOwner(); plan360SignContract(); const firmado = (DB.business.plan360Contract || {}).signedAt || null;
+    localStorage.setItem('gastrogoan_access_session', antes);
+    return {dueno, firmado, vuelve: plan360EsOwner()};
+  });
+  assert.deepEqual(r, {dueno: false, firmado: null, vuelve: true});
+});
+await caso('P1-3d Cuestionario: salir con «Atrás» sin pulsar «Guardar» no pierde lo escrito', async () => {
+  const r = await page.evaluate(() => { const c = DB.business.plan360Contract; plan360Donde = null; renderPlan360Questionnaire(); return {hay: !!document.getElementById('p360-intake-0-1'), c: !!c}; });
+  assert.ok(r.hay);
+  await page.click('#p360-intake-0-1'); await page.keyboard.type('Llenar los martes');
+  await page.evaluate(() => { document.activeElement.blur(); renderPlan360Intake(); });
+  assert.equal(await page.evaluate(() => DB.business.plan360Intake.sections[0].questions[1].a), 'Llenar los martes');
+  await page.evaluate(() => { DB.business.plan360Intake.sections[0].questions[1].a = ''; renderPlan360Contract(); });
+});
+await caso('P1-3c El ticket medio de una semana cuenta los pedidos de una plataforma uno a uno, no como un ticket', async () => {
+  const r = await page.evaluate(() => {
+    const antes = DB.sales, dias = Array.from({length: 7}, (_, i) => addDaysStr(todayStr(), -7 + i));
+    DB.sales = dias.map((d, i) => ({id: 'k' + i, date: d, time: '14:00', total: 40, items: [{name: 'Menú', qty: 1, price: 40, ivaPct: 10}], pagos: [], method: 'efectivo'}));
+    DB.sales.push({id: 'kp', date: dias[3], time: '22:00', total: 300, pedidosN: '10', origen: ORIGEN_PLATAFORMA_MANUAL, items: [{name: 'Plataforma', qty: 1, price: 300, ivaPct: 10}], method: 'plataforma'});
+    const esperado = 580 / DB.sales.reduce((s, v) => s + ventaNTickets(v), 0), k = plan360KpisRango(dias[0], dias[6]); DB.sales = antes;
+    return {n: Math.round(580 / esperado), k: JSON.stringify(k), esperado};
+  });
+  assert.equal(r.n, 17, 'la prueba no monta bien la plataforma: ' + r.n);
+  const v = Object.values(JSON.parse(r.k)).map(x => x && typeof x === 'object' ? x.valor ?? x.v : x).concat(Object.values(JSON.parse(r.k)));
+  assert.ok(v.some(x => typeof x === 'number' && Math.abs(x - r.esperado) < 0.02), r.k + ' esperado ' + r.esperado);
+});
 await caso('P1-3 La firma sale ya con nombre y NIF; una sola vez en todo el flujo', async () => {
   assert.equal(con.firmaN, 'Casa Paco SL'); assert.equal(con.firmaD, 'B12345678');
   await page.evaluate(() => { document.getElementById('p360-c-nombre').dispatchEvent(new Event('change')); plan360SignContract(); });

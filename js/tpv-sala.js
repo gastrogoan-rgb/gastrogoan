@@ -47,9 +47,10 @@ function tpvEstadoMesa(table){
 
 /* ── La franja de arriba ──────────────────────────────────────────────── */
 function renderTpvKpis(){
-  const todaySalesArr = DB.sales.filter(s => s.date === todayStr());
-  const todayTotal = todaySalesArr.reduce((sum, s) => sum + s.total, 0);
-  const ticketCount = todaySalesArr.length;
+  // Sin los tickets ANULADOS ni la propina (25/12): anular uno de 80 € dejaba «Ventas hoy» igual, y no cuadraba con el cierre ni con el Panel.
+  const todaySalesArr = activeSales().filter(s => s.date === todayStr());
+  const todayTotal = todaySalesArr.reduce((sum, s) => sum + ventaFacturada(s), 0);
+  const ticketCount = todaySalesArr.reduce((n, s) => n + ventaNTickets(s), 0);
   const avgTicket = ticketCount ? todayTotal / ticketCount : 0;
   const comandasEnCocina = DB.tpvOrders
     .filter(o => o.status !== 'pagada' && !o.cerrada)
@@ -404,7 +405,8 @@ function tpvCartaZonaHtml(order, carta){
   const q = pmSinTildes(tpvPlatoBusca.trim());
   if(q){
     const hallados = [];
-    secciones.forEach(sec => (sec.platos || []).filter(p => p.disponible !== false && pmSinTildes(tItem(p)).includes(q)).forEach(p => hallados.push([sec, p])));
+    // En TODAS las cartas activas (25/12), la abierta primero: buscar «caña» con la carta de comida delante no daba nada y había que cambiar de carta.
+    [carta, ...getActiveCartas().filter(c => c.id !== carta.id)].forEach(c => (c.secciones || []).forEach(sec => (sec.platos || []).filter(p => p.disponible !== false && pmSinTildes(tItem(p)).includes(q)).forEach(p => hallados.push([sec, p]))));
     return hallados.length
       ? `<div class="tp-platos">${hallados.map(([sec, p]) => tpvPlatoHtml(order, sec, p, true)).join('')}</div>`
       : `<div class="empty es-vacio"><i class="ti ti-search-off"></i>${escapeHtml(t('common.noResults'))}</div>`;
@@ -652,6 +654,7 @@ function renderTableOrderModal(orderId){
   if(!order){ closeModal(); renderTPV(); return; }
   // 2×1: al volver a la comanda se deshace lo materializado para cobrar (no si ya hay partes de una cuenta dividida pagadas)
   if(!(order.splitPayments || []).some(p => p.paid) && order.status !== 'pagada') tpvNxMDesmaterializar(order);
+  entEnvioTelefono(order);
   const table = order.tableId ? DB.tables.find(t => t.id === order.tableId) : null;
   const nombre = table ? orderTableDisplayName(order, table) : togoOrderLabel(order);
   const subtitulo = [table && order.pax ? `${order.pax} ${t('common.persAbbr')}` : '', order.clienteNombre || ''].filter(Boolean).join(' · ');
@@ -721,6 +724,9 @@ function renderTableOrderModal(orderId){
     selectorHtml = renderMenuSelectorInline(order, selectedMenu);
   } else if(selectedCarta){
     selectorHtml = renderCartaSelectorInline(order, selectedCarta);
+  } else {
+    // Sin ninguna carta activa (fuera de su horario, o negocio recién dado de alta) la zona de la carta quedaba en blanco, sin decir por qué (25/12).
+    selectorHtml = `<div class="empty es-vacio"><i class="ti ti-book-2"></i><strong>${escapeHtml(gl({es:'Ahora mismo no hay ninguna carta activa', ca:'Ara mateix no hi ha cap carta activa', en:'No menu is active right now'}))}</strong><small>${escapeHtml((DB.cartas || []).length ? gl({es:'Cada carta se enciende sola según el horario que tiene en Oferta.', ca:'Cada carta s\'encén sola segons l\'horari que té a Oferta.', en:'Each menu turns on by itself on the schedule set in Menus.'}) : gl({es:'Crea la primera en Cocina → Oferta.', ca:'Crea la primera a Cuina → Oferta.', en:'Create the first one in Kitchen → Menus.'}))}</small><button type="button" class="btn btn-fino btn-toque" onclick="openCartasActivasModal()">${escapeHtml(gl({es:'Ver cartas y horarios', ca:'Veure cartes i horaris', en:'See menus and schedules'}))}</button></div>`;
   }
   const comandaHtml = renderOrderComandaPanel(order);
 
@@ -802,9 +808,8 @@ function renderTpvToGo(tiposServicio){
   const toGoOrders = DB.tpvOrders.filter(o => o.status !== 'pagada' && o.status !== 'pendiente-online' && (o.tipo === 'takeaway' || o.tipo === 'delivery') && isTogoOrderVisibleNow(o));
   // Sin hora programada (ya) primero; el resto, por hora, para ver antes lo más urgente.
   toGoOrders.sort((a, b) => {
-    const ma = a.time ? (reservaTimeToMinutes(a.time) ?? 9999) : -1;
-    const mb = b.time ? (reservaTimeToMinutes(b.time) ?? 9999) : -1;
-    return ma - mb;
+    const m = o => o.time ? (minutesUntilScheduled(o.time, o.date) ?? 99999) : -99999;
+    return m(a) - m(b);
   });
   const pedidosOnlineOn = DB.business.pedidosOnlineActivos !== false;
   const pendingCount = getPendingOnlineOrders().length;
@@ -844,7 +849,7 @@ function tpvPedidoLineasHtml(o){
 }
 function tpvPedidoFichaHtml(o){
   const plat = o.tipo === 'delivery' && o.plataformaId ? (DB.business.deliveryPlatforms || []).find(p => p.id === o.plataformaId) : null;
-  const dueMins = o.time ? minutesUntilScheduled(o.time) : null;
+  const dueMins = o.time ? minutesUntilScheduled(o.time, o.date) : null;
   const urgente = dueMins !== null && dueMins <= 30;
   const esDel = o.tipo === 'delivery';
   const repartidor = esDel ? mesaRepartidorChipHtml(o.repartidorId, o.repartidorCourierId) : '';
@@ -933,13 +938,9 @@ function renderTpvPendingOnline(){
 // Aviso de «última hora»: si el turno cierra en menos de 30 minutos, se ve arriba del todo.
 function renderLastCallBanner(){
   try{
-    const horarioHoy = horarioDiaDe(todayStr());   // incluye cierres y horario especial de hoy
-    if(!horarioHoy || horarioHoy.abierto === false) return '';
-    const tramos = horarioHoy.modo === 'seguido' ? [horarioHoy.seguido] : (horarioHoy.turnos || []);
-    const toMin = hhmm => { const [h, m] = (hhmm || '').split(':').map(Number); return isNaN(h) ? null : h * 60 + (m || 0); };
-    const now = new Date();
-    const nowMin = now.getHours() * 60 + now.getMinutes();
-    const closingsSoon = tramos.map(tr => toMin(tr && tr.fin)).filter(fin => fin != null && fin - nowMin > 0 && fin - nowMin <= 30);
+    const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
+    // tramosDeHoyEnMinutos: con cierres, horario especial y turnos que pasan de medianoche (20:00–00:30 no avisaba nunca).
+    const closingsSoon = tramosDeHoyEnMinutos().map(x => x.fin).filter(fin => fin - nowMin > 0 && fin - nowMin <= 30);
     if(!closingsSoon.length) return '';
     const minsLeft = Math.min(...closingsSoon.map(fin => fin - nowMin));
     return `<div class="tp-lastcall" role="status"><i class="ti ti-clock-exclamation"></i><span>${escapeHtml(t('tpv.lastCall.msg').replace('${n}', minsLeft))}</span></div>`;

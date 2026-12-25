@@ -236,12 +236,12 @@ await caso('Anular lo apuntado = la regla de siempre: rectificativa, no se borra
     const g = DB.sales.find(s => esVentaPlataformaManual(s) && s.plataforma.id === 101);
     reallyCancelSale(g.id, null);
     const g2 = DB.sales.find(s => s.id === g.id);
-    const out = {status: g2.status, rect: !!g2.rectificativa, sigue: DB.sales.length, netas: geFacturacionNetaMes(y, m), com: geComisionesMes(y, m), ya: ventaPlataformaDelDia(101, todayStr())};
+    const out = {status: g2.status, rect: !!g2.rectificativa, sigue: DB.sales.length, netas: geFacturacionNetaMes(y, m), com: geComisionesMes(y, m), ya: ventaPlataformaDelDia(101, diaDePlataformasCierre())};
     // Volver a apuntarla el mismo día: venta NUEVA (la anulada conserva su rectificativa)
     openCashClosureModal();
     const e = document.getElementById('closure-platform-101'); e.value = '110'; e.dispatchEvent(new Event('input', {bubbles:true}));
     await performCashClosure();
-    const nueva = ventaPlataformaDelDia(101, todayStr());
+    const nueva = ventaPlataformaDelDia(101, diaDePlataformasCierre());
     out.nueva = nueva && nueva.id !== g.id && nueva.total === 110;
     out.netas2 = geFacturacionNetaMes(y, m);
     // El libro de emitidas: la original y su rectificativa (R5) se compensan

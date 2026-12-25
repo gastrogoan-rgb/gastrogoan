@@ -97,11 +97,12 @@ caso('sales y cashClosures tienen lápida (se archivan de verdad con borrado rea
   });
 });
 
-caso('Restaurar un backup fusiona las lápidas en vez de sustituirlas (no resucita borrados posteriores al backup)', () => {
-  const m = app.match(/function confirmRestoreBackup\(\)[\s\S]*?\n\}/);
-  assert.ok(m, 'no se encontró confirmRestoreBackup');
-  assert.ok(m[0].includes('lapidasFusionadas') && m[0].includes('parsed.borrados = lapidasFusionadas'),
-    'confirmRestoreBackup sustituye DB.borrados con el del backup sin fusionar — resucita cualquier borrado posterior a la fecha del backup al volver a sincronizar');
+caso('Restaurar un backup no sustituye las lápidas: lo que vuelve se apunta como vuelto, y se sube como un cambio más (25/12)', () => {
+  const m = app.match(/const COPIA_NO_TOCAR = new Set\(\[[\s\S]*?\]\);/);
+  assert.ok(m && m[0].includes("'borrados'") && m[0].includes("'license'") && m[0].includes("'tpvOrders'"), 'la copia no puede traer sus lápidas, su licencia ni sus mesas abiertas');
+  const f = app.match(/async function confirmRestoreBackup\(\)[\s\S]*?\n\}/);
+  assert.ok(f && f[0].includes('copiaFundir(DB, parsed)') && !f[0].includes('olvidarBaseSync'), 'restaurar sin la foto de lo sincronizado hace que la nube pise la copia');
+  assert.ok(core.includes('lapidaAnotarVuelta(mapa'), 'lo recuperado tiene que viajar como «ha vuelto» o los demás aparatos lo borran otra vez');
 });
 
 caso('Un plato de Carta sin escandallo (recipeId null) puede marcarse alérgenos a mano y llegan a APPCC y a la web pública', () => {

@@ -50,7 +50,7 @@ await caso('Catálogo de reglas: cada una con fuente, referencia y estado válid
 });
 await caso('Escala de CATALUÑA (estatal + autonómica, hecha a mano): 30.000 € → 5.718,25 € y 90.000 € → 29.656,25 € (la general daba 5.661 y 29.447)', async () => {
   const r = await page.evaluate(() => { const b = DB.business; const guardar = {...b}; Object.assign(b, {formaJuridica:'autonomo', regimenFiscal:'directa', modalidadDirecta:'simplificada', otrasRentasTitular:0, hijosTitular:0, inicioActividad20:false});
-    b.territorio = 'cataluna'; const cat = [irpfActividad(30000), irpfActividad(90000)]; b.territorio = 'general'; const gen = [irpfActividad(30000), irpfActividad(90000)];
+    b.territorio = 'cataluna'; const cat = [irpfActividad(30000, {año: 2025}), irpfActividad(90000, {año: 2025})]; b.territorio = 'general'; const gen = [irpfActividad(30000, {año: 2025}), irpfActividad(90000, {año: 2025})];
     Object.keys(b).forEach(k => delete b[k]); Object.assign(b, guardar); return {cat, gen}; });
   // 30.000: neto 28.500. Estatal 1.182,75 + 930 + 1.245 = 3.357,75; autonómica 1.187,50 + 1.187,50 + 1.040 = 3.415 → 6.772,75 − mínimo (527,25 + 527,25) = 5.718,25
   // 90.000: neto 88.000. Estatal 15.250,75; autonómica 15.460 → 30.710,75 − 1.054,50 = 29.656,25

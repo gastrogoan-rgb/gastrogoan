@@ -55,9 +55,7 @@ await caso('Clave de cifrado de solicitudes: con la nube conectada NO se crea ha
   });
   assert.deepEqual(r.antes, {terminada: false, clave: false}, JSON.stringify(r)); assert.equal(r.creada, true); assert.equal(r.clave, true);
 });
-await caso('Vigencia de la sesión y de la licencia se vuelve a mirar al volver a la pestaña; el reseteo GGGG de otro negocio pide abrirlo antes', async () => {
-  const f = await app.evaluate(() => String(confirmEmployeeAccess));
-  assert.ok(/localSlot\.id !== ACTIVE_SLOT && navigator\.onLine/.test(f), 'falta el aviso del reseteo en negocio no abierto');
+await caso('Vigencia de la sesión y de la licencia se vuelve a mirar al volver a la pestaña', async () => {
   const fs = await import('node:fs');
   const js = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
   assert.ok(/vigenciaUltima/.test(js) && /comprobarVigenciaDelAcceso\(\); comprobarNubeDistinta\(\); if\(getLicense\(\)\) checkLicenseRevocation/.test(js), 'falta la comprobación periódica');

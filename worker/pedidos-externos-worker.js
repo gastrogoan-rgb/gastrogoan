@@ -120,19 +120,32 @@ async function fbPlataforma(env, path) {
   return r.json();
 }
 
+/* La sesión anónima se guarda 50 minutos por negocio (dura una hora) en vez de crear una por pedido: Firebase limita las cuentas nuevas por hora y por IP,
+   y en una noche fuerte los pedidos habrían empezado a rechazarse («sin-sesion»). 25/12 */
+const _sesiones = new Map();
+async function sesionAnonima(publicId, apiKey) {
+  const s = _sesiones.get(publicId);
+  if (s && s.apiKey === apiKey && s.hasta > Date.now()) return s.idToken;
+  const alta = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${encodeURIComponent(apiKey)}`, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ returnSecureToken: true }),
+  });
+  const j = await alta.json().catch(() => ({}));
+  if (!alta.ok || !j.idToken) return '';
+  if (_sesiones.size > 500) _sesiones.clear();
+  _sesiones.set(publicId, { idToken: j.idToken, apiKey, hasta: Date.now() + 50 * 60000 });
+  return j.idToken;
+}
+
 // Entra en la nube del restaurante como sesión anónima (la misma que usa su web pública) y deja el pedido en el buzón.
 async function depositar(env, publicId, pedido) {
   const dest = await fbPlataforma(env, `gastrogoan/publicLookup/${publicId}`);
   if (!dest || !dest.apiKey || !dest.databaseURL) return { ok: false, motivo: 'negocio-desconocido' };
-  const alta = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${encodeURIComponent(dest.apiKey)}`, {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ returnSecureToken: true }),
-  });
-  const sesion = await alta.json();
-  if (!alta.ok || !sesion.idToken) return { ok: false, motivo: 'sin-sesion' };
-  const res = await fetch(`${dest.databaseURL}/gastrogoan/public/${publicId}/requests.json?auth=${sesion.idToken}`, {
+  const idToken = await sesionAnonima(publicId, dest.apiKey);
+  if (!idToken) return { ok: false, motivo: 'sin-sesion' };
+  const res = await fetch(`${dest.databaseURL}/gastrogoan/public/${publicId}/requests.json?auth=${idToken}`, {
     method: 'POST', body: JSON.stringify(pedido),
   });
-  if (!res.ok) return { ok: false, motivo: 'rechazado-' + res.status };
+  if (!res.ok) { if (res.status === 401) _sesiones.delete(publicId); return { ok: false, motivo: 'rechazado-' + res.status }; }
   return { ok: true };
 }
 

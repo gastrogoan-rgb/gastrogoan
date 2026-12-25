@@ -34,16 +34,7 @@ function dpReservasDia(ds){
 function dpVentasDia(ds){ return salesTotalForDate(ds); }
 // Ventas SIN IVA de un día: el IVA de cada línea (el suyo, o el de por defecto) y el descuento de la venta ya aplicados.
 function dpNetoDia(ds){
-  let neto = 0;
-  activeSales().filter(s => s.date === ds).forEach(s => {
-    const desc = parseFloat(s.descuentoPct) || 0;
-    (s.items || []).forEach(l => {
-      const bruto = (parseFloat(l.price) || 0) * (parseFloat(l.qty) || 0) * (1 - desc / 100);
-      const rate = l.ivaPct != null ? parseFloat(l.ivaPct) : parseFloat(ivaPorDefectoDe(l));
-      neto += bruto / (1 + (isFinite(rate) ? rate : 0) / 100);
-    });
-  });
-  return neto;
+  return activeSales().reduce((n, s) => s.date === ds ? n + ventaSinIva(s) : n, 0);
 }
 function dpGastosDia(ds){ return geGastosTotalForRange(ds, ds); }
 function dpResultadoDia(ds){ return dpNetoDia(ds) - dpGastosDia(ds); }
@@ -76,7 +67,7 @@ const DP_DEF = {
   reservas: {icono: 'ti-calendar-event', futuro: true, subeEsBueno: true,
     tit: () => gl({es: 'Reservas', ca: 'Reserves', en: 'Bookings'}),
     valor: ds => dpReservasDia(ds).covers,
-    txt: ds => { const r = dpReservasDia(ds); return r.covers + ' ' + gl({es: 'comensales', ca: 'comensals', en: 'guests'}) + ' · ' + r.n + ' ' + gl({es: 'reservas', ca: 'reserves', en: 'bookings'}); },
+    txt: ds => { const r = dpReservasDia(ds); return r.covers + ' ' + gl({es: 'comensales', ca: 'comensals', en: 'guests'}) + ' · ' + r.n + ' ' + (r.n === 1 ? gl({es: 'reserva', ca: 'reserva', en: 'booking'}) : gl({es: 'reservas', ca: 'reserves', en: 'bookings'})); },
     fmt: v => String(Math.round(v)), unidad: () => gl({es: 'comensales', ca: 'comensals', en: 'guests'})},
   ventas: {icono: 'ti-cash', subeEsBueno: true,
     tit: () => gl({es: 'Ventas', ca: 'Vendes', en: 'Sales'}), valor: dpVentasDia, fmt: fmtMoney},
@@ -109,12 +100,12 @@ function dpDatosMesesReservas(){
   (DB.reservations || []).forEach(r => { const k = (r.date || '').slice(0, 7); if(k) m[k] = (m[k] || 0) + 1; });
   return m;
 }
-function dpDelta(actual, previo, subeEsBueno){
+function dpDelta(actual, previo, subeEsBueno, frente){
   if(!(previo > 0) && !(previo < 0)) return '';
   const pct = (actual - previo) / Math.abs(previo) * 100;
   if(!isFinite(pct)) return '';
   const igual = Math.abs(pct) < 0.5, bueno = subeEsBueno ? pct >= 0 : pct <= 0;
-  return `<span class="dt-delta ${igual ? 'igual' : (bueno ? 'bien' : 'mal')}"><i class="ti ${igual ? 'ti-minus' : (pct >= 0 ? 'ti-arrow-up-right' : 'ti-arrow-down-right')}"></i> ${igual ? '0' : (pct >= 0 ? '+' : '') + dpNum(pct, 1)} %</span>`;
+  return `<span class="dt-delta ${igual ? 'igual' : (bueno ? 'bien' : 'mal')}"><i class="ti ${igual ? 'ti-minus' : (pct >= 0 ? 'ti-arrow-up-right' : 'ti-arrow-down-right')}"></i> ${igual ? '0' : (pct >= 0 ? '+' : '') + dpNum(pct, 1)} %${frente ? ` <small>${escapeHtml(frente)}</small>` : ''}</span>`;
 }
 function dpBadge(delta, etiqueta){
   if(delta === null || delta === undefined) return `<span class="badge badge-gray">${etiqueta}: —</span>`;
@@ -124,14 +115,14 @@ function dpBadge(delta, etiqueta){
 
 // ── Lo de HOY de cada bloque (la cifra grande y sus acompañantes) ─────────────────────────────────
 function dpHoyHtml(k){
-  const hoy = todayStr(), ayer = dateStr(new Date(Date.now() - 86400000)), semPas = dateStr(new Date(Date.now() - 7 * 86400000));
+  const hoy = todayStr(), ayer = addDaysStr(hoy, -1), semPas = addDaysStr(hoy, -7);
   const kpi = (et, val, extra) => `<div class="dp-k"><div class="dp-k-et">${et}</div><div class="dp-k-v">${val}</div>${extra ? `<div class="dp-k-s">${extra}</div>` : ''}</div>`;
   if(k === 'reservas'){
     const rs = (DB.reservations || []).filter(r => r.date === hoy && dpEstadosReserva.includes(r.status));
     const covers = rs.reduce((s, r) => s + (Number(r.people) || 0), 0);
     const llegados = rs.filter(r => r.llegada || r.status === 'completada').length;
     const porConfirmar = (DB.reservations || []).filter(r => r.date === hoy && r.status === 'pendiente').length;
-    const man = dpReservasDia(dateStr(new Date(Date.now() + 86400000)));
+    const man = dpReservasDia(addDaysStr(hoy, 1));
     return `<div class="dp-k-fila">
       ${kpi(gl({es: 'Reservas hoy', ca: 'Reserves avui', en: 'Bookings today'}), rs.length, man.n ? gl({es: 'Mañana: ' + man.n + ' · ' + man.covers + ' comensales', ca: 'Demà: ' + man.n + ' · ' + man.covers + ' comensals', en: 'Tomorrow: ' + man.n + ' · ' + man.covers + ' guests'}) : gl({es: 'Mañana: ninguna', ca: 'Demà: cap', en: 'Tomorrow: none'}))}
       ${kpi(gl({es: 'Comensales', ca: 'Comensals', en: 'Guests'}), covers, '')}
@@ -140,10 +131,12 @@ function dpHoyHtml(k){
     </div>`;
   }
   if(k === 'ventas'){
-    const hoyT = salesTotalForDate(hoy), ventas = activeSales().filter(s => s.date === hoy), n = ventas.length;
-    const dl = c => { const v = salesTotalForDate(c); return v > 0 ? (hoyT - v) / v * 100 : (hoyT > 0 ? null : 0); };
+    const hoyT = salesTotalForDate(hoy), ventas = activeSales().filter(s => s.date === hoy), n = ventas.reduce((k, x) => k + ventaNTickets(x), 0);
+    // Hoy aún no ha acabado: se compara con lo que se llevaba a ESTA HORA (25/12). Contra el día entero, a mediodía salía «−90 %» en rojo todos los días.
+    const minutos = x => { const d = new Date(x); return d.getHours() * 60 + d.getMinutes(); }, ahora = minutos(new Date());
+    const dl = c => { const v = activeSales().reduce((s, x) => x.date === c && !(x.createdAt && minutos(x.createdAt) > ahora) ? s + ventaFacturada(x) : s, 0); return v > 0 ? (hoyT - v) / v * 100 : (hoyT > 0 ? null : 0); };
     return `<div class="dp-k-fila">
-      ${kpi(gl({es: 'Ventas de hoy', ca: 'Vendes d\'avui', en: 'Today\'s sales'}), fmtMoney(hoyT), `${dpBadge(dl(ayer), gl({es: 'vs ayer', ca: 'vs ahir', en: 'vs yesterday'}))} ${dpBadge(dl(semPas), gl({es: 'vs sem. pasada', ca: 'vs set. passada', en: 'vs last week'}))}`)}
+      ${kpi(gl({es: 'Ventas de hoy', ca: 'Vendes d\'avui', en: 'Today\'s sales'}), fmtMoney(hoyT), `${dpBadge(dl(ayer), gl({es: 'vs ayer a esta hora', ca: 'vs ahir a aquesta hora', en: 'vs yesterday by now'}))} ${dpBadge(dl(semPas), gl({es: 'vs hace 7 días', ca: 'vs fa 7 dies', en: 'vs 7 days ago'}))}`)}
       ${kpi(gl({es: 'Tickets', ca: 'Tiquets', en: 'Tickets'}), n, '')}
       ${kpi(gl({es: 'Ticket medio', ca: 'Tiquet mitjà', en: 'Average ticket'}), fmtMoney(n ? hoyT / n : 0), '')}
     </div>`;
@@ -160,7 +153,7 @@ function dpHoyHtml(k){
   // resultado
   const neto = dpNetoDia(hoy), gas = dpGastosDia(hoy), res = neto - gas;
   return `<div class="dp-k-fila">
-    ${kpi(gl({es: 'Resultado de hoy', ca: 'Resultat d\'avui', en: 'Today\'s result'}), `<span class="${res >= 0 ? 'dp-ok' : 'dp-mal'}">${fmtMoney(res)}</span>`, neto > 0 ? gl({es: 'Margen ', ca: 'Marge ', en: 'Margin '}) + dpNum(res / neto * 100, 1) + ' %' : '')}
+    ${kpi(gl({es: 'Resultado de hoy', ca: 'Resultat d\'avui', en: 'Today\'s result'}), `<span class="${res >= 0 ? 'dp-bien' : 'dp-mal'}">${fmtMoney(res)}</span>`, neto > 0 ? gl({es: 'Margen ', ca: 'Marge ', en: 'Margin '}) + dpNum(res / neto * 100, 1) + ' %' : '')}
     ${kpi(gl({es: 'Ventas sin IVA', ca: 'Vendes sense IVA', en: 'Sales excl. VAT'}), fmtMoney(neto), '')}
     ${kpi(gl({es: 'Gastos del día', ca: 'Despeses del dia', en: 'Day expenses'}), fmtMoney(gas), '')}
   </div>`;
@@ -173,7 +166,13 @@ function dpBloqueHtml(k){
   const serie = dpSerie(k, r);
   const esCero = !serie.some(p => p.value !== 0);
   const total = serie.reduce((s, p) => s + p.value, 0);
-  const previo = r.prev.reduce((s, d) => s + def.valor(dpFecha(d)), 0);
+  /* Con el periodo a medias se compara lo cerrado (hasta ayer) con LOS MISMOS días del anterior (25/12): un martes salía «−80 %» en rojo porque se medían
+     dos días contra la semana pasada entera, y a principios de mes pasaba lo mismo con el mes. Las reservas miran la semana completa: también cuentan las que vienen. */
+  const aMedias = !def.futuro && r.dias.some(dpEsHoy), cerrados = aMedias ? serie.filter(p => !p.parcial).length : r.prev.length;
+  const previo = r.prev.slice(0, cerrados).reduce((s, d) => s + def.valor(dpFecha(d)), 0);
+  const comparado = aMedias ? serie.slice(0, cerrados).reduce((s, p) => s + p.value, 0) : total;
+  const frente = aMedias ? (st.modo === 'semana' ? gl({es: 'hasta ayer, vs mismos días de la semana anterior', ca: 'fins ahir, vs mateixos dies de la setmana anterior', en: 'to yesterday, vs same days last week'}) : gl({es: 'hasta ayer, vs mismos días del mes anterior', ca: 'fins ahir, vs mateixos dies del mes anterior', en: 'to yesterday, vs same days last month'}))
+    : (st.modo === 'semana' ? gl({es: 'vs semana anterior', ca: 'vs setmana anterior', en: 'vs previous week'}) : gl({es: 'vs mes anterior', ca: 'vs mes anterior', en: 'vs previous month'}));
   const conDatos = serie.filter(p => p.value !== 0);
   const mejor = serie.length ? serie.reduce((m, p) => (def.subeEsBueno === false ? p.value > m.value : p.value > m.value) ? p : m, serie[0]) : null;
   const dias = serie.length || 1;
@@ -199,7 +198,7 @@ function dpBloqueHtml(k){
     ${esCero ? `<div class="empty es-vacio dp-vacio"><i class="ti ${def.icono}"></i>${escapeHtml(gl({es: 'Nada registrado en este periodo.', ca: 'Res registrat en aquest període.', en: 'Nothing recorded in this period.'}))}</div>` : `
     <div class="dt-cab dp-resumen">
       <div class="dt-titular" data-dt-titular="${gid}"><b>${escapeHtml(k === 'reservas' ? total + ' ' + unidad : fmtV(total))}</b> <span>${escapeHtml(gl({es: 'total ', ca: 'total ', en: 'total '}) + (st.modo === 'semana' ? r.etiqueta : r.etiqueta))}</span></div>
-      ${dpDelta(total, previo, def.subeEsBueno)}
+      ${cerrados ? dpDelta(comparado, previo, def.subeEsBueno, frente) : ''}
     </div>
     <div class="dp-medias">
       <span><i class="ti ti-sum"></i> ${escapeHtml(gl({es: 'Media por día', ca: 'Mitjana per dia', en: 'Daily average'}))}: <b>${escapeHtml(k === 'reservas' ? dpNum(total / dias, 1) + ' ' + unidad : fmtV(total / dias))}</b></span>
@@ -231,23 +230,28 @@ function dpPyLHtml(st, r){
       ${pill(gl({es: 'Facturación', ca: 'Facturació', en: 'Revenue'}), fmtMoney(fact))}
       ${pill(gl({es: 'Compras y variables', ca: 'Compres i variables', en: 'Variable costs'}), fmtMoney(vars))}
       ${pill(gl({es: 'Personal y fijos', ca: 'Personal i fixos', en: 'Staff and fixed'}), fmtMoney(fij))}
-      ${pill(gl({es: 'Resultado', ca: 'Resultat', en: 'Result'}), fmtMoney(res), res >= 0 ? 'dp-ok' : 'dp-mal')}
+      ${pill(gl({es: 'Resultado', ca: 'Resultat', en: 'Result'}), fmtMoney(res), res >= 0 ? 'dp-bien' : 'dp-mal')}
     </div>
     <div class="dp-pyl-fila dp-pyl-ratios">
-      ${pill(gl({es: 'Margen', ca: 'Marge', en: 'Margin'}), margen == null ? '—' : dpNum(margen, 1) + ' %', margen != null && margen >= 0 ? 'dp-ok' : 'dp-mal')}
-      ${pill(gl({es: 'Food cost', ca: 'Food cost', en: 'Food cost'}) + ' (' + gl({es: 'objetivo', ca: 'objectiu', en: 'target'}) + ' ' + objFc + ' %)', fc == null ? '—' : dpNum(fc, 1) + ' %', fc != null && fc > objFc ? 'dp-mal' : 'dp-ok')}
-      ${pill(gl({es: 'Personal', ca: 'Personal', en: 'Staff'}), staff == null || !personal ? '—' : dpNum(staff, 1) + ' %', staff != null && staff > 30 ? 'dp-mal' : 'dp-ok')}
+      ${pill(gl({es: 'Margen', ca: 'Marge', en: 'Margin'}), margen == null ? '—' : dpNum(margen, 1) + ' %', margen != null && margen >= 0 ? 'dp-bien' : 'dp-mal')}
+      ${pill(gl({es: 'Food cost de tus recetas', ca: 'Food cost de les teves receptes', en: 'Food cost from your recipes'}) + ' (' + gl({es: 'objetivo', ca: 'objectiu', en: 'target'}) + ' ' + objFc + ' %)', fc == null ? '—' : dpNum(fc, 1) + ' %', fc != null && fc > objFc ? 'dp-mal' : 'dp-bien')}
+      ${pill(gl({es: 'Personal', ca: 'Personal', en: 'Staff'}), staff == null || !personal ? '—' : dpNum(staff, 1) + ' %', staff != null && staff > 30 ? 'dp-mal' : 'dp-bien')}
     </div>
   </div>`;
 }
-// Food cost medio del mes ponderado por unidades vendidas (mismo criterio de siempre); null si no se puede calcular.
+/* Food cost del mes SEGÚN LAS RECETAS: lo que cuesta lo vendido ÷ lo cobrado por ello sin IVA (25/12). Antes era la media de los porcentajes ponderada por
+   UNIDADES: un café al 5 % pesaba lo mismo que un entrecot al 40 % y la cifra salía más baja de lo que es (100 cafés de 1,50 € + 50 entrecots de 20 €: decía
+   17 %, son 35 %). El de Punto de equilibrio es otro: compras de producto ÷ ventas. Por eso cada uno lleva su apellido. null si no se puede calcular. */
 function dpFoodCostMes(y, m){
   const mesStr = y + '-' + dpMes2(m);
-  const unidades = {};
-  activeSales().filter(s => (s.date || '').startsWith(mesStr)).forEach(s => (s.items || []).forEach(it => { if(it.recipeId) unidades[it.recipeId] = (unidades[it.recipeId] || 0) + (it.qty || 1); }));
-  const pesos = (DB.recipes || []).map(r => ({pct: recipeFoodCostPct(r), u: unidades[r.id] || 0})).filter(e => isFinite(e.pct) && e.u > 0);
-  const tot = pesos.reduce((s, e) => s + e.u, 0);
-  return tot > 0 ? pesos.reduce((s, e) => s + e.pct * e.u, 0) / tot : null;
+  const coste = {}; (DB.recipes || []).forEach(r => { if(isFinite(recipeFoodCostPct(r))) coste[r.id] = recipeCost(r); });
+  let gastado = 0, cobrado = 0;
+  activeSales().filter(s => (s.date || '').startsWith(mesStr)).forEach(s => { const quita = 1 - (parseFloat(s.descuentoPct) || 0) / 100; (s.items || []).forEach(it => {
+    if(!it.recipeId || coste[it.recipeId] === undefined) return;
+    const q = parseFloat(it.qty) || 1, iva = it.ivaPct != null ? parseFloat(it.ivaPct) : parseFloat(ivaPorDefectoDe(it));
+    gastado += coste[it.recipeId] * q; cobrado += (parseFloat(it.price) || 0) * q * quita / (1 + (isFinite(iva) ? iva : 0) / 100);
+  }); });
+  return cobrado > 0 ? gastado / cobrado * 100 : null;
 }
 
 // ── Interacción de los bloques ──────────────────────────────────────────────────────────────────────
@@ -382,28 +386,30 @@ function dpAnalisisPintar(){
   const el = document.getElementById('dp-analisis'); if(!el) return;
   dpInicializar();
   const {anio: y, mes: m} = DP.analisis;
-  const ventas = dpVentasDelMes(y, m), total = ventas.reduce((s, x) => s + x.total, 0), n = ventas.length;
-  const ant = new Date(y, m - 1, 1), prevT = dpVentasDelMes(ant.getFullYear(), ant.getMonth()).reduce((s, x) => s + x.total, 0);
+  const ventas = dpVentasDelMes(y, m), total = ventas.reduce((s, x) => s + ventaFacturada(x), 0), n = ventas.reduce((k, x) => k + ventaNTickets(x), 0);
+  // El mes en curso se compara hasta ayer con los mismos días del anterior: contra el mes entero salía en rojo hasta el día 30.
+  const ant = new Date(y, m - 1, 1), hoyS = todayStr(), enCurso = hoyS.startsWith(y + '-' + dpMes2(m)), diaHoy = Number(hoyS.slice(8)), suma = (l, tope) => l.filter(x => !tope || Number((x.date || '').slice(8, 10)) < tope).reduce((s, x) => s + ventaFacturada(x), 0);
+  const prevT = suma(dpVentasDelMes(ant.getFullYear(), ant.getMonth()), enCurso ? diaHoy : 0), comparado = enCurso ? suma(ventas, diaHoy) : total;
   const dishKey = it => it.recipeId ? ('r' + it.recipeId) : ('m' + (it.name || ''));
   const prod = {}, marg = {};
-  ventas.forEach(s => (s.items || []).forEach(it => {
+  ventas.forEach(s => { const quita = 1 - (parseFloat(s.descuentoPct) || 0) / 100; (s.items || []).forEach(it => {
     const key = dishKey(it), q = it.qty || 1;
     if(!prod[key]) prod[key] = {name: it.name || '—', units: 0, revenue: 0};
     prod[key].units += q; prod[key].revenue += (it.price || 0) * q;
     const unitCost = it.recipeId ? costoUnitarioDeLinea(it) : 0;
     const rate = it.ivaPct != null ? parseFloat(it.ivaPct) : parseFloat(ivaPorDefectoDe(it));
     if(!marg[key]) marg[key] = {name: it.name || '—', margin: 0, hasCost: false};
-    marg[key].margin += ((it.price || 0) / (1 + rate / 100) - unitCost) * q;
+    marg[key].margin += ((it.price || 0) * quita / (1 + rate / 100) - unitCost) * q;   // con el descuento del ticket (25/12)
     if(it.recipeId) marg[key].hasCost = true;
-  }));
+  }); });
   const top = Object.values(prod).sort((a, b) => b.units - a.units).slice(0, 5);
   const topM = Object.values(marg).filter(v => v.hasCost).sort((a, b) => b.margin - a.margin).slice(0, 5);
   const porHora = new Array(24).fill(0);
-  ventas.forEach(s => { if(s.createdAt) porHora[new Date(s.createdAt).getHours()] += s.total; });
+  ventas.forEach(s => { if(s.createdAt) porHora[new Date(s.createdAt).getHours()] += ventaFacturada(s); });
   const iPico = porHora.indexOf(Math.max(...porHora));
   // Por día de la semana: total y media por día abierto (un lunes con ventas cuenta como un lunes).
   const dow = [0, 0, 0, 0, 0, 0, 0], diasDow = [new Set(), new Set(), new Set(), new Set(), new Set(), new Set(), new Set()];
-  ventas.forEach(s => { const d = new Date(s.date + 'T12:00:00'), i = (d.getDay() + 6) % 7; dow[i] += s.total; diasDow[i].add(s.date); });
+  ventas.forEach(s => { const d = new Date(s.date + 'T12:00:00'), i = (d.getDay() + 6) % 7; dow[i] += ventaFacturada(s); diasDow[i].add(s.date); });
   const media = dow.map((v, i) => diasDow[i].size ? v / diasDow[i].size : 0), maxMedia = Math.max(...media, 1), iMejor = media.indexOf(Math.max(...media));
   const filaTop = (v, valor) => `<tr class="dp-fila-click" onclick="goToEscandalloForDish('${escapeJsAttr(v.name)}')" title="${escapeHtml(t('title.viewTechSpec'))}"><td>${escapeHtml(v.name)}</td><td class="num"><b>${valor}</b></td></tr>`;
   const kpi = (et, v, ex) => `<div class="dp-k"><div class="dp-k-et">${et}</div><div class="dp-k-v">${v}</div>${ex ? `<div class="dp-k-s">${ex}</div>` : ''}</div>`;
@@ -413,7 +419,7 @@ function dpAnalisisPintar(){
     </div>
     ${!n ? `<div class="empty es-vacio dp-vacio"><i class="ti ti-chart-pie"></i>${escapeHtml(t('dash.noSalesRegistered'))}</div>` : `
     <div class="dp-k-fila">
-      ${kpi(escapeHtml(t('dash.periodTotal')), fmtMoney(total), dpDelta(total, prevT, true) + ' ' + escapeHtml(gl({es: 'vs mes anterior', ca: 'vs mes anterior', en: 'vs previous month'})))}
+      ${kpi(escapeHtml(t('dash.periodTotal')), fmtMoney(total), dpDelta(comparado, prevT, true) + ' ' + escapeHtml(enCurso ? gl({es: 'hasta ayer, vs mismos días del mes anterior', ca: 'fins ahir, vs mateixos dies del mes anterior', en: 'to yesterday, vs same days last month'}) : gl({es: 'vs mes anterior', ca: 'vs mes anterior', en: 'vs previous month'})))}
       ${kpi(escapeHtml(t('dash.numSales')), n, '')}
       ${kpi(escapeHtml(t('dash.avgTicket')), fmtMoney(total / n), '')}
       ${kpi(escapeHtml(gl({es: 'Mejor día de la semana', ca: 'Millor dia de la setmana', en: 'Best weekday'})), escapeHtml(weekDayShort(iMejor)), escapeHtml(fmtMoney(media[iMejor])) + ' ' + escapeHtml(gl({es: 'de media', ca: 'de mitjana', en: 'on average'})))}
@@ -439,7 +445,7 @@ function dpHeatmapHtml(ventas){
   const conHora = ventas.filter(s => s.createdAt);
   if(!conHora.length) return `<div class="empty">${escapeHtml(t('dash.noSalesYet'))}</div>`;
   const dias = t('days.short'), porHora = dias.map(() => new Array(24).fill(0));
-  conHora.forEach(s => { const d = new Date(s.createdAt); porHora[(d.getDay() + 6) % 7][d.getHours()] += s.total; });
+  conHora.forEach(s => { const d = new Date(s.createdAt); porHora[(d.getDay() + 6) % 7][d.getHours()] += ventaFacturada(s); });
   const horas = []; for(let h = 0; h < 24; h++) if(porHora.some(f => f[h] > 0)) horas.push(h);
   const et = h => new Date(2000, 0, 1, h).toLocaleTimeString(localeActual(), {hour: 'numeric'});
   const grid = porHora.map(f => horas.map(h => f[h])), max = Math.max(...grid.flat(), 1);
@@ -460,15 +466,15 @@ function dpEdad(cumple){
   return (e >= 5 && e <= 105) ? e : null;
 }
 function dpClientelaDatos(y, m){
-  const ventas = dpVentasDelMes(y, m), total = ventas.reduce((s, x) => s + x.total, 0);
+  const ventas = dpVentasDelMes(y, m), total = ventas.reduce((s, x) => s + ventaFacturada(x), 0);
   const conFicha = ventas.filter(s => s.clientId != null), sinFicha = ventas.filter(s => s.clientId == null);
-  const suma = a => a.reduce((s, x) => s + x.total, 0), pax = a => a.reduce((s, x) => s + (x.pax || 0), 0);
+  const suma = a => a.reduce((s, x) => s + ventaFacturada(x), 0), pax = a => a.reduce((s, x) => s + (x.pax || 0), 0);
   const stats = computeClientStatsIndexed();
   const ids = [...new Set(conFicha.map(s => s.clientId))];
   const clientes = ids.map(id => (DB.clients || []).find(c => c.id === id)).filter(Boolean);
   const porCliente = {};
-  conFicha.forEach(s => { porCliente[s.clientId] = (porCliente[s.clientId] || 0) + s.total; });
-  const ticketGlobal = ventas.length ? total / ventas.length : 0;
+  conFicha.forEach(s => { porCliente[s.clientId] = (porCliente[s.clientId] || 0) + ventaFacturada(s); });
+  const nTickets = ventas.reduce((k, x) => k + ventaNTickets(x), 0), ticketGlobal = nTickets ? total / nTickets : 0;
   const mk = '' + y + '-' + dpMes2(m);
   const info = clientes.map(c => {
     const st = stats(c), gastoMes = porCliente[c.id] || 0;
@@ -478,12 +484,13 @@ function dpClientelaDatos(y, m){
   const edades = info.map(x => x.edad).filter(e => e != null);
   const tramos = [['< 25', 0, 24], ['25–34', 25, 34], ['35–44', 35, 44], ['45–54', 45, 54], ['55+', 55, 200]].map(([et, a, b]) => ({et, n: edades.filter(e => e >= a && e <= b).length}));
   const canal = {mesa: {n: 0, t: 0}, takeaway: {n: 0, t: 0}, delivery: {n: 0, t: 0}};
-  ventas.forEach(s => { const k = canal[s.tipo || 'mesa'] ? (s.tipo || 'mesa') : 'mesa'; canal[k].n++; canal[k].t += s.total; });
+  ventas.forEach(s => { const k = canal[s.tipo || 'mesa'] ? (s.tipo || 'mesa') : 'mesa'; canal[k].n += ventaNTickets(s); canal[k].t += ventaFacturada(s); });
   const franja = {comida: {n: 0, t: 0}, cena: {n: 0, t: 0}}, tipoDia = {semana: {n: 0, t: 0}, finde: {n: 0, t: 0}};
   ventas.forEach(s => {
-    if(s.createdAt){ const f = new Date(s.createdAt).getHours() < 17 ? 'comida' : 'cena'; franja[f].n++; franja[f].t += s.total; }
+    if(s.createdAt){ const h = new Date(s.createdAt).getHours(), f = h >= 6 && h < 17 ? 'comida' : 'cena'; franja[f].n += ventaNTickets(s);   // las 00:30 son cena (25/12)
+      franja[f].t += ventaFacturada(s); }
     const dw = new Date(s.date + 'T12:00:00').getDay(), f2 = (dw === 0 || dw === 6 || dw === 5) ? 'finde' : 'semana';
-    tipoDia[f2].n++; tipoDia[f2].t += s.total;
+    tipoDia[f2].n += ventaNTickets(s); tipoDia[f2].t += ventaFacturada(s);
   });
   const cuad = {embajadores: [], fieles: [], valor: [], ocasionales: []};
   info.forEach(x => { const alto = x.ticket >= ticketGlobal; (x.recurrente ? (alto ? cuad.embajadores : cuad.fieles) : (alto ? cuad.valor : cuad.ocasionales)).push(x); });
@@ -655,7 +662,7 @@ function avisosLista(){
     if(yo != null) (DB.turnoSwapRequests || []).filter(r => r.toEmployeeId === yo && r.status === 'pending_peer').forEach(r => {
       const de = (DB.employees || []).find(e => e.id === r.fromEmployeeId), turno = (DB.turnos || []).find(x => x.id === r.fromTurnoId);
       filas.push({id: 'swapPeer' + r.id, icon: 'ti-replace', warn: true,
-        html: t('swap.incomingLine').replace('${name}', escapeHtml(de ? de.name : '?')).replace('${date}', escapeHtml(turno ? turno.fecha : '?')),
+        html: t('swap.incomingLine').replace('${name}', escapeHtml(de ? de.name : '?')).replace('${date}', escapeHtml(turno ? fechaLegibleCorta(turno.fecha) : '?')),
         acciones: [[t('common.accept'), `respondTurnoSwapRequest(${r.id}, true)`, true], [t('common.reject'), `respondTurnoSwapRequest(${r.id}, false)`]]});
     });
   }
@@ -670,14 +677,17 @@ function avisosLista(){
     try{
       const lim = new Date(Date.now() - 3 * 86400000), hoyD = new Date(), vistos = [];
       [lim, hoyD].forEach(d => { const k = d.getFullYear() * 12 + d.getMonth(); if(!vistos.includes(k)) vistos.push(k); });
-      const desde = lim.toISOString().slice(0, 10), hoyS = todayStr();
-      let nFi = 0;
+      const desde = dateStr(lim), hoyS = todayStr();
+      /* Las DOS áreas (25/12): se contaba solo la carpeta en la que estabas y los olvidos de Sala no avisaban nunca. Una línea por área, que lleva a la suya. */
+      const porArea = {cocina: 0, sala: 0};
       if(typeof fichCalcular === 'function') [lim, hoyD].filter((d, i, a) => a.findIndex(x => x.getMonth() === d.getMonth()) === i).forEach(d => {
-        nFi += fichCalcular(d.getFullYear(), d.getMonth()).incidencias.filter(i => i.abierta && i.fecha >= desde && i.fecha < hoyS).length;
+        fichCalcular(d.getFullYear(), d.getMonth(), true).incidencias.filter(i => i.abierta && i.fecha >= desde && i.fecha < hoyS).forEach(i => {
+          const e = (DB.employees || []).find(x => x.id === i.empId); porArea[e && e.area === 'sala' ? 'sala' : 'cocina']++;
+        });
       });
-      if(nFi > 0) filas.push({id: 'fichInc', icon: 'ti-clock-exclamation', warn: true, count: nFi,
-        html: '<strong>' + nFi + '</strong> · ' + gl({es: 'Fichajes por revisar (sin fichar o sin salida, últimos 3 días)', ca: 'Fitxatges per revisar (sense fitxar o sense sortida, últims 3 dies)', en: 'Clock-ins to review (missing or no clock-out, last 3 days)'}),
-        ir: "currentFolder='cocina'; setHorariosTab('fichajes'); navigate('horarios')"});
+      ['cocina', 'sala'].forEach(area => { const nFi = porArea[area]; if(nFi > 0) filas.push({id: 'fichInc' + (area === 'sala' ? 'Sala' : ''), icon: 'ti-clock-exclamation', warn: true, count: nFi,
+        html: '<strong>' + nFi + '</strong> · ' + gl({es: 'Fichajes por revisar (sin fichar o sin salida, últimos 3 días)', ca: 'Fitxatges per revisar (sense fitxar o sense sortida, últims 3 dies)', en: 'Clock-ins to review (missing or no clock-out, last 3 days)'}) + ' · ' + (area === 'sala' ? 'Sala' : gl({es: 'Cocina', ca: 'Cuina', en: 'Kitchen'})),
+        ir: `currentFolder='${area}'; setHorariosTab('fichajes'); navigate('horarios')`}); });
     }catch(e){}
     (DB.fichajeSolicitudes || []).filter(r => r.status === 'pending').forEach(r => {
       const emp = (DB.employees || []).find(e => e.id === r.employeeId);
@@ -691,7 +701,7 @@ function avisosLista(){
       const de = (DB.employees || []).find(e => e.id === r.fromEmployeeId), a = (DB.employees || []).find(e => e.id === r.toEmployeeId);
       const turno = (DB.turnos || []).find(x => x.id === r.fromTurnoId);
       filas.push({id: 'swap' + r.id, icon: 'ti-replace', warn: true,
-        html: t('swap.ownerPendingLine').replace('${from}', escapeHtml(de ? de.name : '?')).replace('${to}', escapeHtml(a ? a.name : '?')).replace('${date}', escapeHtml(turno ? turno.fecha : '?')),
+        html: t('swap.ownerPendingLine').replace('${from}', escapeHtml(de ? de.name : '?')).replace('${to}', escapeHtml(a ? a.name : '?')).replace('${date}', escapeHtml(turno ? fechaLegibleCorta(turno.fecha) : '?')),
         acciones: [[t('common.accept'), `ownerApproveTurnoSwap(${r.id}, true)`, true], [t('common.reject'), `ownerApproveTurnoSwap(${r.id}, false)`]]});
     });
   }

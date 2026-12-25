@@ -34,6 +34,17 @@ await caso('Con la clave puesta: sin cabecera o con otra → 401 y sin tocar la 
   assert.notEqual(r.status, 401); assert.notEqual(r.status, 503);
   assert.ok(llamadasRed.length > 0, 'con la clave buena no se intentó entregar');
 });
+await caso('Varios pedidos seguidos del mismo negocio usan UNA sesión, no crean una cuenta en Firebase por pedido', async () => {
+  const altas = [], envios = []; let caducada = false;
+  globalThis.fetch = async url => { const u = String(url);
+    if(/publicLookup/.test(u)) return Response.json({apiKey: 'k', databaseURL: 'https://negocio.test'});
+    if(/accounts:signUp/.test(u)){ altas.push(u); return Response.json({idToken: 'tok' + altas.length}); }
+    envios.push(u); return new Response('{}', {status: caducada && /tok1$/.test(u) ? 401 : 200}); };
+  const env = Object.assign({PUENTE_CLAVE: CLAVE}, BASE), dar = async () => (await post(env, {'x-puente-clave': CLAVE})).status;
+  assert.deepEqual([await dar(), await dar(), await dar()], [200, 200, 200]);
+  assert.equal(altas.length, 1, 'cuentas creadas: ' + altas.length); assert.equal(envios.length, 3);
+  caducada = true; assert.equal(await dar(), 502); assert.equal(await dar(), 200, 'una sesión caducada no se renueva'); assert.equal(altas.length, 2);
+});
 await caso('El README y la cabecera del Worker dicen que la clave es obligatoria', async () => {
   const fs = await import('node:fs');
   const readme = fs.readFileSync(new URL('../worker/README.md', import.meta.url), 'utf8');

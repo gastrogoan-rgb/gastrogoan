@@ -109,7 +109,7 @@ Plantilla para que el restaurante la rellene (o la rellene GastroGoan con él). 
 | Finalidad | Comunicaciones comerciales a clientes que lo han consentido |
 | Datos | Teléfonos y correos de la ficha; historial de envíos; bajas |
 | Cómo funciona | **No hay servidor de correo ni API de WhatsApp**: el mensaje sale del correo y del WhatsApp del propio negocio; la app prepara la lista, el asunto y el texto, con el enlace de baja y el pie con el responsable |
-| Consentimiento | Casilla en la ficha y en la web (`marketingConsent`); quien responde BAJA pierde el consentimiento |
+| Consentimiento | Casilla en la ficha del cliente, que rellena el restaurante y nace sin marcar (`marketingConsent`). **La web de reservas y pedidos NO la tiene** (25/12): allí nadie da permiso para publicidad; quien responde BAJA pierde el consentimiento |
 | Conservación | Sin purga; el historial de envíos queda en `DB.novedades` |
 | A decidir con el abogado | Redacción de la casilla de consentimiento y del pie de baja (LSSI) |
 

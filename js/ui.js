@@ -120,7 +120,7 @@ function printReportHeaderHtml(title, subtitle){
         <h1>${escapeHtml(title)}</h1>
         ${subtitle ? `<div class="pr-subtitle">${subtitle}</div>` : ''}
       </div>
-      ${biz.logo ? `<img class="pr-logo" src="${biz.logo}">` : ''}
+      ${biz.logo ? `<img class="pr-logo" src="${escapeHtml(biz.logo)}">` : ''}
     </div>
   `;
 }
@@ -135,6 +135,12 @@ function fechaImpresaLegible(ds){
 function ggFechaCorta(ds){ return fechaLegibleCorta(ds); }
 // «2026-11-10» → «10 nov 2026»: la misma idea, más corta (sin día de la semana) para chips y celdas estrechas de móvil. Cualquier
 // texto que no sea una fecha ISO se devuelve tal cual.
+/* La fecha para escribirle a un cliente: «sábado, 26 de diciembre». Los recordatorios de WhatsApp decían «el 2026-12-26». */
+function fechaParaCliente(ds){
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ds || '');
+  if(!m) return ds || '';
+  return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString(localeActual(), {weekday:'long', day:'numeric', month:'long'});
+}
 function fechaLegibleCorta(ds){
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ds || '');
   if(!m) return ds || '';
@@ -2201,6 +2207,8 @@ function isOperationalAreaLocked(view){
 }
 
 let areaGatePendingView = null;
+// Lo abre el PIN de cualquiera del área, así que la cuenta es de la puerta, no de una persona: quien esté en espera aquí puede entrar por Acceso Empleados.
+const PIN_CAMPO_AREA = {campo: 'area-gate-pin-input', boton: 'area-gate-pin-btn', negocio: true, persona: () => pinFrenoIdArea(areaGatePendingView === 'folder' ? currentFolder : resolveTargetFolder(areaGatePendingView))};
 function requestFichaGate(view){
   areaGatePendingView = view;
   const area = view === 'folder' ? currentFolder : resolveTargetFolder(view);
@@ -2215,19 +2223,18 @@ function requestFichaGate(view){
     </div>
     <div class="modal-footer">
       <button class="btn" onclick="closeModal();goHome()">${t('common.cancel')}</button>
-      <button class="btn btn-primary" onclick="confirmAreaGatePin()">${t('common.unlock')}</button>
+      <button class="btn btn-primary" id="area-gate-pin-btn" onclick="confirmAreaGatePin()">${t('common.unlock')}</button>
     </div>
   `);
+  pinFrenoVigilar(PIN_CAMPO_AREA);
   setTimeout(()=>document.getElementById('area-gate-pin-input')?.focus(), 50);
 }
 async function confirmAreaGatePin(){
   const view = areaGatePendingView;
   const area = view === 'folder' ? currentFolder : resolveTargetFolder(view);
-  const val = document.getElementById('area-gate-pin-input').value;
   const areaEmps = (DB.employees||[]).filter(e => (e.area||'cocina') === area && e.active !== false && !(typeof empEnBaja === 'function' && empEnBaja(e)));   // de baja: su PIN no abre el área
-  let matches = false;
-  for(const e of areaEmps){ if(await pinMatchesEmployeeOrBusinessAsync(val, e)){ matches = true; break; } }
-  if(!matches){ showToast(t('msg.pinIncorrect')); return; }
+  const r = await pinProbar({...PIN_CAMPO_AREA, negocio: areaEmps.length > 0, comprobar: async val => { for(const e of areaEmps) if(await pinPropioCoincideAsync(val, e)) return true; return false; }});
+  if(!r.ok){ if(!r.frenado && !r.ocupado) showToast(t('msg.pinIncorrect')); return; }
   areaUnlocked[area] = true;
   closeModal();
   areaGatePendingView = null;
@@ -2877,6 +2884,103 @@ if(typeof document !== 'undefined'){
       if(ov.classList.contains('active') && r === 'guardar') closeModal();
     });
   }, true);
+}
+
+/* ═══ UN CAMBIO DE OTRO APARATO NO BORRA LO QUE SE ESTÁ ESCRIBIENDO (25/12) ═══
+   Cada cambio que llega de la nube repinta la pantalla entera, y con ella se iban lo tecleado y sin guardar (la temperatura de la cámara a medias, el nombre del
+   negocio, las 28 respuestas del cuestionario del Plan 360) y el foco: en el móvil se cerraba el teclado a mitad de palabra. En un local con varios aparatos pasa
+   cada pocos segundos. Regla, para toda la app y sin registrar nada:
+   · Se apunta cada campo que TOCA la persona. Tras repintar, lo que siga sin guardar se vuelve a escribir en su sitio, con el foco y el cursor donde estaban.
+     El resto de la pantalla sí se pone al día (dejar la pantalla vieja haría que «Guardar» machacase lo que acaba de cambiar el otro aparato).
+   · Lo que no se puede volver a localizar —una fila nueva que aún no existe en los datos, un campo sin id— no se toca: el repintado espera a que se termine.
+   · Con el dedo o el ratón pulsado también se espera: el botón se cambiaba por otro entre apretar y soltar y ese toque no hacía nada.
+   Prueba: test/escribir-con-nube.mjs recorre las pantallas con campos. */
+const GG_ESC_TOCADOS = new Map();   // campo → valor con el que se pintó
+let ggEscPulsado = 0;
+const GG_ESC_TEXTO = 'input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file]):not([type=hidden]):not([type=range]):not([type=color]), textarea';
+function ggEscEsTexto(el){ return !!(el && el.matches && el.matches(GG_ESC_TEXTO)); }
+function ggEscEsCampo(el){ return !!(el && el.matches && el.matches('input:not([type=button]):not([type=submit]):not([type=file]):not([type=hidden]), textarea, select')); }
+// El valor sigue siendo solo de la pantalla: ha cambiado y nadie lo ha recogido. Un campo que guarda al salir de él (onchange) ya lo ha hecho si no tiene el foco.
+function ggEscSinGuardar(el){
+  if(!el.isConnected || !GG_ESC_TOCADOS.has(el) || ggGValor(el) === GG_ESC_TOCADOS.get(el)) return false;
+  return !el.getAttribute('onchange') || el === document.activeElement;
+}
+function ggEscRaiz(){
+  const ov = document.getElementById('modal-overlay');
+  return ov && ov.classList.contains('active') ? document.getElementById('modal-box') : document.querySelector('.view.active');
+}
+// ¿Hay algo a medias que un repintado no sabría devolver a su sitio? Entonces se espera.
+function ggEscHayQueEsperar(){
+  if(ggEscPulsado && Date.now() - ggEscPulsado < 1500) return true;
+  const raiz = ggEscRaiz(); if(!raiz) return false;
+  if(raiz.querySelector('[data-gg-a-medias]')) return true;
+  const a = document.activeElement;
+  if(a && !a.id && raiz.contains(a) && ggEscEsTexto(a)) return true;
+  for(const el of [...GG_ESC_TOCADOS.keys()]){
+    if(!el.isConnected){ GG_ESC_TOCADOS.delete(el); continue; }
+    if(!el.id && raiz.contains(el) && ggEscSinGuardar(el)) return true;
+  }
+  return false;
+}
+// Repinta con `fn` y deja lo que se estaba escribiendo como estaba.
+function ggConLoEscrito(fn){
+  const raiz = ggEscRaiz(), act = document.activeElement, foto = [];
+  if(raiz) for(const el of [...GG_ESC_TOCADOS.keys()]){
+    if(!el.isConnected){ GG_ESC_TOCADOS.delete(el); continue; }
+    if(el.id && raiz.contains(el) && ggEscSinGuardar(el)) foto.push({id: el.id, origen: GG_ESC_TOCADOS.get(el), valor: el.value, marcado: el.checked, casilla: el.type === 'checkbox' || el.type === 'radio', datos: Object.assign({}, el.dataset), alto: el.style.height, guardia: GG_G_CAMPOS.has(el)});
+  }
+  let foco = null;
+  if(raiz && act && act.id && raiz.contains(act) && ggEscEsCampo(act)){
+    foco = {id: act.id, valor: act.value, a: null, b: null};
+    try{ foco.a = act.selectionStart; foco.b = act.selectionEnd; }catch(e){}
+  }
+  const r = fn();
+  foto.forEach(x => {
+    let el = document.getElementById(x.id);
+    /* Ids por posición (objetivo 0, 1, 2…): si el otro aparato ha metido o quitado una fila, ese id es ahora OTRA fila. Se reconoce por el valor de partida; si no
+       aparece, no se escribe en ningún sitio: mejor perder una frase que ponerla en la fila equivocada. */
+    if(el && /\d$/.test(x.id) && ggGValor(el) !== x.origen && el.value !== x.valor){
+      const pre = x.id.replace(/\d+$/, '');
+      el = [...document.querySelectorAll('[id^="' + CSS.escape(pre) + '"]')].find(e => e.id.replace(/\d+$/, '') === pre && ggEscEsCampo(e) && x.origen && ggGValor(e) === x.origen);
+      if(el && foco && foco.id === x.id) foco.id = el.id;
+      x.id = el ? el.id : '';
+    }
+    if(!el || el.disabled || el.readOnly) return;
+    const pintado = ggGValor(el);
+    if(x.casilla) el.checked = x.marcado; else el.value = x.valor;
+    if(x.alto) el.style.height = x.alto;
+    Object.keys(x.datos).forEach(k => { if(!(k in el.dataset)) el.dataset[k] = x.datos[k]; });
+    GG_ESC_TOCADOS.set(el, pintado);
+    if(x.guardia){ GG_G_ORIGEN.set(el, pintado); GG_G_CAMPOS.add(el); }
+    for(let d = el.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
+    /* El navegador solo avisa de «ha cambiado» si se teclea con el campo ya enfocado: a uno repuesto y del que se sale sin más no le avisaría, y lo que guarda al
+       salir se quedaría escrito en pantalla y sin guardar. */
+    if(el.getAttribute('onchange')){
+      let avisado = false;
+      el.addEventListener('change', () => { avisado = true; });
+      el.addEventListener('blur', () => { if(!avisado && el.isConnected && ggGValor(el) !== pintado) el.dispatchEvent(new Event('change', {bubbles: true})); }, {once: true});
+    }
+  });
+  if(foco){
+    const el = document.getElementById(foco.id);
+    if(el && el !== document.activeElement && !el.disabled){
+      try{ el.focus({preventScroll: true}); }catch(e){}
+      if(foco.a != null && el.value === foco.valor){ try{ el.setSelectionRange(foco.a, foco.b); }catch(e){} }
+    }
+  }
+  // Lo que se calcula a partir del campo (el margen de un plato, el texto del contrato) se rehace con lo escrito, igual que si se acabara de teclear.
+  foto.forEach(x => {
+    const el = document.getElementById(x.id);
+    if(el && el.getAttribute('oninput') && ggGValor(el) !== GG_ESC_TOCADOS.get(el)){ try{ el.dispatchEvent(new Event('input', {bubbles: true})); }catch(e){} }
+  });
+  return r;
+}
+if(typeof document !== 'undefined' && document.addEventListener){
+  ['pointerdown', 'keydown', 'focusin'].forEach(ev => document.addEventListener(ev, e => {
+    if(ev === 'pointerdown') ggEscPulsado = Date.now();
+    if(ggEscEsCampo(e.target) && !GG_ESC_TOCADOS.has(e.target)) GG_ESC_TOCADOS.set(e.target, ggGValor(e.target));
+  }, true));
+  ['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, () => { setTimeout(() => { ggEscPulsado = 0; }, 60); }, true));
 }
 
 /* «ATRÁS» EN TODA LA APP (8/11, dueño: «cuando haces click a algo que lleva a otra página, al volver atrás no vuelve a donde estabas»)

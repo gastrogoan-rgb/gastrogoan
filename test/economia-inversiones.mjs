@@ -38,7 +38,7 @@ await caso('Cartera a mano: 25.250 € invertidos, 5.302,50 € de IVA, 4.800 �
   const {page, errs} = await abrir(1280, 900);
   const k = await page.evaluate(() => [...document.querySelectorAll('#capex-kpis .ge-kpi')].map(x => ({l: x.querySelector('.lbl').textContent.trim(), v: x.querySelector('.val').textContent, s: x.querySelector('.sub').textContent})));
   assert.equal(k.length, 5, JSON.stringify(k));
-  assert.equal(numero(k[0].v), 25250); assert.match(k[0].s, /5302,50/);
+  assert.equal(numero(k[0].v), 25250); assert.match(k[0].s, /5\.302,50/);
   assert.ok(Math.abs(numero(k[1].v) - 24483.33) < 0.02, 'valor hoy = 4.650 + 0 + 19.833,33: ' + k[1].v);
   assert.equal(numero(k[2].v), 4800); assert.match(k[2].s, /24/);
   assert.equal(numero(k[3].v), 200);
@@ -56,7 +56,7 @@ await caso('Tarjetas: nombre, chips (tipo, estado, financiación), menú ⋯ de 
     return out;
   });
   assert.equal(r.filas, 3); assert.equal(r.tabla, false); assert.equal(r.viejos, 0); assert.deepEqual(r.orden, ['REFORMA DEL LOCAL', 'TPV NUEVO', 'HORNO MIXTO'], 'las más recientes primero');
-  assert.match(r.horno, /Maquinaria/i); assert.match(r.horno, /24/); assert.match(r.horno, /Última cuota/i); assert.match(r.horno, /4650,00/);
+  assert.match(r.horno, /Maquinaria/i); assert.match(r.horno, /24/); assert.match(r.horno, /Última cuota/i); assert.match(r.horno, /4\.650,00/);
   assert.match(r.tpv, /Todo a gasto/i); assert.match(r.progreso, /6 \/ 30/); assert.ok(r.sinProg); assert.deepEqual(r.menu, ['editar', 'duplicar', 'eliminar']); await page.close();
 });
 await caso('Filtros con su cuenta: Todas 3 · Financiadas 1 · Por pagar 2 · Pagadas 1', async () => {

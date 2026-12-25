@@ -343,6 +343,21 @@ for(const ancho of [1280, 360]){
   await page.close();
 }
 
+// 25/12: el Panel de Control usa los mismos nombres de clase y le cambiaba el aspecto (título de los turnos en tres líneas, hora del turno descolocada, atrasadas en ámbar).
+{
+  const page = await abrir(1280);
+  await caso('Las reglas del Panel de Control no se cuelan en Mi puesto (1280px)', async () => {
+    const r = await page.evaluate(() => {
+      const ay = dateStr(new Date(Date.now() - 86400000)); DB.workDistribution[1].tareasUnicas[ay] = [{id:'t0', text:'Limpiar la plancha', bySelf:false}]; openDistEmployee(1);
+      const v = document.getElementById('view-distribucion'), centro = e => { const b = e.getBoundingClientRect(); return (b.top + b.bottom) / 2; };
+      const h = v.querySelector('.dp-card > h3'), chip = v.querySelector('.dp-turno-chip'), horas = v.querySelector('.dp-hoy .dp-horas'), aviso = v.querySelector('.dp-aviso');
+      return {alto: h.getBoundingClientRect().height, tarjeta: getComputedStyle(h.parentElement).display, desvio: Math.abs(centro(chip) - centro(horas)), aviso: aviso ? getComputedStyle(aviso).color : ''};
+    });
+    assert.ok(r.alto < 40, 'el título de la tarjeta ocupa ' + r.alto + ' px'); assert.equal(r.tarjeta, 'block'); assert.ok(r.desvio < 5, 'la hora del turno está a ' + r.desvio + ' px'); assert.equal(r.aviso, 'rgb(138, 59, 46)');
+  });
+  await page.close();
+}
+
 // Cinco anchos de móvil: nada se sale de la pantalla.
 for(const ancho of [320, 360, 390, 412, 430]){
   const page = await abrir(ancho);

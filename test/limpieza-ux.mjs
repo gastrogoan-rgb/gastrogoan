@@ -50,7 +50,11 @@ caso('Una tarea puntual se guarda con fecha exacta, no con día del mes', () => 
 caso('limpiezaTareasParaDia reconoce tareas puntuales por fecha exacta, no solo mensuales por día del mes', () => {
   const m = app.match(/function limpiezaTareasParaDia\(date\)\{[\s\S]*?\n\}/);
   assert.ok(m, 'no se encontró limpiezaTareasParaDia (o sigue recibiendo solo el día, no la fecha completa)');
-  assert.ok(m[0].includes("t.tipo === 'puntual'"), 'no filtra tareas puntuales');
+  assert.ok(m[0].includes('limpiezaTocaEseDia(t, date)'), 'no usa la regla común de «toca ese día»');
+  const r = new Function('dateStr', app.match(/function limpiezaTocaEseDia\(tarea, date\)\{[\s\S]*?\n\}/)[0] + '; return limpiezaTocaEseDia;')(d => d.toLocaleDateString('sv'));
+  const d = (y, me, di) => new Date(y, me - 1, di, 12);
+  assert.equal(r({tipo: 'puntual', fecha: '2026-11-07'}, d(2026, 11, 7)), true); assert.equal(r({tipo: 'puntual', fecha: '2026-11-07'}, d(2026, 12, 7)), false, 'una puntual no se repite cada mes');
+  assert.equal(r({tipo: 'mensual', diaMes: 7}, d(2026, 12, 7)), true); assert.equal(r({tipo: 'mensual', diaMes: 31}, d(2026, 11, 30)), true, 'la del día 31 toca el último día de noviembre');
 });
 
 console.log('\n' + '═'.repeat(64));

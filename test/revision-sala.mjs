@@ -87,7 +87,8 @@ await caso('Promo con cupo diario: cada unidad sumada gasta cupo; con el cupo ag
     const o = DB.tpvOrders[0];
     return {lineas: o.items.map(l => [l.qty, l.price]), usos: DB.promos[0].usedDates[todayStr()], total: orderTotal(o)};
   });
-  assert.deepEqual(r.lineas, [[3, 5], [1, 10], [1, 10]], JSON.stringify(r));   // las unidades fuera de cupo van en líneas aparte, a 10 € assert.equal(r.usos, 3); assert.equal(r.total, 35);
+  assert.deepEqual(r.lineas, [[3, 5], [2, 10]], JSON.stringify(r));   // las unidades fuera de cupo van en línea aparte, a 10 € (juntas entre sí desde el 25/12)
+  assert.equal(r.usos, 3); assert.equal(r.total, 35);
 });
 await caso('App: sin errores de JavaScript', async () => assert.deepEqual(errsApp, [], errsApp.join(' | ')));
 console.log('\n' + '═'.repeat(60) + '\n' + (fallos ? `❌ ${fallos} caso(s) fallaron` : '✅ todos los casos pasaron'));

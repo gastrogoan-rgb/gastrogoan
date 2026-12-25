@@ -396,6 +396,17 @@ test('FIX A1: la sal ahora es distinta por negocio — una tabla arcoíris de un
 
 console.log('\n--- E. Sincronización: ¿se pierde un cambio si falla el envío a la nube? ---\n');
 
+/* La nube simulada. Desde el 25/12 cada bloque sube con child(bloque).transaction(): comprueba que nadie lo haya cambiado antes de escribir
+   (subirBloqueComprobando). Con solo `update` la prueba ya no veía ninguna subida. `update` se busca en cada envío: hay casos que lo cambian a media prueba. */
+function nubeSimulada(enviar){
+  const nube = {update: enviar, child: bloque => ({transaction: async f => {
+    const v = f(null);
+    if(v === undefined) return {committed: false, snapshot: {val: () => null}};
+    await nube.update({[bloque]: v});
+    return {committed: true, snapshot: {val: () => v}};
+  }})};
+  return nube;
+}
 await testAsync('FIX A6: un envío fallido a Firebase ya NO se marca como sincronizado — se reintenta hasta confirmarse', async () => {
   const sandbox = loadCore();
   // core.js reasigna DB de forma asíncrona al cargar (dbReadyPromise) —
@@ -405,12 +416,10 @@ await testAsync('FIX A6: un envío fallido a Firebase ya NO se marca como sincro
   sandbox.__setDB({ingredients: ['dato local nuevo, aún no confirmado en la nube']});
   sandbox.__setLastSyncedSnapshot({ingredients: JSON.stringify([])}); // la nube todavía tiene el estado viejo
   let updateCalls = 0;
-  const fakeCloudRef = {
-    update: async (updates) => {
-      updateCalls++;
-      throw new Error('simulando wifi caída'); // primer intento: falla
-    },
-  };
+  const fakeCloudRef = nubeSimulada(async (updates) => {
+    updateCalls++;
+    throw new Error('simulando wifi caída'); // primer intento: falla
+  });
   sandbox.__setCloudRef(fakeCloudRef);
   sandbox.flushCloudSync();
   await new Promise(r => setTimeout(r, 10)); // deja que se resuelva el .catch() async
@@ -480,7 +489,7 @@ await testAsync('FIX M3: el badge pasa a "pending" al programar un envío, y sol
   sandbox.__setSocketConnected(true);
   sandbox.__setDB({ingredients: ['dato nuevo']});
   sandbox.__setLastSyncedSnapshot({ingredients: JSON.stringify([])});
-  sandbox.__setCloudRef({ update: async () => {} }); // éxito inmediato
+  sandbox.__setCloudRef(nubeSimulada(async () => {})); // éxito inmediato
   sandbox.scheduleCloudSync();
   assert.equal(sandbox.document._syncBadgeEl.textContent, ' gate.cloudPending',
     'nada más programar el envío, el badge debe mostrar el estado intermedio, no "conectado" sin más');
@@ -741,7 +750,7 @@ await testAsync('FIX H4: el indicador de nube ya NO se queda clavado en "Guardan
   const sandbox = loadCore();
   await sandbox.__getDbReadyPromise();
   sandbox.__setSocketConnected(true);
-  sandbox.__setCloudRef({update: async () => {}});
+  sandbox.__setCloudRef(nubeSimulada(async () => {}));
   sandbox.__setDB({ingredients: ['a']});
   // La nube ya tiene exactamente esto: no hay nada que subir.
   sandbox.__setLastSyncedSnapshot({ingredients: sandbox.canonicalStringify(['a'])});
@@ -778,7 +787,7 @@ await testAsync('FIX H5: el indicador ROJO vuelve a verde cuando la nube funcion
   sandbox.__setLastSyncedSnapshot({ingredients: sandbox.canonicalStringify([])});
 
   // Se cae la red a mitad de un envío: rojo, como debe ser.
-  sandbox.__setCloudRef({update: async () => { throw new Error('wifi caída'); }});
+  sandbox.__setCloudRef(nubeSimulada(async () => { throw new Error('wifi caída'); }));
   sandbox.flushCloudSync();
   await new Promise(r => setTimeout(r, 20));
   assert.equal(sandbox.__getSyncBadgeState(), 'error', 'un envío fallido tiene que verse');
@@ -792,7 +801,7 @@ await testAsync('FIX H5: el indicador ROJO vuelve a verde cuando la nube funcion
 
   // Vuelve la red y el envío sale bien: AHORA sí, verde.
   sandbox.__setDB({ingredients: ['a', 'b']});
-  sandbox.__setCloudRef({update: async () => {}});
+  sandbox.__setCloudRef(nubeSimulada(async () => {}));
   sandbox.flushCloudSync();
   await new Promise(r => setTimeout(r, 20));
   assert.equal(sandbox.__getSyncBadgeState(), 'online',
@@ -811,7 +820,7 @@ await testAsync('FIX H6: el rojo tampoco se queda clavado en un negocio donde na
   sandbox.__setDB({ingredients: ['a']});
   sandbox.__setLastSyncedSnapshot({ingredients: sandbox.canonicalStringify([])});
 
-  sandbox.__setCloudRef({update: async () => { throw new Error('wifi caída'); }});
+  sandbox.__setCloudRef(nubeSimulada(async () => { throw new Error('wifi caída'); }));
   sandbox.flushCloudSync();
   await new Promise(r => setTimeout(r, 20));
   assert.equal(sandbox.__getSyncBadgeState(), 'error', 'un envío fallido tiene que verse');

@@ -127,7 +127,7 @@ instante por bloques. Lo que se cachea es el programa.
 `bash build.sh` concatena CSS + JS dentro de `index.html` y genera `dist/`:
 
 ```
-js/core.js  i18n.js  ui.js  finance.js  recipes.js  menu.js
+js/core.js  i18n.js  ui.js  tablas-oficiales.js  finance.js  recipes.js  menu.js
    tpv.js  operations.js  hr.js  idr.js  polish.js  app.js   ← en este orden
 ```
 
@@ -168,8 +168,25 @@ Los dos pasos del generador son **independientes**: a un cliente que ya tiene cu
 - Canjear exige **internet**: `redeemBusinessCode()` devuelve `{lic, reason}` con `reason` ∈ `offline` | `unknown` | `claimed`.
 - **Un código pertenece a un solo dueño**: se reserva de forma atómica en `gastrogoan/codeClaims/{code}`, guardando el `ggOwnerId`. El mismo dueño sí puede volver a canjear el suyo (reinstalación, o tras cambiar de PIN).
 - **Revocación**: `checkLicenseRevocation()` lee `revoked-licenses.json` de GitHub. Es *fail-open* a propósito (sin internet no bloquea a nadie) y asíncrona, no bloquea el arranque.
-- **Código maestro `GGGG`**: se escribe en el campo del PIN para resetear el acceso (de propietario o el PIN de un empleado) sin perder datos. Solo funciona en un dispositivo donde esa cuenta ya entró alguna vez, porque necesita el `authKey` guardado en local para poder mudar el nodo.
-- **Si el cliente pierde el PIN y todos los dispositivos**: el generador (paso 3) reemite la cuenta con el mismo usuario y un PIN nuevo. Recupera sus negocios volviendo a canjear sus códigos — lo permite que `codeClaims` guarde el `ggOwnerId`, estable. La ruta antigua queda **huérfana** (no se puede borrar sin el PIN viejo), así que el PIN antiguo sigue siendo válido: sirve para un olvido, no para un robo.
+- **No hay código maestro** (`GGGG` se quitó el 25/12 por orden del dueño: quien lo supiera se quedaba con la cuenta). Un PIN olvidado se recupera así y solo así: **propietario**, «¿Olvidaste tu PIN?» → enlace a su email (`ownerOlvidePin` → `ggEmailAlVolver`); **empleado**, se lo restablece el propietario (`resetEmployeePin`, a 1234).
+- **El email de la cuenta** vive en `ownerLinked/{authKey}`=uid y `ownerByUid/{uid}`=authKey. Cambiar el PIN muda la cuenta de ruta y `ggEmailSeguirMudanza` intenta llevar el email detrás; con las reglas de hoy la nube lo rechaza y queda en `reconfirmar` (con `reglas/propuesta-plataforma-email.json` pegada, sigue solo). `ownerEmailEstado()` = `vinculado` | `sin` | `reconfirmar` | null; mientras falte, insiste en la campana, el selector y Mi Negocio (`ggVincularEmail`, que pide el PIN).
+- ⚠️ **Los correos son un bien escaso**: el plan gratuito de Firebase deja 5 enlaces de acceso al DÍA para toda la plataforma. Nada de reenvíos automáticos; `ggEnlaceNoEnviado` distingue el cupo agotado.
+- **Dueño sin email que olvida el PIN**: `ownerSinSalidaAyuda` le dice que escriba a GastroGoan; en el generador, carpeta del cliente → «🔑 Nuevo PIN» (`resetOwnerPinFor`) crea la cuenta nueva CON sus negocios y borra las anteriores que conozca. Si él había cambiado el PIN, la ruta vieja la borra su propio aparato al entrar con el nuevo (`ownerAbsorberCuentaAnterior`).
+
+### Tablas oficiales por año (25/12)
+- **Todo dato de boletín vive en `js/tablas-oficiales.js`**, en `TABLAS_OFICIALES[año]`: salario mínimo, tipos y bases de cotización, solidaridad, contrato corto, retención de nóminas, módulos y su reducción. Se lee con `tablaOficial(dato, año)` → `{v, de}` (`de` = año del que sale). Nunca una cifra oficial suelta en otro fichero ni una constante con el año en el nombre fuera de ahí.
+- **Solo lo publicado, con fuente y código BOE en el comentario. Nada proyectado.** Lo que falta en un año usa el último y `avisoTablasTxt(grupo, año)` lo nombra. Procedimiento: `docs/TABLAS-OFICIALES.md`.
+- **Cada cálculo recibe el AÑO del mes que calcula** (`calcularModulos(año)`, `ssTiposContrato(contrato, año)`, `retencionIrpfTrabajador(..., {año})`, `irpfDificil(año, trimestre)`, `pf130Tipo(año)`), no el del reloj: los meses de 2026 no pueden cambiar de cifra en enero.
+- **Nóminas guardadas** (`GE.nominasAlDia`, al entrar en Económico y en la foto periódica): pasan solas a las tablas del año, dejan en `g.porAnio` los porcentajes del año anterior (los usan las horas extra de aquellos meses) y una foto en `fijosLog` con la fecha en que entra el cambio. No tocan meses cerrados ni porcentajes puestos a mano. Al cargar un dato más, subir `rev` del año.
+- **Modelo 130 desde 2027**: 19 % o 20 % según las ventas de dos años antes: lo escrito en Mi Negocio (`DB.business.ventasPorAnio`), si no lo que tenga la app, si no 20 % y se dice. **2026** es especial (RDL 43/2026): difícil justificación 10 %/3.000 € y módulos 10 %, en los pagos fraccionados solo el 4.º trimestre.
+- Prueba: `test/tablas-oficiales.mjs` (cifras hechas a mano).
+
+### Freno a los intentos de PIN (25/12)
+
+- ⚠️ **Todo campo que pida un PIN existente pasa por `pinProbar(o)`** (`core.js`, «FRENO A LOS INTENTOS DE PIN»), que comprueba, cuenta y pinta la espera. No compares un PIN por tu cuenta: `test/pin-freno.mjs` lee el código y da rojo si aparece un `<input type="password">` sin él. Cada campo declara un `PIN_CAMPO_*` (`campo`, `boton`, `ids`, `comprobar`).
+- 5 fallos seguidos → 30 s; cada fallo más dobla (tope 5 min); acertar lo pone a cero. Vive en `localStorage` (`gastrogoan_pin_freno`), **por persona y aparato**, no viaja a la nube. Se guarda lo que QUEDA, no la hora de fin: cambiar el reloj no alarga la espera.
+- «Sin internet» no cuenta como fallo (`neutro`). En los campos que aceptan el PIN propio o el del negocio, el fallo cuenta contra los dos y acertar el propio NO perdona los del negocio.
+- `resetEmployeePin` quita la espera de esa persona en el aparato donde se restablece. Límite conocido: no frena a quien use las herramientas del navegador en ese aparato.
 
 ### Sesión
 
@@ -260,6 +277,7 @@ Publicadas y verificadas con una reserva real. Copia de referencia en `database.
 
 ## Convenciones de trabajo
 
+- **NORMA DE LA CABEZA DEL CLIENTE (dicha por el dueño el 24/12, para la web y todo lo que venda): primero que nos ENTIENDA, después que nos quiera COMPRAR.** Antes de diseñar nada se escribe, en orden, qué se está preguntando el cliente (¿qué es?, ¿es para mí?, ¿qué pasa si digo que sí?, ¿qué gano?, ¿cuánto cuesta?, ¿y si no funciona?, ¿qué hago ahora?) y cada pantalla contesta UNA. Se le habla de tú, narrando lo que le va a pasar a él, en orden de calendario. Ninguna metáfora va antes de la explicación directa. Y si hace falta una foto o un objeto, **se le pide al dueño con el texto listo para ChatGPT**: prefiere crearlo bien a que se haga mal.
 - **NORMA DEL PANEL DE ADMIN (dicha por el dueño el 12/11): todo lo que se trabaje del panel de admin va en `admin.gastrogoan.com`, que es donde está todo.** Nada de dejarlo en un fichero suelto que no se publica. Qué fichero edita cada parte: licencias, altas y cobros → `generador-licencias.html` (se publica como `app.html`); portada del panel y Plan 360° → `admin-panel/index.html` y `admin-panel/plan360.html`. Después de CUALQUIER cambio: `bash deploy/actualizar.sh`, commit y merge a `main`, y decirle al dueño qué ver y en qué sección. Un cambio de admin no está hecho hasta que se ve en el dominio.
 - **Idioma**: todo en español — mensajes de commit, comentarios de código, conversación.
 - **Comentarios**: explican **por qué**, no qué. Suelen documentar el bug que motivó el código.
@@ -1903,3 +1921,49 @@ Plan y estado punto a punto en `reports/plan-sala-gestion-18-11.md`. Cada una sa
 - **Revisión independiente**: promo cupo por unidad, `promoVigenteAhora`, línea no verificada no entra sola, señal ya cancelada se marca para devolver, producción → stock (`distProdStockAjustar`), vales (canje con venta no se deshace), fiscal (1.620 € en módulos, 130 con pérdidas ⇒ 100 €). Pendiente del gestor: la reducción de 6.498 € (probablemente solo autónomo con un cliente/dependiente).
 - **Seguimiento de nuevos clientes**: `docs/SEGUIMIENTO-NUEVOS-CLIENTES.md`.
 - **Juntar mesas solas (rama `claude/juntar-mesas`, SIN publicar)**: sin mesa del tamaño pedido, la web junta dos libres de la misma zona (`mesasExtra`, `reservaMesaIds`, `mesasJuntablesLibres`).
+
+## Auditoría completa (25/12, rama `claude/auditoria-app-2512`): lo que NO se puede volver a romper
+
+- **Ningún bloque se sube a ciegas** (`subirBloqueComprobando`, js/core.js): cada bloque va en una transacción que comprueba que la nube sigue como se esperaba; si otro aparato la cambió, primero se funde. Antes la tablet que volvía de un corte deshacía lo de las demás. Un bloque nuevo hereda esto solo si pasa por `flushCloudSync`: **nada de `update()`/`set()` directos sobre `tenants/{id}/db`**.
+- **Contadores** (stock, raciones de carta y menú, elaboraciones, puntos, usos de promo): se SUMAN las diferencias de cada aparato, no gana el último. Lo que se corta a mitad de subida se aclara con acuses y firmas (`acuses/{bloque}/{aparato}`, huecos `m0`-`m59`) para no descontar cero ni dos veces. Cada **pestaña** firma con su número (`idFirmante`).
+- **Volver tras un corte** (`insistirSinRed`): Firebase espacia sus intentos hasta 5 min (y con la pestaña detrás de otra, desde el primero). La app insiste cada 10 s mientras no hay conexión. No quitarlo pensando que Firebase ya lo hace.
+- **Guardado local** (`idbSet`, `volcarLocalDB`): `tx.commit()` y volcado al ocultar/cerrar; con el disco lleno (`tx.onabort`) avisa y sigue. Editar y recargar al instante NO puede perder nada (`test/recarga-inmediata.mjs`).
+- **Cierre de caja de madrugada**: la noche entera (cobros, descuentos, anulaciones y lo de Glovo/Uber) va al día que acaba, también con un día de descanso por medio (`getSalesForClosure`).
+- **Panel**: un periodo a medias se compara con los MISMOS días (u horas) del anterior, nunca con el entero. El food cost del Panel pesa por euros vendidos y es «de tus recetas»; el de Punto de equilibrio es compras ÷ ventas: son dos cifras y cada una lleva su apellido.
+- **Tablas oficiales**: ver «Tablas oficiales por año (25/12)». Donde un año no tiene un dato publicado, la app usa el último y lo nombra (`avisoTablasTxt`).
+- **Texto**: `fmtMoney`/`fmtNum`/`fmtPct1` (miles con punto desde 1.000, nunca «-0,00»), `haceDias`, `fechaParaCliente` para lo que lee un cliente. `data-i18n-aria` y `data-i18n-title` para etiquetas de `index.html`.
+- **La batería estaba ciega a algunos rojos**: `espera()` daba por buena una prueba que imprimía «❌» en un caso si luego decía «✅ Sin errores». Ya no: cualquier línea «❌» la tumba.
+- **La semana empieza en lunes**: lo que mira «esta semana» tiene que pensar qué pasa el lunes con lo del domingo (`distResumenSemana`). Para cazarlo, correr la batería con `GG_FECHA` en lunes.
+- **Selector de negocio en móvil**: nombre junto a la flecha y la papelera; si su palabra más larga no cabe o pasa de 36 letras (`bs-largo`), el nombre se queda la línea entera. Las dos cosas las pidió el dueño o las vigila una prueba (`video-movil-global`, `remates-auditoria`).
+- Pruebas: `remates-auditoria`, `dinero-azar`, `ano-nuevo`, `recarga-inmediata` (en `todo.sh`) y `test/emulador/subida-comprobada.mjs` (varios aparatos con cortes de red de verdad; correrla SIEMPRE que se toque la sincronización).
+
+## Segunda vuelta de la auditoría (25/12): más reglas que NO se pueden volver a romper
+
+**Medianoche.** Un restaurante cierra a la 1. Nada puede preguntar «¿es de hoy?» con `date === todayStr()` a secas si se usa de noche.
+- `diaDeCajaAnterior` (caja y movimientos de efectivo), `entJornada` (reparto y monedero: antes de las 6:00 es la noche de ayer), `tramosDeHoyEnMinutos` (turnos que pasan de las 00:00, minutos por encima de 1440). La página pública repite las mismas reglas.
+- Días en hora LOCAL (`todayStr`, `diaLocalDe`, `addDaysStr`), nunca `toISOString().slice(0,10)`. Lo que lee un cliente, con `fechaParaCliente`.
+
+**Dinero: una sola cifra por concepto.**
+- «Ventas» = `activeSales()` (sin anuladas) + `ventaFacturada(s)` (sin propina, decisión del 18/12). Sin IVA: `ventaSinIva(s)`. Número de tickets: `ventaNTickets(s)` (lo apuntado de una plataforma vale por sus pedidos). No sumes `s.total` a mano.
+- Juntar mesas y dividir cuenta conservan señal, pagos por QR y pagos por móvil: lo ya pagado nunca se vuelve a pedir (`test/tpv-juntar-dividir.mjs`).
+- **Entradas y salidas de efectivo** (`DB.cashMoves`, `movimientosCajaPendientes`): explican el cajón, NO son gasto ni ingreso. Llevan `cierreId` como las ventas y van copiadas dentro del cierre (`closure.movimientos`).
+- Compras: el total de un pedido recibido es histórico (no cambia si sube el precio) y corregirlo no toca un mes cerrado.
+
+**Comanda y cocina.** Añadir o quitar una unidad pasa siempre por el mismo camino, da igual desde dónde se toque (menús, 2×1, pagado online, hora feliz, cupo, raciones). Cambiar la unidad de un ingrediente convierte escandallo, stock e historial.
+
+**Alérgenos: una sola cuenta.** Carta pública, comanda, TPV y lista de la inspección beben de la misma función; un plato SIN datos nunca se presenta como seguro (`test/alergenos-todas.mjs`).
+
+**Sincronización (además de lo de arriba).**
+- Un cambio que llega de otro aparato no repinta encima de lo que se está escribiendo (`ggConLoEscrito`, filas a medias con `data-gg-a-medias`). Una pantalla nueva con campos lo hereda si se repinta por el camino común.
+- Listas dentro de un bloque (`ge`, `limpieza`, `idr`): se funden por id y con lápida (`mergeBloqueConListas`, `NESTED_ARRAYS_CON_LAPIDA`). **Una lista nueva que se pueda borrar tiene que entrar en `MERGEABLE_ARRAYS` y en `ARRAYS_CON_LAPIDA` (o en la anidada)**: si no, lo borrado vuelve desde la otra tablet.
+- Restaurar de la papelera o recrear algo con el mismo nombre quita su lápida. «Restaurar copia» funde (`copiaFundir`): recupera lo borrado y lo roto sin pisar lo posterior, el PIN ni la nube.
+- Tras sincronizar, los objetos de `DB` son OTROS: no guardes una referencia entre dos toques, guarda el id y vuelve a buscar.
+- Los `id` son números y llegan como TEXTO desde un `onclick`: compara con `String()` en los dos lados. En las pruebas usa ids numéricos (con textos se escondió que la producción no sumaba al stock).
+
+**Página pública.** Si el pago o el envío falla, se suelta la mesa apartada (`apartadoAhora`, `soltarLoApartado`) y se puede reintentar (`pagoIntentoGuardar`). «Modificar mi reserva» pasa por el mismo horario que una nueva.
+
+**Personal.** Un fichaje sin salida de más de 16 h es un olvido (`fichajeOlvidado`): ni bloquea la entrada siguiente ni suma horas. El turno partido compara cada mitad con la suya. El horario fijo no pisa vacaciones aprobadas.
+
+**Permiso para publicidad.** Un cliente nuevo nace SIN `marketingConsent`; no se vuelve a premarcar. La web pública no lo pide.
+
+**Pruebas de esta vuelta** (en `todo.sh`): `tpv-unidades`, `tpv-juntar-dividir`, `compras-historico`, `cocina-unidades`, `alergenos-todas`, `reservas-clientes-fino`, `turnos-medianoche`, `fichajes-limpieza-fino`, `turnos-vacaciones-fino`, `reparto-telefono-fino`, `ventas-coherentes`, `escribir-con-nube`, `restaurar-copia`, `mi-negocio-mesas-logo`, `mi-negocio-zonas-codigos`, `web-pago-fallido`, `caja-movimientos`. Con emulador: `run-borrar-en-dos.sh`, `run-recuperar-borrado.sh`.
