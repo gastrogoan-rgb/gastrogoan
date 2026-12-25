@@ -24,7 +24,7 @@ for i in range(12): torno('taza', [(0, 0), (.022, 0), (.034, .022), (.037, .052)
 objeto('CashRegister_01', (1.25, 2.02, .97), 0, alto=.46)
 # el rótulo
 W = 3.66; a1, a2 = trazos('Sabes lo que ganas ')[1], trazos('hoy.')[1]; al = W / (a1 + a2); pat = material('pata', (.6, .6, .58), .3, 1); ap = material('tubo apagado', (.80, .79, .74), .22, Coat_Weight=.6)
-neon('Sabes lo que ganas ', al, (-W / 2, Yw, 2.13), {'m': ap, 'd': brillo((1, .66, .40), 5, 2.2), 'n': brillo((1, .60, .34), 15, 2.6)}[T], 'fina', alinea='LEFT', soporte=pat); neon('hoy.', al, (-W / 2 + a1 * al, Yw, 2.13), {'m': ap, 'd': brillo(VERDE_CLARO, 6, 1.8), 'n': brillo((.20, .95, .42), 26, 2.4)}[T], 'fina', alinea='LEFT', soporte=pat)
+neon('Sabes lo que ganas ', al, (-W / 2, Yw, 2.185), {'m': ap, 'd': brillo((1, .66, .40), 5, 2.2), 'n': brillo((1, .60, .34), 15, 2.6)}[T], 'fina', alinea='LEFT', soporte=pat); neon('hoy.', al, (-W / 2 + a1 * al, Yw, 2.185), {'m': ap, 'd': brillo(VERDE_LUZ, 8, 1.5), 'n': brillo(VERDE_LUZ, 26, 1.9)}[T], 'fina', alinea='LEFT', soporte=pat)
 # encima de la barra, cada hora lo suyo
 tablet(os.environ.get('GG_PANTALLA', '/tmp/claude-0/b3d/ref/app/resultado.png'), (.02, -.40, Zb + .114), (74, 0, -4), .305, {'m': 1.0, 'd': .95, 'n': .62}[T], reflejo=.10); caja('soporte', (.17, .10, .008), (.03, -.36, Zb + .004), ac, .002); caja('pata', (.12, .006, .15), (.036, -.345, Zb + .07), ac, .002, rot=(-22, 0, -5))
 def taza(x, y):
@@ -32,7 +32,7 @@ def taza(x, y):
 if T == 'm': taza(-.33, -.44); pl = plato_lpc((-.50, -.27, Zb), .095); objeto('croissant', (-.50, -.27, Zb + .014), 35, alto=.055); vapor((-.33, -.44, Zb + .05), .20, .05, 26, 2)
 if T == 'd': taza(-.33, -.44); copa((.33, -.34, Zb), .95, True, (.62, .40, .06)); plato_lpc((-.50, -.27, Zb), .11, True)
 if T == 'n': copa((.335, -.42, Zb), 1.0, True); copa((.45, -.28, Zb), 1.0, False); vela((.50, -.44, Zb), .07, True, 1.3)
-for x in (-1.3, 0, 1.3): punto_luz((x, .75, 2.75), {'m': .5, 'd': 26, 'n': 3.5}[T], CALIDO, .06)
+for x in (-1.3, 0, 1.3): punto_luz((x, .75, 2.75), {'m': .5, 'd': 26, 'n': 3.5}[T], CALIDO, .06, False)
 # la luz de la calle, por el ventanal de la izquierda
 if T != 'n':
     for z in (.9, 1.55, 2.2): caja('traviesa', (.05, 5, .05), (-3.3, -.4, z), neg, 0)
@@ -41,4 +41,4 @@ if T == 'm': sol(24, -62, 7.5, (1, .80, .55), .7); area((-3.2, -.6, 1.9), (0, 1,
 if T == 'd': area((-3.2, -.6, 1.9), (0, 1, 1.2), 34, (1, .90, .78), 2.4); area((0, -.2, 2.9), (0, .4, 1), 34, (1, .74, .46), 2.0)
 if T == 'n': area((-3.2, -.6, 2.0), (0, 1, 1.2), 16, LUNA, 2.0); area((0, 2.0, 2.5), (0, .2, 1.0), 16, (1, .55, .26), 3.0, .2, brilla=False); area((0, 1.2, 2.9), (0, 2.1, .9), 9, (1, .62, .34), 2.6, .5, brilla=False); area((.5, -1.2, 2.2), (.1, -.4, 1.1), 1.8, (1, .75, .5), .5, brilla=False)
 punto_verde((1.62, 1.79, 1.09), .012, 30, .1)
-camara((0, -1.34, 1.42), (0, Yw, 1.372), 26, (.03, -.40, 1.2), 7.5, recta=True); rueda({'m': 'dia', 'd': 'servicio', 'n': 'noche'}[T])
+camara((0, -1.34, 1.42), (0, Yw, 1.372), 26, (.03, -.40, 1.2), 7.5, recta=True); fr = os.environ.get('GG_FRANJA'); rueda({'m': 'dia', 'd': 'servicio', 'n': 'noche'}[T], franja=tuple(float(q) for q in fr.split(',')) if fr else None)

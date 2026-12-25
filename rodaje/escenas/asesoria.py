@@ -12,7 +12,7 @@ ac = acero(.24, (.62, .61, .58), 'X', 1.1); caja('rail', (1.9, .026, .034), (0, 
 Zm = 1.215; caja('mostrador', (3.4, .72, .04), (0, .62, Zm - .02), acero(.22, (.60, .59, .56), 'X', 1.2), .004); caja('repisa', (3.4, .05, .06), (0, .27, Zm - .02), ac, .004)
 for i, xl in enumerate((-.62, -.02, .58, 1.18)): lampara_calor((xl, .56, 1.700), (30, 34, 40, 34)[i], .20, 1.4)
 plato_lpc((.40, .52, Zm), .125); pila_platos(9, (.86, .66, Zm), .12); pila_platos(4, (-.74, .60, Zm), .12); objeto('brass_pan_01', (-.22, .60, Zm), 200, .9)
-for q, xv in enumerate((-.22, .40)): vapor((xv, .58, Zm + .03), .42, .085, 30 - q * 8, q + 1.3)
+for q, xv in enumerate((-.24, .16, .42, -.55)): vapor((xv, .60 + .05 * (q % 2), Zm + .02), (.46, .40, .44, .50)[q], (.10, .08, .09, .11)[q], (34, 12, 26, 14)[q], q * 1.7 + 1.3)
 # cocina al fondo
 plano('azulejo', 7, 3.4, (0, 4.1, 1.7), (90, 0, 0), material_ph('long_white_tiles', escala=1.1, tinte=(.22, .40, .29))); caja('campana', (3.4, 1.0, .46), (-.2, 3.6, 2.25), acero(.3, veta='X'), .01); caja('fogones', (3.4, .8, .9), (-.2, 3.6, .55), acero(.32, (.35, .34, .33)), .01)
 for i in range(4): area((-1.5 + i * .9, 3.4, 2.0), (-1.5 + i * .9, 3.4, 0), 9, (1, .80, .55), .35)

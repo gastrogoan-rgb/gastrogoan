@@ -139,13 +139,13 @@ def libro(pos=(0, 0, 0), rot=(0, 0, 0), tam=(.155, .220, .030), portada='web-cer
     o = malla('lomo', V, F, t, True); s = o.modifiers.new('s', 'SOLIDIFY'); s.thickness = q; o.parent = g
     if portada: m = foto_mat(portada, 0, .86); relieve(m, nodo_foto(m), .5, .0004); o = plano('portada', w - .0012, h - .0012, (0, 0, g_ + .00012), (0, 0, 0), m); o.parent = g
     if faja:
-        fm = papel(faja_color, .62); hf = .058; yf = -h * .165; caja('faja', (w + .0009, hf, g_ + .0010), (0, yf, g_ / 2), fm, .0006).parent = g; k = material('tinta clara', (.84, .82, .74), .6); n = len(faja); al = hf * .57 / n
-        for i, l in enumerate(faja): c = frase(l, al, .00006, k, k, (-w * .385, yf + hf * .5 - hf * .5 / n * (2 * i + 1) - al * .33, g_ + .00062), (0, 0, 0), 'LEFT', .97, brillo(VERDE_CLARO, 1.2) if i == n - 1 else None); c.parent = g
+        fm = papel(faja_color, .62); hf = .058; yf = -h * .165; caja('faja', (w + .0009, hf, g_ + .0010), (0, yf, g_ / 2), fm, .0006).parent = g; k = material('tinta clara', (.84, .82, .74), .6); n = len(faja); al = hf * .60 / n
+        for i, l in enumerate(faja): c = frase(l, al, .00006, k, k, (-w * .385, yf + (.5 * (n - 1) - i) * al * 1.12 - al * .34, g_ + .00062), (0, 0, 0), 'LEFT', .97, brillo(VERDE_CLARO, 1.2) if i == n - 1 else None); c.parent = g
     return g
 def punto_verde(pos, radio=.012, fuerza=14, vatios=0):
     """el punto del logotipo: la única luz verde de cada escena"""
-    o = torno('punto', [(radio * math.sin(math.pi * i / 16), -radio * math.cos(math.pi * i / 16)) for i in range(17)], brillo(VERDE_CLARO, fuerza, min(fuerza, 5)), 40, pos)
-    if vatios: punto_luz(pos, vatios, VERDE_CLARO, radio)
+    o = torno('punto', [(radio * math.sin(math.pi * i / 16), -radio * math.cos(math.pi * i / 16)) for i in range(17)], brillo(VERDE_LUZ, fuerza, min(fuerza, 1.5)), 40, pos)
+    if vatios: punto_luz(pos, vatios, VERDE_LUZ, radio)
     return o
 
 def persiana(ancho, alto, abierta, pos=(0, 0, 0), m=None, paso=.078, cajon=.34):
@@ -229,7 +229,7 @@ def arena(pos, ancho, fondo, alto=.018, semilla=2, granos=500, m=None):
         for i in range(n + 1): x, y = (i / n - .5) * ancho, (j / n - .5) * fondo; d = f(x, y); V.append((x, y, max(0, 1 - d) ** .8 * alto + noise.noise(Vector((x * 45, y * 45, 5))) * .0022 * max(0, 1.1 - d) + .0004)); U.append((min(1, max(0, d)), 0))
     for j in range(n):
         for i in range(n): t = j * (n + 1) + i; F.append((t, t + 1, t + n + 2, t + n + 1))
-    o = malla('arena', V, F, m, True, U); o.parent = g; sx = nodo(m, 'ShaderNodeSeparateXYZ'); une(m, u.outputs[0], sx.inputs[0]); q = nodo(m, 'ShaderNodeMath', operation='SUBTRACT'); une(m, rampa(m, sx.outputs[0], (.62, 0.), (1., 1.)), q.inputs[1]); une(m, rampa(m, ruido(m, 420, 3, aspereza=.7), (.30, 0.), (.70, 1.)), q.inputs[0]); k = nodo(m, 'ShaderNodeMath', operation='GREATER_THAN'); k.inputs[1].default_value = -.001; une(m, q.outputs[0], k.inputs[0]); une(m, k.outputs[0], _b(m).inputs['Alpha'])
+    o = malla('arena', V, F, m, True, U); o.parent = g; sx = nodo(m, 'ShaderNodeSeparateXYZ'); une(m, u.outputs[0], sx.inputs[0]); q = nodo(m, 'ShaderNodeMath', operation='SUBTRACT'); une(m, rampa(m, sx.outputs[0], (.50, 0.), (1., 1.)), q.inputs[1]); une(m, rampa(m, ruido(m, 1150, 2, aspereza=.8), (.32, 0.), (.68, 1.)), q.inputs[0]); k = nodo(m, 'ShaderNodeMath', operation='GREATER_THAN'); k.inputs[1].default_value = -.001; une(m, q.outputs[0], k.inputs[0]); une(m, k.outputs[0], _b(m).inputs['Alpha'])
     r = random.Random(semilla); gm = [material('grano', c, .75) for c in ((.55, .42, .27), (.40, .30, .19), (.70, .60, .44))]; b = [caja('grano', (.0011, .0009, .0008), (0, 0, -9), x, 0) for x in gm]
     for i in range(granos): a = r.uniform(0, 6.283); d = 1 + abs(r.gauss(0, .30)); c = _pon(b[i % 3].copy()); e = r.uniform(.5, 1.5); c.scale = (e,) * 3; c.location = (math.cos(a) * ancho * .42 * d, math.sin(a) * fondo * .42 * d, .0005 * e); c.rotation_euler = (0, 0, r.uniform(0, 3)); c.parent = g
     return g

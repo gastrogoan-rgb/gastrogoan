@@ -15,10 +15,10 @@ from mathutils import Vector, Quaternion, Matrix, Euler, noise
 RODAJE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(RODAJE)
 CACHE = os.environ.get('GG_CACHE', '/tmp/claude-0/b3d/cache'); LETRAS = CACHE + '/letras/'
 CALIDAD = os.environ.get('GG_CALIDAD', 'borrador'); TOMA = os.environ.get('GG_TOMA', ''); SALIDA = os.environ.get('GG_SALIDA', '/tmp/claude-0/b3d/out/prueba.png')
-CAL = {'borrador': (640, 360, 28, .10), 'medio': (1120, 630, 72, .04), 'final': (1920, 1080, 260, .012)}[CALIDAD]
+CAL = {'borrador': (640, 360, 28, .10), 'medio': (1120, 630, 72, .04), 'final': (1920, 1080, 150, .018)}[CALIDAD]
 ES_FINAL = CALIDAD == 'final'; RES = '2k' if ES_FINAL else '1k'
 CALIDO = (1, .58, .26); VELA = (1, .54, .20); SOL = (1, .78, .52); LUNA = (.42, .58, 1); DIA = (.86, .93, 1); BLANCA = (1, .95, .88)
-TINTA = (.0056, .0056, .0056); VERDE_CLARO = (.451, .760, .521); VERDE_PUNTO = (.068, .124, .084); VERDE_CASA = (.036, .068, .046)   # #111 · #b3e2bf · #4a6352 · #35493b en lineal
+TINTA = (.0056, .0056, .0056); VERDE_CLARO = (.451, .760, .521); VERDE_PUNTO = (.068, .124, .084); VERDE_CASA = (.036, .068, .046); VERDE_LUZ = (.105, .80, .30)   # #111 · #b3e2bf · #4a6352 · #35493b en lineal
 S = None
 
 # ───────────────────────────── arranque ─────────────────────────────
@@ -207,6 +207,15 @@ def mundo_reflejado(imagen, fuerza=1.):
     t = S.world.node_tree; sal = next(n for n in t.nodes if n.type == 'OUTPUT_WORLD'); an = sal.inputs[0].links[0].from_socket; tc = t.nodes.new('ShaderNodeTexCoord'); en = t.nodes.new('ShaderNodeTexEnvironment'); en.image = _abre(imagen); b = t.nodes.new('ShaderNodeBackground'); b.inputs[1].default_value = fuerza; lp = t.nodes.new('ShaderNodeLightPath'); mx = t.nodes.new('ShaderNodeMixShader')
     t.links.new(tc.outputs['Generated'], en.inputs[0]); t.links.new(en.outputs[0], b.inputs[0]); t.links.new(lp.outputs['Is Glossy Ray'], mx.inputs[0]); t.links.new(an, mx.inputs[1]); t.links.new(b.outputs[0], mx.inputs[2]); t.links.new(mx.outputs[0], sal.inputs[0])
 
+def tinta(o, color, modo='MULTIPLY'):
+    """cambia el tono de un objeto escaneado (sin perder su textura)"""
+    for q in piezas(o):
+        for i, sl in enumerate(q.material_slots):
+            if sl.material and not sl.material.get('tintado'):
+                m = sl.material.copy(); m['tintado'] = 1; sl.link = 'OBJECT'; sl.material = m
+                if 'Principled BSDF' in m.node_tree.nodes: c = _b(m).inputs['Base Color']; a = c.links[0].from_socket if c.is_linked else tuple(c.default_value[:3]); une(m, mezcla_color(m, 1., a, color, modo), c)
+    return o
+
 # ───────────────────────────── formas ─────────────────────────────
 def malla(nombre, V, F, m=None, suave=False, uv=None):
     me = bpy.data.meshes.new(nombre); me.from_pydata([tuple(v) for v in V], [], F); me.update()
@@ -300,8 +309,12 @@ def copia(g, pos, giro=0, escala=None):
     n = M[g]; n.location = pos; n.rotation_euler = (n.rotation_euler.x, n.rotation_euler.y, math.radians(giro))
     if escala: n.scale = (escala,) * 3
     return n
-def enlaza(luz, reciben=None, tapan=None):
-    """la luz solo ilumina a «reciben» y solo le hacen sombra «tapan» (None = todo)"""
+def enlaza(luz, reciben=None, tapan=None, menos=None):
+    """la luz solo ilumina a «reciben» y solo le hacen sombra «tapan» (None = todo). menos = a quién NO ilumina"""
+    if menos is not None:
+        c = bpy.data.collections.new(luz.name + '·menos'); luz.light_linking.receiver_collection = c
+        for o in piezas(*menos): c.objects.link(o)
+        for q in c.collection_objects: q.light_linking.link_state = 'EXCLUDE'
     for q, a in ((reciben, 'receiver_collection'), (tapan, 'blocker_collection')):
         if q is None: continue
         c = bpy.data.collections.new(luz.name + '·' + a)
@@ -419,7 +432,7 @@ def _luz(tipo, vatios, color, **k):
     d = bpy.data.lights.new(tipo, tipo); d.energy = vatios; d.color = color
     for a, v in k.items(): setattr(d, a, v)
     return _pon(bpy.data.objects.new(tipo, d))
-def punto_luz(pos, vatios=10, color=CALIDO, radio=.02): o = _luz('POINT', vatios, color, shadow_soft_size=radio); o.location = pos; return o
+def punto_luz(pos, vatios=10, color=CALIDO, radio=.02, brilla=True): o = _luz('POINT', vatios, color, shadow_soft_size=radio); o.location = pos; o.visible_glossy = brilla; return o
 def area(pos, hacia, vatios=50, color=BLANCA, tam=.5, alto=None, ve_camara=False, brilla=True):
     o = _luz('AREA', vatios, color, size=tam)
     if alto: o.data.shape = 'RECTANGLE'; o.data.size_y = alto
@@ -433,8 +446,8 @@ def niebla(tam, pos, densidad=.04, hacia_luz=.45, color=(1, 1, 1)):
     m = bpy.data.materials.new('aire'); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); v = t.nodes.new('ShaderNodeVolumeScatter'); v.inputs['Color'].default_value = (*color, 1); v.inputs['Density'].default_value = densidad; v.inputs['Anisotropy'].default_value = hacia_luz; o = t.nodes.new('ShaderNodeOutputMaterial'); t.links.new(v.outputs[0], o.inputs['Volume']); return caja('aire', tam, pos, m, 0)
 def vapor(pos, alto=.35, ancho=.10, densidad=26., semilla=0., color=(1, 1, 1)):
     """columna de vapor que sube y se deshace (pos = base)"""
-    m = bpy.data.materials.new('vapor'); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); N, L = t.nodes.new, t.links.new; tc = N('ShaderNodeTexCoord'); sx = N('ShaderNodeSeparateXYZ'); L(tc.outputs['Generated'], sx.inputs[0]); mp = N('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1 / ancho * .9, 1 / ancho * .9, 1 / ancho * .30); mp.inputs['Location'].default_value = (semilla * 3.1, semilla * 1.7, semilla); L(tc.outputs['Object'], mp.inputs[0])
-    no = N('ShaderNodeTexNoise'); no.inputs['Scale'].default_value = 1.7; no.inputs['Detail'].default_value = 5; no.inputs['Distortion'].default_value = 1.7; L(mp.outputs[0], no.inputs['Vector']); r = N('ShaderNodeValToRGB'); r.color_ramp.elements[0].position = .50; r.color_ramp.elements[1].position = .74; L(no.outputs[0], r.inputs[0])
+    m = bpy.data.materials.new('vapor'); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); N, L = t.nodes.new, t.links.new; tc = N('ShaderNodeTexCoord'); sx = N('ShaderNodeSeparateXYZ'); L(tc.outputs['Generated'], sx.inputs[0]); mp = N('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1 / ancho * .62, 1 / ancho * .62, 1 / ancho * .27); mp.inputs['Location'].default_value = (semilla * 3.1, semilla * 1.7, semilla); L(tc.outputs['Object'], mp.inputs[0])
+    no = N('ShaderNodeTexNoise'); no.inputs['Scale'].default_value = 1.35; no.inputs['Detail'].default_value = 3.2; no.inputs['Roughness'].default_value = .42; no.inputs['Distortion'].default_value = 2.6; L(mp.outputs[0], no.inputs['Vector']); r = N('ShaderNodeValToRGB'); r.color_ramp.elements[0].position = .46; r.color_ramp.elements[1].position = .80; L(no.outputs[0], r.inputs[0])
     vm = N('ShaderNodeVectorMath'); vm.operation = 'SUBTRACT'; vm.inputs[1].default_value = (.5, .5, 0); L(tc.outputs['Generated'], vm.inputs[0]); s2 = N('ShaderNodeSeparateXYZ'); L(vm.outputs[0], s2.inputs[0]); cx = N('ShaderNodeCombineXYZ'); L(s2.outputs[0], cx.inputs[0]); L(s2.outputs[1], cx.inputs[1]); ln = N('ShaderNodeVectorMath'); ln.operation = 'LENGTH'; L(cx.outputs[0], ln.inputs[0]); r2 = N('ShaderNodeValToRGB'); r2.color_ramp.elements[0].position = .12; r2.color_ramp.elements[0].color = (1, 1, 1, 1); r2.color_ramp.elements[1].position = .47; r2.color_ramp.elements[1].color = (0, 0, 0, 1); L(ln.outputs['Value'], r2.inputs[0]); r3 = N('ShaderNodeValToRGB'); r3.color_ramp.elements[0].position = 0; r3.color_ramp.elements[0].color = (0, 0, 0, 1); r3.color_ramp.elements[1].position = 1; r3.color_ramp.elements[1].color = (0, 0, 0, 1); e = r3.color_ramp.elements.new(.12); e.color = (1, 1, 1, 1); e = r3.color_ramp.elements.new(.55); e.color = (.4, .4, .4, 1); L(sx.outputs[2], r3.inputs[0])
     a = N('ShaderNodeMath'); a.operation = 'MULTIPLY'; L(r.outputs[0], a.inputs[0]); L(r2.outputs[0], a.inputs[1]); b = N('ShaderNodeMath'); b.operation = 'MULTIPLY'; L(a.outputs[0], b.inputs[0]); L(r3.outputs[0], b.inputs[1]); c = N('ShaderNodeMath'); c.operation = 'MULTIPLY'; c.inputs[1].default_value = densidad; L(b.outputs[0], c.inputs[0]); v = N('ShaderNodeVolumeScatter'); v.inputs['Color'].default_value = (*color, 1); v.inputs['Anisotropy'].default_value = .5; L(c.outputs[0], v.inputs['Density']); o = N('ShaderNodeOutputMaterial'); L(v.outputs[0], o.inputs['Volume']); return caja('vapor', (ancho * 2.4, ancho * 2.4, alto), (pos[0], pos[1], pos[2] + alto / 2), m, 0)
 def polvo(centro, tam, n=120, radio=.0007, m=None):
@@ -454,6 +467,13 @@ def camara(pos, mira, lente=50, foco_en=None, f=2.8, recta=False, gira=0):
     return o
 def rueda(color='neutro', franja=None, **ajustes):
     """dispara y revela. color = nombre de revelado (ver revela.py); ajustes: exposicion, contraste, halo, saturacion, vineta, grano, calor"""
+    if os.environ.get('GG_PIX'):   # qué hay en ese punto de la foto: GG_PIX=.57,.97 (desde arriba a la izquierda, 0-1)
+        bpy.context.view_layer.update(); u, v = (float(q) for q in os.environ['GG_PIX'].split(',')); c = S.camera; F = [c.matrix_world @ p for p in c.data.view_frame(scene=S)]; o = c.matrix_world.translation; tr, br, bl, tl = F; p = tl.lerp(tr, u).lerp(bl.lerp(br, u), v); d = (p - o).normalized(); D = bpy.context.evaluated_depsgraph_get(); q = o.copy()
+        for _ in range(8):
+            ok, h, n, i, ob, mw = S.ray_cast(D, q, d)
+            if not ok: break
+            print('PIX', ob.name, 'en', tuple(round(x, 3) for x in h), 'padre', ob.parent.name if ob.parent else '-'); q = h + d * .0005
+        return
     if franja: S.render.use_border = True; S.render.border_min_x, S.render.border_max_x = franja; S.render.border_min_y, S.render.border_max_y = 0, 1; S.render.use_crop_to_border = False
     os.makedirs(os.path.dirname(SALIDA), exist_ok=True); crudo = SALIDA[:-4] + '_crudo.png'; S.render.filepath = crudo; S.render.threads_mode = 'FIXED'; S.render.threads = os.cpu_count() or 4; t = time.time()
     bpy.ops.render.render(write_still=True)

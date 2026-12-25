@@ -14,8 +14,10 @@ def revela(a, n, extra):
     p = {**B, **R[n], **extra}; h, w = a.shape[:2]; k = w / 1920
     a = np.clip(a * 2 ** p['exposicion'], 0, None); a = np.where(a > .8, .8 + (1 - np.exp(-(a - .8) / .2)) * .2, a)
     # halo: lo muy brillante se derrama en tres radios
-    br = np.clip(a - p['umbral'], 0, 1) / (1 - p['umbral']); br = br * br * (3 - 2 * br); s = a; hc = np.array(p['halo_color'], np.float32)
-    for r, f in ((9, .46), (38, .34), (130, .22)): g = cv2.GaussianBlur(br, (0, 0), r * k); s = 1 - (1 - np.clip(s, 0, 1)) * (1 - np.clip(g * f * p['halo'] * 2.1 * hc, 0, 1))
+    br = np.clip(np.clip(a, 0, 1) - p['umbral'], 0, 1) / (1 - p['umbral']); br = br * br * (3 - 2 * br); s = a; hc = np.array(p['halo_color'], np.float32)
+    # el resplandor es del color de lo que brilla (un neón verde da halo verde), con un poco del tono de la escena
+    M = br.max(-1, keepdims=True); mx = a.max(-1, keepdims=True) + 1e-4; cr = (a / mx) ** 1.7; br = M * (cr * (.45 + .55 * hc))
+    for r, f in ((9, .46), (38, .34), (130, .22)): g = cv2.GaussianBlur(br, (0, 0), r * k); s = 1 - (1 - np.clip(s, 0, 1)) * (1 - np.clip(g * f * p['halo'] * 2.1, 0, 1))
     a = np.clip(s, 0, 1); a = a + (a * a * (3 - 2 * a) - a) * p['contraste']
     l = (a @ np.array([.2126, .7152, .0722], np.float32))[..., None]; a = a + np.array(p['sombras'], np.float32) * (1 - l) ** 2 + (np.array(p['luces'], np.float32) + np.array([p['calor'], p['calor'] * .25, -p['calor']], np.float32)) * l ** 1.35
     l = (a @ np.array([.2126, .7152, .0722], np.float32))[..., None]; a = l + (a - l) * p['saturacion']; a = a * (1 - p['bn']) + l * np.array(p['tinte'], np.float32) * p['bn']
