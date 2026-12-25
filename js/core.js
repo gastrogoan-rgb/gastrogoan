@@ -6343,8 +6343,8 @@ const FIREBASE_RULES_JSON = `{
       ".write": false,
       "tenants": {
         "$tenantId": {
-          ".read": "auth != null && $tenantId.length >= 4 && $tenantId.length <= 60",
-          ".write": "auth != null && $tenantId.length >= 4 && $tenantId.length <= 60"
+          ".read": "auth != null && $tenantId.length >= 4 && $tenantId.length <= 60 && (root.child('gastrogoan/accesos/'+$tenantId+'/activo').val() !== true || (root.child('gastrogoan/accesos/'+$tenantId+'/aparatos/'+auth.uid).exists() && root.child('gastrogoan/accesos/'+$tenantId+'/claves/'+root.child('gastrogoan/accesos/'+$tenantId+'/aparatos/'+auth.uid+'/k').val()).exists()))",
+          ".write": "auth != null && $tenantId.length >= 4 && $tenantId.length <= 60 && (root.child('gastrogoan/accesos/'+$tenantId+'/activo').val() !== true || (root.child('gastrogoan/accesos/'+$tenantId+'/aparatos/'+auth.uid).exists() && root.child('gastrogoan/accesos/'+$tenantId+'/claves/'+root.child('gastrogoan/accesos/'+$tenantId+'/aparatos/'+auth.uid+'/k').val()).exists()))"
         }
       },
       "public": {
@@ -6465,6 +6465,30 @@ const FIREBASE_RULES_JSON = `{
             ".read": "auth != null",
             ".write": "auth != null && $publicId.length >= 4 && $publicId.length <= 30 && (!root.child('gastrogoan/public/'+$publicId+'/owners').exists() || root.child('gastrogoan/public/'+$publicId+'/owners/'+auth.uid).exists())",
             ".validate": "newData.hasChild('reqPub')"
+          }
+        }
+      },
+      "accesos": {
+        "$tenantId": {
+          "claves": {
+            "$k": {
+              ".write": "auth != null && $tenantId.length >= 4 && $tenantId.length <= 60 && $k.length >= 32 && $k.length <= 128 && ((!root.child('gastrogoan/accesos/'+$tenantId+'/claves').exists() && newData.val() === 'propietario') || (root.child('gastrogoan/accesos/'+$tenantId+'/aparatos/'+auth.uid).exists() && root.child('gastrogoan/accesos/'+$tenantId+'/claves/'+root.child('gastrogoan/accesos/'+$tenantId+'/aparatos/'+auth.uid+'/k').val()).val() === 'propietario'))",
+              ".validate": "newData.val() === 'propietario' || newData.val() === 'empleado'"
+            }
+          },
+          "aparatos": {
+            "$uid": {
+              ".write": "auth != null && $tenantId.length >= 4 && $tenantId.length <= 60 && ((auth.uid === $uid && newData.child('k').isString() && newData.child('k').val().length >= 32 && root.child('gastrogoan/accesos/'+$tenantId+'/claves/'+newData.child('k').val()).exists()) || (!newData.exists() && root.child('gastrogoan/accesos/'+$tenantId+'/aparatos/'+auth.uid).exists() && root.child('gastrogoan/accesos/'+$tenantId+'/claves/'+root.child('gastrogoan/accesos/'+$tenantId+'/aparatos/'+auth.uid+'/k').val()).val() === 'propietario'))",
+              ".validate": "newData.hasChild('k')",
+              "$otro": {
+                ".validate": "$otro === 'k'"
+              }
+            }
+          },
+          "activo": {
+            ".read": "auth != null",
+            ".write": "auth != null && $tenantId.length >= 4 && $tenantId.length <= 60 && root.child('gastrogoan/accesos/'+$tenantId+'/aparatos/'+auth.uid).exists() && root.child('gastrogoan/accesos/'+$tenantId+'/claves/'+root.child('gastrogoan/accesos/'+$tenantId+'/aparatos/'+auth.uid+'/k').val()).val() === 'propietario'",
+            ".validate": "newData.isBoolean()"
           }
         }
       }

@@ -98,3 +98,10 @@ Verificado en el código: sin `PUENTE_CLAVE` (≥16 caracteres) el Worker contes
 - **Cuándo:** unos 7 días después de publicar la versión del 25/12. Antes no: un aparato con la app vieja que cambie el PIN recibiría «permiso denegado».
 - **Cómo:** Firebase → `plataforma-gastrogoan` → Realtime Database → Reglas → borrar todo, pegar ENTERO el archivo → Publicar. Después: cambiar tu contraseña en Mi Negocio, entrar con la nueva en otro aparato y hacer una reserva desde la web pública.
 - **Vuelta atrás:** pegar entero `reglas/reglas-de-la-plataforma.json`. Es inmediata.
+
+## La puerta del negocio (26/12), dormida: `accesos/{tenantId}` en las reglas de cada negocio
+- **Qué hace hoy:** nada. Mientras `accesos/{id}/activo` no sea `true`, `tenants/{id}` funciona como siempre, y la app aún no lo activa.
+- **Por qué va ya:** cada cliente pega las reglas una sola vez, en su alta. Así no habrá que pedírselas otra vez cuando la app la use.
+- **Cómo funciona:** una clave por persona, que nadie puede leer; cada aparato presenta la suya; al borrarla, sus aparatos se quedan fuera en el acto. Solo un propietario crea claves y activa la puerta.
+- **Vuelta atrás:** borrar el nodo `accesos` en la consola de la Firebase del negocio.
+- **Se aplica con** `node tools/aplicar-reglas-accesos.mjs`; se prueba con `bash test/emulador/run-puerta-negocio.sh`. No va en la nube de la plataforma, que no guarda datos de negocios.
