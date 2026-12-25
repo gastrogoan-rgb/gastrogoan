@@ -38,6 +38,7 @@ function loadRecipes(DB) {
     moveToTrash: () => {}, logAudit: () => {}, saveDB: () => {},
     closeModal: () => {}, renderEscandallo: () => {}, showToast: () => {},
     maybeShowCategoryIconHint: () => {},
+    usosParaPapelera: () => ({}),   // vive en core.js: dónde se usaba lo borrado (test/reservas-clientes-fino.mjs)
     ALLERGENS: [],
     document: {
       getElementById: () => ({value: '', style: {}, classList: {add(){}, remove(){}, contains(){return false;}}, addEventListener(){}, innerHTML: ''}),

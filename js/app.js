@@ -9943,7 +9943,7 @@ function openConfirmRestoreBackupModal(parsed){
 async function confirmRestoreBackup(){
   const parsed = window._pendingRestoreBackup;
   const expected = window._pendingRestoreBackupExpectedName || '';
-  const typed = (document.getElementById('restore-confirm-name').value || '').trim();
+  const typed = (document.getElementById('restore-confirm-name')?.value || '').trim();
   if(!parsed || typed.toLowerCase() !== expected.trim().toLowerCase()){
     showToast(t('gate.removeBusinessNameMismatch'));
     return;
