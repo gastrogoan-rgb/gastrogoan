@@ -160,7 +160,7 @@ function dpHoyHtml(k){
   // resultado
   const neto = dpNetoDia(hoy), gas = dpGastosDia(hoy), res = neto - gas;
   return `<div class="dp-k-fila">
-    ${kpi(gl({es: 'Resultado de hoy', ca: 'Resultat d\'avui', en: 'Today\'s result'}), `<span class="${res >= 0 ? 'dp-ok' : 'dp-mal'}">${fmtMoney(res)}</span>`, neto > 0 ? gl({es: 'Margen ', ca: 'Marge ', en: 'Margin '}) + dpNum(res / neto * 100, 1) + ' %' : '')}
+    ${kpi(gl({es: 'Resultado de hoy', ca: 'Resultat d\'avui', en: 'Today\'s result'}), `<span class="${res >= 0 ? 'dp-bien' : 'dp-mal'}">${fmtMoney(res)}</span>`, neto > 0 ? gl({es: 'Margen ', ca: 'Marge ', en: 'Margin '}) + dpNum(res / neto * 100, 1) + ' %' : '')}
     ${kpi(gl({es: 'Ventas sin IVA', ca: 'Vendes sense IVA', en: 'Sales excl. VAT'}), fmtMoney(neto), '')}
     ${kpi(gl({es: 'Gastos del día', ca: 'Despeses del dia', en: 'Day expenses'}), fmtMoney(gas), '')}
   </div>`;
@@ -231,12 +231,12 @@ function dpPyLHtml(st, r){
       ${pill(gl({es: 'Facturación', ca: 'Facturació', en: 'Revenue'}), fmtMoney(fact))}
       ${pill(gl({es: 'Compras y variables', ca: 'Compres i variables', en: 'Variable costs'}), fmtMoney(vars))}
       ${pill(gl({es: 'Personal y fijos', ca: 'Personal i fixos', en: 'Staff and fixed'}), fmtMoney(fij))}
-      ${pill(gl({es: 'Resultado', ca: 'Resultat', en: 'Result'}), fmtMoney(res), res >= 0 ? 'dp-ok' : 'dp-mal')}
+      ${pill(gl({es: 'Resultado', ca: 'Resultat', en: 'Result'}), fmtMoney(res), res >= 0 ? 'dp-bien' : 'dp-mal')}
     </div>
     <div class="dp-pyl-fila dp-pyl-ratios">
-      ${pill(gl({es: 'Margen', ca: 'Marge', en: 'Margin'}), margen == null ? '—' : dpNum(margen, 1) + ' %', margen != null && margen >= 0 ? 'dp-ok' : 'dp-mal')}
-      ${pill(gl({es: 'Food cost', ca: 'Food cost', en: 'Food cost'}) + ' (' + gl({es: 'objetivo', ca: 'objectiu', en: 'target'}) + ' ' + objFc + ' %)', fc == null ? '—' : dpNum(fc, 1) + ' %', fc != null && fc > objFc ? 'dp-mal' : 'dp-ok')}
-      ${pill(gl({es: 'Personal', ca: 'Personal', en: 'Staff'}), staff == null || !personal ? '—' : dpNum(staff, 1) + ' %', staff != null && staff > 30 ? 'dp-mal' : 'dp-ok')}
+      ${pill(gl({es: 'Margen', ca: 'Marge', en: 'Margin'}), margen == null ? '—' : dpNum(margen, 1) + ' %', margen != null && margen >= 0 ? 'dp-bien' : 'dp-mal')}
+      ${pill(gl({es: 'Food cost', ca: 'Food cost', en: 'Food cost'}) + ' (' + gl({es: 'objetivo', ca: 'objectiu', en: 'target'}) + ' ' + objFc + ' %)', fc == null ? '—' : dpNum(fc, 1) + ' %', fc != null && fc > objFc ? 'dp-mal' : 'dp-bien')}
+      ${pill(gl({es: 'Personal', ca: 'Personal', en: 'Staff'}), staff == null || !personal ? '—' : dpNum(staff, 1) + ' %', staff != null && staff > 30 ? 'dp-mal' : 'dp-bien')}
     </div>
   </div>`;
 }

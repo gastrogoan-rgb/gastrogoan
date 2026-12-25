@@ -251,7 +251,7 @@ Dura 2 min. Todo es función de `u`, como en El Pase (se puede ir atrás y adela
 - `focus` y `scrollIntoView` están cambiados: los de serie mueven también la página de fuera y descolocan la película.
 - `pule()` retoca los datos de ejemplo para que se sostengan (con la siembra tal cual, el Panel salía en pérdidas): más mesas, nómina, compras repartidas por el mes, un 15 % de margen.
 - Si cambia una pantalla de la app (el nombre de un botón, una clase), puede dejar de encontrarse lo que hay que tocar: `pruebas/kit.mjs` lo canta. Lo que se busca está en `M` de `demo-web.js`.
-- Dos retoques de CSS que tapan fallos pequeños de la app publicada en el Panel (cifra de «Resultado de hoy» diminuta y «Semana | Mes» encima del selector de fechas): arreglarlos en la app y quitarlos de aquí.
+- Los dos fallos del Panel que se tapaban aquí con CSS se arreglaron en la app el 25/12: ya no hay retoques.
 
 **De ejemplo, y dicho en pantalla**: GG Burger y todos sus números, Laura, y «Ayer ganaste 312,40 €».
 

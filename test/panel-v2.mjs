@@ -157,6 +157,32 @@ await caso('Sin desbordes en 320, 360 y 390 px, y ninguna palabra cortada en el 
   }
 });
 
+// 25/12: «Semana | Mes» caía encima del selector de fechas en TODO ordenador y tablet, y la cifra «Resultado de hoy» salía a 13,5 px (clase compartida con «Mi puesto»).
+await caso('En tablet y ordenador «Semana | Mes» no tapa las fechas, y las tres cifras de hoy tienen el mismo tamaño', async () => {
+  for(const ancho of [768, 1000, 1440]){
+    const {page} = await abrir(ancho, 900);
+    const r = await page.evaluate(async () => {
+      const mal = [], cajas = e => e && e.offsetParent ? e.getBoundingClientRect() : null;
+      for(const k of ['reservas', 'ventas', 'gastos', 'resultado']) for(const m of ['semana', 'mes']){
+        dpModo(k, m); await new Promise(z => setTimeout(z, 60));
+        const c = document.getElementById('dp-' + k), a = cajas(c.querySelector('.dp-modo')), b = cajas(c.querySelector('.pe-sel'));
+        if(!a || !b){ mal.push(k + ' ' + m + ': falta un mando'); continue; }
+        if(a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1) mal.push(k + ' ' + m + ': «Semana | Mes» encima de las fechas');
+        const t = [...c.querySelectorAll('.dp-k-v')].map(v => getComputedStyle(v.querySelector('span') || v).fontSize);
+        if(new Set(t).size > 1) mal.push(k + ': cifras de tamaños distintos ' + t.join(' / '));
+      }
+      return mal;
+    });
+    assert.deepEqual(r, [], ancho + ': ' + JSON.stringify(r)); await page.close();
+  }
+});
+
+await caso('En el móvil, un bloque plegado tiene la flecha al final y su título no se parte sin necesidad', async () => {
+  const {page} = await abrir(390, 800);
+  const r = await page.evaluate(() => [...document.querySelectorAll('#view-dashboard .dp-card.gg-plegable:not(.gg-abierto) > h3')].map(h => parseFloat(getComputedStyle(h).paddingRight)));
+  assert.ok(r.length >= 2, 'no hay bloques plegados: ' + r.length); assert.ok(r.every(p => p < 40), JSON.stringify(r)); await page.close();
+});
+
 await caso('Ningún error de JavaScript ni de consola propia en todo el panel', async () => {
   const {page, errs} = await abrir();
   await page.evaluate(async () => { for(const k of ['reservas', 'ventas', 'gastos', 'resultado']){ dpModo(k, 'mes'); dpModo(k, 'semana'); } panelAnalisisCb(new Date().getFullYear(), new Date().getMonth() === 0 ? 11 : new Date().getMonth() - 1); panelClientelaCb(new Date().getFullYear(), new Date().getMonth() === 0 ? 11 : new Date().getMonth() - 1); });
