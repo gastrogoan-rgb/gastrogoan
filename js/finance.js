@@ -487,9 +487,20 @@ function conVentasEnCache(fn){
   ventasActivasCache = {src: null, n: -1, arr: null, meses: null, iva: {}};
   try{ return fn(); }finally{ ventasActivasCache = null; }
 }
+// Lo facturado por una venta: el total SIN la propina (decisión del dueño, 18/12). Úsese en vez de `s.total` en cualquier cifra de ventas (25/12: la franja
+// del TPV, el análisis del Panel, la clientela y las ventas por camarero sumaban la propina y no cuadraban con el resto).
+function ventaFacturada(s){ return (parseFloat(s.total) || 0) - (parseFloat(s.propina) || 0); }
+// La misma venta SIN IVA, línea a línea y con su descuento: es lo que se compara con el coste para hablar de margen.
+function ventaSinIva(s){
+  const quita = 1 - (parseFloat(s.descuentoPct) || 0) / 100;
+  return (s.items || []).reduce((n, l) => {
+    const iva = l.ivaPct != null ? parseFloat(l.ivaPct) : parseFloat(ivaPorDefectoDe(l));
+    return n + (parseFloat(l.price) || 0) * (parseFloat(l.qty) || 0) * quita / (1 + (isFinite(iva) ? iva : 0) / 100);
+  }, 0);
+}
 function salesTotalForRange(startDate, endDate){
   // Sin la propina (no es facturación del negocio): igual que la pestaña Ventas y los KPIs del coach (decisión del dueño, 18/12).
-  return activeSales().filter(s=>s.date>=startDate && s.date<=endDate).reduce((sum,s)=>sum+s.total-(parseFloat(s.propina)||0),0);
+  return activeSales().filter(s=>s.date>=startDate && s.date<=endDate).reduce((sum,s)=>sum+ventaFacturada(s),0);
 }
 function salesTotalForMonth(year, month){
   const start = `${year}-${String(month+1).padStart(2,'0')}-01`;

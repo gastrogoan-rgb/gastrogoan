@@ -2896,7 +2896,7 @@ function clientSales(c){
 // — en vez de recorrer DB.sales entero una vez por cliente).
 function computeClientStatsFromSales(matches){
   const visitas = matches.length;
-  const total = matches.reduce((sum,s)=>sum+s.total,0);
+  const total = matches.reduce((sum,s)=>sum+ventaFacturada(s),0);   // sin propina, como el resto de cifras de ventas
   const ticketMedio = visitas ? total/visitas : 0;
   // Además del total histórico, dos ventanas más útiles para ver de un
   // vistazo si un cliente sigue activo AHORA: cuánto ha gastado en los
@@ -2904,11 +2904,11 @@ function computeClientStatsFromSales(matches){
   const todayD = new Date(todayStr());
   const cutoff30 = new Date(todayD.getTime() - 30*86400000);
   const matches30d = matches.filter(s => s.date && new Date(s.date) >= cutoff30);
-  const total30d = matches30d.reduce((sum,s)=>sum+s.total,0);
+  const total30d = matches30d.reduce((sum,s)=>sum+ventaFacturada(s),0);
   const visitas30d = matches30d.length;
   const currentYear = todayStr().slice(0,4);
   const matchesYear = matches.filter(s => (s.date||'').slice(0,4) === currentYear);
-  const totalYear = matchesYear.reduce((sum,s)=>sum+s.total,0);
+  const totalYear = matchesYear.reduce((sum,s)=>sum+ventaFacturada(s),0);
   const visitasYear = matchesYear.length;
   const dates = matches.map(s=>s.date).sort();
   const lastDate = dates.length ? dates[dates.length-1] : null;

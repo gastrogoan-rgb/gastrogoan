@@ -90,6 +90,11 @@ await caso('Pedido cancelado con comandas en papel: a cocina le llega un vale «
     DB.tpvOrders = [o(1), o(2, {listoAt: new Date().toISOString()})]; entAvisoDelCliente({token: 'tk1', accion: 'cancelar'}); entAvisoDelCliente({token: 'tk2', accion: 'cancelar'}); window.printComandaTicket = orig; return {sal, quedan: DB.tpvOrders.map(x => [x.id, !!x.cancelacionPedida])}; });
   assert.deepEqual(r, {sal: ['⛔ PEDIDO ANULADO: 2×Pizza'], quedan: [[2, true]]});
 });
+await caso('Desactivar a un repartidor (o darle la baja hoy) suelta sus pedidos y los coge el compañero de turno', async () => {
+  const r = await ev(() => { __limpia('2026-07-10T21:00:00'); const g = [DB.employees, window.isEmployeeOnShiftNow]; DB.employees = [{id: 1, name: 'Leo', area: 'sala', active: true, esRepartidor: true}, {id: 2, name: 'Iris', area: 'sala', active: true, esRepartidor: true}]; window.isEmployeeOnShiftNow = () => true;
+    DB.tpvOrders = [{id: 1, tipo: 'delivery', status: 'abierta', repartidorId: 1, items: [{name: 'Pizza', price: 10, qty: 1}]}]; openEmployeeModal(1); document.getElementById('emp-active').checked = false; saveEmployee(1); const quien = DB.tpvOrders[0].repartidorId; [DB.employees, window.isEmployeeOnShiftNow] = g; closeModal(); return quien; });
+  assert.equal(r, 2);
+});
 await caso('Sin errores de JavaScript', async () => { assert.deepEqual(errs, []); });
 await nav.close();
 if(fallos){ console.log(`\n${fallos} caso(s) en rojo`); process.exit(1); }

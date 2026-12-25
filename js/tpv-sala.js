@@ -47,9 +47,10 @@ function tpvEstadoMesa(table){
 
 /* ── La franja de arriba ──────────────────────────────────────────────── */
 function renderTpvKpis(){
-  const todaySalesArr = DB.sales.filter(s => s.date === todayStr());
-  const todayTotal = todaySalesArr.reduce((sum, s) => sum + s.total, 0);
-  const ticketCount = todaySalesArr.length;
+  // Sin los tickets ANULADOS ni la propina (25/12): anular uno de 80 € dejaba «Ventas hoy» igual, y no cuadraba con el cierre ni con el Panel.
+  const todaySalesArr = activeSales().filter(s => s.date === todayStr());
+  const todayTotal = todaySalesArr.reduce((sum, s) => sum + ventaFacturada(s), 0);
+  const ticketCount = todaySalesArr.reduce((n, s) => n + ventaNTickets(s), 0);
   const avgTicket = ticketCount ? todayTotal / ticketCount : 0;
   const comandasEnCocina = DB.tpvOrders
     .filter(o => o.status !== 'pagada' && !o.cerrada)

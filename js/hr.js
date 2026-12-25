@@ -6928,7 +6928,8 @@ function saveEmployee(id){
     // Si deja de repartir con pedidos ya asignados, esos pedidos se quedaban
     // "en camino" apuntando a alguien que ya no reparte — autoAssignRepartidor
     // solo se dispara al crear el pedido, nunca al cambiar la plantilla.
-    if(eraRepartidor && !esRepartidor) liberarPedidosDeRepartidor(id);
+    // Lo mismo si se le desactiva o entra de baja hoy (25/12): sus pedidos seguían a su nombre y nadie más los veía como libres.
+    if(eraRepartidor && (!esRepartidor || emp.active === false || empEnBaja(emp))) liberarPedidosDeRepartidor(id);
   } else {
     // Nuevo empleado: se asigna automáticamente al área desde la que se crea, siempre activo.
     DB.employees.push({id: genId(), name, rol, color, phone, email, canUnlockEdit, esRepartidor, vacationDaysPerYear, area: currentArea(), pin:hashPin('1234', codigoNegocioParaPin()), pinChanged:false, active:true, fechaAlta: todayStr()});

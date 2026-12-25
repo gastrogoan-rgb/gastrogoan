@@ -34,16 +34,7 @@ function dpReservasDia(ds){
 function dpVentasDia(ds){ return salesTotalForDate(ds); }
 // Ventas SIN IVA de un día: el IVA de cada línea (el suyo, o el de por defecto) y el descuento de la venta ya aplicados.
 function dpNetoDia(ds){
-  let neto = 0;
-  activeSales().filter(s => s.date === ds).forEach(s => {
-    const desc = parseFloat(s.descuentoPct) || 0;
-    (s.items || []).forEach(l => {
-      const bruto = (parseFloat(l.price) || 0) * (parseFloat(l.qty) || 0) * (1 - desc / 100);
-      const rate = l.ivaPct != null ? parseFloat(l.ivaPct) : parseFloat(ivaPorDefectoDe(l));
-      neto += bruto / (1 + (isFinite(rate) ? rate : 0) / 100);
-    });
-  });
-  return neto;
+  return activeSales().reduce((n, s) => s.date === ds ? n + ventaSinIva(s) : n, 0);
 }
 function dpGastosDia(ds){ return geGastosTotalForRange(ds, ds); }
 function dpResultadoDia(ds){ return dpNetoDia(ds) - dpGastosDia(ds); }
@@ -124,14 +115,14 @@ function dpBadge(delta, etiqueta){
 
 // ── Lo de HOY de cada bloque (la cifra grande y sus acompañantes) ─────────────────────────────────
 function dpHoyHtml(k){
-  const hoy = todayStr(), ayer = dateStr(new Date(Date.now() - 86400000)), semPas = dateStr(new Date(Date.now() - 7 * 86400000));
+  const hoy = todayStr(), ayer = addDaysStr(hoy, -1), semPas = addDaysStr(hoy, -7);
   const kpi = (et, val, extra) => `<div class="dp-k"><div class="dp-k-et">${et}</div><div class="dp-k-v">${val}</div>${extra ? `<div class="dp-k-s">${extra}</div>` : ''}</div>`;
   if(k === 'reservas'){
     const rs = (DB.reservations || []).filter(r => r.date === hoy && dpEstadosReserva.includes(r.status));
     const covers = rs.reduce((s, r) => s + (Number(r.people) || 0), 0);
     const llegados = rs.filter(r => r.llegada || r.status === 'completada').length;
     const porConfirmar = (DB.reservations || []).filter(r => r.date === hoy && r.status === 'pendiente').length;
-    const man = dpReservasDia(dateStr(new Date(Date.now() + 86400000)));
+    const man = dpReservasDia(addDaysStr(hoy, 1));
     return `<div class="dp-k-fila">
       ${kpi(gl({es: 'Reservas hoy', ca: 'Reserves avui', en: 'Bookings today'}), rs.length, man.n ? gl({es: 'Mañana: ' + man.n + ' · ' + man.covers + ' comensales', ca: 'Demà: ' + man.n + ' · ' + man.covers + ' comensals', en: 'Tomorrow: ' + man.n + ' · ' + man.covers + ' guests'}) : gl({es: 'Mañana: ninguna', ca: 'Demà: cap', en: 'Tomorrow: none'}))}
       ${kpi(gl({es: 'Comensales', ca: 'Comensals', en: 'Guests'}), covers, '')}
@@ -140,10 +131,10 @@ function dpHoyHtml(k){
     </div>`;
   }
   if(k === 'ventas'){
-    const hoyT = salesTotalForDate(hoy), ventas = activeSales().filter(s => s.date === hoy), n = ventas.length;
+    const hoyT = salesTotalForDate(hoy), ventas = activeSales().filter(s => s.date === hoy), n = ventas.reduce((k, x) => k + ventaNTickets(x), 0);
     // Hoy aún no ha acabado: se compara con lo que se llevaba a ESTA HORA (25/12). Contra el día entero, a mediodía salía «−90 %» en rojo todos los días.
     const minutos = x => { const d = new Date(x); return d.getHours() * 60 + d.getMinutes(); }, ahora = minutos(new Date());
-    const dl = c => { const v = activeSales().reduce((s, x) => x.date === c && !(x.createdAt && minutos(x.createdAt) > ahora) ? s + x.total - (parseFloat(x.propina) || 0) : s, 0); return v > 0 ? (hoyT - v) / v * 100 : (hoyT > 0 ? null : 0); };
+    const dl = c => { const v = activeSales().reduce((s, x) => x.date === c && !(x.createdAt && minutos(x.createdAt) > ahora) ? s + ventaFacturada(x) : s, 0); return v > 0 ? (hoyT - v) / v * 100 : (hoyT > 0 ? null : 0); };
     return `<div class="dp-k-fila">
       ${kpi(gl({es: 'Ventas de hoy', ca: 'Vendes d\'avui', en: 'Today\'s sales'}), fmtMoney(hoyT), `${dpBadge(dl(ayer), gl({es: 'vs ayer a esta hora', ca: 'vs ahir a aquesta hora', en: 'vs yesterday by now'}))} ${dpBadge(dl(semPas), gl({es: 'vs hace 7 días', ca: 'vs fa 7 dies', en: 'vs 7 days ago'}))}`)}
       ${kpi(gl({es: 'Tickets', ca: 'Tiquets', en: 'Tickets'}), n, '')}
@@ -395,30 +386,30 @@ function dpAnalisisPintar(){
   const el = document.getElementById('dp-analisis'); if(!el) return;
   dpInicializar();
   const {anio: y, mes: m} = DP.analisis;
-  const ventas = dpVentasDelMes(y, m), total = ventas.reduce((s, x) => s + x.total, 0), n = ventas.length;
+  const ventas = dpVentasDelMes(y, m), total = ventas.reduce((s, x) => s + ventaFacturada(x), 0), n = ventas.reduce((k, x) => k + ventaNTickets(x), 0);
   // El mes en curso se compara hasta ayer con los mismos días del anterior: contra el mes entero salía en rojo hasta el día 30.
-  const ant = new Date(y, m - 1, 1), hoyS = todayStr(), enCurso = hoyS.startsWith(y + '-' + dpMes2(m)), diaHoy = Number(hoyS.slice(8)), suma = (l, tope) => l.filter(x => !tope || Number((x.date || '').slice(8, 10)) < tope).reduce((s, x) => s + x.total, 0);
+  const ant = new Date(y, m - 1, 1), hoyS = todayStr(), enCurso = hoyS.startsWith(y + '-' + dpMes2(m)), diaHoy = Number(hoyS.slice(8)), suma = (l, tope) => l.filter(x => !tope || Number((x.date || '').slice(8, 10)) < tope).reduce((s, x) => s + ventaFacturada(x), 0);
   const prevT = suma(dpVentasDelMes(ant.getFullYear(), ant.getMonth()), enCurso ? diaHoy : 0), comparado = enCurso ? suma(ventas, diaHoy) : total;
   const dishKey = it => it.recipeId ? ('r' + it.recipeId) : ('m' + (it.name || ''));
   const prod = {}, marg = {};
-  ventas.forEach(s => (s.items || []).forEach(it => {
+  ventas.forEach(s => { const quita = 1 - (parseFloat(s.descuentoPct) || 0) / 100; (s.items || []).forEach(it => {
     const key = dishKey(it), q = it.qty || 1;
     if(!prod[key]) prod[key] = {name: it.name || '—', units: 0, revenue: 0};
     prod[key].units += q; prod[key].revenue += (it.price || 0) * q;
     const unitCost = it.recipeId ? costoUnitarioDeLinea(it) : 0;
     const rate = it.ivaPct != null ? parseFloat(it.ivaPct) : parseFloat(ivaPorDefectoDe(it));
     if(!marg[key]) marg[key] = {name: it.name || '—', margin: 0, hasCost: false};
-    marg[key].margin += ((it.price || 0) / (1 + rate / 100) - unitCost) * q;
+    marg[key].margin += ((it.price || 0) * quita / (1 + rate / 100) - unitCost) * q;   // con el descuento del ticket (25/12)
     if(it.recipeId) marg[key].hasCost = true;
-  }));
+  }); });
   const top = Object.values(prod).sort((a, b) => b.units - a.units).slice(0, 5);
   const topM = Object.values(marg).filter(v => v.hasCost).sort((a, b) => b.margin - a.margin).slice(0, 5);
   const porHora = new Array(24).fill(0);
-  ventas.forEach(s => { if(s.createdAt) porHora[new Date(s.createdAt).getHours()] += s.total; });
+  ventas.forEach(s => { if(s.createdAt) porHora[new Date(s.createdAt).getHours()] += ventaFacturada(s); });
   const iPico = porHora.indexOf(Math.max(...porHora));
   // Por día de la semana: total y media por día abierto (un lunes con ventas cuenta como un lunes).
   const dow = [0, 0, 0, 0, 0, 0, 0], diasDow = [new Set(), new Set(), new Set(), new Set(), new Set(), new Set(), new Set()];
-  ventas.forEach(s => { const d = new Date(s.date + 'T12:00:00'), i = (d.getDay() + 6) % 7; dow[i] += s.total; diasDow[i].add(s.date); });
+  ventas.forEach(s => { const d = new Date(s.date + 'T12:00:00'), i = (d.getDay() + 6) % 7; dow[i] += ventaFacturada(s); diasDow[i].add(s.date); });
   const media = dow.map((v, i) => diasDow[i].size ? v / diasDow[i].size : 0), maxMedia = Math.max(...media, 1), iMejor = media.indexOf(Math.max(...media));
   const filaTop = (v, valor) => `<tr class="dp-fila-click" onclick="goToEscandalloForDish('${escapeJsAttr(v.name)}')" title="${escapeHtml(t('title.viewTechSpec'))}"><td>${escapeHtml(v.name)}</td><td class="num"><b>${valor}</b></td></tr>`;
   const kpi = (et, v, ex) => `<div class="dp-k"><div class="dp-k-et">${et}</div><div class="dp-k-v">${v}</div>${ex ? `<div class="dp-k-s">${ex}</div>` : ''}</div>`;
@@ -454,7 +445,7 @@ function dpHeatmapHtml(ventas){
   const conHora = ventas.filter(s => s.createdAt);
   if(!conHora.length) return `<div class="empty">${escapeHtml(t('dash.noSalesYet'))}</div>`;
   const dias = t('days.short'), porHora = dias.map(() => new Array(24).fill(0));
-  conHora.forEach(s => { const d = new Date(s.createdAt); porHora[(d.getDay() + 6) % 7][d.getHours()] += s.total; });
+  conHora.forEach(s => { const d = new Date(s.createdAt); porHora[(d.getDay() + 6) % 7][d.getHours()] += ventaFacturada(s); });
   const horas = []; for(let h = 0; h < 24; h++) if(porHora.some(f => f[h] > 0)) horas.push(h);
   const et = h => new Date(2000, 0, 1, h).toLocaleTimeString(localeActual(), {hour: 'numeric'});
   const grid = porHora.map(f => horas.map(h => f[h])), max = Math.max(...grid.flat(), 1);
@@ -475,15 +466,15 @@ function dpEdad(cumple){
   return (e >= 5 && e <= 105) ? e : null;
 }
 function dpClientelaDatos(y, m){
-  const ventas = dpVentasDelMes(y, m), total = ventas.reduce((s, x) => s + x.total, 0);
+  const ventas = dpVentasDelMes(y, m), total = ventas.reduce((s, x) => s + ventaFacturada(x), 0);
   const conFicha = ventas.filter(s => s.clientId != null), sinFicha = ventas.filter(s => s.clientId == null);
-  const suma = a => a.reduce((s, x) => s + x.total, 0), pax = a => a.reduce((s, x) => s + (x.pax || 0), 0);
+  const suma = a => a.reduce((s, x) => s + ventaFacturada(x), 0), pax = a => a.reduce((s, x) => s + (x.pax || 0), 0);
   const stats = computeClientStatsIndexed();
   const ids = [...new Set(conFicha.map(s => s.clientId))];
   const clientes = ids.map(id => (DB.clients || []).find(c => c.id === id)).filter(Boolean);
   const porCliente = {};
-  conFicha.forEach(s => { porCliente[s.clientId] = (porCliente[s.clientId] || 0) + s.total; });
-  const ticketGlobal = ventas.length ? total / ventas.length : 0;
+  conFicha.forEach(s => { porCliente[s.clientId] = (porCliente[s.clientId] || 0) + ventaFacturada(s); });
+  const nTickets = ventas.reduce((k, x) => k + ventaNTickets(x), 0), ticketGlobal = nTickets ? total / nTickets : 0;
   const mk = '' + y + '-' + dpMes2(m);
   const info = clientes.map(c => {
     const st = stats(c), gastoMes = porCliente[c.id] || 0;
@@ -493,12 +484,13 @@ function dpClientelaDatos(y, m){
   const edades = info.map(x => x.edad).filter(e => e != null);
   const tramos = [['< 25', 0, 24], ['25–34', 25, 34], ['35–44', 35, 44], ['45–54', 45, 54], ['55+', 55, 200]].map(([et, a, b]) => ({et, n: edades.filter(e => e >= a && e <= b).length}));
   const canal = {mesa: {n: 0, t: 0}, takeaway: {n: 0, t: 0}, delivery: {n: 0, t: 0}};
-  ventas.forEach(s => { const k = canal[s.tipo || 'mesa'] ? (s.tipo || 'mesa') : 'mesa'; canal[k].n++; canal[k].t += s.total; });
+  ventas.forEach(s => { const k = canal[s.tipo || 'mesa'] ? (s.tipo || 'mesa') : 'mesa'; canal[k].n += ventaNTickets(s); canal[k].t += ventaFacturada(s); });
   const franja = {comida: {n: 0, t: 0}, cena: {n: 0, t: 0}}, tipoDia = {semana: {n: 0, t: 0}, finde: {n: 0, t: 0}};
   ventas.forEach(s => {
-    if(s.createdAt){ const f = new Date(s.createdAt).getHours() < 17 ? 'comida' : 'cena'; franja[f].n++; franja[f].t += s.total; }
+    if(s.createdAt){ const h = new Date(s.createdAt).getHours(), f = h >= 6 && h < 17 ? 'comida' : 'cena'; franja[f].n += ventaNTickets(s);   // las 00:30 son cena (25/12)
+      franja[f].t += ventaFacturada(s); }
     const dw = new Date(s.date + 'T12:00:00').getDay(), f2 = (dw === 0 || dw === 6 || dw === 5) ? 'finde' : 'semana';
-    tipoDia[f2].n++; tipoDia[f2].t += s.total;
+    tipoDia[f2].n += ventaNTickets(s); tipoDia[f2].t += ventaFacturada(s);
   });
   const cuad = {embajadores: [], fieles: [], valor: [], ocasionales: []};
   info.forEach(x => { const alto = x.ticket >= ticketGlobal; (x.recurrente ? (alto ? cuad.embajadores : cuad.fieles) : (alto ? cuad.valor : cuad.ocasionales)).push(x); });

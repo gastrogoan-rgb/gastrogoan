@@ -420,6 +420,7 @@ lanzar; node test/turnos-medianoche.mjs > "$SALIDA/turnos-medianoche.txt" 2>&1 &
 lanzar; node test/fichajes-limpieza-fino.mjs > "$SALIDA/fichajes-limpieza-fino.txt" 2>&1 & PFICF=$!
 lanzar; node test/turnos-vacaciones-fino.mjs > "$SALIDA/turnos-vacaciones-fino.txt" 2>&1 & PTVAC=$!
 lanzar; node test/reparto-telefono-fino.mjs > "$SALIDA/reparto-telefono-fino.txt" 2>&1 & PRTEL=$!
+lanzar; node test/ventas-coherentes.mjs > "$SALIDA/ventas-coherentes.txt" 2>&1 & PVCOH=$!
 lanzar; node test/cocina-unidades.mjs > "$SALIDA/cocina-unidades.txt" 2>&1 & PCOCU=$!
 lanzar; node test/compras-historico.mjs > "$SALIDA/compras-historico.txt" 2>&1 & PCOMH=$!
 lanzar; node test/tpv-juntar-dividir.mjs > "$SALIDA/tpv-juntar-dividir.txt" 2>&1 & PTPVJ=$!
@@ -829,6 +830,7 @@ espera $PMEDN "Turnos que pasan de medianoche y antelación en la web pública y
 espera $PFICF "Personal y limpieza: turno partido, salida olvidada, propinas de madrugada, día 31" "$SALIDA/fichajes-limpieza-fino.txt" "Personal y limpieza, en verde"
 espera $PTVAC "Turnos, vacaciones aprobadas, cambios de turno y nota de traspaso" "$SALIDA/turnos-vacaciones-fino.txt" "Turnos, vacaciones y nota de traspaso, en verde"
 espera $PRTEL "Monedero del repartidor de noche, pedido por teléfono, autopausa y vale de pedido anulado" "$SALIDA/reparto-telefono-fino.txt" "Reparto y pedidos por teléfono, en verde"
+espera $PVCOH "Ventas hoy, margen, camarero, cliente y Panel: la misma cifra, sin anulados ni propina" "$SALIDA/ventas-coherentes.txt" "Ventas coherentes: todos los casos pasaron"
 espera $PTPVU "TPV: añadir y quitar unidades (menús, pagado online, hora feliz, cupo, cocina y raciones)" "$SALIDA/tpv-unidades.txt" "todos los casos de unidades de la comanda pasaron"
 espera $PREMA "Remates de la auditoría: Panel compara lo comparable, formatos, recordatorios, Mi Negocio, comanda legible, contadores de dos aparatos y demo" "$SALIDA/remates-auditoria.txt" "todos los casos pasaron"
 espera $PTECL "Teclado del móvil abierto: la pantalla útil se queda en ~45 % y aun así se puede terminar (llegar al botón de guardar) cualquier formulario" "$SALIDA/teclado.txt" "con el teclado abierto se puede terminar cualquier formulario"

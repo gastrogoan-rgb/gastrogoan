@@ -1167,8 +1167,8 @@ async function confirmBusinessPinAction(){
 // (para Personal → Fichar), a partir del camareroId guardado en cada venta.
 function camareroSalesInRange(empId, dateStrs){
   const dateSet = new Set(dateStrs);
-  const sales = DB.sales.filter(s => s.camareroId === empId && dateSet.has(s.date));
-  return {count: sales.length, total: sales.reduce((sum,s) => sum + (s.total||0), 0)};
+  const sales = activeSales().filter(s => s.camareroId === empId && dateSet.has(s.date));   // sin anuladas ni propina (25/12)
+  return {count: sales.length, total: sales.reduce((sum,s) => sum + ventaFacturada(s), 0)};
 }
 
 // Selector de camarero/a que toma la comanda, para REASIGNAR el de una mesa
@@ -6060,7 +6060,8 @@ function openTodaySalesModal(){
           const manual = typeof esVentaPlataformaManual === 'function' && esVentaPlataformaManual(s);
           const label = manual ? ((s.plataforma && s.plataforma.nombre) || paymentMethodTpvLabel('Plataforma')) : (table ? table.name : togoOrderLabel(s));
           const hora = s.createdAt ? new Date(s.createdAt).toTimeString().slice(0,5) : '';
-          const margin = s.total - orderFoodCost(s);
+          const anulada = s.status === 'anulada';
+          const margin = ventaSinIva(s) - orderFoodCost(s);   // sin IVA ni propina, como en el resto de la app (25/12: comparaba el total con IVA)
           if(manual) return `<tr>
             <td data-label="${t('th.time')}">${escapeHtml(hora)}</td>
             <td data-label="${t('label.tables')}">${escapeHtml(label)}${s.status==='anulada' ? ' · ' + escapeHtml(gl({es:'anulada', ca:'anul·lada', en:'cancelled'})) : ''}</td>
@@ -6071,9 +6072,9 @@ function openTodaySalesModal(){
           </tr>`;
           return `<tr>
             <td data-label="${t('th.time')}">${escapeHtml(hora)}</td>
-            <td data-label="${t('label.tables')}">${escapeHtml(label)}${s.clienteNombre?` — ${escapeHtml(s.clienteNombre)}`:''}</td>
-            <td data-label="${t('label.total')}">${fmtMoney(s.total)}</td>
-            <td class="owner-strict" data-label="${t('tpv.margin.label')}" style="color:${margin>=0?'var(--green)':'var(--red)'}">${fmtMoney(margin)}</td>
+            <td data-label="${t('label.tables')}">${escapeHtml(label)}${s.clienteNombre?` — ${escapeHtml(s.clienteNombre)}`:''}${anulada ? ' · ' + escapeHtml(gl({es:'anulada', ca:'anul·lada', en:'cancelled'})) : ''}</td>
+            <td data-label="${t('label.total')}"${anulada ? ' style="text-decoration:line-through;color:var(--muted)"' : ''}>${fmtMoney(s.total)}</td>
+            <td class="owner-strict" data-label="${t('tpv.margin.label')}"${anulada ? '' : ` style="color:${margin>=0?'var(--green)':'var(--red)'}"`}>${anulada ? '—' : fmtMoney(margin)}</td>
             <td data-label="${t('label.paymentMethod')}">${escapeHtml(paymentMethodTpvLabel(s.metodoPago))}</td>
             <td><button class="btn btn-sm btn-icon" title="${t('btn.reprintTicket')}" onclick="printTicket(DB.sales.find(x=>x.id===${s.id}),{duplicado:true})"><i class="ti ti-printer"></i></button>${s.status==='anulada' ? (s.rectificativa ? `<button class="btn btn-sm btn-icon" title="${t('factura.rect.btn')}" onclick="printRectificativa(${s.id})"><i class="ti ti-receipt-refund"></i></button>` : '') : `<button class="btn btn-sm btn-icon" title="${t('ticket.invoiceBtn')}" onclick="closeModal();printInvoice(${s.id})"><i class="ti ti-file-invoice"></i></button>`}<button class="btn btn-sm btn-icon" title="${t('print.ticketHint')}" onclick="printToThermalPrinter(buildTicketText(DB.sales.find(x=>x.id===${s.id}),{duplicado:true}))"><i class="ti ti-device-usb"></i></button></td>
           </tr>`;
