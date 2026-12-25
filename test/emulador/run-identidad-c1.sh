@@ -54,7 +54,9 @@ cp "$RAIZ/reglas/reglas-de-cada-negocio.json" "$TRABAJO/emu/database.rules.json"
 # MODO=vigente (por defecto): las reglas que hay HOY en el repositorio y en producción.
 # MODO=propuesta: reglas/propuesta-plataforma-b1.json (B1, sin aplicar en ningún sitio).
 MODO="${MODO:-vigente}"; export MODO
-if [ "$MODO" = "propuesta" ]; then cp "$RAIZ/reglas/propuesta-plataforma-b1.json" "$TRABAJO/emu/plataforma.rules.json"
+# MODO=completa: reglas/propuesta-plataforma-completa.json (el archivo único que pega el dueño); se exige lo mismo que a la propuesta.
+if [ "$MODO" = "completa" ]; then MODO=propuesta; cp "$RAIZ/reglas/propuesta-plataforma-completa.json" "$TRABAJO/emu/plataforma.rules.json"
+elif [ "$MODO" = "propuesta" ]; then cp "$RAIZ/reglas/propuesta-plataforma-b1.json" "$TRABAJO/emu/plataforma.rules.json"
 else cp "$RAIZ/reglas/reglas-de-la-plataforma.json" "$TRABAJO/emu/plataforma.rules.json"; fi
 
 # 3. Arrancar, sin proxy (el CLI habla con su propio emulador por localhost).

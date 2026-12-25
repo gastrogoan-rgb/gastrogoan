@@ -9,10 +9,12 @@
 // Se ejecuta desde run.sh: SOLO=recuperacion-acceso.mjs bash test/emulador/run.sh   (y con REGLAS_PLATAFORMA=$PWD/reglas/propuesta-plataforma-email.json)
 import puppeteer from 'puppeteer-core';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 
 const NS_PLAT = 'demo-plataforma', AUTH = 'http://127.0.0.1:9099', PROYECTO = 'demo-gastrogoan';
 const BASE = 'http://app.test:8951';
-const CON_REGLA = /email/.test(process.env.REGLAS_PLATAFORMA || '');
+// Se mira el contenido, no el nombre del archivo (25/12): el conjunto (`propuesta-plataforma-completa.json`) también lleva la regla del email y se tomaba por «las de hoy».
+const CON_REGLA = !!process.env.REGLAS_PLATAFORMA && /ownerByUid/.test(readFileSync(process.env.REGLAS_PLATAFORMA, 'utf8')) && /movedFrom/.test(JSON.stringify(JSON.parse(readFileSync(process.env.REGLAS_PLATAFORMA, 'utf8')).rules.gastrogoan.ownerByUid));
 const browser = await puppeteer.launch({executablePath:'/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args:['--no-sandbox', '--host-resolver-rules=MAP app.test 127.0.0.1'], headless:true});
 let fallos = 0;
 async function caso(n, fn){ try{ const d = await fn(); console.log('✅ ' + n + (d ? '  → ' + d : '')); }catch(e){ fallos++; console.log('❌ ' + n + '\n   ⤷ ' + e.message); } }
