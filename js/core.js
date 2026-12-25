@@ -2595,8 +2595,12 @@ async function idbSet(key, value){
   return new Promise((resolve, reject) => {
     const tx = db.transaction(IDB_STORE, 'readwrite');
     tx.objectStore(IDB_STORE).put(value, key);
+    /* Se confirma YA, sin esperar a que el navegador lo haga solo (25/12). Sin esto, si la página se iba justo después (recargar, cerrar), Chromium
+       ABORTABA la escritura: editar y recargar al instante sin red perdía el cambio casi siempre (0 de 5; con esto, 5 de 5). Prueba: test/recarga-inmediata.mjs. */
+    if(typeof tx.commit === 'function') tx.commit();
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('escritura local abortada'));   // p. ej. disco lleno: sin esto la promesa no terminaba nunca y no se guardaba más
   });
 }
 
@@ -2613,9 +2617,10 @@ async function idbSet(key, value){
    pendiente se vuelca en el acto. */
 const IDB_JUNTAR_MS = 250;
 const idbLocal = {enCurso: false, timer: null, ultimo: 0, esperan: []};
-function volcarLocalDB(){
+function volcarLocalDB(alSalir){
   clearTimeout(idbLocal.timer); idbLocal.timer = null;
-  if(idbLocal.enCurso || !idbLocal.esperan.length) return;
+  // Al irse la página no hay «después»: lo pendiente se escribe aunque haya otra escritura en marcha (el navegador las hace en orden y la última es la buena).
+  if((idbLocal.enCurso && alSalir !== true) || !idbLocal.esperan.length) return;
   const lote = idbLocal.esperan.splice(0);
   /* GG-055: si al ARRANCAR no se pudo leer lo guardado en este aparato (cuota, corrupción, navegador que lo bloquea), la app trabaja con un negocio VACÍO. Guardar eso ahora
      SOBRESCRIBIRÍA los datos reales, que siguen intactos en IndexedDB y en la nube. Mientras dure ese estado no se escribe nada en el aparato (el aviso del arranque ya dice que se
@@ -2645,8 +2650,8 @@ function guardarLocalDB(){
   });
 }
 if(typeof window !== 'undefined' && typeof document !== 'undefined'){
-  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') volcarLocalDB(); });
-  window.addEventListener('pagehide', () => volcarLocalDB());
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') volcarLocalDB(true); });
+  window.addEventListener('pagehide', () => volcarLocalDB(true));
 }
 
 /* ============================================================

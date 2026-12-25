@@ -76,7 +76,7 @@ const DP_DEF = {
   reservas: {icono: 'ti-calendar-event', futuro: true, subeEsBueno: true,
     tit: () => gl({es: 'Reservas', ca: 'Reserves', en: 'Bookings'}),
     valor: ds => dpReservasDia(ds).covers,
-    txt: ds => { const r = dpReservasDia(ds); return r.covers + ' ' + gl({es: 'comensales', ca: 'comensals', en: 'guests'}) + ' · ' + r.n + ' ' + gl({es: 'reservas', ca: 'reserves', en: 'bookings'}); },
+    txt: ds => { const r = dpReservasDia(ds); return r.covers + ' ' + gl({es: 'comensales', ca: 'comensals', en: 'guests'}) + ' · ' + r.n + ' ' + (r.n === 1 ? gl({es: 'reserva', ca: 'reserva', en: 'booking'}) : gl({es: 'reservas', ca: 'reserves', en: 'bookings'})); },
     fmt: v => String(Math.round(v)), unidad: () => gl({es: 'comensales', ca: 'comensals', en: 'guests'})},
   ventas: {icono: 'ti-cash', subeEsBueno: true,
     tit: () => gl({es: 'Ventas', ca: 'Vendes', en: 'Sales'}), valor: dpVentasDia, fmt: fmtMoney},
@@ -109,12 +109,12 @@ function dpDatosMesesReservas(){
   (DB.reservations || []).forEach(r => { const k = (r.date || '').slice(0, 7); if(k) m[k] = (m[k] || 0) + 1; });
   return m;
 }
-function dpDelta(actual, previo, subeEsBueno){
+function dpDelta(actual, previo, subeEsBueno, frente){
   if(!(previo > 0) && !(previo < 0)) return '';
   const pct = (actual - previo) / Math.abs(previo) * 100;
   if(!isFinite(pct)) return '';
   const igual = Math.abs(pct) < 0.5, bueno = subeEsBueno ? pct >= 0 : pct <= 0;
-  return `<span class="dt-delta ${igual ? 'igual' : (bueno ? 'bien' : 'mal')}"><i class="ti ${igual ? 'ti-minus' : (pct >= 0 ? 'ti-arrow-up-right' : 'ti-arrow-down-right')}"></i> ${igual ? '0' : (pct >= 0 ? '+' : '') + dpNum(pct, 1)} %</span>`;
+  return `<span class="dt-delta ${igual ? 'igual' : (bueno ? 'bien' : 'mal')}"><i class="ti ${igual ? 'ti-minus' : (pct >= 0 ? 'ti-arrow-up-right' : 'ti-arrow-down-right')}"></i> ${igual ? '0' : (pct >= 0 ? '+' : '') + dpNum(pct, 1)} %${frente ? ` <small>${escapeHtml(frente)}</small>` : ''}</span>`;
 }
 function dpBadge(delta, etiqueta){
   if(delta === null || delta === undefined) return `<span class="badge badge-gray">${etiqueta}: —</span>`;
@@ -141,9 +141,11 @@ function dpHoyHtml(k){
   }
   if(k === 'ventas'){
     const hoyT = salesTotalForDate(hoy), ventas = activeSales().filter(s => s.date === hoy), n = ventas.length;
-    const dl = c => { const v = salesTotalForDate(c); return v > 0 ? (hoyT - v) / v * 100 : (hoyT > 0 ? null : 0); };
+    // Hoy aún no ha acabado: se compara con lo que se llevaba a ESTA HORA (25/12). Contra el día entero, a mediodía salía «−90 %» en rojo todos los días.
+    const minutos = x => { const d = new Date(x); return d.getHours() * 60 + d.getMinutes(); }, ahora = minutos(new Date());
+    const dl = c => { const v = activeSales().reduce((s, x) => x.date === c && !(x.createdAt && minutos(x.createdAt) > ahora) ? s + x.total - (parseFloat(x.propina) || 0) : s, 0); return v > 0 ? (hoyT - v) / v * 100 : (hoyT > 0 ? null : 0); };
     return `<div class="dp-k-fila">
-      ${kpi(gl({es: 'Ventas de hoy', ca: 'Vendes d\'avui', en: 'Today\'s sales'}), fmtMoney(hoyT), `${dpBadge(dl(ayer), gl({es: 'vs ayer', ca: 'vs ahir', en: 'vs yesterday'}))} ${dpBadge(dl(semPas), gl({es: 'vs sem. pasada', ca: 'vs set. passada', en: 'vs last week'}))}`)}
+      ${kpi(gl({es: 'Ventas de hoy', ca: 'Vendes d\'avui', en: 'Today\'s sales'}), fmtMoney(hoyT), `${dpBadge(dl(ayer), gl({es: 'vs ayer a esta hora', ca: 'vs ahir a aquesta hora', en: 'vs yesterday by now'}))} ${dpBadge(dl(semPas), gl({es: 'vs hace 7 días', ca: 'vs fa 7 dies', en: 'vs 7 days ago'}))}`)}
       ${kpi(gl({es: 'Tickets', ca: 'Tiquets', en: 'Tickets'}), n, '')}
       ${kpi(gl({es: 'Ticket medio', ca: 'Tiquet mitjà', en: 'Average ticket'}), fmtMoney(n ? hoyT / n : 0), '')}
     </div>`;
@@ -173,7 +175,13 @@ function dpBloqueHtml(k){
   const serie = dpSerie(k, r);
   const esCero = !serie.some(p => p.value !== 0);
   const total = serie.reduce((s, p) => s + p.value, 0);
-  const previo = r.prev.reduce((s, d) => s + def.valor(dpFecha(d)), 0);
+  /* Con el periodo a medias se compara lo cerrado (hasta ayer) con LOS MISMOS días del anterior (25/12): un martes salía «−80 %» en rojo porque se medían
+     dos días contra la semana pasada entera, y a principios de mes pasaba lo mismo con el mes. Las reservas miran la semana completa: también cuentan las que vienen. */
+  const aMedias = !def.futuro && r.dias.some(dpEsHoy), cerrados = aMedias ? serie.filter(p => !p.parcial).length : r.prev.length;
+  const previo = r.prev.slice(0, cerrados).reduce((s, d) => s + def.valor(dpFecha(d)), 0);
+  const comparado = aMedias ? serie.slice(0, cerrados).reduce((s, p) => s + p.value, 0) : total;
+  const frente = aMedias ? (st.modo === 'semana' ? gl({es: 'hasta ayer, vs mismos días de la semana anterior', ca: 'fins ahir, vs mateixos dies de la setmana anterior', en: 'to yesterday, vs same days last week'}) : gl({es: 'hasta ayer, vs mismos días del mes anterior', ca: 'fins ahir, vs mateixos dies del mes anterior', en: 'to yesterday, vs same days last month'}))
+    : (st.modo === 'semana' ? gl({es: 'vs semana anterior', ca: 'vs setmana anterior', en: 'vs previous week'}) : gl({es: 'vs mes anterior', ca: 'vs mes anterior', en: 'vs previous month'}));
   const conDatos = serie.filter(p => p.value !== 0);
   const mejor = serie.length ? serie.reduce((m, p) => (def.subeEsBueno === false ? p.value > m.value : p.value > m.value) ? p : m, serie[0]) : null;
   const dias = serie.length || 1;
@@ -199,7 +207,7 @@ function dpBloqueHtml(k){
     ${esCero ? `<div class="empty es-vacio dp-vacio"><i class="ti ${def.icono}"></i>${escapeHtml(gl({es: 'Nada registrado en este periodo.', ca: 'Res registrat en aquest període.', en: 'Nothing recorded in this period.'}))}</div>` : `
     <div class="dt-cab dp-resumen">
       <div class="dt-titular" data-dt-titular="${gid}"><b>${escapeHtml(k === 'reservas' ? total + ' ' + unidad : fmtV(total))}</b> <span>${escapeHtml(gl({es: 'total ', ca: 'total ', en: 'total '}) + (st.modo === 'semana' ? r.etiqueta : r.etiqueta))}</span></div>
-      ${dpDelta(total, previo, def.subeEsBueno)}
+      ${cerrados ? dpDelta(comparado, previo, def.subeEsBueno, frente) : ''}
     </div>
     <div class="dp-medias">
       <span><i class="ti ti-sum"></i> ${escapeHtml(gl({es: 'Media por día', ca: 'Mitjana per dia', en: 'Daily average'}))}: <b>${escapeHtml(k === 'reservas' ? dpNum(total / dias, 1) + ' ' + unidad : fmtV(total / dias))}</b></span>
@@ -235,19 +243,24 @@ function dpPyLHtml(st, r){
     </div>
     <div class="dp-pyl-fila dp-pyl-ratios">
       ${pill(gl({es: 'Margen', ca: 'Marge', en: 'Margin'}), margen == null ? '—' : dpNum(margen, 1) + ' %', margen != null && margen >= 0 ? 'dp-bien' : 'dp-mal')}
-      ${pill(gl({es: 'Food cost', ca: 'Food cost', en: 'Food cost'}) + ' (' + gl({es: 'objetivo', ca: 'objectiu', en: 'target'}) + ' ' + objFc + ' %)', fc == null ? '—' : dpNum(fc, 1) + ' %', fc != null && fc > objFc ? 'dp-mal' : 'dp-bien')}
+      ${pill(gl({es: 'Food cost de tus recetas', ca: 'Food cost de les teves receptes', en: 'Food cost from your recipes'}) + ' (' + gl({es: 'objetivo', ca: 'objectiu', en: 'target'}) + ' ' + objFc + ' %)', fc == null ? '—' : dpNum(fc, 1) + ' %', fc != null && fc > objFc ? 'dp-mal' : 'dp-bien')}
       ${pill(gl({es: 'Personal', ca: 'Personal', en: 'Staff'}), staff == null || !personal ? '—' : dpNum(staff, 1) + ' %', staff != null && staff > 30 ? 'dp-mal' : 'dp-bien')}
     </div>
   </div>`;
 }
-// Food cost medio del mes ponderado por unidades vendidas (mismo criterio de siempre); null si no se puede calcular.
+/* Food cost del mes SEGÚN LAS RECETAS: lo que cuesta lo vendido ÷ lo cobrado por ello sin IVA (25/12). Antes era la media de los porcentajes ponderada por
+   UNIDADES: un café al 5 % pesaba lo mismo que un entrecot al 40 % y la cifra salía más baja de lo que es (100 cafés de 1,50 € + 50 entrecots de 20 €: decía
+   17 %, son 35 %). El de Punto de equilibrio es otro: compras de producto ÷ ventas. Por eso cada uno lleva su apellido. null si no se puede calcular. */
 function dpFoodCostMes(y, m){
   const mesStr = y + '-' + dpMes2(m);
-  const unidades = {};
-  activeSales().filter(s => (s.date || '').startsWith(mesStr)).forEach(s => (s.items || []).forEach(it => { if(it.recipeId) unidades[it.recipeId] = (unidades[it.recipeId] || 0) + (it.qty || 1); }));
-  const pesos = (DB.recipes || []).map(r => ({pct: recipeFoodCostPct(r), u: unidades[r.id] || 0})).filter(e => isFinite(e.pct) && e.u > 0);
-  const tot = pesos.reduce((s, e) => s + e.u, 0);
-  return tot > 0 ? pesos.reduce((s, e) => s + e.pct * e.u, 0) / tot : null;
+  const coste = {}; (DB.recipes || []).forEach(r => { if(isFinite(recipeFoodCostPct(r))) coste[r.id] = recipeCost(r); });
+  let gastado = 0, cobrado = 0;
+  activeSales().filter(s => (s.date || '').startsWith(mesStr)).forEach(s => { const quita = 1 - (parseFloat(s.descuentoPct) || 0) / 100; (s.items || []).forEach(it => {
+    if(!it.recipeId || coste[it.recipeId] === undefined) return;
+    const q = parseFloat(it.qty) || 1, iva = it.ivaPct != null ? parseFloat(it.ivaPct) : parseFloat(ivaPorDefectoDe(it));
+    gastado += coste[it.recipeId] * q; cobrado += (parseFloat(it.price) || 0) * q * quita / (1 + (isFinite(iva) ? iva : 0) / 100);
+  }); });
+  return cobrado > 0 ? gastado / cobrado * 100 : null;
 }
 
 // ── Interacción de los bloques ──────────────────────────────────────────────────────────────────────
@@ -383,7 +396,9 @@ function dpAnalisisPintar(){
   dpInicializar();
   const {anio: y, mes: m} = DP.analisis;
   const ventas = dpVentasDelMes(y, m), total = ventas.reduce((s, x) => s + x.total, 0), n = ventas.length;
-  const ant = new Date(y, m - 1, 1), prevT = dpVentasDelMes(ant.getFullYear(), ant.getMonth()).reduce((s, x) => s + x.total, 0);
+  // El mes en curso se compara hasta ayer con los mismos días del anterior: contra el mes entero salía en rojo hasta el día 30.
+  const ant = new Date(y, m - 1, 1), hoyS = todayStr(), enCurso = hoyS.startsWith(y + '-' + dpMes2(m)), diaHoy = Number(hoyS.slice(8)), suma = (l, tope) => l.filter(x => !tope || Number((x.date || '').slice(8, 10)) < tope).reduce((s, x) => s + x.total, 0);
+  const prevT = suma(dpVentasDelMes(ant.getFullYear(), ant.getMonth()), enCurso ? diaHoy : 0), comparado = enCurso ? suma(ventas, diaHoy) : total;
   const dishKey = it => it.recipeId ? ('r' + it.recipeId) : ('m' + (it.name || ''));
   const prod = {}, marg = {};
   ventas.forEach(s => (s.items || []).forEach(it => {
@@ -413,7 +428,7 @@ function dpAnalisisPintar(){
     </div>
     ${!n ? `<div class="empty es-vacio dp-vacio"><i class="ti ti-chart-pie"></i>${escapeHtml(t('dash.noSalesRegistered'))}</div>` : `
     <div class="dp-k-fila">
-      ${kpi(escapeHtml(t('dash.periodTotal')), fmtMoney(total), dpDelta(total, prevT, true) + ' ' + escapeHtml(gl({es: 'vs mes anterior', ca: 'vs mes anterior', en: 'vs previous month'})))}
+      ${kpi(escapeHtml(t('dash.periodTotal')), fmtMoney(total), dpDelta(comparado, prevT, true) + ' ' + escapeHtml(enCurso ? gl({es: 'hasta ayer, vs mismos días del mes anterior', ca: 'fins ahir, vs mateixos dies del mes anterior', en: 'to yesterday, vs same days last month'}) : gl({es: 'vs mes anterior', ca: 'vs mes anterior', en: 'vs previous month'})))}
       ${kpi(escapeHtml(t('dash.numSales')), n, '')}
       ${kpi(escapeHtml(t('dash.avgTicket')), fmtMoney(total / n), '')}
       ${kpi(escapeHtml(gl({es: 'Mejor día de la semana', ca: 'Millor dia de la setmana', en: 'Best weekday'})), escapeHtml(weekDayShort(iMejor)), escapeHtml(fmtMoney(media[iMejor])) + ' ' + escapeHtml(gl({es: 'de media', ca: 'de mitjana', en: 'on average'})))}

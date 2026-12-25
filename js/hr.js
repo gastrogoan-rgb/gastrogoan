@@ -2903,7 +2903,7 @@ const GE = (function(){
     // las comisiones ya van en «otros costes variables», así no se cuentan dos veces.
     const enProducto = v => ['MATERIA PRIMA', 'BEBIDAS', 'CAFÉ/INFUSIONES'].includes(v.categoria);
     const real = fn > 0 ? variablesMes(hoy.getMonth(), hoy.getFullYear()).filter(enProducto).reduce((s, v) => s + (parseFloat(v.importe) || 0), 0) / fn * 100 : null;
-    document.getElementById('pe-fc-real').innerHTML = real == null ? '' : `${gl({es:'Tu food cost real este mes: ', ca:'El teu food cost real aquest mes: ', en:'Your actual food cost this month: '})}<b>${pct1(real)} %</b> <button type="button" class="btn btn-sm" onclick="GE.peUsarFoodCostReal(${Math.round(real)})">${gl({es:'Usarlo', ca:'Fer-lo servir', en:'Use it'})}</button>`;
+    document.getElementById('pe-fc-real').innerHTML = real == null ? '' : `${gl({es:'Tu food cost real este mes (compras ÷ ventas): ', ca:'El teu food cost real aquest mes (compres ÷ vendes): ', en:'Your actual food cost this month (purchases ÷ sales): '})}<b>${pct1(real)} %</b> <button type="button" class="btn btn-sm" onclick="GE.peUsarFoodCostReal(${Math.round(real)})">${gl({es:'Usarlo', ca:'Fer-lo servir', en:'Use it'})}</button>`;
     calcPE();
   }
   function peFoodCostCambia(){

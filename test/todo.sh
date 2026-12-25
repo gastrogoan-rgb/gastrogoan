@@ -406,6 +406,9 @@ lanzar; node test/movil-nuevas.mjs > "$SALIDA/movil-nuevas.txt" 2>&1 & P112=$!
 lanzar; node test/video-movil-global.mjs > "$SALIDA/video-movil-global.txt" 2>&1 & PVM1=$!
 lanzar; node test/cocina-movil.mjs > "$SALIDA/cocina-movil.txt" 2>&1 & PVM4=$!
 lanzar; node test/teclado.mjs > "$SALIDA/teclado.txt" 2>&1 & PTECL=$!
+lanzar; node test/dinero-azar.mjs > "$SALIDA/dinero-azar.txt" 2>&1 & PAZAR=$!
+lanzar; node test/ano-nuevo.mjs > "$SALIDA/ano-nuevo.txt" 2>&1 & PANO=$!
+lanzar; node test/recarga-inmediata.mjs > "$SALIDA/recarga-inmediata.txt" 2>&1 & PRECI=$!
 lanzar; ANCHO=360 node test/ventanas-todas.mjs > "$SALIDA/ventanas-todas-360.txt" 2>&1 & PVT360=$!
 lanzar; ANCHO=1280 node test/ventanas-todas.mjs > "$SALIDA/ventanas-todas-1280.txt" 2>&1 & PVT1280=$!
 
@@ -416,9 +419,11 @@ espera(){ # pid, nombre, fichero, patrón de éxito
   #    pasaron"): añadir un caso a una prueba hacía que la batería cantara
   #    fallo aunque los hubiera pasado TODOS. Un banco que se queja porque
   #    escribes más pruebas es un banco que enseña a ignorarlo.
+  # ⚠️ Y con encontrar el patrón NO basta (25/12): varias pruebas terminan en «✅ Sin errores de JavaScript», y la línea salía aunque otro caso del
+  #    mismo fichero estuviera en rojo. Así llevaba días escondido uno de Mi Negocio. Cualquier caso «❌» tumba la prueba.
   wait "$1"
-  if grep -qE "$4" "$3" 2>/dev/null; then echo "✅ $2"
-  else echo "❌ $2 — ver $3"; tail -6 "$3"; FALLOS=1; fi
+  if grep -qE "$4" "$3" 2>/dev/null && ! grep -qE "^[[:space:]]*❌" "$3"; then echo "✅ $2"
+  else echo "❌ $2 — ver $3"; grep -E "^[[:space:]]*❌" -A1 "$3" | head -12; tail -6 "$3"; FALLOS=1; fi
 }
 acepta(){ # igual que espera, pero un fallo NO tumba la batería
   # Para el único fallo que está aceptado a conciencia. Antes se toleraba
@@ -798,6 +803,9 @@ espera $PFOV "Segundo servidor con conmutación (GG-120): cloud-init de la fase 
 espera $PARE "Aviso de recibos (GG-126): gasto fijo con «avisar N días antes» y compra con vencimiento avisan en la campana a su tiempo, respetan periodicidad y mes sin datos, caducan al pasar el día, el domiciliado avisa el día del cargo sin pedir pagar y los datos antiguos no cambian" "$SALIDA/aviso-recibos.txt" "Todo bien: aviso de recibos"
 espera $POBJ "Objetivos por periodo (GG-127): ventas, resultado, food cost y tickets por mes, trimestre y año con cuentas a mano, ritmo previsto, semáforo, Gestión Económica, Panel y móvil en 5 anchos" "$SALIDA/objetivos.txt" "Todo bien: objetivos por periodo"
 espera $PVACC "Ventanas accesibles: toda ventana es un diálogo (role, aria-modal, título), el foco entra y vuelve, Tab queda atrapado y Escape cierra por el camino de tocar fuera" "$SALIDA/ventanas-accesibles.txt" "Todas las ventanas son diálogos accesibles"
+espera $PAZAR "120 cuentas al azar (2×1, combos, vales, propinas, partes, mixto): cada céntimo cuadra en ticket, IVA, cierre, stock y vale" "$SALIDA/dinero-azar.txt" "los cobros al azar cuadran"
+espera $PANO "Nochevieja con la app abierta: ventas, tickets y cierre en su sitio, y aviso de tablas oficiales de otro año" "$SALIDA/ano-nuevo.txt" "el cambio de año no rompe nada"
+espera $PRECI "Editar y recargar al instante no pierde el cambio; con el disco lleno avisa y sigue guardando" "$SALIDA/recarga-inmediata.txt" "se queda en el aparato"
 espera $PTECL "Teclado del móvil abierto: la pantalla útil se queda en ~45 % y aun así se puede terminar (llegar al botón de guardar) cualquier formulario" "$SALIDA/teclado.txt" "con el teclado abierto se puede terminar cualquier formulario"
 espera $PVT360 "Todas las ventanas de la app (57, pulsando los botones de cada pantalla) a 360 px: nada cortado, palabras partidas, letra < 11 px, toque < 36 px (28 px en la comanda del TPV) ni campos < 16 px" "$SALIDA/ventanas-todas-360.txt" "ventanas sin hallazgos a 360px"
 espera $PVT1280 "Todas las ventanas de la app (59) a 1280 px, con los mismos criterios" "$SALIDA/ventanas-todas-1280.txt" "ventanas sin hallazgos a 1280px"

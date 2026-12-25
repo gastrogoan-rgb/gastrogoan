@@ -386,7 +386,7 @@ input[type="checkbox"],input[type="radio"]{
    fábrica del navegador, sin borde redondeado ni relleno, muy distinto al
    resto de la app. Los campos dentro de .field siguen mandando con su
    propia regla (misma especificidad, pero definida después: gana ella). */
-input[type="text"],input[type="number"],input[type="search"],input[type="tel"],input[type="email"],input[type="date"],select,textarea{
+input[type="text"],input[type="number"],input[type="search"],input[type="tel"],input[type="email"],input[type="date"],input[type="time"],input[type="url"],select,textarea{
   font-family:inherit;border:1px solid var(--border);border-radius:8px;
   padding:6px 9px;font-size:13px;background:#fff;color:var(--text);
   /* No había ningún alto mínimo: un campo con poco relleno acababa en
@@ -395,7 +395,7 @@ input[type="text"],input[type="number"],input[type="search"],input[type="tel"],i
   min-height:36px;
 }
 @media (max-width:1024px){
-  input[type="text"],input[type="number"],input[type="search"],input[type="tel"],input[type="email"],input[type="date"],select{
+  input[type="text"],input[type="number"],input[type="search"],input[type="tel"],input[type="email"],input[type="date"],input[type="time"],input[type="url"],select{
     min-height:44px;
   }
 }
@@ -982,7 +982,7 @@ td.wrap{white-space:normal}
 @media (min-width:900px){.mn-grid{column-count:2}}
 @media (min-width:1440px){.mn-grid{column-count:3}}
 .mn-grid .card{max-width:none;margin:0 0 16px;min-width:0;break-inside:avoid;-webkit-column-break-inside:avoid}
-.mn-grid .mn-grid-full{column-span:all}
+.mn-grid .mn-grid-full{column-span:all;margin-top:16px}   /* el margen de abajo de las columnas no cuenta ante una tarjeta a todo el ancho: se pegaban */
 
 /* Manual: ver el bloque «MANUAL (1/11)» más abajo. */
 
@@ -1340,7 +1340,7 @@ td.wrap{white-space:normal}
      min-height a secas eso seguía ganando y el cuadro se quedaba en 44px
      de todas formas. */
   input[type="text"],input[type="number"],input[type="search"],input[type="tel"],
-  input[type="email"],input[type="date"],input[type="time"],select{
+  input[type="email"],input[type="date"],input[type="time"],input[type="url"],select{
     height:36px !important;min-height:36px !important;padding:6px 9px !important;
   }
   textarea{min-height:36px !important;padding:6px 9px !important}
@@ -1357,7 +1357,7 @@ td.wrap{white-space:normal}
      agent (frágil y fácil de falsear). */
   @supports not (-webkit-touch-callout: none){
     input[type="text"],input[type="number"],input[type="search"],input[type="tel"],
-    input[type="email"],input[type="date"],input[type="time"],select,textarea{
+    input[type="email"],input[type="date"],input[type="time"],input[type="url"],select,textarea{
       font-size:13px !important;
     }
   }
@@ -4699,11 +4699,15 @@ button.tp-ped:focus-visible{outline:2px solid var(--olive);outline-offset:2px}
 #minegocio-content .card[style*="2px solid var(--ink)"]{border-left:6px solid var(--olive) !important}
 #minegocio-content .card > h3{display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid var(--hair);font-size:18px;font-weight:700;letter-spacing:-.015em;color:var(--ink) !important}
 #minegocio-content .card > h3 .ti{color:var(--olive);font-size:22px}
+#minegocio-content .card > h3 .badge .ti{color:inherit;font-size:12px}   /* el reloj de «Próximamente» salía verde sobre gris: no se veía */
 #minegocio-content .card h4{display:flex;align-items:center;gap:8px;margin:26px 0 10px !important;padding-top:16px;border-top:1px solid var(--hair);font-size:12px}
-#minegocio-content .card h4:first-of-type{border-top:0;padding-top:0}
+#minegocio-content .card h4:first-of-type,#minegocio-content .card hr + h4{border-top:0;padding-top:0}   /* tras una raya, otra no: salían dos separadas por un hueco */
 #minegocio-content .card h4 .ti{color:var(--olive);font-size:16px}
 #minegocio-content .card hr{border:0 !important;border-top:1px solid var(--hair) !important;margin:22px 0 !important}
 #minegocio-content .field label{font-size:12px}
+/* Casilla con su frase (NIF en el aviso legal): es texto para leer, no una etiqueta en mayúsculas, y la casilla va a su altura. */
+#minegocio-content .field label:has(> input[type=checkbox]){align-items:center !important;font-family:inherit;text-transform:none;letter-spacing:0;color:var(--ink)}
+#minegocio-content .field label > input[type=checkbox]{flex:none;margin:0 !important}
 #minegocio-content .manual-warning{margin:10px 0}
 @media (max-width:720px){#minegocio-content .card{padding:16px 14px 18px}}
 /* ── PANEL DE CONTROL con el diseño nuevo (2/11) ── */
@@ -4742,12 +4746,14 @@ span.dt-punto{position:absolute;border-radius:50%}
 .dt-tag.neg{background:#B4432F}.dt-tag.abajo{transform:translate(-50%,12px)}
 .dt-tag.izq{transform:translate(-20%,calc(-100% - 12px))}.dt-tag.der{transform:translate(-80%,calc(-100% - 12px))}
 .dt-tag.abajo.izq{transform:translate(-20%,12px)}.dt-tag.abajo.der{transform:translate(-80%,12px)}
-.dt-ejes{display:flex;justify-content:space-between;margin:6px 0 0}
-.dt-ejes span{flex:1 1 0;text-align:center;font-family:var(--mono);font-size:11px;color:var(--muted);min-width:0}
+/* Cada etiqueta va centrada bajo SU punto (25/12): repartidas a partes iguales caían hasta 70 px a un lado en el ordenador, y el «vie» quedaba bajo el jueves. */
+.dt-ejes{display:grid;margin:6px 16px 0}
+.dt-ejes span.izq{transform:translateX(max(-50%,-16px))}.dt-ejes span.der{transform:translateX(min(-50%,calc(-100% + 16px)))}
+.dt-ejes span{grid-area:1/1;justify-self:start;position:relative;transform:translateX(-50%);white-space:nowrap;font-family:var(--mono);font-size:11px;color:var(--muted);min-width:0}
 .dt-ejes span.oculto{visibility:hidden}.dt-ejes span.parcial{color:var(--ink);font-weight:600}
 .dt-pico{display:inline-flex;align-items:center;gap:6px;margin:0 0 8px;font-size:13px}
 .dt-pico .ti{color:#C79A2E}
-@media (max-width:720px){.dt-plot{height:190px;margin:0 12px}.dt-titular b{font-size:24px}.dt-corto .dt-plot{height:110px}}
+@media (max-width:720px){.dt-plot{height:190px;margin:0 12px}.dt-ejes{margin:6px 12px 0}.dt-ejes span{white-space:normal;width:min-content;text-align:center;line-height:1.25}.dt-ejes span.izq{transform:translateX(max(-50%,-12px))}.dt-ejes span.der{transform:translateX(min(-50%,calc(-100% + 12px)))}.dt-titular b{font-size:24px}.dt-corto .dt-plot{height:110px}}
 /* ── GESTIÓN ECONÓMICA con el diseño nuevo (2/11) ── */
 #view-economia .ge-tab-row{display:flex;flex-wrap:wrap;gap:6px;border:0;margin:0 0 20px;padding:0;overflow:visible}
 #view-economia .ge-tab{flex:0 0 auto;min-height:44px;padding:0 14px;margin:0;background:#fff;border:1px solid var(--hair);border-radius:3px;font-family:var(--mono);font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink);display:inline-flex;align-items:center;gap:7px}
@@ -5438,13 +5444,13 @@ code,pre,kbd,samp{font-family:var(--mono)}
 .view-header .view-sub{font-size:14px;line-height:1.5;color:var(--muted);margin:0;max-width:64ch}
 
 /* --- Campos: un solo aspecto --- */
-input[type="text"],input[type="number"],input[type="search"],input[type="tel"],input[type="email"],input[type="date"],input[type="password"],select,textarea,.field input,.field select,.field textarea{border-color:#D5CFC4;border-radius:var(--r-s)}
+input[type="text"],input[type="number"],input[type="search"],input[type="tel"],input[type="email"],input[type="date"],input[type="time"],input[type="url"],input[type="password"],select,textarea,.field input,.field select,.field textarea{border-color:#D5CFC4;border-radius:var(--r-s)}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--olive);outline-offset:0;border-color:var(--ink)}
 .search-input{font-size:14px}
 /* Con ratón, letra de trabajo (14 px). En táctil se queda en 16: por debajo iOS hace zoom al enfocar. */
 @media (min-width:1025px){.field input,.field select,.field textarea{font-size:14px}
 .field input,.field select{padding:9px 12px;min-height:44px}}
-@media (min-width:1025px){input[type="text"],input[type="number"],input[type="search"],input[type="tel"],input[type="email"],input[type="date"],input[type="password"],select{min-height:40px}}
+@media (min-width:1025px){input[type="text"],input[type="number"],input[type="search"],input[type="tel"],input[type="email"],input[type="date"],input[type="time"],input[type="url"],input[type="password"],select,.field select{min-height:40px}}
 
 /* ═══ MOVIMIENTO discreto (solo transform/opacity; apagado con prefers-reduced-motion) ═══
    Cada pantalla entra por capas, lo pulsable se hunde un poco al tocarlo y las ventanas
@@ -7046,6 +7052,9 @@ body.ent-alarma .tp-togo-tit i,body.ent-alarma .tp-togo-tabs .btn:first-child i{
   /* Cabeceras plegables: título de una o dos líneas, «AUTO» a la derecha junto al chevron */
   .gg-plegable > .gg-acc-h > h3,.gg-plegable > .gg-acc-h > h4{display:flex;align-items:center;gap:6px;letter-spacing:.02em}
   .gg-plegable > .gg-acc-h > h4 .ge-auto{flex:none;margin-left:auto}
+  /* Cabecera con botones (Pagos a Hacienda): van en su propia fila, y solo con la sección abierta. Al lado dejaban el título en cuatro renglones, con la flecha encima. */
+  .gg-plegable > .gg-acc-h > .gf-acciones{order:3;flex:1 1 100%;margin:0}
+  .gg-plegable:not(.gg-abierto) > .gg-acc-h > .gf-acciones{display:none}
   .gg-plegable > .gg-acc-h > h4 > span:not(.ge-auto){min-width:0;overflow-wrap:break-word}
   /* Tablas: nada cortado por el borde derecho */
   #ventas-dia-table th,#ventas-dia-table td{padding:7px 4px;font-size:12px;white-space:normal;line-height:1.2}

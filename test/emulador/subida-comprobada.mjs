@@ -89,10 +89,13 @@ if(caso(1)){   // B sin red toca unas filas; A, con red, OTRAS de los mismos blo
   await B.evaluate(() => { DB.clients[0].notes = 'B'; DB.providers[0].name = 'B'; DB.stock[1].qty -= 1; DB.stock[3].qty -= 4; DB.tpvOrders[0].pax = 9; DB.reservations[0].people = 7; DB.employees[0].phone = 'B'; DB.shifts[1] = {x: 'B'}; saveDB(); });
   await w(1200);
   await A.evaluate(() => { DB.clients[1].notes = 'A'; DB.providers[1].name = 'A'; DB.stock[2].qty -= 2; DB.stock[3].qty -= 6; DB.tpvOrders[1].pax = 8; DB.tpvOrders[2].status = 'pagada'; DB.reservations[1].status = 'cancelada'; DB.employees[1].phone = 'A'; DB.shifts[2] = {x: 'A'}; saveDB(); });
-  await w(1500); await B.unir(); await w(5000);
-  const foto = () => [DB.clients[0].notes, DB.clients[1].notes, DB.providers[0].name, DB.providers[1].name, DB.tpvOrders[0].pax, DB.tpvOrders[1].pax, DB.tpvOrders[2].status, DB.reservations[0].people, DB.reservations[1].status, DB.employees[0].phone, DB.employees[1].phone, DB.shifts[1].x, DB.shifts[2].x].join();
-  const bien = 'B,A,B,A,9,8,pagada,7,cancelada,B,A,B,A', r = await los2(foto);
-  ok('1. Volver de un corte no deshace lo que los demás hicieron en OTRAS filas', r === `"${bien}" / "${bien}"`, r);
+  await w(1500); await B.unir();
+  const foto = () => [DB.clients[0].notes, DB.clients[1].notes, DB.providers[0].name, DB.providers[1].name, DB.tpvOrders[0].pax, DB.tpvOrders[1].pax, DB.tpvOrders[2].status, DB.reservations[0].people, DB.reservations[1].status, DB.employees[0].phone, DB.employees[1].phone, (DB.shifts[1] || {}).x, (DB.shifts[2] || {}).x].join();
+  const bien = 'B,A,B,A,9,8,pagada,7,cancelada,B,A,B,A';
+  // Se espera a que cuadre (25 s como mucho) y se dice cuánto tarda: con la máquina cargada, un plazo fijo confundía «aún no» con «se ha perdido».
+  const t0 = Date.now(); let r = ''; do{ await w(400); r = await los2(foto); }while(r !== `"${bien}" / "${bien}"` && Date.now() - t0 < 25000);
+  const seg = ((Date.now() - t0) / 1000).toFixed(1); await w(1000);
+  ok(`1. Volver de un corte no deshace lo que los demás hicieron en OTRAS filas (cuadra en ${seg} s)`, r === `"${bien}" / "${bien}"`, r);
   const st = await los2(() => [DB.stock[1].qty, DB.stock[2].qty, DB.stock[3].qty].join());
   ok('1b. El stock suma lo gastado en los dos, también del MISMO ingrediente', st === '"999,998,990" / "999,998,990"', st);
 }

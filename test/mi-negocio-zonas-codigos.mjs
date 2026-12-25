@@ -110,7 +110,7 @@ await caso('Un código sin valor, con espacios o repetido se marca en rojo y NO 
     const ap = entAplicarCodigo('nuevo', 100);
     return {m1, m2, m3, m4, sinCambio, ap};
   });
-  assert.match(r.m1, /sin espacios/); assert.match(r.m2, /ya está/); assert.match(r.m3, /valor/); assert.match(r.m4, /100/); assert.ok(r.sinCambio); assert.deepEqual(r.ap, {codigo: 'NUEVO', pct: 20});
+  assert.match(r.m1, /sin espacios/); assert.match(r.m2, /ya está/); assert.match(r.m3, /valor/); assert.match(r.m4, /100/); assert.ok(r.sinCambio); assert.deepEqual(r.ap, {codigo: 'NUEVO', pct: 20, importe: 20});
 });
 await caso('La tarjeta sigue el orden: Tiempos, Condiciones, Reparto, Rutas, Cocina, Promociones, Captar pedidos', async () => {
   const r = await ev(() => { renderMiNegocio(); return [...document.querySelectorAll('.pz-sec')].map(h => h.innerText.trim().replace(/^\W+/, '')); });
