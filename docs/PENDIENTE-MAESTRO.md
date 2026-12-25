@@ -59,6 +59,8 @@ Código leído módulo a módulo; cada fallo se reprodujo antes de tocarlo y dej
 - [ ] Worker de pagos y puente de pedidos externos: pegar en Cloudflare la versión del repositorio si no es la que está puesta, y poner un límite de peticiones a `/stripe/pagar`.
 - [ ] Probar con aparatos de verdad: iPhone, iPad, impresora, cajón y un pago real de Stripe.
 
+**Comprobado en directo el 26/12 (00:05):** `app`, `reservas` y `admin` sirven lo probado, byte a byte, y la app abre también sin conexión. Única diferencia: Cloudflare («Email Address Obfuscation», ajuste del dominio) reescribe el correo de contacto de Ayuda y añade su propio guion para descifrarlo; el cliente lo ve bien, pero depende de un fichero que no es nuestro. En la próxima tanda: envolverlo en `<!--email_off-->…<!--/email_off-->` o apagar ese ajuste.
+
 **Mejoras que propongo (decides tú):**
 - [ ] Señal sin pagar: hoy la reserva web se queda «pendiente» ocupando la mesa hasta que alguien la toca. Propuesta: soltarla sola a los 30 minutos y avisar al cliente.
 - [ ] Alérgenos en los extras («salsa especial», «extra de queso»): hoy no se pueden marcar.
