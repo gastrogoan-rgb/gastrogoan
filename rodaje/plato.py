@@ -15,20 +15,20 @@ from mathutils import Vector, Quaternion, Matrix, Euler, noise
 RODAJE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(RODAJE)
 CACHE = os.environ.get('GG_CACHE', '/tmp/claude-0/b3d/cache'); LETRAS = CACHE + '/letras/'
 CALIDAD = os.environ.get('GG_CALIDAD', 'borrador'); TOMA = os.environ.get('GG_TOMA', ''); SALIDA = os.environ.get('GG_SALIDA', '/tmp/claude-0/b3d/out/prueba.png')
-CAL = {'borrador': (640, 360, 28, .10), 'medio': (1120, 630, 72, .04), 'final': (1920, 1080, 150, .018)}[CALIDAD]
+CAL = {'borrador': (640, 360, 28, .10), 'medio': (1120, 630, 72, .04), 'final': (1920, 1080, 150, .018), 'video': (1600, 900, 56, .035), 'guion': (640, 360, 16, .12)}[CALIDAD]
 ES_FINAL = CALIDAD == 'final'; RES = '2k' if ES_FINAL else '1k'
 CALIDO = (1, .58, .26); VELA = (1, .54, .20); SOL = (1, .78, .52); LUNA = (.42, .58, 1); DIA = (.86, .93, 1); BLANCA = (1, .95, .88)
 TINTA = (.0056, .0056, .0056); VERDE_CLARO = (.451, .760, .521); VERDE_PUNTO = (.068, .124, .084); VERDE_CASA = (.036, .068, .046); VERDE_LUZ = (.105, .80, .30)   # #111 · #b3e2bf · #4a6352 · #35493b en lineal
 S = None
 
 # ───────────────────────────── arranque ─────────────────────────────
-def inicio(exposicion=0., contraste='AgX - Medium High Contrast', mundo=(.004, .004, .005), semilla=7):
+def inicio(exposicion=0., contraste='AgX - Medium High Contrast', mundo=(.004, .004, .005), semilla=7, vertical=False):
     """Deja la escena vacía y lista. exposicion en pasos; mundo = luz de relleno general (color lineal)."""
     global S
     bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; random.seed(semilla); noise.seed_set(semilla)
     S.render.engine = 'CYCLES'; c = S.cycles; c.device = 'CPU'; c.samples = CAL[2]; c.use_adaptive_sampling = True; c.adaptive_threshold = CAL[3]; c.use_denoising = True
     c.max_bounces = 10; c.diffuse_bounces = 4; c.glossy_bounces = 6; c.transmission_bounces = 10; c.transparent_max_bounces = 16; c.volume_bounces = 0; c.caustics_reflective = c.caustics_refractive = False; c.sample_clamp_indirect = 8; c.blur_glossy = .5
-    r = S.render; r.resolution_x, r.resolution_y = CAL[0], CAL[1]; r.image_settings.file_format = 'PNG'; r.image_settings.color_depth = '16'
+    r = S.render; r.resolution_x, r.resolution_y = (CAL[1], CAL[0]) if vertical else (CAL[0], CAL[1]); r.image_settings.file_format = 'PNG'; r.image_settings.color_depth = '16'
     S.view_settings.view_transform = 'AgX'; S.view_settings.exposure = exposicion
     try: S.view_settings.look = contraste
     except Exception as e: print('look:', e)
@@ -177,7 +177,8 @@ def objeto(id, pos=(0, 0, 0), giro=0, escala=1, alto=None, rot=None, solo=None, 
                 if o and o.type in ('MESH', 'EMPTY'): _pon(o)
         n = [o for o in S.collection.objects if o not in a]
         if solo:
-            for o in [o for o in n if o.type == 'MESH' and solo.lower() not in o.name.lower()]: n.remove(o); bpy.data.objects.remove(o)
+            igual = (lambda o: o.name.split('.')[0].lower() == solo[1:].lower()) if solo[0] == '=' else (lambda o: solo.lower() in o.name.lower())
+            for o in [o for o in n if o.type == 'MESH' and not igual(o)]: n.remove(o); bpy.data.objects.remove(o)
         for o in n:
             for c in o.users_collection: c.objects.unlink(o)
         _hechos[k] = n; print('· objeto', id, 'piezas:', [o.name for o in n if o.type == 'MESH'][:12])
@@ -403,6 +404,54 @@ def silueta(imagen, alto, umbral=.5, suave=1.6, amplia=8):
 def reflejo(imagen, pos, ancho, rot=(90, 0, 180), fuerza=1.):
     """imagen que SOLO se ve reflejada (en un visor, una copa, un metal). Ni la ve la cámara ni ilumina"""
     im = _abre(imagen); o = plano('reflejo', ancho, ancho * im.size[1] / im.size[0], pos, rot, foto_mat(imagen, fuerza, 1)); o.visible_camera = o.visible_diffuse = o.visible_shadow = o.visible_transmission = o.visible_volume_scatter = False; return o
+
+# ───────────────────────────── película: la cámara recorre el decorado sin parar ─────────────────────────────
+FPS = 24
+def suave(x): x = max(0., min(1., x)); return x * x * x * (x * (x * 6 - 15) + 10)
+def tramo(t, *paradas):
+    """valor que cambia con el tiempo: tramo(t, (0, 1), (2, 5), …) va de un valor al siguiente con suavidad (sirve con números y con colores)"""
+    if t <= paradas[0][0]: return paradas[0][1]
+    for (a, x), (b, y) in zip(paradas, paradas[1:]):
+        if t <= b: k = suave((t - a) / max(1e-6, b - a)); return tuple(i + (j - i) * k for i, j in zip(x, y)) if hasattr(x, '__len__') else x + (y - x) * k
+    return paradas[-1][1]
+class Recorrido:
+    """paradas = [dict(t=(entra, sale), a=pose, b=pose, por=(dx, dy, dz)?)…], pose = (dónde, a dónde mira, lente, qué se ve nítido, diafragma). En cada parada la cámara sigue avanzando despacio de «a» a «b»; entre paradas viaja sin tirones. «por» = cuánto se aparta el viaje que LLEGA a esa parada"""
+    def __init__(s, P): s.P = [dict(p, a=s._v(p['a']), b=s._v(p.get('b') or p['a'])) for p in P]
+    @staticmethod
+    def _v(p): return [Vector(p[0]), Vector(p[1]), Vector((p[2], 0, 0)), Vector(p[3]), Vector((math.log(p[4]), 0, 0))]
+    def en(s, t):
+        P = s.P; i = next((k for k, p in enumerate(P) if t <= p['t'][1]), len(P) - 1); p = P[i]; t0, t1 = p['t']; v = lambda q: [(y - x) / max(.01, q['t'][1] - q['t'][0]) for x, y in zip(q['a'], q['b'])]
+        if t >= t0 or i == 0: u = max(0., min(1., (t - t0) / max(.01, t1 - t0))); r = [x.lerp(y, u) for x, y in zip(p['a'], p['b'])]
+        else:
+            q = P[i - 1]; T = t0 - q['t'][1]; u = (t - q['t'][1]) / T; r = []
+            for x, y, v0, v1 in zip(q['b'], p['a'], v(q), v(p)): d = y - x; a, b = v0 * T, v1 * T; r.append(x + a * u + (d * 10 - a * 6 - b * 4) * u ** 3 + (d * -15 + a * 8 + b * 7) * u ** 4 + (d * 6 - a * 3 - b * 3) * u ** 5)
+            if p.get('por'): r[0] = r[0] + Vector(p['por']) * (64 * u ** 3 * (1 - u) ** 3)
+        return dict(pos=r[0], mira=r[1], lente=r[2].x, foco=r[3], f=math.exp(r[4].x))
+def pon_camara(c, k, gira=0., tiembla=(0, 0)):
+    """coloca una cámara ya creada en una pose del recorrido"""
+    q = (k['mira'] - k['pos']).to_track_quat('-Z', 'Y'); q = q @ Euler((tiembla[0], tiembla[1], math.radians(gira))).to_quaternion(); c.rotation_mode = 'QUATERNION'
+    if c.rotation_quaternion.dot(q) < 0: q = -q
+    c.location = k['pos']; c.rotation_quaternion = q; c.data.lens = k['lente']; c.data.dof.focus_distance = max(.05, (k['foco'] - k['pos']).dot(q @ Vector((0, 0, -1)))); c.data.dof.aperture_fstop = k['f']
+def en_pantalla(c, p):
+    """dónde cae un punto del decorado en la imagen: (x, y) de 0 a 1 desde arriba a la izquierda, y si está delante"""
+    r = S.render; w, h = r.resolution_x, r.resolution_y; q = c.rotation_quaternion.inverted() @ (Vector(p) - c.location) if c.rotation_mode == 'QUATERNION' else c.rotation_euler.to_matrix().inverted() @ (Vector(p) - c.location); m = max(w, h); k = c.data.lens / 36 * m
+    if q.z >= -1e-4: return None
+    return (.5 + q.x / -q.z * k / w, .5 - q.y / -q.z * k / h)
+def rueda_video(mueve, color='neutro', haces=None, **aj):
+    """mueve(t) coloca cámara, luces y objetos en el segundo t y devuelve [(cosa, 'propiedad')…] con lo que se mueve (para el desenfoque de movimiento). GG_CUADROS=primero,último,paso. haces(t) → (x, y, fuerza) del sol en la imagen"""
+    import revela, cv2, numpy as np
+    from concurrent.futures import ThreadPoolExecutor
+    a, b, paso = (int(x) for x in os.environ['GG_CUADROS'].split(',')); base = SALIDA[:-4]; os.makedirs(os.path.dirname(SALIDA), exist_ok=True); S.render.fps = FPS; S.render.use_motion_blur = CALIDAD != 'guion'; S.render.motion_blur_shutter = .5; S.render.use_persistent_data = True; S.render.threads_mode = 'FIXED'; S.render.threads = os.cpu_count() or 4; H = {}
+    for f in range(a - 1, b + 2):
+        for o, q in mueve(f / FPS): o.keyframe_insert(q, frame=f)
+        H[f] = haces(f / FPS) if haces else None
+    ex = ThreadPoolExecutor(2); L = []
+    def revelar(f, crudo):
+        im = cv2.imread(crudo, cv2.IMREAD_UNCHANGED); x = revela.revela(im[..., :3][..., ::-1].astype(np.float32) / 65535, color, dict(aj, grano=0, haces=H[f])); cv2.imwrite('%s_%05d.jpg' % (base, f), (x[..., ::-1] * 255 + .5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 97, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444]); os.remove(crudo)
+    t0 = time.time(); n = 0
+    for f in range(a, b + 1, paso):
+        S.frame_set(f); mueve(f / FPS); crudo = '%s_%05d_crudo.png' % (base, f); S.render.filepath = crudo; bpy.ops.render.render(write_still=True); L.append(ex.submit(revelar, f, crudo)); n += 1; print('· cuadro %d · %.1f s de media' % (f, (time.time() - t0) / n), flush=True)
+    [x.result() for x in L]; print('LISTO', n, 'cuadros')
 
 # ───────────────────────────── tela que cae de verdad ─────────────────────────────
 def tela_cae(nombre, ancho, largo, pos, choca, m, div=110, cuadros=60, rigidez=8., grosor=.0012, clave=None, sujeta=None, arruga=.004):

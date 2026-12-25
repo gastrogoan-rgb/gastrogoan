@@ -233,3 +233,54 @@ def arena(pos, ancho, fondo, alto=.018, semilla=2, granos=500, m=None):
     r = random.Random(semilla); gm = [material('grano', c, .75) for c in ((.55, .42, .27), (.40, .30, .19), (.70, .60, .44))]; b = [caja('grano', (.0011, .0009, .0008), (0, 0, -9), x, 0) for x in gm]
     for i in range(granos): a = r.uniform(0, 6.283); d = 1 + abs(r.gauss(0, .30)); c = _pon(b[i % 3].copy()); e = r.uniform(.5, 1.5); c.scale = (e,) * 3; c.location = (math.cos(a) * ancho * .42 * d, math.sin(a) * fondo * .42 * d, .0005 * e); c.rotation_euler = (0, 0, r.uniform(0, 3)); c.parent = g
     return g
+
+def texto_curvo(t, radio, alto, z, m, fuente='gorda', centro=0., grosor=.0008, junta=1.02):
+    """letras que abrazan un cazo o una botella, mirando a -y. radio en metros, z = altura de la línea"""
+    o = texto(t, fuente, alto, grosor, m, (0, 0, 0), (0, 0, 0), junta=junta); d = bpy.context.evaluated_depsgraph_get(); bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(d)); bpy.data.objects.remove(o); bm = bmesh.new(); bm.from_mesh(me)
+    for _ in range(2): bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if e.calc_length() > .004], cuts=1)
+    for v in bm.verts: a = v.co.x / radio + math.radians(centro); q = radio + v.co.z; v.co = (math.sin(a) * q, -math.cos(a) * q, z + v.co.y)
+    bm.to_mesh(me); bm.free(); n = _pon(bpy.data.objects.new('curvo·' + t[:10], me))
+    if not me.materials: me.materials.append(m)
+    return n
+def persiana_movil(ancho, alto, pos=(0, 0, 0), paso=.078, cajon=.34):
+    """como persiana(), pero sube y baja: g['hoja'].location.z = metros abiertos. Una pared por encima esconde lo recogido"""
+    g = persiana(ancho, alto, -.06, pos, None, paso, cajon); h = vacio('hoja', (0, 0, 0)); h.parent = g
+    for o in list(g.children):
+        if o.name.startswith(('lamas', 'zocalo', 'tirador')): o.parent = h
+    next(o for o in h.children if o.name.startswith('lamas')).location.z = .07; return g, h
+def tomo(lomo, pos, giro=0, tam=(.24, .17, .045), color=(.05, .075, .06), tinta_=(.62, .47, .20), alto=.020, fuente='semi'):
+    """libro gordo tumbado, con el lomo hacia la cámara y su rótulo dorado"""
+    w, d, h = tam; g = vacio('tomo', pos, giro); t = tela_mat(color, 900, .3, .0004); hj = material('hojas', (.78, .72, .60), .9); relieve(hj, ruido(hj, 1, 1, (2, 2, 2600)), .8, .0006)
+    for n, s, p, m, b in (('tapa', (w, d, .003), (0, 0, h - .0015), t, .0008), ('contra', (w, d, .003), (0, 0, .0015), t, .0008), ('hojas', (w - .010, d - .008, h - .006), (0, .003, h / 2), hj, .0003)): caja(n, s, p, m, b).parent = g
+    V = []; F = []; n = 14
+    for x in (-w / 2, w / 2):
+        for i in range(n + 1): a = math.pi * i / n; V.append((x, -d / 2 + .001 - math.sin(a) * .007, h / 2 - math.cos(a) * h / 2))
+    for i in range(n): F.append((i, n + 1 + i, n + 2 + i, i + 1))
+    o = malla('lomo', V, F, t, True); q = o.modifiers.new('s', 'SOLIDIFY'); q.thickness = .003; o.parent = g
+    if lomo: o = texto(lomo, fuente, alto, .0004, material('pan de oro', tinta_, .28, 1), (0, -d / 2 - .0066, h / 2), (90, 0, 0), junta=1.04); o.parent = g
+    return g
+def pegatina(texto_, bandera, clave, forma='rect'):
+    """etiqueta de viaje antigua, con su bandera. Devuelve (ruta, alto/ancho). bandera: se no dk (cruz nórdica) · nl (franjas) · ch (cruz)"""
+    from PIL import Image, ImageDraw, ImageFont, ImageFilter
+    import numpy as np
+    W, H = (900, 560) if forma == 'rect' else (760, 760); im = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im); pp = (238, 228, 206, 255); ti = (34, 32, 28, 255); C = {'se': ((0, 82, 147), (254, 203, 0), None), 'no': ((186, 12, 47), (255, 255, 255), (0, 32, 91)), 'dk': ((198, 12, 48), (255, 255, 255), None)}
+    d.rounded_rectangle((6, 6, W - 6, H - 6), 60 if forma == 'rect' else W // 2, pp); d.rounded_rectangle((30, 30, W - 30, H - 30), 44 if forma == 'rect' else W // 2, None, ti, 7); f = ImageFont.truetype(LETRAS + 'sg700.ttf', 118 if forma == 'rect' else 92)
+    while f.getlength(texto_) > W - (150 if forma == 'rect' else 190): f = f.font_variant(size=f.size - 4)
+    fw, fh = (360, 230) if forma == 'rect' else (300, 192); x, y = (W - fw) // 2, 92 if forma == 'rect' else 170
+    if bandera in C:
+        a, b, c = C[bandera]; d.rectangle((x, y, x + fw, y + fh), a); vx = x + int(fw * .36)
+        for col, g in ((b, .22), (c, .11)):
+            if col: g = int(fh * g); d.rectangle((vx - g // 2, y, vx + g // 2, y + fh), col); d.rectangle((x, y + fh // 2 - g // 2, x + fw, y + fh // 2 + g // 2), col)
+    elif bandera == 'nl':
+        for i, c in enumerate(((174, 28, 40), (255, 255, 255), (33, 70, 139))): d.rectangle((x, y + fh * i // 3, x + fw, y + fh * (i + 1) // 3), c)
+    else: x += (fw - fh) // 2; d.rectangle((x, y, x + fh, y + fh), (218, 41, 28)); g = fh // 5; d.rectangle((x + fh // 2 - g // 2, y + g, x + fh // 2 + g // 2, y + fh - g), (255, 255, 255)); d.rectangle((x + g, y + fh // 2 - g // 2, x + fh - g, y + fh // 2 + g // 2), (255, 255, 255))
+    d.text((W / 2, y + fh + (H - 60 - y - fh) * .56), texto_, ti, f, anchor='mm'); a = np.asarray(im).astype(np.float32); r = np.random.default_rng(len(clave) * 7); n = np.asarray(Image.fromarray((r.random((H // 6, W // 6)) * 255).astype('uint8')).resize((W, H), Image.BICUBIC)).astype(np.float32) / 255; a[..., :3] *= (.80 + .24 * n)[..., None]; a[..., :3] = a[..., :3] * np.array([1, .965, .88]); a[..., 3] *= (n > .06)
+    im = Image.fromarray(a.clip(0, 255).astype('uint8')).filter(ImageFilter.GaussianBlur(.8)); p = '%s/tiques/peg_%s.png' % (CACHE, clave); os.makedirs(os.path.dirname(p), exist_ok=True); im.save(p); return p, H / W
+def pega(texto_, bandera, clave, ancho, pos, rot, forma='rect'):
+    p, k = pegatina(texto_, bandera, clave, forma); m = foto_mat(p, 0, .5); une(m, next(n for n in m.node_tree.nodes if n.type == 'TEX_IMAGE').outputs[1], _b(m).inputs['Alpha']); o = plano('pegatina ' + clave, ancho, ancho * k, pos, rot, m); return o
+def marco(imagen, alto=.30, pos=(0, 0, 0), giro=0, inclina=80):
+    """foto enmarcada en latón, de pie sobre la mesa. pos = centro de abajo"""
+    im = _abre(imagen); w = alto * im.size[0] / im.size[1]; g = vacio('marco', pos); g.rotation_euler = (math.radians(inclina), 0, math.radians(giro)); la = laton(.22); q = .012; pa = .016
+    plano('foto', w, alto, (0, alto / 2 + q + pa, .004), (0, 0, 0), foto_mat(imagen, 0, .35, .5)).parent = g; caja('paspartu', (w + pa * 2, alto + pa * 2, .003), (0, alto / 2 + q + pa, .0015), material('paspartú', (.84, .81, .74), .8), .0004).parent = g; caja('trasera', (w + pa * 2 + q, alto + pa * 2 + q, .008), (0, alto / 2 + q + pa, -.004), material('trasera', (.02, .02, .02), .6), .001).parent = g
+    for s, p in (((w + pa * 2 + q * 2, q, .016), (0, q / 2, 0)), ((w + pa * 2 + q * 2, q, .016), (0, alto + pa * 2 + q * 1.5, 0)), ((q, alto + pa * 2 + q * 2, .016), (-(w / 2 + pa + q / 2), alto / 2 + q + pa, 0)), ((q, alto + pa * 2 + q * 2, .016), ((w / 2 + pa + q / 2), alto / 2 + q + pa, 0))): caja('listón', s, p, la, .003).parent = g
+    p = caja('pie', (.05, alto * .72, .004), (0, alto * .36, -.05), material('trasera', (.02, .02, .02), .6), .001); p.rotation_euler = (math.radians(-22), 0, 0); p.parent = g; return g
