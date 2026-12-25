@@ -2926,7 +2926,7 @@ function ggConLoEscrito(fn){
   const raiz = ggEscRaiz(), act = document.activeElement, foto = [];
   if(raiz) for(const el of [...GG_ESC_TOCADOS.keys()]){
     if(!el.isConnected){ GG_ESC_TOCADOS.delete(el); continue; }
-    if(el.id && raiz.contains(el) && ggEscSinGuardar(el)) foto.push({id: el.id, valor: el.value, marcado: el.checked, casilla: el.type === 'checkbox' || el.type === 'radio', datos: Object.assign({}, el.dataset), alto: el.style.height, guardia: GG_G_CAMPOS.has(el)});
+    if(el.id && raiz.contains(el) && ggEscSinGuardar(el)) foto.push({id: el.id, origen: GG_ESC_TOCADOS.get(el), valor: el.value, marcado: el.checked, casilla: el.type === 'checkbox' || el.type === 'radio', datos: Object.assign({}, el.dataset), alto: el.style.height, guardia: GG_G_CAMPOS.has(el)});
   }
   let foco = null;
   if(raiz && act && act.id && raiz.contains(act) && ggEscEsCampo(act)){
@@ -2935,7 +2935,15 @@ function ggConLoEscrito(fn){
   }
   const r = fn();
   foto.forEach(x => {
-    const el = document.getElementById(x.id);
+    let el = document.getElementById(x.id);
+    /* Ids por posición (objetivo 0, 1, 2…): si el otro aparato ha metido o quitado una fila, ese id es ahora OTRA fila. Se reconoce por el valor de partida; si no
+       aparece, no se escribe en ningún sitio: mejor perder una frase que ponerla en la fila equivocada. */
+    if(el && /\d$/.test(x.id) && ggGValor(el) !== x.origen && el.value !== x.valor){
+      const pre = x.id.replace(/\d+$/, '');
+      el = [...document.querySelectorAll('[id^="' + CSS.escape(pre) + '"]')].find(e => e.id.replace(/\d+$/, '') === pre && ggEscEsCampo(e) && x.origen && ggGValor(e) === x.origen);
+      if(el && foco && foco.id === x.id) foco.id = el.id;
+      x.id = el ? el.id : '';
+    }
     if(!el || el.disabled || el.readOnly) return;
     const pintado = ggGValor(el);
     if(x.casilla) el.checked = x.marcado; else el.value = x.valor;

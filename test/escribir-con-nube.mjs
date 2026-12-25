@@ -88,6 +88,13 @@ await caso('Plan 360: quien está leyendo el contrato o un día sigue ahí, no v
   const r = await p.evaluate(() => { const t = () => document.getElementById('plan360-content').innerText.slice(0, 60); const a = t(); repintarTrasCambioRemoto(); const b = t(); renderPlan360Contract(); const c = t(); repintarTrasCambioRemoto(); const d = t(); navigate('home'); navigate('plan360'); const e = t(); renderPlan360Grid(); return {dia: a === b, contrato: c === d && c !== a, portada: e === t()}; });
   assert.deepEqual(r, {dia: true, contrato: true, portada: true});
 });
+await caso('Plan 360: si el coach mete un objetivo delante mientras se escribe en otro, lo escrito sigue en el suyo', async () => {
+  await p.evaluate(() => { DB.business.plan360Program.find(x => x.day === 2).objectives = [{id: 1, titulo: 'Bajar mermas', prioridad: 'esencial', mediciones: []}, {id: 2, titulo: 'Subir ticket', prioridad: 'esencial', mediciones: []}]; });
+  await abre(ir('gestion', 'plan360', 'renderPlan360Objectives(2)')); await p.evaluate(() => { const e = document.getElementById('p360-obj-titulo-1'); e.focus(); e.setSelectionRange(e.value.length, e.value.length); });
+  await p.keyboard.type(' medio');
+  const r = await p.evaluate(() => { const d = DB.business.plan360Program.find(x => x.day === 2); d.objectives.unshift({id: 3, titulo: 'Food cost', prioridad: 'prioritario', mediciones: []}); repintarTrasCambioRemoto(); return {t: [0, 1, 2].map(i => document.getElementById('p360-obj-titulo-' + i).value), foco: document.activeElement.id}; });
+  assert.deepEqual(r, {t: ['Food cost', 'Bajar mermas', 'Subir ticket medio'], foco: 'p360-obj-titulo-2'});
+});
 await caso('Dentro de la comanda de una mesa, buscar un plato no se corta cuando cocina marca algo', async () => {
   await abre(ir('sala', 'tpv'));
   const ok = await p.evaluate(() => { const o = {id: genId(), tableId: (DB.tables[0] || {}).id, tableName: 'M1', tipo: 'mesa', status: 'abierta', items: [], createdAt: new Date().toISOString()}; DB.tpvOrders.push(o); renderTableOrderModal(o.id); return new Promise(r => setTimeout(() => { const e = [...document.querySelectorAll('#modal-box input')].find(x => x.id && x.offsetParent && !['checkbox', 'radio', 'date', 'time'].includes(x.type)); if(!e) return r(null); e.focus(); r(e.id); }, 250)); });
