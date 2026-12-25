@@ -2553,7 +2553,7 @@ function idrMontarConLosElegidos(id){
     if(platos.length) secciones.push({
       id: genId(), nombre: String(b.nombre).slice(0,60),
       platos: platos.map(p => ({id: genId(), recipeId: p.id, nombre: p.name,
-        precio: p.price || 0, precioBase: p.priceBase || 0, ivaPct: p.ivaPct || 10,
+        precio: p.price || 0, precioBase: p.priceBase || 0, ivaPct: p.ivaPct == null || p.ivaPct === '' ? 10 : p.ivaPct,
         disponible: true, modificadores: []})),
     });
   });

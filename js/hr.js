@@ -7012,7 +7012,7 @@ function reallyDeleteEmployee(id, pin){
   // el id de un empleado que ya no existe — sin efecto visible hoy, pero un
   // informe futuro que recorra DB.sales directamente encontraría un dato
   // huérfano en vez de "sin asignar".
-  (DB.sales||[]).forEach(s => { if(s.camareroId===id) s.camareroId = null; });
+  (DB.sales||[]).forEach(s => { if(s.camareroId===id){ s.camareroId = null; if(e0) s.camareroNombre = e0.name; } });   // quién lo vendió se conserva por nombre
   (DB.limpieza && DB.limpieza.tareas||[]).forEach(t => { if(t.responsableId===id) t.responsableId = null; });
   if(DB.limpieza){
     Object.keys(DB.limpieza).forEach(key => {

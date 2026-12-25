@@ -3190,6 +3190,7 @@ function mergeClients(sourceId, targetId){
   // si la suma ya daba para premio, el propietario lo verá y podrá canjearlo
   // desde la ficha fusionada con normalidad.
   target.points = Math.min(10, (target.points||0) + (source.points||0));
+  if(String(source.ultimoContacto || '') > String(target.ultimoContacto || '')) target.ultimoContacto = source.ultimoContacto;   // el más reciente de los dos
   target.rewardsHistory = [...(target.rewardsHistory||[]), ...(source.rewardsHistory||[])]
     .sort((a,b) => (a.fecha||'').localeCompare(b.fecha||''));
   // No se pisa ningún dato del destino: solo se rellena lo que le faltara,
