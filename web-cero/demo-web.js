@@ -3,6 +3,7 @@
    WEB.ir(n)      deja el momento n como recién llegado (se puede ir adelante y atrás)
    WEB.boton(n,k) el elemento de verdad que hay que tocar · WEB.zona(n,k) lo que enseña la cámara
    WEB.guia(sí)   con guía (sin la barra de arriba ni avisos) o la app entera, para trastear */
+window.recargarSdkFirebase=()=>Promise.resolve(false);/* aquí no hay nube que recuperar */
 window.WEB=(()=>{
  const el=s=>document.querySelector(s),ve=e=>e&&e.offsetWidth?e:null,por=(q,re)=>[...document.querySelectorAll(q)].find(e=>e.offsetWidth&&re.test(e.innerText.trim()));
  const copia=o=>JSON.parse(JSON.stringify(o)),mesa=()=>DB.tables.find(t=>t.name==='4'),rec=n=>DB.recipes.find(r=>r.name===n),pan=()=>DB.ingredients.find(i=>/^Pan brioche/.test(i.name)),hoy=()=>todayStr();
