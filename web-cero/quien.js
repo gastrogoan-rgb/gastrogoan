@@ -3,9 +3,9 @@
    El scroll cambia el titular, lo encoge y enciende el texto palabra a palabra. Sin fotos de fondo. Textos: los del dueño (24/12), condensados. */
 const YO={t:[['¿Quién','*soy?'],['Soy','*Marcos.']],
  notas:['marciano,|según mi libro','el del|delantal','no salgo|en la tele'],
- p:['Me apasionan la gastronomía, los negocios y todo lo que pasa detrás.',
-    'Un negocio es mucho más que una buena carta: son personas, números y decisiones en equilibrio.',
-    'No creo en hacer las cosas porque siempre se han hecho así. Creo en preguntar, probar, equivocarme y volver a construir.']};
+ p:['Me apasionan *la gastronomía, los negocios* y todo lo que pasa detrás.',
+    'Un negocio es mucho más que una buena carta: son *personas, números y decisiones* en equilibrio.',
+    'No creo en hacer las cosas porque siempre se han hecho así. Creo en *preguntar, probar, equivocarme y volver a construir.*']};
 /* móvil de pie; tumbado usa el diseño ancho, y si es bajo (menos de 480) se aprieta */
 const esMo=()=>W<700&&H>W*.8,esBajo=()=>!esMo()&&H<480;
 const yo=$('yo'),yoT=[$('yoT'),$('yoT2')],yoN=$('yoN'),yoX=$('yoX'),yoE=$('yoE'),yoL1=yo.firstElementChild;
@@ -14,24 +14,26 @@ const voz=(p,fin)=>{let n=false;return[...p].map((x,i)=>x==='*'?(n=!n,''):`<span
 /* centro y radio del punto final de un titular, para que las transiciones nazcan de él */
 const puntoDe=(h,g,lh)=>{const q=h.querySelector('.pt');if(!q)return[W/2,H/2,4];const c=puntoDe.c=puntoDe.c||document.createElement('canvas').getContext('2d');c.font='700 100px SG';const t=c.measureText('.'),k=g/100,rr=(t.actualBoundingBoxAscent+t.actualBoundingBoxDescent)/2*k,b=((lh*100-(t.fontBoundingBoxAscent+t.fontBoundingBoxDescent))/2+t.fontBoundingBoxAscent)*k;return[q.offsetLeft+((-t.actualBoundingBoxLeft+t.actualBoundingBoxRight)/2)*k,q.offsetTop+b-rr,rr]};
 yoT.forEach((e,i)=>letrea(e,YO.t[i]));
-yoX.innerHTML=YO.p.map(t=>'<p>'+t.split(' ').map(w=>`<span class="pw">${w}</span>`).join(' ')+'</p>').join('');
+/* cada idea, sola y a pantalla completa: las palabras se encienden y lo importante va en gruesa */
+yoX.innerHTML=YO.p.map(t=>{let n=false;return'<p>'+t.split(' ').map(w=>{if(w[0]==='*')n=true;const r=`<span class="pw${n?' n':''}">${w.replace(/\*/g,'')}</span>`;if(/\*$/.test(w))n=false;return r}).join(' ')+'</p>'}).join('');
 const yoQ=yoT.map(e=>[...e.querySelectorAll('.q')]),yoP=[...yoX.children].map(p=>[...p.querySelectorAll('.pw')]),yoM=yoQ.map(L=>L.map(()=>[0,0]));
 const azar=i=>(Math.sin(i*127.1+3.7)*43758.5453%1+1)%1;
 const sua=x=>{x=lim(x);return x*x*(3-2*x)};
 let yoV=0,yoS=0,yoF=1,yoNi=0,yoNt=0,yoRx=-9e3,yoRy=0,yoG={};
-const YT={cambia:[.05,.20],encoge:[.20,.34],p:[[.32,.45],[.46,.66],[.67,.92]]};
+const YT={cambia:[.05,.20],encoge:[.20,.34],p:[[.33,.50],[.52,.73],[.75,.985]]};
 
 function yoMedir(){const m=esMo(),pad=M.pad;yo.style.setProperty('--alto',H+'px');for(const e of yoT){e.style.fontSize='100px';e.style.transform='none'}
  const g=Math.min((W-2*pad)/Math.max(...yoT.map(e=>e.offsetWidth))*100*(m?1:.92),H*(m?.30:.36));for(const e of yoT)e.style.fontSize=g+'px';
- const ch=Math.min(W-2*pad-(m?8:0),Math.max(1000,W*.90)),ba=esBajo(),fin=m?g*.62:ba?H*.125:lim(Math.max(W*.098,H*.10),64,190),li=m?2:1,hueco=m?26:ba?H*.04:H*.075;let f=m?18.5:lim(Math.max(W*.0225,H*.0215),19,38);yoX.style.width=ch+'px';
- for(let i=0;i<14;i++){yoX.style.fontSize=f+'px';if(fin*li+hueco+yoX.offsetHeight<H-(m?182:ba?M.pad*2+66:84+H*.09))break;f*=.95}
- const y0=Math.max((H-fin*li-hueco-yoX.offsetHeight)/2+(m?16:H*.02),m?148:ba?M.pad+18:84);yoG={g,y0,yc:(H-g*li)/2,k:fin/g,an:yoT.map(e=>e.offsetWidth)};yoX.style.left=M.pad+'px';yoX.style.top=y0+fin*li+hueco+'px';yoN.style.fontSize=NOT()+'px';foMedir()}
+ const an0=W-2*pad,ba=esBajo(),fin=m?g*.44:ba?H*.10:lim(H*.085,46,110),li=m?1:1,y0=m?92:ba?M.pad+8:H*.07,arr=y0+fin*(m?2:1)+(m?18:H*.03),aba=H-(m?92:ba?M.pad+46:H*.115),al=aba-arr;yoX.style.width=an0+'px';yoX.style.left=M.pad+'px';yoX.style.top=arr+'px';yoX.style.height=al+'px';
+ [...yoX.children].forEach(p=>{let f=Math.min(W*(m?.115:.074),H*.17);for(let i=0;i<40;i++){p.style.fontSize=f+'px';if(p.offsetHeight<=al)break;f*=.955}p.style.top=Math.max(0,(al-p.offsetHeight)/2)+'px'});
+ yoG={g,y0,yc:(H-g*(m?2:1))/2,k:fin/g,an:yoT.map(e=>e.offsetWidth)};yoN.style.fontSize=NOT()+'px';foMedir()}
 
 function yoPinta(){const v=yoV,s=yoF,G=yoG,m=esMo(),q=yoS,cam=(q-YT.cambia[0])/(YT.cambia[1]-YT.cambia[0]),e=sua((q-YT.encoge[0])/(YT.encoge[1]-YT.encoge[0])),k=mix(1,G.k,e),y=mix(G.yc,G.y0,e);
- yoT.forEach((h,n)=>{h.style.transform=`translate(${M.pad-G.g*k*.045}px,${y}px) scale(${k})`;h.style.opacity=s;h.style.visibility=(n?cam>0:cam<1)?'visible':'hidden';const L=yoQ[n];L.forEach((l,i)=>{const r=i/L.length*.5,c=n?sua((cam-.28-r*.75)/.35):1-sua((cam-r*.75)/.35),t=Math.min(n?1:E(tramo(v,.05+i*.035,.8)),c),mv=yoM[n][i];l.style.opacity=t;l.style.transform=`translate(${mv[0].toFixed(3)}em,${(mv[1]+(1-t)*(n||v<1.4?.42:-.42)).toFixed(3)}em)`;})});
- yoP.forEach((P,i)=>{const [d,h]=YT.p[i],n=P.length;P.forEach((w,j)=>{const u=lim(((q-d)/(h-d)*(n+4)-j)/4);w.style.opacity=u*s;w.style.transform=u>=1?'':`translateY(${(1-u)*.45}em)`})});
+ yoT.forEach((h,n)=>{h.style.transform=`translate(${(W-G.an[n]*k)/2}px,${y}px) scale(${k})`;h.style.opacity=s;h.style.visibility=(n?cam>0:cam<1)?'visible':'hidden';const L=yoQ[n];L.forEach((l,i)=>{const r=i/L.length*.5,c=n?sua((cam-.28-r*.75)/.35):1-sua((cam-r*.75)/.35),t=Math.min(n?1:E(tramo(v,.05+i*.035,.8)),c),mv=yoM[n][i];l.style.opacity=t;l.style.transform=`translate(${mv[0].toFixed(3)}em,${(mv[1]+(1-t)*(n||v<1.4?.42:-.42)).toFixed(3)}em)`;})});
+ yoP.forEach((P,i)=>{const [d,h]=YT.p[i],n=P.length,sg=YT.p[i+1],ve=sua((q-d+.012)/.02),va=sg?sua((q-sg[0]+.024)/.022):0,c=yoX.children[i];c.style.visibility=ve>0&&va<1?'inherit':'hidden';c.style.transform=`translateY(${((1-ve)*50-va*70).toFixed(1)}px)`;c.style.opacity=ve*(1-va)*s;P.forEach((w,j)=>{const u=lim(((q-d)/((h-d)*.80)*(n+4)-j)/4);w.style.opacity=.17+.83*u})});
+ yoT.forEach((h,n)=>viva(yoQ[n],n?(v>9?-9:(q-.10)/.12):(v-1.0)/1.1));
  /* la nota va SIEMPRE por delante y fuera de las letras: la flecha está anclada a su borde izquierdo */
- const fz=parseFloat(yoN.style.fontSize),nw=yoN.offsetWidth,nh=yoN.offsetHeight,an=mix(G.an[0],G.an[1],sua(cam)),nx=m?W-M.pad-nw-2:Math.min(M.pad+an*k+fz*1.75,W-M.pad-nw-fz*.5),libre=nx-fz*1.6>M.pad+an*k,ny=y-nh*(m?1.98:libre?.85:2.0);yoN.style.transform=`translate(${nx}px,${Math.max(ny,m?44:esBajo()?30:18)}px) rotate(${m?4:11}deg)`;yoN.style.visibility=esBajo()&&e>.4?'hidden':'';
+ const fz=parseFloat(yoN.style.fontSize),nw=yoN.offsetWidth,nh=yoN.offsetHeight,an=mix(G.an[0],G.an[1],sua(cam)),nx=m?W-M.pad-nw-2:Math.min((W+an*k)/2+fz*1.75,W-M.pad-nw-fz*.5),libre=nx-fz*1.6>(W+an*k)/2,ny=y-nh*(m?1.98:libre?.85:2.0);yoN.style.transform=`translate(${nx}px,${Math.max(ny,m?44:esBajo()?30:18)}px) rotate(${m?4:11}deg)`;yoN.style.visibility=e>.5?'hidden':'';
  yoE.style.opacity=E(tramo(v,1.5,.8))*(1-lim(q/.04))*s}
 
 /* la nota: se teclea, dibuja la flecha, espera, se va y llega otra */
