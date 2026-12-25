@@ -9618,7 +9618,7 @@ function aceptarPedidoMesaQr(id, auto){
     if(p.notas && !fired.length) l.notas = p.notas;
     order.items.push(l);
     fired.push({qty: l.qty, name: l.name, notas: l.notas, bebida: l.bebida, platoId: l.platoId, recipeId: l.recipeId});
-    if(!l.bebida && typeof decrementDishStock === 'function') decrementDishStock(l.platoId, l.qty);
+    if(typeof decrementDishStock === 'function') decrementDishStock(l.platoId, l.qty);
     if(typeof decrementMenuStock === 'function') decrementMenuStock(order, l, l.qty);
     if(typeof decrementMenuOptionStock === 'function') decrementMenuOptionStock(l, l.qty);
   });

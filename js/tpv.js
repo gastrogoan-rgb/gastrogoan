@@ -825,6 +825,19 @@ function findActiveDishByName(name){
   return null;
 }
 
+// El plato de la carta activa que corresponde a una línea que llegó de la web. Se busca por su id y, si no lo trae, por el nombre SIN los extras, que viajan
+// entre paréntesis: «Hamburguesa (Queso)» no se encontraba, así que no gastaba ración y salía marcada como agotada (25/12).
+function platoActivoDeLinea(l){
+  if(!l || l.menuId != null) return null;
+  if(l.platoId != null){ for(const c of getActiveCartas()) for(const sec of (c.secciones||[])){ const p = (sec.platos||[]).find(x => x.id === l.platoId); if(p) return p; } }
+  return findActiveDishByName(l.name) || findActiveDishByName(String(l.name || '').replace(/\s*\(.*\)\s*$/, ''));
+}
+// ¿La línea de la web se puede servir hoy y al menos a su precio? Un menú se mira como menú: buscarlo entre los platos daba siempre «no disponible».
+function lineaWebAgotada(l){
+  if(l.menuId != null){ const m = (DB.menus||[]).find(x => x.id === l.menuId); return !m || m.disponible === false; }
+  const dish = platoActivoDeLinea(l); return !dish || dish.disponible === false;
+}
+
 // Interruptor de emergencia para cuando la cocina va desbordada: con los
 // pedidos online en OFF, la web pública deja de aceptar Take Away/Delivery
 // (avisando al cliente de que lo intente en unos minutos) y, por si llega
@@ -858,9 +871,9 @@ async function acceptOnlineOrder(orderId, auto){
       // que sea MÁS BAJO de lo que vale el plato. Antes se exigía igual al
       // precio base, y cualquier pedido con extras o suplemento de domicilio
       // «no cuadraba»: pagado con tarjeta, no entraba solo nunca.
-      const dish = findActiveDishByName(l.name) || findActiveDishByName(String(l.name || '').replace(/\s*\(.*\)\s*$/, ''));
+      const dish = platoActivoDeLinea(l);
       const minimo = dish && typeof dish.precio === 'number' ? ((typeof promoPublicaPrecio === 'function') ? promoPublicaPrecio(dish.id, dish.precio) : dish.precio) : 0;
-      if(!dish || dish.disponible === false || l.price + 0.01 < minimo){
+      if(lineaWebAgotada(l) || l.price + 0.01 < minimo){
         anyMismatch = true;
       }
     });
@@ -895,21 +908,17 @@ async function acceptOnlineOrder(orderId, auto){
     const horaPedida = (order.date && order.time) ? new Date(order.date + 'T' + order.time) : null;
     const esParaMasAdelante = horaPedida && !isNaN(horaPedida) && (horaPedida.getTime() - Date.now()) > margenAntesDeMarchar;
     (order.items||[]).forEach(l => {
-      const dish = findActiveDishByName(l.name);
-      l.priceMismatch = false;
-      l.unavailableNow = false;
-      if(!dish){
-        l.unavailableNow = true;
-      }else{
-        if(dish.disponible === false) l.unavailableNow = true;
-        if(typeof dish.precio === 'number' && Math.abs(dish.precio - l.price) > 0.001) l.priceMismatch = true;
-      }
+      const dish = platoActivoDeLinea(l);
+      l.unavailableNow = lineaWebAgotada(l);
+      // Los extras y el suplemento de domicilio no son un precio que no cuadra: se descuentan antes de comparar.
+      const extras = (l.modificadores || []).reduce((s, m) => s + (Number(m && m.precio) || 0), 0);
+      l.priceMismatch = !!(dish && typeof dish.precio === 'number' && l.promoId == null && !l.nxmGratis && l.comboId == null && Math.abs(platoPriceForOrder(dish, order) + extras - l.price) > 0.011);
       if(!l.estado && !esParaMasAdelante){
         l.estado = 'cocina';
         delete l.recogidoAt;
         l.enviadoAt = ahora;
         l.marchada = l.qty;
-        if(dish && !l.bebida) decrementDishStock(dish.id, l.qty);
+        if(dish) decrementDishStock(dish.id, l.qty);
         decrementMenuStock(order, l, l.qty); decrementMenuOptionStock(l, l.qty);
         (order.__aImprimir = order.__aImprimir || []).push({qty: l.qty, name: l.name, notas: l.notas, bebida: l.bebida, platoId: l.platoId, recipeId: l.recipeId});
       }
@@ -1799,6 +1808,7 @@ function confirmAddMenuToOrder(orderId, menuId){
     // NORMA (18/11): el PRIMER apartado de comida de un menú (los «primeros») se marcha solo al pedirlo; el resto
     // (segundos, postres…) espera a que la sala lo marche. Se mira la posición, no el nombre: cada negocio llama a sus apartados como quiere.
     if(i === indicePrimerApartadoComida) autoSendMenuFirstGroup(order, line);
+    else if(indicePrimerApartadoComida < 0) decrementMenuStock(order, line, 1);   // menú solo de bebidas (merienda, vermut): no pasa por cocina, pero gasta ración
   });
   saveDB();
   renderTableOrderModal(orderId);
@@ -1911,7 +1921,7 @@ function marcharLine(orderId, idx){
   delete line.recogidoAt;
   line.enviadoAt = new Date().toISOString();
   line.marchada = line.qty;
-  if(!line.bebida) decrementDishStock(line.platoId, qtyFired);
+  decrementDishStock(line.platoId, qtyFired);
   decrementMenuStock(order, line, qtyFired); decrementMenuOptionStock(line, qtyFired);
   order.cerrada = false;
   saveDB();
@@ -2365,7 +2375,7 @@ function marcharComanda(orderId, tanda, isMenu){
       delete l.recogidoAt;
       l.enviadoAt = ahora;
       l.marchada = l.qty;
-      if(!l.bebida) decrementDishStock(l.platoId, qtyFired);
+      decrementDishStock(l.platoId, qtyFired);
       decrementMenuStock(order, l, qtyFired); decrementMenuOptionStock(l, qtyFired);
     }
   });
@@ -3758,8 +3768,12 @@ function restockMenuOptionStock(linea, qty){
 function decrementMenuStock(order, linea, qty){
   if(!linea || linea.menuId == null || !qty || qty <= 0) return;
   if(linea.menuInstanceId){
-    const primera = ((order && order.items) || []).find(l => l.menuInstanceId === linea.menuInstanceId);
-    if(primera && primera !== linea) return;   // esta ración ya la descontó su primera línea
+    /* La ración la gasta la PRIMERA línea que se marcha, y se queda apuntada en ella (`menuRacion`). Antes solo descontaba «la primera línea del menú»: con la
+       bebida como primer apartado, que no pasa por aquí, un «hoy solo 20 menús» no bajaba nunca de 20 (25/12). */
+    const hermanas = ((order && order.items) || []).filter(l => l !== linea && l.menuInstanceId === linea.menuInstanceId);
+    if(linea.menuRacion || hermanas.some(l => l.menuRacion)) return;
+    if(hermanas.some(l => !l.bebida && (l.marchada || 0) > 0)) return;   // comanda abierta con la versión anterior: ya la descontó su primera línea
+    linea.menuRacion = true;
   }
   const m = (DB.menus||[]).find(x => x.id === linea.menuId);
   if(!m || m.stock == null) return;
@@ -3782,12 +3796,12 @@ function marcharPedidosProgramadosQueYaTocan(){
     let algunaLinea = false;
     (order.items||[]).forEach(l => {
       if(l.estado) return;   // ya marchada, o no es un plato (bebida sin cocina)
-      const dish = findActiveDishByName(l.name);
+      const dish = platoActivoDeLinea(l);
       l.estado = 'cocina';
       delete l.recogidoAt;
       l.enviadoAt = ahora;
       l.marchada = l.qty;
-      if(dish && !l.bebida) decrementDishStock(dish.id, l.qty);
+      if(dish) decrementDishStock(dish.id, l.qty);
       decrementMenuStock(order, l, l.qty); decrementMenuOptionStock(l, l.qty);
       algunaLinea = true;
     });
@@ -3877,7 +3891,7 @@ function autoSendTakeawayLine(order, line){
   delete line.recogidoAt;
   line.enviadoAt = line.enviadoAt || new Date().toISOString();
   line.marchada = line.qty;
-  if(!line.bebida) decrementDishStock(line.platoId, qtyFired);
+  decrementDishStock(line.platoId, qtyFired);
   decrementMenuStock(order, line, qtyFired); decrementMenuOptionStock(line, qtyFired);
   order.cerrada = false;
   encolarImpresionMarchada(order, {qty: qtyFired, name: line.name, notas: line.notas, bebida: line.bebida, platoId: line.platoId, recipeId: line.recipeId});
@@ -3893,6 +3907,8 @@ function syncBebidaLineEstado(line, order){
   if(!line || !line.bebida) return;
   const nuevas = line.qty - (line.marchada || 0);
   line.marchada = line.qty;
+  // Una botella con «quedan 6» también se acaba: como las bebidas no pasan por «Marchar», su contador no bajaba nunca (y al anular sí subía).
+  if(nuevas > 0){ decrementDishStock(line.platoId, nuevas); decrementMenuOptionStock(line, nuevas); }
   if(order && nuevas > 0) encolarImpresionMarchada(order, {qty: nuevas, name: line.name, notas: line.notas, bebida: true, platoId: line.platoId, recipeId: line.recipeId});
   if(!line.estado){
     line.estado = 'cocina';
@@ -3912,7 +3928,7 @@ function autoSendFirstCourse(order, line, tanda){
   delete line.recogidoAt;
   line.enviadoAt = line.enviadoAt || new Date().toISOString();
   line.marchada = line.qty;
-  if(!line.bebida) decrementDishStock(line.platoId, qtyFired);
+  decrementDishStock(line.platoId, qtyFired);
   decrementMenuStock(order, line, qtyFired); decrementMenuOptionStock(line, qtyFired);
   order.cerrada = false;
   encolarImpresionMarchada(order, {qty: qtyFired, name: line.name, notas: line.notas, bebida: line.bebida, platoId: line.platoId, recipeId: line.recipeId});
@@ -3946,6 +3962,56 @@ function edicionBloqueadaPorCuentaDividida(order){
   }
   return false;
 }
+/* AÑADIR OTRA UNIDAD (25/12). Una unidad nueva solo se suma a una línea que ya existe si las dos son EXACTAMENTE lo mismo AHORA. Va en línea aparte cuando:
+   - la línea ya la pagó el cliente desde el móvil (sumada ahí salía gratis);
+   - ya se está preparando o se ha servido (cocina veía «2×» y hacía uno de más);
+   - no cuesta lo mismo: la hora feliz ha empezado o acabado, la promo ha agotado su cupo del día o el precio ha cambiado en la carta. */
+function lineaAdmiteOtra(l, p, order, autoSend){
+  if(!l || l.menuId != null || l.pagadoOnline || l.pagoOnlinePendiente || l.nxmGratis || l.comboId) return false;
+  if(l.estado === 'entregado' || l.estado === 'preparando') return false;
+  if((l.marchada || 0) > 0 && !autoSend && !l.bebida) return false;
+  if(!p) return true;
+  const extras = (l.modificadores || []).reduce((s, m) => s + (Number(m && m.precio) || 0), 0);
+  const base = l.originalPrice != null ? l.originalPrice : l.price;
+  if(Math.abs(base - (platoPriceForOrder(p, order) + extras)) > 0.004) return false;
+  const promo = getActivePromoForDish(p.nombre, p.id);
+  return (promo ? promo.id : null) === (l.promoId ?? null);
+}
+// Lo que hay que hacer con cualquier unidad recién añadida, venga de la carta o del «+»: marcharla si le toca y avisar si falta género.
+function trasAnadirUnidad(order, line){
+  autoSendTakeawayLine(order, line);
+  autoSendFirstCourse(order, line, line.tanda || '');
+  syncBebidaLineEstado(line, order);
+  warnIfRecipeStockShort(line.recipeId);
+}
+// El «+» de una línea de la comanda.
+function sumarUnidadALinea(order, line){
+  const p = line.platoId != null ? findCartaPlatoById(line.platoId) : null;
+  const autoSend = order.tipo === 'takeaway' || (line.tanda || '') === ((order.tandas || [])[0] || '');
+  let destino = null;
+  if(!(line.marchada > 0) && lineaAdmiteOtra(line, p, order, autoSend)) destino = line;   // aún sin marchar: es corregir la cantidad, no pedir otra vez
+  else {
+    const vale = valeParaNuevaLinea(order);
+    const comparable = l => Object.assign({}, l, {vale: 1, pagadoOnline: false});
+    destino = [line, ...order.items].find(l => (l.vale || 1) === vale && l.platoId === line.platoId && l.name === line.name && tpvLineaIgual(comparable(l), comparable(line)) && lineaAdmiteOtra(l, p, order, autoSend)) || null;
+    if(!destino){
+      const extras = (line.modificadores || []).reduce((s, m) => s + (Number(m && m.precio) || 0), 0);
+      const nueva = {lineId: genId(), platoId: line.platoId ?? null, recipeId: line.recipeId ?? null, name: line.name, price: p ? roundMoney(platoPriceForOrder(p, order) + extras) : (line.originalPrice != null ? line.originalPrice : line.price),
+        qty: 1, tanda: line.tanda || '', notas: line.notas || '', vale};
+      if(line.modificadores) nueva.modificadores = line.modificadores.map(m => Object.assign({}, m));
+      if(line.menuSelections) nueva.menuSelections = JSON.parse(JSON.stringify(line.menuSelections));
+      if(line.menuId != null) nueva.menuId = line.menuId;
+      if(line.bebida) nueva.bebida = true;
+      if(p) applyActivePromoToLine(nueva, p.nombre);
+      order.items.splice(order.items.indexOf(line) + 1, 0, nueva);
+      trasAnadirUnidad(order, nueva);
+      return;
+    }
+  }
+  destino.qty += 1;
+  if(destino.promoId != null) registerPromoUse(destino.promoId);
+  trasAnadirUnidad(order, destino);
+}
 function addOrderItem(orderId, secId, platoId){
   const order = DB.tpvOrders.find(o => o.id === orderId);
   const p = findCartaPlato(secId, platoId);
@@ -3965,9 +4031,9 @@ function addOrderItem(orderId, secId, platoId){
   // está marchada, solo agrupamos cuando esta adición también se marcha sola,
   // para no fusionarla con platos que aún están pendientes de marchar a mano.
   const vale = valeParaNuevaLinea(order);
-  const existing = order.items.find(l => (l.vale||1) === vale && l.platoId === platoId && l.recipeId === p.recipeId && !(l.notas) && (l.tanda||'') === tanda && l.estado !== 'entregado' && (!l.marchada || autoSend));
+  const existing = order.items.find(l => (l.vale||1) === vale && l.platoId === platoId && (l.recipeId ?? null) === (p.recipeId ?? null) && !(l.notas) && (l.tanda||'') === tanda && lineaAdmiteOtra(l, p, order, autoSend));
   let line;
-  if(existing){ existing.qty += 1; line = existing; }
+  if(existing){ existing.qty += 1; if(existing.promoId != null) registerPromoUse(existing.promoId); line = existing; }
   else{
     /* `?? null` y no `p.recipeId` a secas: un plato de la carta creado a mano
        (o de datos antiguos) no tiene siquiera la clave, y la comanda se
@@ -3977,13 +4043,10 @@ function addOrderItem(orderId, secId, platoId){
        en el origen, para que el dato local sea correcto. */
     line = {lineId: genId(), platoId: p.id, recipeId: p.recipeId ?? null, name: tItem(p), price: platoPriceForOrder(p, order), qty:1, tanda, notas:'', vale};
     if(isSeccionBebida(secId)) line.bebida = true;
-    applyActivePromoToLine(line);
+    applyActivePromoToLine(line, p.nombre);
     order.items.push(line);
   }
-  autoSendTakeawayLine(order, line);
-  autoSendFirstCourse(order, line, tanda);
-  syncBebidaLineEstado(line, order);
-  warnIfRecipeStockShort(p.recipeId);
+  trasAnadirUnidad(order, line);
   saveDB();
   if(typeof flushCloudSync === 'function') flushCloudSync();
   renderTableOrderModal(orderId);
@@ -4048,14 +4111,12 @@ function confirmAddOrderItem(orderId, secId, platoId){
   const normMods = (m) => JSON.stringify(m && m.length ? m.map(x=>x.nombre).sort() : []);
   const autoSend = order.tipo === 'takeaway' || (tanda||'') === ((order.tandas||[])[0]||'');
   const vale = valeParaNuevaLinea(order);
-  const existing = order.items.find(l => (l.vale||1) === vale && l.platoId === platoId && (l.tanda||'') === tanda && (l.notas||'') === notas && l.estado !== 'entregado' && (!l.marchada || autoSend) && normMods(l.modificadores) === normMods(selectedMods));
+  const existing = order.items.find(l => (l.vale||1) === vale && l.platoId === platoId && (l.tanda||'') === tanda && (l.notas||'') === notas && normMods(l.modificadores) === normMods(selectedMods) && lineaAdmiteOtra(l, p, order, autoSend));
   let line;
-  // Cupo diario de la promo (maxUses): cada unidad que se suma a una línea CON promo gasta cupo; con el cupo agotado la unidad nueva va en línea aparte, a precio normal.
-  const promoDeLinea = existing && existing.promoId != null ? (DB.promos || []).find(x => x.id === existing.promoId) : null;
-  const cupoAgotado = !!(promoDeLinea && promoDeLinea.maxUses && promoUsesToday(promoDeLinea) >= promoDeLinea.maxUses);
-  if(existing && !cupoAgotado){
+  // Cupo diario de la promo (maxUses): cada unidad que se suma a una línea CON promo gasta cupo; con el cupo agotado, `lineaAdmiteOtra` la manda a línea aparte.
+  if(existing){
     existing.qty += 1;
-    if(promoDeLinea) registerPromoUse(promoDeLinea.id);
+    if(existing.promoId != null) registerPromoUse(existing.promoId);
     line = existing;
   } else {
     line = {
@@ -4067,10 +4128,7 @@ function confirmAddOrderItem(orderId, secId, platoId){
     applyActivePromoToLine(line, p.nombre);
     order.items.push(line);
   }
-  autoSendTakeawayLine(order, line);
-  autoSendFirstCourse(order, line, tanda);
-  syncBebidaLineEstado(line, order);
-  warnIfRecipeStockShort(p.recipeId);
+  trasAnadirUnidad(order, line);
   saveDB();
   if(typeof flushCloudSync === 'function') flushCloudSync();
   renderTableOrderModal(orderId);
@@ -4084,20 +4142,29 @@ function changeOrderItemQty(orderId, idx, delta){
   // Bajar la cantidad de un plato que ya se ha marchado a cocina (o servido)
   // exige PIN y motivo: si no, se podría reducir en silencio la venta de
   // comida que el cliente ya se ha comido.
-  if(delta < 0 && (line.marchada||0) > 0){
+  if(delta < 0 && ((line.marchada||0) > 0 || line.pagadoOnline || line.pagoOnlinePendiente)){
     requestVoidLine(orderId, idx, 'qty', delta);
     return;
   }
-  line.qty += delta;
-  if(line.qty <= 0){
-    order.items.splice(idx,1);
-    reassignMenuBasePrice(order, line);
-  } else {
-    autoSendTakeawayLine(order, line);
-    syncBebidaLineEstado(line, order);
-    if(delta > 0) warnIfRecipeStockShort(line.recipeId);
+  if(delta > 0 && line.menuInstanceId){
+    // Un plato de un menú no se suma suelto: el segundo de un menú lleva precio 0 (salía gratis) y el primero lleva el precio del menú ENTERO. «Uno más» es otro menú.
+    const m = (DB.menus||[]).find(x => x.id === line.menuId);
+    if(!m || m.disponible === false){ showToast(t('common.unavailable')); return; }
+    openMenuConfigModal(orderId, line.menuId);
+    showToast(gl({es:'Es un plato de un menú: elige el menú entero que quieres añadir', ca:'És un plat d\'un menú: tria el menú sencer que vols afegir', en:'This dish belongs to a set menu: choose the full menu you want to add'}));
+    return;
+  }
+  if(delta > 0){ for(let i = 0; i < delta; i++) sumarUnidadALinea(order, line); }
+  else {
+    devolverUsoPromo(line, Math.min(-delta, line.qty));
+    line.qty += delta;
+    if(line.qty <= 0){
+      order.items.splice(idx,1);
+      reassignMenuBasePrice(order, line);
+    } else { autoSendTakeawayLine(order, line); syncBebidaLineEstado(line, order); }
   }
   saveDB();
+  if(typeof flushCloudSync === 'function') flushCloudSync();
   renderTableOrderModal(orderId);
 }
 function removeOrderItem(orderId, idx){
@@ -4115,6 +4182,7 @@ function removeOrderItem(orderId, idx){
     requestVoidLine(orderId, idx, 'remove', null);
     return;
   }
+  devolverUsoPromo(line, line.qty);
   order.items.splice(idx,1);
   reassignMenuBasePrice(order, line);
   saveDB();
@@ -4229,13 +4297,16 @@ function confirmVoidLine(){
   // (decrementDishStock).
   if(firedQty > 0) printAnulacionIfEnabled(order, line, type === 'remove' ? line.qty : Math.min(Math.abs(delta), firedQty));
   if(type === 'remove'){
-    if(firedQty > 0) restockForVoidedItems([{...line, qty: firedQty}], {includeIngredients: false});
+    const sinRacionDeMenu = menuRacionSigueViva(order, line);
+    if(firedQty > 0) restockForVoidedItems([{...line, qty: firedQty}], {includeIngredients: false, sinRacionDeMenu});
+    devolverUsoPromo(line, line.qty);
     order.items.splice(idx,1);
     reassignMenuBasePrice(order, line);
   } else {
     const removedQty = Math.abs(delta);
     const restockQty = Math.min(removedQty, firedQty);
-    if(restockQty > 0) restockForVoidedItems([{...line, qty: restockQty}], {includeIngredients: false});
+    if(restockQty > 0) restockForVoidedItems([{...line, qty: restockQty}], {includeIngredients: false, sinRacionDeMenu: line.qty + delta > 0 ? false : menuRacionSigueViva(order, line)});
+    devolverUsoPromo(line, removedQty);
     line.qty += delta;
     if(line.qty <= 0){
       order.items.splice(idx,1);
@@ -4267,6 +4338,22 @@ function requestCancelSale(saleId){
   }
   requestBusinessPinAction(t('title.cancelSale'), t('msg.confirmCancelSale'), (pin) => reallyCancelSale(saleId, pin));
 }
+// Unidades de una línea que de verdad pasaron a cocina (y por tanto gastaron ración).
+function racionesMarchadas(line){
+  if(!line) return 0;
+  const qty = Number(line.qty) || 0;
+  if(line.marchada != null) return Math.max(0, Math.min(qty, Number(line.marchada) || 0));
+  return line.estado ? qty : 0;
+}
+/* Al quitar UN plato de un menú, su ración de menú solo vuelve si era el último que quedaba: si quedan más, la marca pasa a otro plato del mismo menú.
+   Antes, anular un menú de tres platos plato a plato devolvía tres raciones. Devuelve true si no hay que devolver ración de menú. */
+function menuRacionSigueViva(order, line){
+  if(!line || !line.menuInstanceId) return false;
+  const hermana = ((order && order.items) || []).find(l => l !== line && l.menuInstanceId === line.menuInstanceId);
+  if(!hermana) return !line.menuRacion && !!line.bebida;   // una bebida sin marca nunca gastó la ración
+  if(line.menuRacion){ hermana.menuRacion = true; delete line.menuRacion; }
+  return true;
+}
 /* La marca `menuStockYaDevuelto` es de USAR Y TIRAR dentro de este recorrido:
    sirve para no devolver la misma ración de menú una vez por cada plato. Se
    limpia al salir para que una anulación posterior de las mismas líneas no se
@@ -4279,11 +4366,14 @@ function restockForVoidedItems(items, opts){
   const includeIngredients = !opts || opts.includeIngredients !== false;
   (items||[]).forEach(l => { delete l.menuStockYaDevuelto; });   // por si quedó de una vuelta anterior
   (items||[]).forEach(line => {
-    if(!line.isShipping && line.platoId != null){
+    // Las raciones se gastan al MARCHAR, así que solo se devuelven las que se marcharon. Cancelar un encargo para mañana, o que el cliente anulara un pedido
+    // aún sin aceptar, devolvía raciones que nadie había gastado: 8 merluzas pasaban a ser 12 (25/12).
+    const marchadas = racionesMarchadas(line);
+    if(!line.isShipping && line.platoId != null && marchadas > 0){
       const p = findCartaPlatoById(line.platoId);
       if(p && p.stock != null){
         const wasOut = p.stock === 0;
-        p.stock = p.stock + (line.qty||0);
+        p.stock = p.stock + marchadas;
         if(wasOut) p.disponible = true;
       }
     }
@@ -4298,15 +4388,15 @@ function restockForVoidedItems(items, opts){
        `menuInstanceId`, igual que al descontar. */
     // Y las raciones de la OPCIÓN concreta que se eligió (la merluza), que sí
     // van una por línea: cada línea es un plato del menú.
-    if(!line.isShipping) restockMenuOptionStock(line, line.qty || 0);
-    if(!line.isShipping && line.menuId != null && !line.menuStockYaDevuelto){
+    if(!line.isShipping) restockMenuOptionStock(line, marchadas);
+    if(!line.isShipping && line.menuId != null && !line.menuStockYaDevuelto && marchadas > 0 && !(opts && opts.sinRacionDeMenu)){
       if(line.menuInstanceId){
         (items||[]).forEach(l => { if(l.menuInstanceId === line.menuInstanceId) l.menuStockYaDevuelto = true; });
       }
       const m = (DB.menus||[]).find(x => x.id === line.menuId);
       if(m && m.stock != null){
         const wasOut = m.stock === 0;
-        m.stock = m.stock + (line.qty||0);
+        m.stock = m.stock + marchadas;
         if(wasOut) m.disponible = true;
       }
     }
@@ -4314,7 +4404,8 @@ function restockForVoidedItems(items, opts){
     // raciones limitadas, sel.platoId) se descuenta igual que un plato normal
     // en discountStockForOrder — sin esto, aquí nunca se le devolvía su
     // ración al anular, dejando su contador de raciones por debajo de lo real.
-    if(Array.isArray(line.menuSelections)){
+    // (Se descuenta al COBRAR, no al marchar: antes del cobro no hay nada que devolver.)
+    if(includeIngredients && Array.isArray(line.menuSelections)){
       line.menuSelections.forEach(sel => {
         if(sel.platoId == null) return;
         const p = findCartaPlatoById(sel.platoId);
@@ -4582,6 +4673,7 @@ function applyActivePromoToLine(line, dishName){
   line.originalPrice = line.price;
   line.price = promoPrecioAplicado(promo, line.price);
   line.promoId = promo.id;
+  if(promo.maxUses) line.promoDia = todayStr();   // de qué día gasta cupo, para devolverlo si se quita (la comanda puede pasar de medianoche)
   if(promo.descTipo === 'nxm'){
     // 2×1 / 3×2: el precio de la unidad NO cambia; las unidades regaladas se calculan sobre toda la cuenta (tpvNxM*).
     line.nxm = {id: promo.id, n: Number(promo.nxmN) || 2, m: Number(promo.nxmM) || 1};
@@ -4593,6 +4685,14 @@ function applyActivePromoToLine(line, dishName){
   line.promoPct = (promo.descTipo === 'fijo' || promo.descTipo === 'precio') ? (line.originalPrice > 0 ? Math.round((1 - line.price / line.originalPrice) * 1000) / 10 : 0) : promo.discountPct;
   if(promo.descTipo === 'fijo' || promo.descTipo === 'precio') line.promoTxt = promoEtiquetaDescuento(promo);
   registerPromoUse(promo.id);
+}
+
+// Una unidad que se quita de la comanda deja de gastar cupo de la promo: apuntar una caña de más y borrarla consumía un uso del día para siempre.
+function devolverUsoPromo(line, n){
+  if(!line || line.promoId == null || !(n > 0)) return;
+  const p = (DB.promos || []).find(x => x.id === line.promoId), dia = line.promoDia || todayStr();
+  if(!p || !p.maxUses || !p.usedDates || !p.usedDates[dia]) return;
+  p.usedDates[dia] = Math.max(0, p.usedDates[dia] - n);
 }
 
 // Desglose claro del cálculo (subtotal → descuento → propina → total),
