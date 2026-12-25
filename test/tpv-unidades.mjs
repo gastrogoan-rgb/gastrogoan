@@ -103,6 +103,11 @@ await caso('Pedido en grupo: el plato que añade el camarero no se le carga a un
   const r = await ev(() => { const o = __orden({tandas: ['Entrantes'], grupo: true}); o.items.push({lineId: 1, platoId: 102, recipeId: null, name: 'Merluza', price: 14, qty: 1, tanda: 'Segundos', notas: '', comensal: 'm0'}); addOrderItem(1, 12, 102); const a = grupoCuenta(o); changeOrderItemQty(1, 0, 1); const b = grupoCuenta(o); return [a.slots.m0.suyo, a.resto, b.slots.m0.suyo, b.resto]; });
   assert.deepEqual(r, [14, 14, 28, 14]);
 });
+await caso('Tomar nota: buscar «caña» con la carta de comida abierta la encuentra; sin cartas activas se dice por qué', async () => {
+  const r = await ev(() => { const o = __orden({}); tpvSelectedCartaId = 1; tpvPlatoBusca = 'cana'; const h = document.createElement('div'); h.innerHTML = tpvCartaZonaHtml(o, DB.cartas[0]); const halla = [...h.querySelectorAll('.tp-plato-nom')].map(x => x.textContent); tpvPlatoBusca = ''; addOrderItem(1, 21, 201); const linea = o.items.map(l => l.name);
+    const g = [DB.activeCartaIds, DB.activeMenuIds]; DB.activeCartaIds = []; DB.activeMenuIds = []; tpvOrderMobilePane = 'carta'; renderTableOrderModal(1); const vacio = /no hay ninguna carta activa/.test(document.getElementById('modal-box').textContent); [DB.activeCartaIds, DB.activeMenuIds] = g; closeModal(); return {halla, linea, vacio}; });
+  assert.deepEqual(r, {halla: ['Caña'], linea: ['Caña'], vacio: true});
+});
 await caso('Sin errores de página', async () => assert.deepEqual(errs, []));
 await nav.close();
 console.log(fallos ? `❌ ${fallos} fallaron` : '✅ todos los casos de unidades de la comanda pasaron');

@@ -744,8 +744,10 @@ function renderTogoCalendarBody(){
 
 // Minutos que faltan para la hora programada de un pedido (hoy); null si no
 // se puede calcular. Se usa para ordenar y para marcar como "urgente" los
-// pedidos para llevar/delivery cuya hora programada está cerca.
-function minutesUntilScheduled(time){
+// pedidos para llevar/delivery cuya hora programada está cerca. Con fecha, el momento es
+// exacto: a las 23:50, las 00:15 de mañana están a 25 minutos, no «hace 23 horas y media».
+function minutesUntilScheduled(time, date){
+  if(date && time){ const m = new Date(date + 'T' + time); if(!isNaN(m)) return Math.round((m.getTime() - Date.now()) / 60000); }
   const mins = reservaTimeToMinutes ? reservaTimeToMinutes(time) : null;
   if(mins == null) return null;
   const now = new Date();
@@ -759,11 +761,9 @@ function minutesUntilScheduled(time){
 // esos días — debe aparecer justo cuando ya toca prepararlo.
 const TOGO_VISIBILITY_WINDOW_MIN = 60;
 function isTogoOrderVisibleNow(o){
-  const today = todayStr();
-  if(o.date && o.date > today) return false;
-  if(!o.time) return true;
-  if(o.date && o.date < today) return true;
-  const dueMins = minutesUntilScheduled(o.time);
+  if(!o.time) return !(o.date && o.date > todayStr());
+  // Con la fecha y no solo la hora (25/12): el pedido de las 00:15 entraba en cocina a las 23:35 y el TPV no lo enseñaba hasta las 00:00.
+  const dueMins = minutesUntilScheduled(o.time, o.date);
   // La misma ventana con la que el pedido llega a cocina (30/11): hora prometida − preparación − margen − reparto. Antes eran 60 min fijos,
   // así que el TPV lo enseñaba antes de que la cocina lo recibiera.
   return dueMins === null || dueMins <= margenDeMarchaMs(o) / 60000;
@@ -799,14 +799,15 @@ function getPendingOnlineOrders(){
 // están aceptados), para que el personal sepa de un vistazo qué hay
 // comprometido para más tarde hoy mismo sin tener que abrir el calendario.
 function getTodayScheduledLaterOrders(){
-  const today = todayStr();
+  const today = todayStr(), manana = addDaysStr(today, 1);
   return DB.tpvOrders.filter(o => {
     if(o.status === 'pagada' || o.status === 'pendiente-online') return false;
     if(o.tipo !== 'takeaway' && o.tipo !== 'delivery') return false;
-    if((o.date||today) !== today || !o.time) return false;
-    const dueMins = minutesUntilScheduled(o.time);
+    // La madrugada es de esta noche: lo de las 00:15 de «mañana» también es para luego.
+    if(!o.time || ((o.date||today) !== today && !(o.date === manana && o.time < '06:00'))) return false;
+    const dueMins = minutesUntilScheduled(o.time, o.date);
     return dueMins !== null && dueMins > margenDeMarchaMs(o) / 60000;
-  }).sort((a,b) => (a.time||'').localeCompare(b.time||''));
+  }).sort((a,b) => ((a.date||today)+(a.time||'')).localeCompare((b.date||today)+(b.time||'')));
 }
 
 

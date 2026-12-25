@@ -114,6 +114,12 @@ await caso('App: la carta de la noche del sábado sigue en el TPV pasada la medi
     const out = {noche: ['2026-12-19T21:00', '2026-12-20T00:30', '2026-12-20T02:30', '2026-12-19T01:00', '2026-12-20T21:00'].map(x => en(noche, x)), todo: ['2026-12-19T13:00', '2026-12-20T00:30', '2026-12-20T01:45', '2026-12-19T00:30', '2026-12-20T13:00'].map(x => en(todo, x))}; DB.business.horario = guard; return out; });
   assert.deepEqual(r, {noche: [true, true, false, false, false], todo: [true, true, false, true, false]});
 });
+await caso('App: el pedido de las 00:15 sale en el TPV a las 23:45 (como en cocina), urgente y detrás del de las 23:55; a las 22:00 está en «para más tarde»', async () => {
+  const r = await ev(() => { const o = (id, date, time) => ({id, tipo: 'takeaway', status: 'abierta', date, time, items: [{name: 'Pan', qty: 1, price: 2}], createdAt: new Date().toISOString(), clienteNombre: 'C' + id});
+    __hora('2026-12-18T22:00:00'); DB.tpvOrders = [o(1, '2026-12-19', '00:15'), o(2, '2026-12-18', '23:55'), o(3, '2026-12-19', '13:30')]; const luego = getTodayScheduledLaterOrders().map(x => x.id), antes = DB.tpvOrders.filter(isTogoOrderVisibleNow).map(x => x.id);
+    __hora('2026-12-18T23:45:00'); togoTabManual = true; togoTab = 'activos'; const h = document.createElement('div'); h.innerHTML = renderTpvToGo({mesa: true, takeaway: true, delivery: true}); const fichas = [...h.querySelectorAll('.tp-ped')].map(x => x.querySelector('.tp-ped-nom').textContent + (x.classList.contains('es-urgente') ? '!' : '')); DB.tpvOrders = []; return {luego, antes, fichas}; });
+  assert.deepEqual(r, {luego: [2, 1], antes: [], fichas: ['C2!', 'C1!']});
+});
 await caso('Sin errores de página', async () => assert.deepEqual(errs, []));
 await nav.close();
 console.log(fallos ? `❌ ${fallos} fallaron` : '✅ todos los casos de turnos de medianoche pasaron');
