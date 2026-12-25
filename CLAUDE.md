@@ -1916,4 +1916,6 @@ Plan y estado punto a punto en `reports/plan-sala-gestion-18-11.md`. Cada una sa
 - **Tablas oficiales** (Seguridad Social, salario mínimo, módulos): son de 2026. Desde el 1/1/2027 la app avisa donde se usan (`GE.avisoTablas`) hasta que se carguen las nuevas.
 - **Texto**: `fmtMoney`/`fmtNum`/`fmtPct1` (miles con punto desde 1.000, nunca «-0,00»), `haceDias`, `fechaParaCliente` para lo que lee un cliente. `data-i18n-aria` y `data-i18n-title` para etiquetas de `index.html`.
 - **La batería estaba ciega a algunos rojos**: `espera()` daba por buena una prueba que imprimía «❌» en un caso si luego decía «✅ Sin errores». Ya no: cualquier línea «❌» la tumba.
+- **La semana empieza en lunes**: lo que mira «esta semana» tiene que pensar qué pasa el lunes con lo del domingo (`distResumenSemana`). Para cazarlo, correr la batería con `GG_FECHA` en lunes.
+- **Selector de negocio en móvil**: nombre junto a la flecha y la papelera; si su palabra más larga no cabe o pasa de 36 letras (`bs-largo`), el nombre se queda la línea entera. Las dos cosas las pidió el dueño o las vigila una prueba (`video-movil-global`, `remates-auditoria`).
 - Pruebas: `remates-auditoria`, `dinero-azar`, `ano-nuevo`, `recarga-inmediata` (en `todo.sh`) y `test/emulador/subida-comprobada.mjs` (varios aparatos con cortes de red de verdad; correrla SIEMPRE que se toque la sincronización).

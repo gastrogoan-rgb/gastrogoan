@@ -2161,7 +2161,7 @@ function renderBsGroups(allSlots){
       // eso confunde más de lo que aclara. Lo que identifica un negocio para
       // su dueño es el nombre que él le puso en "Mi Negocio".
       return `
-        <div class="bs-item gg-fila ${isRootActive?'active':''}" onclick="enterBusiness('${escapeHtml(root.id)}')">
+        <div class="bs-item gg-fila ${isRootActive?'active':''}${bsLargo(root.name)}" onclick="enterBusiness('${escapeHtml(root.id)}')">
           <div class="gg-fila-nombre" style="display:flex;align-items:center;gap:8px;overflow:hidden">
             <i class="ti ti-building-store" style="flex-shrink:0"></i>
             <div class="bs-item-name-wrap">
@@ -2192,7 +2192,7 @@ function renderBsGroups(allSlots){
         ${sucursales.map(s => {
           const sActive = s.id === ACTIVE_SLOT;
           return `
-          <div class="bs-sub-item gg-fila ${sActive?'active':''}" onclick="enterBusiness('${escapeHtml(s.id)}')">
+          <div class="bs-sub-item gg-fila ${sActive?'active':''}${bsLargo(s.name)}" onclick="enterBusiness('${escapeHtml(s.id)}')">
             <div class="gg-fila-nombre" style="display:flex;align-items:center;gap:6px;overflow:hidden">
               <i class="ti ti-building-store" style="color:var(--muted);flex-shrink:0"></i>
               <span style="overflow:visible;text-overflow:clip;white-space:normal">${escapeHtml(s.name||t('bs.defaultBranchName'))}</span>
@@ -2219,6 +2219,8 @@ function renderBsGroups(allSlots){
   }).join('');
 }
 
+// Nombre largo: en el móvil se queda la línea entera y la flecha y la papelera bajan; los demás van en una sola fila (css, «SELECTOR DE NEGOCIO CON VARIOS LOCALES»).
+const bsLargo = nombre => String(nombre || '').length > 36 ? ' bs-largo' : '';
 function toggleBsGroup(rootId){
   if(_bsOpenGroups.has(rootId)) _bsOpenGroups.delete(rootId);
   else _bsOpenGroups.add(rootId);

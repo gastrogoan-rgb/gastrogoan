@@ -179,12 +179,12 @@ await sel.evaluate(async () => {
     .map(([id, name, parentId], i) => ({id, name, code: 'ABCDEFGH'[i].repeat(8), ownerId, ...(parentId ? {parentId} : {})})));
   _bsOpenGroups.add('b'); showBusinessSelectScreen();
 });
-for(const ancho of [390, 320]) await caso(`Selector de negocio a ${ancho} px: ninguna fila aplastada; la flecha y la papelera, al lado del nombre`, async () => {
+for(const ancho of [390, 320]) await caso(`Selector de negocio a ${ancho} px: ninguna fila aplastada; la flecha y la papelera, al lado del nombre (debajo solo si es muy largo)`, async () => {
   await sel.setViewport({width: ancho, height: 800, isMobile: true, hasTouch: true}); await espera(700);
   const r = await sel.evaluate(() => [...document.querySelectorAll('#business-select-screen .bs-item,#business-select-screen .bs-sub-item,#business-select-screen .bs-group-header')].map(f => {
     const c = f.getBoundingClientRect(), n = f.querySelector('.gg-fila-nombre').getBoundingClientRect(), x = f.querySelector('.gg-fila-extra').getBoundingClientRect(), mal = [];
     [...f.querySelectorAll('span,i,button')].filter(e => e.offsetParent).forEach(e => { const g = document.createRange(); g.selectNodeContents(e); const q = [e.getBoundingClientRect(), g.getBoundingClientRect()]; if(q.filter(k => k.width).some(k => k.right > c.right + 1 || k.bottom > c.bottom + 1 || k.top < c.top - 1)) mal.push(e.className); });
-    if(x.top >= n.bottom - 2) mal.push('en segunda línea'); if(x.left < n.right - 1) mal.push('encima del nombre');
+    if(!f.matches('.bs-largo')){ if(x.top >= n.bottom - 2) mal.push('en segunda línea'); if(x.left < n.right - 1) mal.push('encima del nombre'); }
     const s = f.querySelector('.gg-fila-nombre'); if(s.scrollWidth > s.clientWidth + 1 && s.clientWidth) mal.push('nombre cortado');
     return mal.length ? f.innerText.replace(/\s+/g, ' ').trim() + ': ' + mal.join(', ') : '';
   }));
