@@ -47,6 +47,8 @@ Recorrida entera (acceso, selector, portada, Cocina, Sala, Gestión, página pú
 
 ## SEGUNDA VUELTA DE LA AUDITORÍA (25/12/2026)
 
+**En producción: sello 25/12/2026 23:41** (primera y segunda vuelta de la auditoría, recuperación solo por email, freno al PIN, tablas oficiales 2027 y entradas/salidas de caja). Vuelta atrás: revertir en `main` el commit «Publicación 25/12», o Cloudflare Pages → Deployments → Rollback.
+
 Código leído módulo a módulo; cada fallo se reprodujo antes de tocarlo y dejó una prueba. Reglas para no volver a romperlo: `CLAUDE.md`, «Segunda vuelta».
 
 **Tuyo, por orden de importancia:**
