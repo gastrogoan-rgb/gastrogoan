@@ -11,19 +11,14 @@ function fmtDateTime(d){
 // lectura del horario que renderLastCallBanner() en TPV.
 function isPastTodayClosingTime(){
   try{
-    const horarioHoy = horarioDiaDe(todayStr());   // incluye cierres y horario especial de hoy
-    if(!horarioHoy || horarioHoy.abierto===false) return false;
-    const tramos = horarioHoy.modo==='seguido' ? [horarioHoy.seguido] : (horarioHoy.turnos||[]);
-    /* Una hora VACÍA no es medianoche: ''.split(':') da [''] y Number('') es 0,
-       así que un turno sin hora de fin contaba como cierre a las 00:00 y el
-       aviso «cierre de caja pendiente» salía TODO el día. Sin hora, no hay
-       cierre que comparar. */
-    const toMin = hhmm => { if(!hhmm) return null; const [h,m] = String(hhmm).split(':').map(Number); return isNaN(h)?null:h*60+(m||0); };
-    const now = new Date();
-    const nowMin = now.getHours()*60+now.getMinutes();
-    const fins = tramos.map(tr => toMin(tr && tr.fin)).filter(f => f!=null);
-    if(!fins.length) return false;
-    return nowMin > Math.max(...fins);
+    const now = new Date(), nowMin = now.getHours()*60 + now.getMinutes();
+    const tramos = tramosDeHoyEnMinutos();   // cierres, horario especial y turnos que pasan de medianoche
+    const anoche = tramos.filter(x => x.deAnoche), hoy = tramos.filter(x => !x.deAnoche);
+    /* Un turno 20:00–01:30 se cierra ya de madrugada: hoy no «ha pasado la hora» hasta entonces (antes contaba como cierre a la 01:30 de ESTA
+       mañana y el aviso salía todo el día), y a la mañana siguiente, antes de abrir, sí hay que avisar si la noche se quedó sin cuadrar. */
+    if(anoche.length && nowMin > Math.max(...anoche.map(x => x.fin)) && (!hoy.length || nowMin < Math.min(...hoy.map(x => x.ini)))) return true;
+    if(!hoy.length) return false;
+    return nowMin > Math.max(...hoy.map(x => x.fin));
   }catch(e){ return false; }
 }
 

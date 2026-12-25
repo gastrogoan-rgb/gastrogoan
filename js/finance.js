@@ -3162,7 +3162,7 @@ function reallyDeleteIngredient(id, pin){
   // llamándola directamente desde la consola.
   if(!accionSensibleAutorizada(pin)) return;
   const ing0 = DB.ingredients.find(i => i.id === id);
-  if(ing0){ moveToTrash('ingredient', ing0); logAudit('delete', t('audit.deletedIngredient').replace('${name}', ing0.name), 'critical'); }
+  if(ing0){ moveToTrash('ingredient', {...ing0, _uso: usosParaPapelera('ingredient', id)}); logAudit('delete', t('audit.deletedIngredient').replace('${name}', ing0.name), 'critical'); }
   DB.ingredients = DB.ingredients.filter(i => i.id !== id);
   delete DB.stock[id];
   DB.recipes.forEach(r => {

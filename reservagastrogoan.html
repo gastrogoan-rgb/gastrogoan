@@ -1313,7 +1313,7 @@ const I18N = {
     'reserva.title':'Reservar mesa','nombre':'Nombre *','telefono':'Teléfono *','fecha':'Fecha *','hora':'Hora *','personas':'Número de personas *',
     'reserva.editLaterHint':'Después podrás cambiarla o cancelarla aquí mismo, en','lookup.link':'¿Ya reservaste? Accede a tu reserva','lookup.title':'Accede a tu reserva','lookup.desc':'Escribe los mismos datos con los que reservaste. Los tres tienen que coincidir exactamente.',
     'lookup.submit':'Buscar','lookup.needAll':'Rellena los tres datos.','lookup.notFound':'No encontramos ninguna reserva con esos datos. Revisa que estén escritos igual que al reservar, o llama al restaurante.',
-    'cal.dia':'Día','cal.semana':'Semana','cal.mes':'Mes','cal.cerrado':'Cerrado este día','cal.sinHuecos':'No quedan horas disponibles hoy',
+    'cal.dia':'Día','cal.semana':'Semana','cal.mes':'Mes','cal.cerrado':'Cerrado este día','cal.sinHuecos':'No quedan horas disponibles hoy','cal.antelacion':'Para este día ya no llegas a tiempo: aquí se pide con al menos %s de antelación.','error.horaPasada':'Esa hora ya ha pasado. Elige otra.','cal.sinHorario':'Este restaurante aún no ha puesto sus horas en la web. Llámales y te lo gestionan.','ante.dia':'días','ante.dia1':'día','ante.hora':'horas','ante.hora1':'hora','ante.min':'minutos','ante.min1':'minuto',
     'cal.leyendaLibre':'Hay sitio','cal.leyendaLleno':'Completo',
     'mesa.elige':'Elige tu mesa','mesa.plazas':'%d plazas','mesa.nombre':'Mesa %s',
     'grupo.titulo':'Para %d personas o más, reserva con nosotros','grupo.texto':'Un grupo así lo preparamos aparte para que todo salga bien. Llámanos o escríbenos y lo cerramos contigo.','grupo.sinMesa':'No tenemos una mesa para %d personas en la web. Llámanos o escríbenos y buscamos la forma.','grupo.llamar':'Llamar','grupo.escribir':'Escribir un email','grupo.asunto':'Reserva para %d personas',
@@ -1403,7 +1403,7 @@ const I18N = {
     'reserva.title':'Book a table','nombre':'Name *','telefono':'Phone *','fecha':'Date *','hora':'Time *','personas':'Number of people *',
     'reserva.editLaterHint':'You can change or cancel it later right here, in','lookup.link':'Already booked? Access your reservation','lookup.title':'Access your reservation','lookup.desc':'Enter the same details you used to book. All three must match exactly.',
     'lookup.submit':'Search','lookup.needAll':'Fill in all three fields.','lookup.notFound':'We couldn\'t find any reservation with those details. Check they match what you used to book, or call the restaurant.',
-    'cal.dia':'Day','cal.semana':'Week','cal.mes':'Month','cal.cerrado':'Closed this day','cal.sinHuecos':'No times left today',
+    'cal.dia':'Day','cal.semana':'Week','cal.mes':'Month','cal.cerrado':'Closed this day','cal.sinHuecos':'No times left today','cal.antelacion':'It is too late for this day: at least %s notice is needed here.','error.horaPasada':'That time has already passed. Pick another one.','cal.sinHorario':'This restaurant has not set its opening hours online yet. Give them a call and they will sort it out.','ante.dia':'days\'','ante.dia1':'day\'s','ante.hora':'hours\'','ante.hora1':'hour\'s','ante.min':'minutes\'','ante.min1':'minute\'s',
     'cal.leyendaLibre':'Available','cal.leyendaLleno':'Full',
     'mesa.elige':'Choose your table','mesa.plazas':'%d seats','mesa.nombre':'Table %s',
     'grupo.titulo':'For %d people or more, book with us directly','grupo.texto':'We set up groups like yours separately so everything goes smoothly. Call or email us and we will arrange it with you.','grupo.sinMesa':'We have no table for %d people on the website. Call or email us and we will find a way.','grupo.llamar':'Call','grupo.escribir':'Send an email','grupo.asunto':'Booking for %d people',
@@ -1493,7 +1493,7 @@ const I18N = {
     'reserva.title':'Reservar taula','nombre':'Nom *','telefono':'Telèfon *','fecha':'Data *','hora':'Hora *','personas':'Nombre de persones *',
     'reserva.editLaterHint':'Després podràs canviar-la o cancel·lar-la aquí mateix, a','lookup.link':'Ja vas reservar? Accedeix a la teva reserva','lookup.title':'Accedeix a la teva reserva','lookup.desc':'Escriu les mateixes dades amb què vas reservar. Els tres han de coincidir exactament.',
     'lookup.submit':'Cercar','lookup.needAll':'Omple les tres dades.','lookup.notFound':'No hem trobat cap reserva amb aquestes dades. Revisa que estiguin escrites igual que al reservar, o truca al restaurant.',
-    'cal.dia':'Dia','cal.semana':'Setmana','cal.mes':'Mes','cal.cerrado':'Tancat aquest dia','cal.sinHuecos':'No queden hores disponibles avui',
+    'cal.dia':'Dia','cal.semana':'Setmana','cal.mes':'Mes','cal.cerrado':'Tancat aquest dia','cal.sinHuecos':'No queden hores disponibles avui','cal.antelacion':'Per a aquest dia ja no hi arribes a temps: aquí es demana amb almenys %s d\'antelació.','error.horaPasada':'Aquesta hora ja ha passat. Tria\'n una altra.','cal.sinHorario':'Aquest restaurant encara no ha posat les seves hores al web. Truca\'ls i t\'ho gestionen.','ante.dia':'dies','ante.dia1':'dia','ante.hora':'hores','ante.hora1':'hora','ante.min':'minuts','ante.min1':'minut',
     'cal.leyendaLibre':'Hi ha lloc','cal.leyendaLleno':'Complet',
     'mesa.elige':'Tria la teva taula','mesa.plazas':'%d places','mesa.nombre':'Taula %s',
     'grupo.titulo':'Per a %d persones o més, reserva amb nosaltres','grupo.texto':'Un grup així el preparem a part perquè tot surti bé. Truca\'ns o escriu-nos i ho tanquem amb tu.','grupo.sinMesa':'No tenim una taula per a %d persones a la web. Truca\'ns o escriu-nos i trobarem la manera.','grupo.llamar':'Trucar','grupo.escribir':'Escriure un email','grupo.asunto':'Reserva per a %d persones',
@@ -2591,17 +2591,20 @@ function getActiveCartas(){
 // promoTimeActiveNow (js/app.js): aquí no hace falta comprobar el límite de
 // usos porque el mirror público (getActivePromosForSync, js/core.js) ya
 // deja de publicar la promo en cuanto se agota el cupo del día.
+// ¿Vale ahora mismo? Misma regla que promoValeAhora (js/app.js): la franja que cruza la medianoche es de la noche en que empieza. `vale` = días publicados.
+function promoWebVale(p){
+  const toMin = hhmm => { const [h, m] = (hhmm || '').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+  const hoy = todayStr(), ahora = new Date().getHours() * 60 + new Date().getMinutes();
+  const ese = d => !Array.isArray(p.vale) || p.vale.includes(d);
+  if(!p.horaInicio || !p.horaFin) return ese(hoy);
+  const a = toMin(p.horaInicio), b = toMin(p.horaFin);
+  if(b > a) return ese(hoy) && ahora >= a && ahora < b;
+  return ahora >= a ? ese(hoy) : ahora < b && ese(addDaysStr(hoy, -1));
+}
 function getActivePromoForPlatoPublic(platoId){
   // La PRIMERA promo de ese plato que vale AHORA (como getActivePromoForDish de la app): si la primera está fuera de franja se mira la siguiente.
   // Antes se miraba solo la primera y la web y la app podían elegir promos distintas (y el pago con tarjeta no cuadraba).
-  const toMin = hhmm => { const [h,m] = (hhmm||'').split(':').map(Number); return (h||0)*60+(m||0); };
-  const nowMin = new Date().getHours()*60 + new Date().getMinutes();
-  return (DB.promos||[]).find(promo => {
-    if(promo.menuItemPlatoId !== platoId) return false;
-    if(!promo.horaInicio || !promo.horaFin) return true;
-    const start = toMin(promo.horaInicio), end = toMin(promo.horaFin);
-    return end > start ? (nowMin >= start && nowMin < end) : (nowMin >= start || nowMin < end);
-  }) || null;
+  return (DB.promos||[]).find(promo => promo.menuItemPlatoId === platoId && promoWebVale(promo)) || null;
 }
 // Mismo cálculo que la caja (promoPrecioAplicado, js/app.js): −N %, −N € o «a N €» (nunca más caro que el normal).
 function promoDiscountedPrice(precio, promo){
@@ -2654,13 +2657,7 @@ function comboCalcular(lineas, combos){
 }
 // Combos activos AHORA (día lo decide la app al publicar; aquí la franja horaria).
 function combosActivosWeb(){
-  const toMin = hhmm => { const [h, m] = (hhmm || '').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
-  const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
-  return (DB.promos || []).filter(p => p && p.descTipo === 'combo' && Array.isArray(p.comboPlatos) && p.comboPlatos.length >= 2 && Number(p.comboPrecio) >= 0).filter(p => {
-    if(!p.horaInicio || !p.horaFin) return true;
-    const a = toMin(p.horaInicio), b = toMin(p.horaFin);
-    return b > a ? (nowMin >= a && nowMin < b) : (nowMin >= a || nowMin < b);
-  }).map(p => Object.assign({}, p, {comboPlatos: p.comboPlatos.map(x => ({id: String(x.id), nombre: x.nombre}))}));
+  return (DB.promos || []).filter(p => p && p.descTipo === 'combo' && Array.isArray(p.comboPlatos) && p.comboPlatos.length >= 2 && Number(p.comboPrecio) >= 0 && promoWebVale(p)).map(p => Object.assign({}, p, {comboPlatos: p.comboPlatos.map(x => ({id: String(x.id), nombre: x.nombre}))}));
 }
 function combosBannerHtml(){
   const cs = combosActivosWeb(); if(!cs.length) return '';
@@ -2751,12 +2748,11 @@ const tabIcono = id => 'tab-' + String(id).replace(/[^a-z]/gi, '-');
 // «Abre hoy a las 20:00» o «Hoy cerrado». Sin horario configurado no se afirma nada.
 function estadoAperturaHoy(){
   try{
-    const turnos = getTurnosForDate(todayStr());
+    const turnos = turnosDePedido(todayStr());   // con la cola de anoche: a las 00:30 un local que cierra a las 01:30 está abierto
     if(turnos === null) return null;
-    if(!turnos.length) return {abierto:false, txt:t('svc.cerradoHoy')};
     const ahora = String(new Date().getHours()).padStart(2,'0') + ':' + String(new Date().getMinutes()).padStart(2,'0');
-    const dentro = turnos.find(x => ahora >= x.abre && ahora < x.cierra);
-    if(dentro) return {abierto:true, txt:t('svc.abiertoHasta').replace('%s', dentro.cierra)};
+    const dentro = turnos.find(x => ahora >= x.abre && (ahora < x.cierra || x.cierraReal));
+    if(dentro) return {abierto:true, txt:t('svc.abiertoHasta').replace('%s', dentro.cierraReal || dentro.cierra)};
     const luego = turnos.find(x => x.abre > ahora);
     return luego ? {abierto:false, txt:t('svc.abreA').replace('%s', luego.abre)} : {abierto:false, txt:t('svc.cerradoHoy')};
   }catch(e){ return null; }
@@ -3043,23 +3039,19 @@ function wzValidarDatosPedido(p){
   if(em && !isValidEmail(em)){ markFieldInvalid('o-email'); showInlineError(t('error.email.invalido')); return false; }
   const date = wzVal('o-date'), time = wzVal('o-time');
   if(date < todayStr()){ markFieldInvalid('o-date'); showInlineError(t('error.campos')); return false; }
-  const turnos = getTurnosForDate(date);
+  const turnos = turnosDePedido(date);
   if(turnos !== null && !turnos.length){ markFieldInvalid('o-date'); showInlineError(t('error.cerrado').replace('%s', nombreDia(date).toLowerCase())); return false; }
-  if(turnos !== null && turnos.length && !isTimeAllowed(date, time)){
+  if(turnos !== null && turnos.length && !turnos.some(x => time >= x.abre && time <= x.cierra)){
     markFieldInvalid('o-time');
     showInlineError(t('error.horario').replace('%s', t('error.horario.pedidos')).replace('%s', nombreDia(date).toLowerCase()).replace('%s', formatTurnos(turnos)));
     return false;
   }
   if(turnos !== null && turnos.length){
     const cutoff = pedidosCutoffTimeForTurno(date, time, p);
-    if(cutoff && time > cutoff.limite){ markFieldInvalid('o-time'); showInlineError(t('error.cierrePedidos').replace('%s', cutoff.limite)); return false; }
+    if(cutoff && time > cutoff.limite){ markFieldInvalid('o-time'); showInlineError(t('error.cierrePedidos').replace('%s', cutoff.limiteTxt)); return false; }
   }
   const lead = getLeadTimeMin('pedido');
-  if(lead && date === todayStr()){
-    const d = new Date(Date.now() + lead * 60000);
-    const minTime = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-    if(time < minTime){ markFieldInvalid('o-time'); showInlineError(t('error.antelacion').replace('%d', lead).replace('%s', minTime)); return false; }
-  }
+  if(time < horaMinimaPara(date, lead - GRACIA_MIN)){ updateOrderSlots(); markFieldInvalid('o-time'); showInlineError(lead ? errorAntelacion(date, lead) : t('error.horaPasada')); return false; }
   if(isDelivery){
     const cp = wzVal('o-cp').replace(/\s+/g, '');
     const cpList = p.cpList || [];
@@ -3107,12 +3099,21 @@ function updateOrderSlots(preseleccionar){
   const box = wzEl('o-slots'); if(!box) return;
   const date = wzVal('o-date') || todayStr();
   const p = (DB.business || {}).pedidos || {};
-  const lead = getLeadTimeMin('pedido');
-  let min = '00:00';
-  if(date === todayStr()){ const d = new Date(Date.now() + Math.max(lead, etaPedidoMin(p, currentTab === 'delivery')) * 60000); min = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
-  const todos = slotsDelDia(date).filter(sl => sl >= min).filter(sl => { const c = pedidosCutoffTimeForTurno(date, sl, p); return !c || sl <= c.limite; });
+  const espera = Math.max(getLeadTimeMin('pedido'), etaPedidoMin(p, currentTab === 'delivery'));
+  const viables = d => huecosDePedido(d, horaMinimaPara(d, espera)).filter(sl => { const c = pedidosCutoffTimeForTurno(d, sl, p); return !c || sl <= c.limite; });
+  let todos = viables(date);
+  // La cola de la noche (00:00–01:30) de un día FUTURO no se ofrece: sería «esta noche» disfrazada de mañana. Solo cuando hoy ya no quedan huecos.
+  const hoy = todayStr();
+  if(date === hoy && !todos.length){
+    const manana = addDaysStr(hoy, 1), cola = colaDeAnoche(manana), deNoche = cola ? viables(manana).filter(sl => sl <= cola.cierra) : [];
+    // Son las 23:50 y el local cierra a la 01:30: «cuanto antes» ya es el día siguiente. Se pasa la fecha sola, sin que el cliente tenga que caer en ello.
+    if(deNoche.length && wzEl('o-date')){ wzEl('o-date').value = manana; return updateOrderSlots(preseleccionar); }
+  } else if(date > hoy){
+    const cola = colaDeAnoche(date), quedanHoy = viables(hoy).length;
+    if(cola && (quedanHoy || date > addDaysStr(hoy, 1))) todos = todos.filter(sl => sl > cola.cierra);
+  }
   const inp = wzEl('o-time');
-  if(!todos.length){ if(inp) inp.value = ''; box.innerHTML = `<p class="slots-vacio">${escapeHtml(t('wz.o.sinHoras'))}</p>`; return; }
+  if(!todos.length){ if(inp) inp.value = ''; box.innerHTML = `<p class="slots-vacio">${getTurnosForDate(date) === null ? sinHorarioTxt() : escapeHtml(t('wz.o.sinHoras'))}</p>`; return; }
   // Sin campo manual: solo se puede elegir una hora que SEA viable. Si la que había ya no lo es (o no había ninguna), la primera.
   if(inp && !todos.includes(inp.value)) inp.value = todos[0];
   const cur = inp ? inp.value : '';
@@ -3179,7 +3180,13 @@ function getTurnosForDate(dateStr){
   if(!d || d.abierto === false) return [];
   const turnos = [];
   const HHMM = /^\d{2}:\d{2}$/; // ⚠️ la ficha pública la puede reescribir cualquier visitante (GG-029): una hora que no sea HH:MM se ignora
-  const add = (ini, fin) => { if(typeof ini === 'string' && typeof fin === 'string' && HHMM.test(ini) && HHMM.test(fin) && fin > ini) turnos.push({abre:ini, cierra:fin}); };
+  // Un turno que cierra a las 00:00 o de madrugada (20:00–00:00, 20:00–01:30) es de los más normales y aquí se tiraba entero («fin > ini»):
+  // la web decía «Hoy cerrado» en plena cena y no dejaba ni reservar ni pedir (25/12). En el día en que abre llega hasta las 23:59;
+  // `cierraReal` guarda la hora de verdad, y lo que cae después de medianoche lo añade colaDeAnoche() para los pedidos.
+  const add = (ini, fin) => {
+    if(typeof ini !== 'string' || typeof fin !== 'string' || !HHMM.test(ini) || !HHMM.test(fin) || ini === fin) return;
+    turnos.push(fin > ini ? {abre:ini, cierra:fin} : {abre:ini, cierra:'23:59', cierraReal:fin});
+  };
   // Formato nuevo: {modo:'seguido'|'turnos', seguido:{ini,fin}, turnos:[{ini,fin}]}
   if(d.modo === 'seguido' && d.seguido){
     add(d.seguido.ini, d.seguido.fin);
@@ -3206,6 +3213,40 @@ function isTimeAllowed(dateStr, time){
   if(turnos === null) return true;
   return turnos.some(t => time >= t.abre && time <= t.cierra);
 }
+const horaAMin = hhmm => { const [h, m] = String(hhmm || '').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+const minAHora = n => String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
+// Lo que queda en `dateStr`, pasada la medianoche, del turno que empezó la noche anterior (20:00–01:30 → {00:00–01:30}); null si no hay.
+function colaDeAnoche(dateStr){
+  const t = (getTurnosForDate(addDaysStr(dateStr, -1)) || []).find(x => x.cierraReal && x.cierraReal > '00:00');
+  return t ? {abre:'00:00', cierra:t.cierraReal, deAnoche:true} : null;
+}
+// Turnos en los que se puede PEDIR ese día: los suyos y, delante, la cola de la noche anterior.
+function turnosDePedido(dateStr){
+  const turnos = getTurnosForDate(dateStr);
+  if(turnos === null) return null;
+  const cola = colaDeAnoche(dateStr);
+  return cola ? [cola, ...turnos] : turnos;
+}
+/* La antelación es un MOMENTO (día y hora), no solo una hora (25/12). Antes se comparaba «ahora + antelación» como HH:MM a secas: a las 23:50 daba
+   «00:20» y la web ofrecía «Cuanto antes 13:00» de un día que ya se acababa; con 3 h de antelación, a las 21:30 dejaba reservar para el mediodía de hoy;
+   y «reservar con 2 días» no se cumplía nunca. Devuelve la primera hora que vale en `dateStr` ('24:00' = ninguna de ese día llega a tiempo). */
+function horaMinimaPara(dateStr, leadMin){
+  const d = new Date(Date.now() + (leadMin || 0) * 60000);
+  const dia = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  if(dateStr !== dia) return dateStr < dia ? '24:00' : '00:00';
+  return minAHora(d.getHours() * 60 + d.getMinutes());
+}
+// «2 días», «3 horas», «90 minutos»: para decir la antelación como la diría una persona.
+function antelacionTxt(min){
+  const [n, k] = min >= 1440 && min % 1440 === 0 ? [min / 1440, 'dia'] : min >= 60 && min % 60 === 0 ? [min / 60, 'hora'] : [min, 'min'];
+  return n + ' ' + t('ante.' + k + (n === 1 ? '1' : ''));
+}
+// El cliente eligió una hora buena y tarda unos minutos en rellenar sus datos: al enviar se le dan 10 min de margen antes de decirle que ya no llega.
+const GRACIA_MIN = 10;
+function errorAntelacion(dateStr, leadMin){
+  const min = horaMinimaPara(dateStr, leadMin);
+  return min === '24:00' || dateStr !== todayStr() ? t('cal.antelacion').replace('%s', antelacionTxt(leadMin)) : t('error.antelacion').replace('%d', leadMin).replace('%s', min);
+}
 
 // Hora límite real para hacer un PEDIDO (no una reserva) dentro del turno al
 // que pertenece `time`: el cierre del turno menos los minutos que el
@@ -3216,15 +3257,14 @@ function isTimeAllowed(dateStr, time){
 function pedidosCutoffTimeForTurno(dateStr, time, p){
   const cutoffMin = parseInt(p.cierrePedidosAntesMin) || 0;
   if(!cutoffMin) return null;
-  const turnos = getTurnosForDate(dateStr);
+  const turnos = turnosDePedido(dateStr);
   if(!turnos) return null;
   const turno = turnos.find(t => time >= t.abre && time <= t.cierra);
   if(!turno) return null;
-  const [ch, cm] = turno.cierra.split(':').map(Number);
-  let limiteMin = ch * 60 + cm - cutoffMin;
+  let limiteMin = (turno.cierraReal ? 1440 + horaAMin(turno.cierraReal) : horaAMin(turno.cierra)) - cutoffMin;
   if(limiteMin < 0) limiteMin = 0; // cutoff mayor que la duración del turno: no se acepta ningún pedido en él
-  const limite = String(Math.floor(limiteMin/60)).padStart(2,'0') + ':' + String(limiteMin%60).padStart(2,'0');
-  return {limite, turno};
+  // Si el límite cae pasada la medianoche, hoy se puede pedir hasta el final del día; lo que se enseña es la hora de verdad.
+  return {limite: limiteMin >= 1440 ? '23:59' : minAHora(limiteMin), limiteTxt: minAHora(limiteMin % 1440), turno};
 }
 
 // Índice del turno al que pertenece `time` en `dateStr`, o null si no hay
@@ -3489,7 +3529,7 @@ function releasePedidoSlot(dateStr, slot){
 }
 
 function formatTurnos(turnos){
-  return turnos.map(t => `${escapeHtml(t.abre)}–${escapeHtml(t.cierra)}`).join(' y ');
+  return turnos.map(t => `${escapeHtml(t.abre)}–${escapeHtml(t.cierraReal || t.cierra)}`).join(' y ');
 }
 
 function nombreDia(dateStr){
@@ -3586,36 +3626,21 @@ function mensajePausaCanal(tipo, hasta){
   const min = Math.max(1, Math.ceil((hasta.getTime() - Date.now()) / 60000));
   return t(tipo === 'delivery' ? 'ent.pausa.delivery' : 'ent.pausa.takeaway').replace('%d', min).replace('%s', horaCorta(hasta));
 }
+// Aviso de la hora mínima REAL de hoy, ya acotada por el horario y por el próximo turno (con horario partido, «ahora + antelación» puede caer en el
+// descanso). Si hoy ya no se llega a ningún turno no se dice nada: los huecos (updateOrderSlots / calendario) ya enseñan el día que toca.
 function applyLeadTime(dateInputId, timeInputId, hintBoxId, kind){
   const leadTimeMin = getLeadTimeMin(kind);
   const date = document.getElementById(dateInputId).value;
   const timeInput = document.getElementById(timeInputId);
   const hintBox = document.getElementById(hintBoxId);
   if(!leadTimeMin || date !== todayStr()) return;
-
-  const now = new Date(Date.now() + leadTimeMin * 60000);
-  let minTime = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
-
-  // Antes solo se comparaba contra timeInput.min (apertura del PRIMER turno
-  // / último cierre, puestos por updateTimeInputRange) — con un horario
-  // partido, "ahora + antelación" podía caer en el descanso entre turnos y
-  // el aviso ofrecía esa hora igualmente, aunque el negocio estuviera
-  // cerrado hasta el turno siguiente. Aquí se salta ese hueco de verdad.
-  const turnos = getTurnosForDate(date);
-  if(turnos && turnos.length){
-    const siguiente = primerTurnoDesde(turnos, minTime);
-    minTime = siguiente || turnos[turnos.length - 1].cierra; // sin más turnos hoy: no queda hora válida
-  }
-
+  let minTime = horaMinimaPara(date, leadTimeMin);
+  const turnos = kind === 'pedido' ? turnosDePedido(date) : getTurnosForDate(date);
+  if(turnos && turnos.length) minTime = primerTurnoDesde(turnos, minTime);
+  if(!minTime || minTime >= '24:00') return;
   if(!timeInput.min || minTime > timeInput.min) timeInput.min = minTime;
   if(timeInput.value && timeInput.value < timeInput.min) timeInput.value = timeInput.min;
-
-  // El aviso tiene que decir la hora mínima REAL, ya acotada por el horario
-  // del negocio y por el próximo turno (ver arriba) — antes mostraba
-  // siempre "ahora + antelación" a secas, contradiciendo el horario que se
-  // acaba de mostrar encima.
-  const minTimeReal = timeInput.min || minTime;
-  const hint = `<p style="font-size:13px;color:var(--muted);margin-top:-8px">${t('hint.antelacion').replace('%s', minTimeReal).replace('%d', leadTimeMin)}</p>`;
+  const hint = `<p style="font-size:13px;color:var(--muted);margin-top:-8px">${t('hint.antelacion').replace('%s', minTime).replace('%d', leadTimeMin)}</p>`;
   hintBox.innerHTML = (hintBox.innerHTML || '') + hint;
 }
 
@@ -3798,30 +3823,30 @@ function reservaMargenCierreMin(){
   const n = parseInt(v, 10);
   return isNaN(n) || n < 0 ? RESERVA_MARGEN_CIERRE_MIN : n;
 }
-function slotsDelDia(dateStr){
-  const turnos = getTurnosForDate(dateStr);
-  if(!turnos || !turnos.length) return [];
+function huecosDeTurnos(turnos, margen){
   const out = [];
-  turnos.forEach(t => {
-    const [ih, im] = t.abre.split(':').map(Number);
-    const [fh, fm] = t.cierra.split(':').map(Number);
-    let cur = ih * 60 + im;
-    const fin = (fh * 60 + fm) - reservaMargenCierreMin();
-    while(cur <= fin){
-      out.push(String(Math.floor(cur/60)).padStart(2,'0') + ':' + String(cur%60).padStart(2,'0'));
-      cur += 15;
-    }
+  (turnos || []).forEach(t => {
+    // Un turno que cierra de madrugada da huecos hasta las 23:45 de su día (lo de después de medianoche es ya el día siguiente).
+    const fin = Math.min((t.cierraReal ? 1440 + horaAMin(t.cierraReal) : horaAMin(t.cierra)) - margen, 1439);
+    for(let cur = horaAMin(t.abre); cur <= fin; cur += 15) out.push(minAHora(cur));
   });
   return out;
 }
-// Hora mínima reservable HOY según la antelación configurada — mismo
-// cálculo que applyLeadTime, pero sin depender de un &lt;input&gt; del DOM.
-function reservaMinTimeHoy(){
-  // Sin antelación configurada, HOY tampoco se puede reservar una hora que ya pasó (antes el calendario enseñaba «hay sitio» a las 13:00 estando a las 22:50).
-  const leadTimeMin = getLeadTimeMin('reserva') || 0;
-  const now = new Date(Date.now() + leadTimeMin * 60000);
-  return String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+// Un negocio que no ha puesto su horario no puede ofrecer horas. La web decía «no quedan horas hoy» TODOS los días: un callejón sin salida (25/12).
+function sinHorarioTxt(){
+  const phone = String((DB.business || {}).phone || '').trim();
+  return escapeHtml(t('cal.sinHorario')) + (phone ? ` <a href="tel:${escapeHtml(phone.replace(/\s+/g, ''))}" style="color:var(--ink);font-weight:600">${escapeHtml(phone)}</a>` : '');
 }
+function slotsDelDia(dateStr){ return huecosDeTurnos(getTurnosForDate(dateStr), reservaMargenCierreMin()); }
+/* Los huecos para PEDIR tienen su propio margen: el que el negocio puso en «Dejar de aceptar pedidos X min antes del cierre» (30 si no lo ha tocado).
+   Antes usaban el de las reservas de mesa: con «última reserva 90 min antes del cierre», para llevar también se cortaba hora y media antes. */
+function huecosDePedido(dateStr, min){
+  const p = (DB.business || {}).pedidos || {};
+  return huecosDeTurnos(turnosDePedido(dateStr), parseInt(p.cierrePedidosAntesMin) || RESERVA_MARGEN_CIERRE_MIN).filter(sl => sl >= min);
+}
+// Hora mínima reservable ese día según la antelación configurada. Sin antelación, HOY tampoco se puede reservar una hora que ya pasó
+// (antes el calendario enseñaba «hay sitio» a las 13:00 estando a las 22:50).
+function reservaMinTime(dateStr){ return horaMinimaPara(dateStr, getLeadTimeMin('reserva') || 0); }
 // Misma comprobación que hace submitReserva al enviar de verdad (mesas +
 // aforo), extraída aparte para poder repetirla franja a franja al pintar
 // el calendario sin que las dos copias puedan desincronizarse con el
@@ -3840,16 +3865,15 @@ function checkSlotFree(dateStr, time, people){
   return true;
 }
 // Estado de un día entero para pintar semana/mes de un vistazo:
-// 'cerrado' | 'lleno' | 'libre'. Un día sin horario configurado se pinta
-// como 'libre' (la app no restringe nada en ese caso, igual que hoy).
+// 'cerrado' | 'lleno' | 'libre' | 'acabado' (hoy ya no quedan horas) | 'antelacion' (no se llega con la antelación que pide el negocio).
+// Un día sin horario configurado se pinta como 'libre' (la app no restringe nada en ese caso, igual que hoy).
 function computeDayStatus(dateStr, people){
   if(dateStr < todayStr()) return 'pasado';
   const turnos = getTurnosForDate(dateStr);
   if(turnos === null) return 'libre';
   if(!turnos.length) return 'cerrado';
-  const minHoy = dateStr === todayStr() ? reservaMinTimeHoy() : null;
-  const slots = slotsDelDia(dateStr).filter(s => !minHoy || s >= minHoy);
-  if(!slots.length) return 'cerrado';
+  const todos = slotsDelDia(dateStr), slots = todos.filter(s => s >= reservaMinTime(dateStr));
+  if(!slots.length) return !todos.length ? 'cerrado' : todos.some(s => s >= horaMinimaPara(dateStr, 0)) ? 'antelacion' : 'acabado';
   const hayLibre = slots.some(s => checkSlotFree(dateStr, s, people));
   return hayLibre ? 'libre' : 'lleno';
 }
@@ -3890,7 +3914,7 @@ function calPickSlot(dateStr, time){
   document.getElementById('r-time').value = time;
   renderReservaCalendar();
 }
-const CAL_DOT = {libre:'#4A5D4E', lleno:'#8A4A3B', cerrado:'#C8C2B4', pasado:'#E8E4D9'};
+const CAL_DOT = {libre:'#4A5D4E', lleno:'#8A4A3B', cerrado:'#C8C2B4', pasado:'#E8E4D9', acabado:'#C8C2B4', antelacion:'#C8C2B4'};
 function calPickTable(id){ calSelectedTable = id; renderReservaCalendar(); }
 // Mesas entre las que elige el cliente al tocar una hora en verde.
 function selectorMesasHtml(people){
@@ -3938,16 +3962,16 @@ function renderReservaCalendar(){
   let body = '';
   if(calView === 'dia'){
     const status = computeDayStatus(calDate, people);
-    const minHoy = calDate === todayStr() ? reservaMinTimeHoy() : null;
-    const slots = slotsDelDia(calDate).filter(s => !minHoy || s >= minHoy);
+    const slots = slotsDelDia(calDate).filter(s => s >= reservaMinTime(calDate));
     body = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
         <button type="button" class="btn btn-sm" style="flex:0 0 44px;width:44px;padding:8px" ${calDate<=todayStr()?'disabled':''} onclick="calNav(-1)">‹</button>
         <strong style="font-size:13.5px;flex:1;text-align:center">${escapeHtml(fechaLegible(calDate))}</strong>
         <button type="button" class="btn btn-sm" style="flex:0 0 44px;width:44px;padding:8px" onclick="calNav(1)">›</button>
       </div>
-      ${status === 'cerrado' ? `<p style="font-size:13px;color:var(--muted);text-align:center;padding:10px 0">${t('cal.cerrado')}</p>` :
-        !slots.length ? `<p style="font-size:13px;color:var(--muted);text-align:center;padding:10px 0">${t('cal.sinHuecos')}</p>` : `
+      ${status === 'antelacion' ? `<p style="font-size:13px;color:var(--muted);text-align:center;padding:10px 0">${t('cal.antelacion').replace('%s', antelacionTxt(getLeadTimeMin('reserva')))}</p>` :
+        status === 'cerrado' ? `<p style="font-size:13px;color:var(--muted);text-align:center;padding:10px 0">${t('cal.cerrado')}</p>` :
+        !slots.length ? `<p style="font-size:13px;color:var(--muted);text-align:center;padding:10px 0">${getTurnosForDate(calDate) === null ? sinHorarioTxt() : t('cal.sinHuecos')}</p>` : `
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px">
         ${slots.map(s => {
           const libre = checkSlotFree(calDate, s, people);
@@ -4267,15 +4291,11 @@ function submitReserva(){
   }
 
   const leadTimeMin = getLeadTimeMin('reserva') || 0;
-  if(date === todayStr()){
-    const now = new Date(Date.now() + leadTimeMin * 60000);
-    const minTime = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
-    if(time < minTime){
-      showInlineError(t('error.antelacion').replace('%d', leadTimeMin).replace('%s', minTime));
-      submittingRequest = false;
-      setBtnLoading('r-submit', false);
-      return;
-    }
+  if(time < horaMinimaPara(date, leadTimeMin - GRACIA_MIN)){
+    showInlineError(leadTimeMin ? errorAntelacion(date, leadTimeMin) : t('error.horaPasada'));
+    submittingRequest = false;
+    setBtnLoading('r-submit', false);
+    return;
   }
 
   // Disponibilidad real: hace falta UNA mesa que le quepa al grupo (con
@@ -5081,7 +5101,7 @@ function updateCierreHint(){
   if(!dateEl || !timeEl){ box.innerHTML = ''; return; }
   const p = (DB.business||{}).pedidos || {};
   const info = pedidosCutoffTimeForTurno(dateEl.value, timeEl.value, p);
-  box.innerHTML = info ? `<p style="font-size:13px;color:var(--muted);margin-top:-8px">${t('hint.cierrePedidos').replace('%s', info.limite)}</p>` : '';
+  box.innerHTML = info ? `<p style="font-size:13px;color:var(--muted);margin-top:-8px">${t('hint.cierrePedidos').replace('%s', info.limiteTxt)}</p>` : '';
 }
 
 // Un único grupo de opciones con las 3 formas de pago posibles (en vez del
@@ -5392,14 +5412,14 @@ async function submitOrder(){
     return;
   }
 
-  const turnos = getTurnosForDate(date);
+  const turnos = turnosDePedido(date);   // los del día y, pasada la medianoche, la cola de la noche anterior
   if(turnos !== null && !turnos.length){
     showInlineError(t('error.cerrado').replace('%s', nombreDia(date).toLowerCase()));
     submittingRequest = false;
     setBtnLoading('o-submit', false);
     return;
   }
-  if(turnos !== null && turnos.length && !isTimeAllowed(date, time)){
+  if(turnos !== null && turnos.length && !turnos.some(x => time >= x.abre && time <= x.cierra)){
     showInlineError(t('error.horario').replace('%s', t('error.horario.pedidos')).replace('%s', nombreDia(date).toLowerCase()).replace('%s', formatTurnos(turnos)));
     submittingRequest = false;
     setBtnLoading('o-submit', false);
@@ -5412,7 +5432,7 @@ async function submitOrder(){
   if(turnos !== null && turnos.length){
     const cutoffTime = pedidosCutoffTimeForTurno(date, time, p);
     if(cutoffTime && time > cutoffTime.limite){
-      showInlineError(t('error.cierrePedidos').replace('%s', cutoffTime.limite));
+      showInlineError(t('error.cierrePedidos').replace('%s', cutoffTime.limiteTxt));
       submittingRequest = false;
       setBtnLoading('o-submit', false);
       return;
@@ -5420,15 +5440,12 @@ async function submitOrder(){
   }
 
   const leadTimeMin = getLeadTimeMin('pedido');
-  if(leadTimeMin && date === todayStr()){
-    const now = new Date(Date.now() + leadTimeMin * 60000);
-    const minTime = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
-    if(time < minTime){
-      showInlineError(t('error.antelacion').replace('%d', leadTimeMin).replace('%s', minTime));
-      submittingRequest = false;
-      setBtnLoading('o-submit', false);
-      return;
-    }
+  if(time < horaMinimaPara(date, leadTimeMin - GRACIA_MIN)){
+    updateOrderSlots();
+    showInlineError(leadTimeMin ? errorAntelacion(date, leadTimeMin) : t('error.horaPasada'));
+    submittingRequest = false;
+    setBtnLoading('o-submit', false);
+    return;
   }
 
   const maxPorFranja = p.maxPorFranja || 0;
@@ -6921,6 +6938,12 @@ function submitReservationChange(){
     else showInlineError(t('grupo.sinMesa').replace('%d', people));
     return;
   }
+  // Y las mismas del horario: ni un día cerrado, ni fuera de los turnos, ni sin la antelación que pide el negocio (se podía cambiar a cualquier hora).
+  const turnos = getTurnosForDate(date);
+  if(turnos !== null && !turnos.length){ showInlineError(t('error.cerrado').replace('%s', nombreDia(date).toLowerCase())); return; }
+  if(turnos !== null && !isTimeAllowed(date, time)){ showInlineError(t('error.horario').replace('%s', t('error.horario.reservas')).replace('%s', nombreDia(date).toLowerCase()).replace('%s', formatTurnos(turnos))); return; }
+  const lead = getLeadTimeMin('reserva') || 0;
+  if(time < horaMinimaPara(date, lead - GRACIA_MIN)){ showInlineError(lead ? errorAntelacion(date, lead) : t('error.horaPasada')); return; }
   submittingReservationChange = true;
   const btn = document.getElementById('res-edit-save-btn');
   if(btn){ btn.disabled = true; btn.textContent = t('resManage.savingChanges'); }

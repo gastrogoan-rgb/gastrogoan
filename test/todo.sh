@@ -415,6 +415,8 @@ lanzar; node test/recarga-inmediata.mjs > "$SALIDA/recarga-inmediata.txt" 2>&1 &
 lanzar; node test/remates-auditoria.mjs > "$SALIDA/remates-auditoria.txt" 2>&1 & PREMA=$!
 lanzar; node test/tpv-unidades.mjs > "$SALIDA/tpv-unidades.txt" 2>&1 & PTPVU=$!
 lanzar; node test/alergenos-todas.mjs > "$SALIDA/alergenos-todas.txt" 2>&1 & PALET=$!
+lanzar; node test/reservas-clientes-fino.mjs > "$SALIDA/reservas-clientes-fino.txt" 2>&1 & PRCFI=$!
+lanzar; node test/turnos-medianoche.mjs > "$SALIDA/turnos-medianoche.txt" 2>&1 & PMEDN=$!
 lanzar; node test/cocina-unidades.mjs > "$SALIDA/cocina-unidades.txt" 2>&1 & PCOCU=$!
 lanzar; node test/compras-historico.mjs > "$SALIDA/compras-historico.txt" 2>&1 & PCOMH=$!
 lanzar; node test/tpv-juntar-dividir.mjs > "$SALIDA/tpv-juntar-dividir.txt" 2>&1 & PTPVJ=$!
@@ -819,6 +821,8 @@ espera $PTPVJ "TPV: juntar mesas y dividir la cuenta con dinero ya puesto (seña
 espera $PCOMH "Compras: totales históricos, corrección de lo recibido, abonos, facturas repetidas y atrasadas" "$SALIDA/compras-historico.txt" "todos los casos de compras pasaron"
 espera $PCOCU "Cocina: cambiar de unidad convierte escandallo y stock; precios por gramo exactos" "$SALIDA/cocina-unidades.txt" "todos los casos de unidades de cocina pasaron"
 espera $PALET "Alérgenos: la misma verdad en carta pública, comanda, TPV y lista de la inspección" "$SALIDA/alergenos-todas.txt" "todos los casos de alérgenos en todas las pantallas pasaron"
+espera $PRCFI "Reservas, clientes y papelera: señal a mano, tickets anulados, +34, RGPD y restaurar con sus usos" "$SALIDA/reservas-clientes-fino.txt" "todos los casos de reservas, clientes y papelera pasaron"
+espera $PMEDN "Turnos que pasan de medianoche y antelación en la web pública y en la app" "$SALIDA/turnos-medianoche.txt" "todos los casos de turnos de medianoche pasaron"
 espera $PTPVU "TPV: añadir y quitar unidades (menús, pagado online, hora feliz, cupo, cocina y raciones)" "$SALIDA/tpv-unidades.txt" "todos los casos de unidades de la comanda pasaron"
 espera $PREMA "Remates de la auditoría: Panel compara lo comparable, formatos, recordatorios, Mi Negocio, comanda legible, contadores de dos aparatos y demo" "$SALIDA/remates-auditoria.txt" "todos los casos pasaron"
 espera $PTECL "Teclado del móvil abierto: la pantalla útil se queda en ~45 % y aun así se puede terminar (llegar al botón de guardar) cualquier formulario" "$SALIDA/teclado.txt" "con el teclado abierto se puede terminar cualquier formulario"

@@ -46,6 +46,7 @@ function rvTabsHtml(){
 
 function renderReservas(){
   markReservasSeen();
+  if(repararSenalesAMano()) saveDB();
   const searchInput = document.getElementById('reservas-search-input');
   const fila = document.getElementById('reservas-tabs-row');
   if(fila){ fila.innerHTML = rvTabsHtml(); }

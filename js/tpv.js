@@ -1424,6 +1424,7 @@ function getTodayPendingReservations(){
 
 function openNewOrderPaxModal(tableId){
   const table = DB.tables.find(t=>t.id===tableId);
+  if(repararSenalesAMano()) saveDB();
   const pendingReservas = getTodayPendingReservations();
   openModal(`
     <div class="modal-header">
@@ -2180,7 +2181,7 @@ async function addWaitlistEntry(){
   // — sin este aviso, el mismo grupo podía quedar apuntado dos veces, doble
   // puesto en la cola y contador del botón falseado.
   const dupe = DB.waitlist.find(w => w.status==='esperando' && (
-    (phone && w.phone && w.phone.replace(/\D/g,'') === phone.replace(/\D/g,'')) ||
+    mismoTelefono(phone, w.phone) ||
     w.name.trim().toLowerCase() === name.toLowerCase()
   ));
   if(dupe && !(await confirmModal(t('waitlist.confirmDuplicate').replace('${name}', dupe.name)))) return;

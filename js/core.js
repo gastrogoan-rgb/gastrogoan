@@ -8941,7 +8941,7 @@ function buscarPlatoEnCartas(platoId, nombre){
 // Una promo solo rebaja el precio aceptado si está vigente AHORA (día, franja y cupo), igual que en la caja (getActivePromoForDish).
 // Antes cualquier promo del plato, aunque fuera de otro día o agotada, fijaba el mínimo que se aceptaba.
 function promoVigenteAhora(p){
-  try{ return promoOccursOn(p, todayStr()) && promoTimeActiveNow(p) && !(p.maxUses && promoUsesToday(p) >= p.maxUses); }
+  try{ return promoValeAhora(p) && !(p.maxUses && promoUsesToday(p) >= p.maxUses); }
   catch(e){ return true; }
 }
 function promoPublicaDelPlato(platoId){
@@ -9021,8 +9021,7 @@ function comboCalcular(lineas, combos){
 }
 // Combos que valen AHORA en la caja (día, franja horaria y cupo diario, como cualquier promo).
 function combosActivosAhora(){
-  const hoy = todayStr();
-  return (DB.promos || []).filter(p => p && p.descTipo === 'combo' && typeof promoTieneDescuento === 'function' && promoTieneDescuento(p) && promoOccursOn(p, hoy) && promoTimeActiveNow(p) && !(p.maxUses && promoUsesToday(p) >= p.maxUses));
+  return (DB.promos || []).filter(p => p && p.descTipo === 'combo' && typeof promoTieneDescuento === 'function' && promoTieneDescuento(p) && promoValeAhora(p) && !(p.maxUses && promoUsesToday(p) >= p.maxUses));
 }
 // Pedido de la web: las unidades que forman un combo pasan a líneas de 1 unidad al precio repartido (la app decide; la web solo enseñó el total).
 function aplicarComboPedidoPublico(lineas){
@@ -9958,7 +9957,9 @@ function initPublicRequestsListener(){
         // y la reserva llega sin ella, no se confirma sola.
         const senalPropia = senalReservaPropia(req.people);
         const senalSaltada = senalPropia > 0 && !req.depositRequired && !!DB.business.pagoOnlineActivo;
-        const exigeConfirmacionManual = senalSaltada ||
+        // Ese día está cerrado o la hora cae fuera de los turnos (web vieja en caché, horario cambiado hace un momento, consola): que la vea una persona.
+        const fueraDeHorario = !horaDentroDeHorario(req.date, req.time);
+        const exigeConfirmacionManual = senalSaltada || fueraDeHorario ||
           (confirmManualDesde > 0 && (req.people || 0) >= confirmManualDesde);
         const newReservation = {
           id: genId(), clientId: matchedClient ? matchedClient.id : null,
@@ -10043,7 +10044,8 @@ function initPublicRequestsListener(){
           // Igual que al crearla (1/10): si cabe en una mesa libre, confirmada.
           void AUTO_CONFIRM_MARGIN;
           const confirmManualDesde = parseInt(DB.business.reservaConfirmManualDesde) || 0;
-          const exigeConfirmacionManual = (confirmManualDesde > 0 && newPeople >= confirmManualDesde);
+          // «Modificar mi reserva» no miraba el horario: un cliente podía cambiarse al lunes cerrado o a las 5 de la mañana y quedaba CONFIRMADA (25/12).
+          const exigeConfirmacionManual = !horaDentroDeHorario(newDate, newTime) || (confirmManualDesde > 0 && newPeople >= confirmManualDesde);
           // Si al cambiar de personas la señal que toca es mayor que la ya fijada/pagada, no se autoconfirma: queda pendiente para que el personal la reclame.
           const senalNueva = senalReservaPropia(newPeople);
           const senalVigente = (target.depositRequired || target.depositConfirmed) ? (parseFloat(target.depositAmount) || 0) : 0;
@@ -10496,11 +10498,18 @@ function getPublicAllergensForSync(){
 // %, franja) — nunca quién la creó ni la descripción interna de marketing.
 // Antes ninguna promo se publicaba, así que un cliente que miraba la carta
 // online veía el precio normal aunque hubiera descuento activo en sala.
+// `vale` = los días en que EMPIEZA (hoy y, si cruza la medianoche y sigue viva, anoche): con él la web sabe que lo publicado ayer hoy ya no vale aunque
+// nadie haya abierto la app (seguía enseñando el descuento de ayer y al recibir el pedido el precio cambiaba, 25/12).
+function promoDiasPublicos(p){
+  const hoy = todayStr(), ayer = diaAnteriorStr(hoy), agotada = !!(p.maxUses && promoUsesToday(p) >= p.maxUses), d = new Date();
+  if(agotada) return [];
+  const viva = promoCruzaMedianoche(p) && d.getHours() * 60 + d.getMinutes() < promoTimeToMin(p.horaFin) && promoOccursOn(p, ayer);
+  return [...(viva ? [ayer] : []), ...(promoOccursOn(p, hoy) ? [hoy] : [])];
+}
 function getActivePromosForSync(){
-  const today = todayStr();
   return (DB.promos||[])
-    .filter(p => promoTieneDescuento(p) && (p.menuItemPlatoId || p.descTipo === 'combo') && promoOccursOn(p, today) && !(p.maxUses && promoUsesToday(p) >= p.maxUses))
-    .map(p => ({menuItemPlatoId: p.menuItemPlatoId, discountPct: p.discountPct || 0, descTipo: p.descTipo || 'pct', nxmN: p.nxmN || null, nxmM: p.nxmM || null, comboPlatos: p.descTipo === 'combo' ? (p.comboPlatos || []).map(x => ({id: x.id, nombre: x.nombre})) : null, comboPrecio: p.descTipo === 'combo' ? p.comboPrecio : null, id: p.id, titulo: p.descTipo === 'combo' ? p.titulo : null, descImporte: p.descImporte || null, precioEspecial: p.precioEspecial != null ? p.precioEspecial : null, horaInicio: p.horaInicio||null, horaFin: p.horaFin||null}));
+    .filter(p => promoTieneDescuento(p) && (p.menuItemPlatoId || p.descTipo === 'combo') && promoDiasPublicos(p).length)
+    .map(p => ({vale: promoDiasPublicos(p), menuItemPlatoId: p.menuItemPlatoId, discountPct: p.discountPct || 0, descTipo: p.descTipo || 'pct', nxmN: p.nxmN || null, nxmM: p.nxmM || null, comboPlatos: p.descTipo === 'combo' ? (p.comboPlatos || []).map(x => ({id: x.id, nombre: x.nombre})) : null, comboPrecio: p.descTipo === 'combo' ? p.comboPrecio : null, id: p.id, titulo: p.descTipo === 'combo' ? p.titulo : null, descImporte: p.descImporte || null, precioEspecial: p.precioEspecial != null ? p.precioEspecial : null, horaInicio: p.horaInicio||null, horaFin: p.horaFin||null}));
 }
 
 /* ⚠️ LO QUE SE PUBLICA DEL NEGOCIO ES UNA LISTA BLANCA, NUNCA `DB.business`.
@@ -16083,6 +16092,39 @@ function moveToTrash(type, item){
   const cutoff = Date.now() - TRASH_RETENTION_DAYS*86400000;
   DB.trash = DB.trash.filter(x => new Date(x.deletedAt).getTime() >= cutoff);
 }
+/* DÓNDE SE USABA lo que se borra (25/12). Al borrar un ingrediente o un plato se quitan sus líneas de las demás recetas, su sitio en la carta, su stock y
+   su elaboración; «Restaurar» solo devolvía la ficha pelada: el plato volvía, pero fuera de la carta, y las recetas que llevaban ese ingrediente
+   se quedaban sin él (coste más bajo de lo real) sin que nada lo dijera. Se apunta en la entrada de la papelera y vuelve con ella. */
+function usosParaPapelera(tipo, id){
+  const esSuya = l => tipo === 'recipe' ? (l.type === 'base' && l.baseRecipeId === id) : l.ingredientId === id;
+  const recetas = [];
+  (DB.recipes || []).forEach(rc => (rc.ingredients || []).forEach((linea, i) => { if(esSuya(linea)) recetas.push({recipeId: rc.id, i, linea}); }));
+  const uso = {recetas};
+  if(tipo === 'ingredient'){ if((DB.stock || {})[id]) uso.stock = DB.stock[id]; }
+  else {
+    uso.elaboraciones = (DB.elaboraciones || []).filter(e => e.recipeId === id);
+    uso.carta = [];
+    (DB.cartas || []).forEach(c => (c.secciones || []).forEach(sec => (sec.platos || []).forEach((plato, i) => { if(plato.recipeId === id) uso.carta.push({cartaId: c.id, seccionId: sec.id, i, plato}); })));
+  }
+  return uso;
+}
+function devolverUsosDePapelera(tipo, id, uso){
+  if(!uso) return;
+  (uso.recetas || []).forEach(u => {
+    const rc = (DB.recipes || []).find(x => x.id === u.recipeId); if(!rc) return;
+    if(!Array.isArray(rc.ingredients)) rc.ingredients = [];
+    // Si mientras tanto alguien ya la volvió a poner a mano, no se duplica.
+    if(rc.ingredients.some(l => tipo === 'recipe' ? (l.type === 'base' && l.baseRecipeId === id) : l.ingredientId === id)) return;
+    rc.ingredients.splice(Math.min(u.i, rc.ingredients.length), 0, u.linea);
+  });
+  if(uso.stock){ if(!DB.stock) DB.stock = {}; if(!DB.stock[id]) DB.stock[id] = uso.stock; }
+  (uso.elaboraciones || []).forEach(e => { if(!DB.elaboraciones) DB.elaboraciones = []; if(!DB.elaboraciones.some(x => x.id === e.id || x.recipeId === id)) DB.elaboraciones.push(e); });
+  (uso.carta || []).forEach(u => {
+    const sec = (((DB.cartas || []).find(c => c.id === u.cartaId) || {}).secciones || []).find(x => x.id === u.seccionId); if(!sec) return;
+    if(!Array.isArray(sec.platos)) sec.platos = [];
+    if(!sec.platos.some(p => p.id === u.plato.id || p.recipeId === id)) sec.platos.splice(Math.min(u.i, sec.platos.length), 0, u.plato);
+  });
+}
 const TRASH_TYPE_ARRAY = {employee:'employees', client:'clients', recipe:'recipes', ingredient:'ingredients', elaboracion:'elaboraciones', reservation:'reservations', order:'tpvOrders'};
 function restoreTrashItem(trashId){
   const entry = (DB.trash||[]).find(x => x.id === trashId);
@@ -16105,7 +16147,10 @@ function restoreTrashItem(trashId){
   const unlinkedSaleIds = restoredItem._unlinkedSaleIds || [];
   delete restoredItem._unlinkedReservationIds;
   delete restoredItem._unlinkedSaleIds;
+  const uso = restoredItem._uso;
+  delete restoredItem._uso;
   DB[key].push(restoredItem);
+  devolverUsosDePapelera(entry.type, restoredItem.id, uso);
   if(trashedFicha){
     if(!DB.fichas) DB.fichas = [];
     DB.fichas.push(trashedFicha);

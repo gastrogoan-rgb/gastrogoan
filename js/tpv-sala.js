@@ -933,13 +933,9 @@ function renderTpvPendingOnline(){
 // Aviso de «última hora»: si el turno cierra en menos de 30 minutos, se ve arriba del todo.
 function renderLastCallBanner(){
   try{
-    const horarioHoy = horarioDiaDe(todayStr());   // incluye cierres y horario especial de hoy
-    if(!horarioHoy || horarioHoy.abierto === false) return '';
-    const tramos = horarioHoy.modo === 'seguido' ? [horarioHoy.seguido] : (horarioHoy.turnos || []);
-    const toMin = hhmm => { const [h, m] = (hhmm || '').split(':').map(Number); return isNaN(h) ? null : h * 60 + (m || 0); };
-    const now = new Date();
-    const nowMin = now.getHours() * 60 + now.getMinutes();
-    const closingsSoon = tramos.map(tr => toMin(tr && tr.fin)).filter(fin => fin != null && fin - nowMin > 0 && fin - nowMin <= 30);
+    const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
+    // tramosDeHoyEnMinutos: con cierres, horario especial y turnos que pasan de medianoche (20:00–00:30 no avisaba nunca).
+    const closingsSoon = tramosDeHoyEnMinutos().map(x => x.fin).filter(fin => fin - nowMin > 0 && fin - nowMin <= 30);
     if(!closingsSoon.length) return '';
     const minsLeft = Math.min(...closingsSoon.map(fin => fin - nowMin));
     return `<div class="tp-lastcall" role="status"><i class="ti ti-clock-exclamation"></i><span>${escapeHtml(t('tpv.lastCall.msg').replace('${n}', minsLeft))}</span></div>`;

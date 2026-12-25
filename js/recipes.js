@@ -1187,7 +1187,8 @@ function confirmDeleteRecipe(id){
     // vuelve con ella en vez de quedar perdida para siempre — antes se
     // borraba directamente sin pasar por la papelera en absoluto.
     const ficha0 = (DB.fichas||[]).find(f => f.recipeId === id);
-    const r0ForTrash = ficha0 ? {...r0, _trashedFicha: ficha0} : r0;
+    const r0ForTrash = {...r0, _uso: usosParaPapelera('recipe', id)};   // carta, elaboración y recetas donde se usaba
+    if(ficha0) r0ForTrash._trashedFicha = ficha0;
     moveToTrash('recipe', r0ForTrash);
     logAudit('delete', t('audit.deletedRecipe').replace('${name}', r0.name), 'critical');
   }

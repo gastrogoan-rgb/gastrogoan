@@ -1394,6 +1394,17 @@ function promoEtiquetaDescuento(p){
   if(p.descTipo === 'combo') return gl({es:'Combo ', ca:'Combo ', en:'Combo '}) + fmtMoney(p.comboPrecio || 0);
   return (p.discountPct >= 100 ? gl({es:'gratis', ca:'gratis', en:'free'}) : '−' + p.discountPct + '%');
 }
+/* ¿Vale AHORA MISMO? Día y franja juntos. Una franja que cruza la medianoche (22:00–02:00) pertenece a la noche en que EMPIEZA: a las 00:30 del
+   sábado sigue viva la del viernes. Antes se miraba el día de hoy por un lado y la hora por otro: la promo se apagaba a las 00:00 en punto y, al
+   revés, estaba puesta la madrugada ANTERIOR (de 00:00 a 02:00 del propio viernes), cuando aún no tocaba (25/12). */
+function promoCruzaMedianoche(p){ return !!(p.horaInicio && p.horaFin) && promoTimeToMin(p.horaFin) <= promoTimeToMin(p.horaInicio); }
+function promoValeAhora(p){
+  const hoy = todayStr();
+  if(!promoCruzaMedianoche(p)) return promoOccursOn(p, hoy) && promoTimeActiveNow(p);
+  const d = new Date(), min = d.getHours() * 60 + d.getMinutes();
+  if(min >= promoTimeToMin(p.horaInicio)) return promoOccursOn(p, hoy);
+  return min < promoTimeToMin(p.horaFin) && promoOccursOn(p, diaAnteriorStr(hoy));
+}
 function getPromosForDate(ds){
   return DB.promos.filter(p => promoOccursOn(p, ds));
 }
@@ -1404,7 +1415,7 @@ function getPromosForDate(ds){
 // ese día, esto solo cuenta lo que de verdad se descontó en caja.
 function promoDiscountTotalForDate(ds){
   let total = 0, count = 0;
-  (DB.sales||[]).filter(s => s.date === ds).forEach(s => {
+  activeSales().filter(s => s.date === ds).forEach(s => {   // sin las anuladas: ese descuento no se llegó a hacer
     (s.items||[]).forEach(l => {
       if(l.promoId && l.originalPrice != null){
         total += (l.originalPrice - l.price) * l.qty;
@@ -1498,8 +1509,7 @@ async function togglePromoDone(promoId, checked, ds){
 // es antigua y no tiene platoId guardado, se cae al match por nombre de
 // siempre (insensible a mayúsculas/tildes).
 function getActivePromoForDish(name, platoId){
-  const today = todayStr();
-  const usableNow = p => promoOccursOn(p, today) && promoTimeActiveNow(p) && !(p.maxUses && promoUsesToday(p) >= p.maxUses);
+  const usableNow = p => promoValeAhora(p) && !(p.maxUses && promoUsesToday(p) >= p.maxUses);
   if(platoId != null){
     const byId = DB.promos.find(p => promoTieneDescuento(p) && p.menuItemPlatoId === platoId && usableNow(p));
     if(byId) return byId;
@@ -2868,7 +2878,8 @@ function printDistribucion(empId){
 // pierden el historial); solo si la venta es antigua y no tiene clientId se
 // cae al criterio anterior de comparar el nombre en texto.
 function clientSales(c){
-  return DB.sales.filter(s => s.clientId != null ? s.clientId === c.id : (s.clienteNombre && s.clienteNombre.trim().toLowerCase() === c.name.trim().toLowerCase()));
+  // activeSales(): un ticket ANULADO no es una visita ni dinero gastado (salía en «total gastado», ticket medio, última visita y plato favorito, 25/12).
+  return activeSales().filter(s => s.clientId != null ? s.clientId === c.id : (s.clienteNombre && s.clienteNombre.trim().toLowerCase() === c.name.trim().toLowerCase()));
 }
 // Cálculo compartido a partir de un array de ventas YA filtradas para un
 // cliente (separado de clientSalesStats para poder reutilizarlo desde
@@ -2940,7 +2951,7 @@ function clientSalesStats(c){
 function computeClientStatsIndexed(){
   const byId = new Map();
   const byName = new Map();
-  (DB.sales||[]).forEach(s => {
+  activeSales().forEach(s => {   // sin las anuladas, como clientSales
     if(s.clientId != null){
       if(!byId.has(s.clientId)) byId.set(s.clientId, []);
       byId.get(s.clientId).push(s);
@@ -3224,7 +3235,7 @@ async function saveClient(id){
   // familiar en la misma casa, o dos negocios que comparten un teléfono fijo.
   const dupeContact = DB.clients.find(x =>
     x.id !== id && (
-      (phone && x.phone && x.phone.replace(/\D/g,'') === phone.replace(/\D/g,'')) ||
+      mismoTelefono(phone, x.phone) ||
       (email && x.email && x.email.trim().toLowerCase() === email.trim().toLowerCase())
     )
   );
@@ -3403,18 +3414,29 @@ function eraseClientDataRGPD(id){
   const c = DB.clients.find(x=>x.id===id);
   if(!c) return;
   requestBusinessPinAction(t('title.eraseClientRGPD'), t('msg.confirmEraseClientRGPD').replace('${name}', c.name), () => {
-    logAudit('rgpd_erase', t('audit.erasedClientRGPD').replace('${name}', c.name), 'critical');
-    c.name = t('label.erasedClientName');
+    const anon = t('label.erasedClientName'), nombre = String(c.name || '').trim(), tel = c.phone, correo = String(c.email || '').trim().toLowerCase();
+    // Suyo por la ficha o, si llegó de la web sin enlazar, por el teléfono o el correo.
+    const suyo = (clientId, telefono, email) => clientId === id || (clientId == null && (mismoTelefono(tel, telefono) || (!!correo && String(email || '').trim().toLowerCase() === correo)));
+    c.name = anon;
     c.phone = ''; c.email = ''; c.allergies = ''; c.notes = ''; c.cp = ''; c.cumpleanos = '';
     c.marketingConsent = false;
     c.erasedAt = new Date().toISOString();
     (DB.giftVouchers||[]).forEach(v => { if(v.clienteId===id){ v.paraNombre = ''; v.clienteNombre = ''; } });
     // También lo que cuelga de ese cliente en Reservas y pedidos abiertos y en la papelera (la ficha ya no es el único sitio con su nombre y teléfono). Las VENTAS cobradas
     // no se tocan: el ticket/factura se conserva por obligación fiscal.
-    const anon = t('label.erasedClientName');
-    (DB.reservations||[]).forEach(r => { if(r.clientId===id){ r.clientName = anon; r.clientPhone = ''; r.clientEmail = ''; r.notes = ''; } });
-    (DB.tpvOrders||[]).forEach(o => { if(o.clientId===id){ o.clienteNombre = anon; o.clienteTelefono = ''; o.clienteEmail = ''; o.clienteDireccion = ''; } });
+    (DB.reservations||[]).forEach(r => { if(suyo(r.clientId, r.clientPhone, r.clientEmail)){ r.clientName = anon; r.clientPhone = ''; r.clientEmail = ''; r.notes = ''; } });
+    (DB.tpvOrders||[]).forEach(o => { if(suyo(o.clientId, o.clienteTelefono, o.clienteEmail)){ o.clienteNombre = anon; o.clienteTelefono = ''; o.clienteEmail = ''; o.clienteDireccion = ''; } });
     (DB.trash||[]).forEach(x => { if(x && x.type === 'client' && x.item && x.item.id === id){ x.item.name = anon; x.item.phone = ''; x.item.email = ''; x.item.allergies = ''; x.item.notes = ''; x.item.cp = ''; x.item.cumpleanos = ''; } });
+    // 25/12: tampoco se queda en la lista de espera, en reservas y pedidos borrados (papelera) ni escrito en el registro de actividad — el propio
+    // apunte «Borró los datos personales de "Ana Ruiz"» volvía a guardar el nombre que se pedía borrar.
+    (DB.waitlist||[]).forEach(w => { if(mismoTelefono(tel, w.phone)){ w.name = anon; w.phone = ''; w.notes = ''; } });
+    (DB.trash||[]).forEach(x => {
+      const it = x && x.item; if(!it) return;
+      if(x.type === 'reservation' && suyo(it.clientId, it.clientPhone, it.clientEmail)){ it.clientName = anon; it.clientPhone = ''; it.clientEmail = ''; it.notes = ''; }
+      if(x.type === 'order' && suyo(it.clientId, it.clienteTelefono, it.clienteEmail)){ it.clienteNombre = anon; it.clienteTelefono = ''; it.clienteEmail = ''; it.clienteDireccion = ''; }
+    });
+    if(nombre.includes(' ')) (DB.auditLog||[]).forEach(a => { if(a && typeof a.summary === 'string' && a.summary.includes(nombre)) a.summary = a.summary.split(nombre).join(anon); });
+    logAudit('rgpd_erase', t('audit.erasedClientRGPD').replace('${name}', anon), 'critical');
     saveDB();
     closeModal();
     renderClientes();
@@ -3452,11 +3474,16 @@ function reservationStatusBadge(status, llegada){
 // esta normalización: si algún día cambia (p.ej. prefijos internacionales),
 // se corrige aquí una vez en vez de en cada sitio que la repetía por su cuenta.
 function findClientByPhone(phone){
-  if(!phone) return null;
-  const digits = phone.replace(/\D/g,'');
-  if(!digits) return null;
-  return DB.clients.find(c => c.phone && c.phone.replace(/\D/g,'') === digits) || null;
+  return (DB.clients || []).find(c => mismoTelefono(c.phone, phone)) || null;
 }
+/* «611 222 333», «+34 611222333» y «0034611222333» son el MISMO teléfono (25/12). Se comparaban los dígitos a secas: quien reservaba en la web con
+   el prefijo no se reconocía como el cliente que ya estaba en la ficha, y se perdían su alergia, sus puntos y sus «no presentado». */
+function telefonoNorm(v){
+  let d = String(v || '').replace(/\D/g, '').replace(/^00/, '');
+  if(d.length === 11 && d.startsWith('34')) d = d.slice(2);
+  return d;
+}
+function mismoTelefono(a, b){ const x = telefonoNorm(a); return !!x && x === telefonoNorm(b); }
 
 // Marca una reserva confirmada como "no presentado" (el cliente no vino) y
 // suma un aviso al historial del cliente, para detectar quién falla a menudo.
@@ -3504,11 +3531,30 @@ function undoReservationNoShow(id){
 // Marca el depósito de una reserva como recibido (no hay pasarela de pago
 // automática para reservas — el negocio lo confirma a mano tras verlo en su
 // cuenta/Bizum, siguiendo las instrucciones que él mismo definió).
+/* La señal cobrada A MANO (Bizum, transferencia) deja lo mismo que la cobrada con tarjeta: cuánto, cuándo y que falta descontarla de la cuenta.
+   Antes solo se marcaba «recibida»: al abrir la mesa no se restaba (el cliente la pagaba DOS veces), no salía en las cuentas ni en el IVA del mes y, si se
+   cancelaba, el aviso decía «hay que devolver 0,00 €» (25/12). */
+function apuntarSenalAMano(r){
+  if(!r || !r.depositConfirmed || r.depositPagoImporte != null) return false;
+  const importe = roundMoney(parseFloat(r.depositAmount) || senalReservaPropia(r.people) || 0);
+  if(!(importe > 0)) return false;
+  r.depositPagoImporte = importe;
+  r.depositPagoFecha = r.depositConfirmedAt || new Date().toISOString();
+  if(r.status === 'cancelada'){ r.depositSalePending = 0; marcarSenalParaDevolver(r); }
+  else if(!r.llegada) r.depositSalePending = importe;   // si ya se sentó con la versión antigua, su mesa se abrió sin ella: no se toca
+  return true;
+}
+// Reservas futuras que ya se marcaron con la versión anterior: se completan una vez, para que su mesa sí la descuente.
+function repararSenalesAMano(){
+  const hoy = todayStr();
+  return (DB.reservations || []).filter(r => r && r.date >= hoy && !r.llegada && apuntarSenalAMano(r)).length;
+}
 function confirmReservationDeposit(id){
   const r = DB.reservations.find(x=>x.id===id);
   if(!r) return;
   r.depositConfirmed = true;
   r.depositConfirmedAt = new Date().toISOString();
+  apuntarSenalAMano(r);
   // ⚠️ Esta es la confirmación A MANO (alguien marca la señal como recibida).
   // La automática, cuando llega el pago, es otra y tiene su propio texto: las
   // dos compartían clave y la segunda pisaba a la primera, así que el
@@ -3516,7 +3562,10 @@ function confirmReservationDeposit(id){
   // confirmado una persona. En un registro de auditoría eso es atribuir mal
   // una acción.
   logAudit('deposit_confirmed', t('audit.depositConfirmedByStaff').replace('${name}', r.clientName||'—'));
+  // Igual que con la tarjeta: con la señal recibida y mesa asignada ya no queda nada por confirmar, y el enlace del cliente se entera.
+  if(r.status === 'pendiente' && r.tableId) r.status = 'confirmada';
   saveDB();
+  if(r.publicToken && typeof syncReservationStatusForPublic === 'function') syncReservationStatusForPublic(r);
   renderReservasPendingOnline();
   renderReservas();
   showToast(t('deposit.confirmedOk'));
@@ -3628,10 +3677,11 @@ function getReservationTimeSlots(dateStr){
   if(turnos === null) return null;
   const slots = [];
   turnos.forEach(t => {
-    const [ah,am] = t.abre.split(':').map(Number);
-    const [ch,cm] = t.cierra.split(':').map(Number);
-    let cur = ah*60+am;
-    const last = ch*60+cm - reservaMargenCierreMin();
+    const ini = timeStrToMinutes(t.abre), fin = timeStrToMinutes(t.cierra);
+    let cur = ini;
+    // 20:00–00:00 o 20:00–01:30: el turno llega hasta la madrugada. Sin esto, el selector de hora salía VACÍO para la cena (25/12). Hay huecos hasta las
+    // 23:45 de ese día; lo de después de medianoche ya es el día siguiente.
+    const last = Math.min((fin <= ini ? fin + 1440 : fin) - reservaMargenCierreMin(), 1439);
     while(cur <= last){
       slots.push(String(Math.floor(cur/60)).padStart(2,'0')+':'+String(cur%60).padStart(2,'0'));
       cur += 15;
@@ -5899,7 +5949,9 @@ function validateHorario(horario){
     const ranges = [];
     (tramos||[]).forEach(tr => {
       if(!tr || !tr.ini || !tr.fin) return;
-      const ini = toMin(tr.ini), fin = toMin(tr.fin);
+      let ini = toMin(tr.ini), fin = toMin(tr.fin);
+      // Cerrar a las 00:00 o de madrugada (hasta las 6) es normal, no un error: antes salía el aviso y, si se hacía caso, se perdía el horario entero.
+      if(fin <= ini && fin <= 360) fin += 1440;
       if(fin <= ini){ warnings.push(`${weekDayFull(i)}: ${t('msg.scheduleEndBeforeStart')}`); return; }
       ranges.push([ini, fin]);
     });
@@ -10129,7 +10181,7 @@ function leadTimeVsHorarioWarning(horario, leadTimeMin){
     (tramos||[]).forEach(tr => {
       if(!tr || !tr.ini || !tr.fin) return;
       const ini = toMin(tr.ini), fin = toMin(tr.fin);
-      if(fin != null && ini != null && fin > ini) maxWindow = Math.max(maxWindow, fin - ini);
+      if(fin != null && ini != null && fin !== ini) maxWindow = Math.max(maxWindow, fin > ini ? fin - ini : fin + 1440 - ini);
     });
     if(maxWindow > 0 && maxWindow < leadTimeMin){
       return t('mn.leadtime.warning').replace('${lead}', leadTimeMin).replace('${day}', weekDayFull(i)).replace('${window}', maxWindow);
