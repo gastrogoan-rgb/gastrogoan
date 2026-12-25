@@ -35,7 +35,7 @@ jobs:
     # 25/12: con 400 pruebas la batería roza los 30 minutos y GitHub la cortaba a medias («cancelled»): main llevaba días en rojo sin un fallo de la app.
     timeout-minutes: 75
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v4
         with:
