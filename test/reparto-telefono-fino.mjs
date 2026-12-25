@@ -73,7 +73,7 @@ await caso('Recargar la app no borra lo cobrado HOY (solo lo de jornadas anterio
   assert.deepEqual(r, {ids: [3, 4, 5], ef: 20});
 });
 await caso('Pedido por teléfono: propone una hora de verdad por venir y no deja una pasada', async () => {
-  const r = await ev(() => { const pide = iso => { __limpia(iso); entNuevoPedidoTelefono(); const x = [document.getElementById('tel-fecha').value, document.getElementById('tel-hora').value].join(' '); return x; }; const a = [pide('2026-07-10T20:27:00'), pide('2026-07-10T23:45:00'), pide('2026-07-10T20:00:00')]; document.getElementById('tel-nombre').value = 'Ana'; document.getElementById('tel-hora').value = '13:00'; entCrearPedidoTelefono(); const n = DB.tpvOrders.length; closeModal(); return {a, n}; });
+  const r = await ev(() => { const pide = iso => { __limpia(iso); entNuevoPedidoTelefono(); const x = [document.getElementById('tel-fecha').value, document.getElementById('tel-hora').value].join(' '); return x; }; const a = [pide('2026-07-10T20:27:00'), pide('2026-07-10T23:44:00'), pide('2026-07-10T19:59:00')]; document.getElementById('tel-nombre').value = 'Ana'; document.getElementById('tel-hora').value = '13:00'; entCrearPedidoTelefono(); const n = DB.tpvOrders.length; closeModal(); return {a, n}; });
   assert.deepEqual(r, {a: ['2026-07-10 21:00', '2026-07-11 00:15', '2026-07-10 20:30'], n: 0});
 });
 await caso('Pedido por teléfono a domicilio: la tarifa de su zona y el envío gratis desde X € (como en la web)', async () => {

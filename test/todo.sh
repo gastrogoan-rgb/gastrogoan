@@ -428,6 +428,7 @@ lanzar; node test/ventas-coherentes.mjs > "$SALIDA/ventas-coherentes.txt" 2>&1 &
 lanzar; node test/cocina-unidades.mjs > "$SALIDA/cocina-unidades.txt" 2>&1 & PCOCU=$!
 lanzar; node test/compras-historico.mjs > "$SALIDA/compras-historico.txt" 2>&1 & PCOMH=$!
 lanzar; node test/tpv-juntar-dividir.mjs > "$SALIDA/tpv-juntar-dividir.txt" 2>&1 & PTPVJ=$!
+lanzar; node test/robot.mjs > "$SALIDA/robot.txt" 2>&1 & PROBO=$!
 lanzar; node test/caja-movimientos.mjs > "$SALIDA/caja-movimientos.txt" 2>&1 & PCJMV=$!
 lanzar; node test/pin-freno.mjs > "$SALIDA/pin-freno.txt" 2>&1 & PFREN=$!
 lanzar; node test/tablas-oficiales.mjs > "$SALIDA/tablas-oficiales.txt" 2>&1 & PTABL=$!
@@ -837,13 +838,14 @@ espera $PMEDN "Turnos que pasan de medianoche y antelación en la web pública y
 espera $PFICF "Personal y limpieza: turno partido, salida olvidada, propinas de madrugada, día 31" "$SALIDA/fichajes-limpieza-fino.txt" "Personal y limpieza, en verde"
 espera $PTVAC "Turnos, vacaciones aprobadas, cambios de turno y nota de traspaso" "$SALIDA/turnos-vacaciones-fino.txt" "Turnos, vacaciones y nota de traspaso, en verde"
 espera $PRTEL "Monedero del repartidor de noche, pedido por teléfono, autopausa y vale de pedido anulado" "$SALIDA/reparto-telefono-fino.txt" "Reparto y pedidos por teléfono, en verde"
-espera $PESCNU "Lo que se está escribiendo no se borra cuando llega un cambio de otro aparato (todas las pantallas)" "$SALIDA/escribir-con-nube.txt" "Escribir con la nube en marcha, en verde"
-espera $PRESCO "Restaurar una copia: vuelve lo borrado y lo roto, y no se toca lo posterior, el PIN ni la nube" "$SALIDA/restaurar-copia.txt" "Restaurar copia, en verde"
-espera $PWPF "Web pública: el pago falla o se cancela → se suelta la mesa y se puede reintentar" "$SALIDA/web-pago-fallido.txt" "Web pública (pago fallido)"
-espera $PMNML "Mi Negocio: mesas sin repetir, zonas que se juntan, reservas avisadas, logo ligero, Excel sin fórmulas y repartidor con dinero" "$SALIDA/mi-negocio-mesas-logo.txt" "Mi Negocio (mesas, logo, descargas), en verde"
+espera $PESCNU "Lo que se está escribiendo no se borra cuando llega un cambio de otro aparato (todas las pantallas)" "$SALIDA/escribir-con-nube.txt" "✅ escribir con la nube en marcha"
+espera $PRESCO "Restaurar una copia: vuelve lo borrado y lo roto, y no se toca lo posterior, el PIN ni la nube" "$SALIDA/restaurar-copia.txt" "✅ restaurar copia"
+espera $PWPF "Web pública: el pago falla o se cancela → se suelta la mesa y se puede reintentar" "$SALIDA/web-pago-fallido.txt" "ok, 0 fallos"
+espera $PMNML "Mi Negocio: mesas sin repetir, zonas que se juntan, reservas avisadas, logo ligero, Excel sin fórmulas y repartidor con dinero" "$SALIDA/mi-negocio-mesas-logo.txt" "✅ mi negocio: mesas, logo y descargas"
 espera $PVCOH "Ventas hoy, margen, camarero, cliente y Panel: la misma cifra, sin anulados ni propina" "$SALIDA/ventas-coherentes.txt" "Ventas coherentes: todos los casos pasaron"
 espera $PTPVU "TPV: añadir y quitar unidades (menús, pagado online, hora feliz, cupo, cocina y raciones)" "$SALIDA/tpv-unidades.txt" "todos los casos de unidades de la comanda pasaron"
 espera $PREMA "Remates de la auditoría: Panel compara lo comparable, formatos, recordatorios, Mi Negocio, comanda legible, contadores de dos aparatos y demo" "$SALIDA/remates-auditoria.txt" "todos los casos pasaron"
+espera $PROBO "Robot: 780 toques al azar en tres campañas (móvil, ordenador y tablet; es, ca y en; con datos y vacío) sin un solo error ni pantalla rota" "$SALIDA/robot.txt" "El robot no ha roto nada"
 espera $PCJMV "Caja: entradas y salidas de efectivo, que explican el cajón y entran en un cierre y solo en uno" "$SALIDA/caja-movimientos.txt" "Entradas y salidas de caja, en verde"
 espera $PFREN "Freno a los intentos de PIN: 5 fallos seguidos y espera de 30 s que se dobla (tope 5 min) en los nueve campos donde se teclea un PIN; por persona y aparato, aguanta recargar y cambios de hora, y nunca para el servicio" "$SALIDA/pin-freno.txt" "freno a los intentos de PIN"
 espera $PTABL "Tablas oficiales por año: 2026 y 2027 cada una con lo suyo (salario mínimo, cotizaciones, retenciones, módulos, difícil justificación, 130 al 19 %), el aviso nombra lo que falta, y las nóminas pasan solas al año nuevo sin mover los meses de antes" "$SALIDA/tablas-oficiales.txt" "las tablas oficiales van cada una con su año"
