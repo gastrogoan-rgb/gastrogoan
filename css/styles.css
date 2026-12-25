@@ -8160,6 +8160,8 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
 .merma-cant select{flex:0 0 84px}
 
 /* Nota para el siguiente turno: leída / hecha (17/12) */
+.dp-nota-ant{background:var(--brand-cream);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.dp-nota-ant p{margin:4px 0 0;font-size:14px;white-space:pre-line;overflow-wrap:break-word}
 .dp-nota-estado{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:8px;font-size:12px}
 .dp-nota-et{display:inline-flex;align-items:center;gap:5px;color:var(--muted)}
 .dp-nota-et.is-leida,.dp-nota-et.is-hecha{color:var(--olive);font-weight:600}

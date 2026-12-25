@@ -2092,6 +2092,7 @@ function renderDistDetail(){
   const nota = `
     <section class="dp-card">
       <h3 class="dp-h"><i class="ti ti-notes"></i> ${t('handoff.label')}</h3>
+      ${shiftHandoffAnteriorHtml(areaEmp)}
       <textarea id="dp-nota-turno" rows="3" maxlength="500" placeholder="${escapeHtml(t('handoff.placeholder'))}" aria-label="${escapeHtml(t('handoff.label'))}" onchange="saveShiftHandoffNote('${escapeJsAttr(areaEmp)}', this.value)">${escapeHtml(getShiftHandoffNote(areaEmp))}</textarea>
       ${shiftHandoffEstadoHtml(areaEmp)}
     </section>`;

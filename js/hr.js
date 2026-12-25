@@ -5502,6 +5502,24 @@ function horarioFijoDe(employeeId){
   return (DB.horariosFijos||[]).find(h => h.employeeId===employeeId && h.activo!==false) || null;
 }
 
+function vacacionesAprobadas(employeeId, fecha){ return (DB.vacationRequests||[]).some(r => r.employeeId===employeeId && r.status==='approved' && r.fromDate<=fecha && r.toDate>=fecha); }
+/* Dos aparatos que abren Horarios sin haberse sincronizado generan cada uno SU turno del mismo día (ids distintos) y la fusión conserva los dos: la persona
+   salía dos veces y con el doble de horas (25/12). Queda uno por persona y día, y siempre el mismo en todos los aparatos: el puesto a mano manda sobre el
+   automático y, a igualdad, el de id más bajo. Solo se quita uno AUTOMÁTICO: dos puestos a mano no se tocan, los decide el dueño. */
+function quitarTurnosRepetidos(){
+  const porDia = new Map(), fuera = new Set();
+  (DB.turnos||[]).forEach(x => {
+    if(!x) return;
+    const k = x.employeeId + '|' + x.fecha, y = porDia.get(k);
+    if(!y){ porDia.set(k, x); return; }
+    if(x.origen !== 'fijo' && y.origen !== 'fijo') return;
+    const xGana = x.origen !== 'fijo' ? true : y.origen !== 'fijo' ? false : x.id < y.id;
+    fuera.add(xGana ? y : x); if(xGana) porDia.set(k, x);
+  });
+  if(fuera.size) DB.turnos = DB.turnos.filter(x => !fuera.has(x));
+  return fuera.size > 0;
+}
+
 // Genera (si hace falta) los turnos que faltan por delante para TODOS los
 // empleados con horario fijo activo. Se llama cada vez que se abre
 // Horarios — barato si no hay nada que generar (generadoHasta ya cubre la
@@ -5509,9 +5527,10 @@ function horarioFijoDe(employeeId){
 // que nadie recuerde tocar nada cada 4 semanas.
 function generarTurnosFijos(){
   if(!DB.horariosFijos || !DB.horariosFijos.length) return;
+  const quitados = quitarTurnosRepetidos();
   const hoy = todayStr();
   const limite = addDaysStr(hoy, HORIZONTE_HORARIO_FIJO_DIAS);
-  let cambiado = false;
+  let cambiado = quitados;
   DB.horariosFijos.forEach(hf => {
     if(hf.activo===false) return;
     if(!DB.employees.some(e => e.id===hf.employeeId)) return; // empleado borrado, por si acaso
@@ -5523,7 +5542,10 @@ function generarTurnosFijos(){
       // origen): nunca se pisa — ver comentario del bloque de arriba.
       const yaExiste = (DB.turnos||[]).some(x => x.employeeId===hf.employeeId && x.fecha===cursor);
       const deBaja = empEnBaja(hf.employeeId, cursor);   // de baja ese día: el patrón no genera turno
-      if(patronDia && patronDia.tipo && !yaExiste && !deBaja){
+      if(!yaExiste && !deBaja && vacacionesAprobadas(hf.employeeId, cursor)){   // de vacaciones: el patrón no le pone turno de trabajo encima (25/12)
+        DB.turnos.push({id: genId(), employeeId: hf.employeeId, fecha: cursor, tipo: 'V', entrada: '', salida: ''});
+        cambiado = true;
+      } else if(patronDia && patronDia.tipo && !yaExiste && !deBaja){
         DB.turnos.push({
           id: genId(), employeeId: hf.employeeId, fecha: cursor,
           tipo: patronDia.tipo,
@@ -7336,8 +7358,16 @@ function ownerApproveTurnoSwap(requestId, approve){
     // tenía uno propio esa fecha — las horas de esa semana descuadraban en
     // silencio (la vista solo mostraba/contaba uno de los dos). Se bloquea
     // igual que saveTurno bloquearía esa misma colisión.
+    // El turno puede haberse borrado o cambiado de persona desde que se pidió: antes decía «aprobado» sin cambiar nada (o se lo quitaba a un tercero).
+    if(!turno || turno.employeeId !== r.fromEmployeeId){
+      r.status = 'rejected'; r.decidedAt = new Date().toISOString(); saveDB();
+      showToast(gl({es:'Ese turno ya no existe o ya no es suyo: la petición se cierra sin cambiar nada.', ca:'Aquest torn ja no existeix o ja no és seu: la petició es tanca sense canviar res.', en:'That shift no longer exists or is no longer theirs: the request is closed with no changes.'}), 5000);
+      renderHorariosTab();
+      return;
+    }
     if(turno){
-      const yaTieneOtro = (DB.turnos||[]).some(t2 => t2.id !== turno.id && t2.employeeId === r.toEmployeeId && t2.fecha === turno.fecha);
+      const otros = (DB.turnos||[]).filter(t2 => t2.id !== turno.id && t2.employeeId === r.toEmployeeId && t2.fecha === turno.fecha);
+      const yaTieneOtro = otros.some(t2 => t2.tipo !== 'D');   // quien libra ese día es justo quien puede cubrirlo: su «descanso» no es otro turno
       if(yaTieneOtro){
         showToast(t('swap.targetAlreadyHasShift'));
         return;
@@ -7346,7 +7376,11 @@ function ownerApproveTurnoSwap(requestId, approve){
         showToast(gl({es:'Esa persona está de baja ese día: no se le puede pasar el turno.', ca:'Aquesta persona està de baixa aquest dia: no se li pot passar el torn.', en:'That person is on leave that day: the shift cannot be passed to them.'}), 6000);
         return;
       }
-      turno.employeeId = r.toEmployeeId;
+      // El descanso de quien cubre pasa a quien cede el turno. Los dos días quedan sueltos del horario fijo: si no, al tocar el patrón de uno de los dos
+      // el cambio aprobado desaparecía.
+      otros.forEach(t2 => { t2.employeeId = r.fromEmployeeId; delete t2.origen; });
+      if(!otros.length && horarioFijoDe(r.fromEmployeeId)) DB.turnos.push({id: genId(), employeeId: r.fromEmployeeId, fecha: turno.fecha, tipo: 'D', entrada: '', salida: ''});
+      turno.employeeId = r.toEmployeeId; delete turno.origen;
     }
     r.status = 'approved';
   }else{
@@ -7436,11 +7470,18 @@ function submitVacationRequest(employeeId){
   if(!fromDate || !toDate || toDate < fromDate){ showToast(t('vacation.badRange')); return; }
   const summary = vacationAllowanceSummary(employeeId);
   if(summary){
-    const requested = vacationDaysBetween(fromDate, toDate);
-    if(requested > summary.remaining){
-      showToast(t('vacation.notEnoughDays').replace('${requested}', requested).replace('${remaining}', summary.remaining), 5000);
-      return;
+    // Cada año tiene sus días: en diciembre, pedir enero se comparaba con lo que quedaba de ESTE año y decía que no le quedaban (25/12).
+    for(let y = parseInt(fromDate.slice(0,4)); y <= parseInt(toDate.slice(0,4)); y++){
+      const desde = fromDate < y+'-01-01' ? y+'-01-01' : fromDate, hasta = toDate > y+'-12-31' ? y+'-12-31' : toDate;
+      const requested = vacationDaysBetween(desde, hasta), remaining = Math.max(0, summary.total - vacationDaysCommitted(employeeId, String(y), ['approved','pending']));
+      if(requested > remaining){
+        showToast(t('vacation.notEnoughDays').replace('${requested}', requested).replace('${remaining}', remaining) + (String(y) === todayStr().slice(0,4) ? '' : ' (' + y + ')'), 5000);
+        return;
+      }
     }
+  }
+  if((DB.vacationRequests||[]).some(r => r.employeeId===employeeId && ['pending','approved'].includes(r.status) && r.fromDate<=toDate && r.toDate>=fromDate)){
+    showToast(gl({es:'Ya tienes una petición que cubre alguno de esos días.', ca:'Ja tens una petició que cobreix algun d\'aquests dies.', en:'You already have a request covering some of those days.'}), 5000); return;
   }
   if(!DB.vacationRequests) DB.vacationRequests = [];
   DB.vacationRequests.push({id: genId(), employeeId, fromDate, toDate, notes, status:'pending', createdAt: new Date().toISOString()});
@@ -7463,21 +7504,18 @@ function cancelVacationRequest(requestId, employeeId){
 function ownerRespondVacationRequest(requestId, approve){
   if(!isOwnerSession()) return;
   const r = (DB.vacationRequests||[]).find(x=>x.id===requestId);
-  if(!r) return;
+  if(!r || r.status !== 'pending') return;   // ya respondida (dos toques, o desde otro aparato)
   if(approve){
     r.status = 'approved';
-    let d = new Date(r.fromDate);
-    const end = new Date(r.toDate);
-    while(d <= end){
-      const fecha = dateStr(d);
+    // De día en día sobre el TEXTO de la fecha: con horas, el cambio de hora de octubre dejaba el último día sin vacaciones (y salía «sin fichar»).
+    for(let fecha = r.fromDate; fecha <= r.toDate; fecha = addDaysStr(fecha, 1)){
       // Si ya tenía un turno de trabajo normal asignado ese día, se
       // convertía en un fantasma: la vacación quedaba "aprobada" pero el
       // cuadrante seguía esperando que fichara ese turno. Aquí se convierte
       // el turno existente a vacaciones en vez de dejarlo tal cual.
       const existente = (DB.turnos||[]).find(t2 => t2.employeeId===r.employeeId && t2.fecha===fecha);
-      if(existente) existente.tipo = 'V';
+      if(existente){ existente.tipo = 'V'; delete existente.origen; }   // suelto del horario fijo: cambiar el patrón después borraba las vacaciones aprobadas
       else DB.turnos.push({id: genId(), employeeId: r.employeeId, fecha, tipo:'V', entrada:'', salida:''});
-      d.setDate(d.getDate()+1);
     }
   }else{
     r.status = 'rejected';
@@ -7511,31 +7549,45 @@ function saveShiftHandoffNote(area, text){
   else { delete DB.shiftHandoffNotes[key]; delete DB.shiftHandoffNotes[shiftHandoffEstadoKey(area)]; }
   saveDB();
 }
+/* La nota que dejó el turno ANTERIOR (25/12). Se guardan por día y solo se leía la de HOY: lo que escribía el turno de noche al cerrar —el caso más normal— no lo
+   veía nunca nadie a la mañana siguiente. Se enseña la última de los 3 días de antes (por si en medio se cerró) hasta que alguien la marque como hecha. */
+function shiftHandoffAnterior(area){
+  for(let i = 1; i <= 3; i++){
+    const fecha = addDaysStr(todayStr(), -i), texto = getShiftHandoffNote(area, fecha);
+    if(texto) return shiftHandoffEstado(area, fecha).hecha ? null : {fecha, texto};
+  }
+  return null;
+}
+function shiftHandoffAnteriorHtml(area){
+  const n = shiftHandoffAnterior(area); if(!n) return '';
+  return `<div class="dp-nota-ant"><div class="es-tit">${escapeHtml(t('briefing.handoffLabel'))} · ${escapeHtml(fichFechaLegible(n.fecha))}</div><p>${escapeHtml(n.texto)}</p>${shiftHandoffEstadoHtml(area, n.fecha)}</div>`;
+}
 // que: 'leida' (la marca quien la lee) · 'hecha' (lo que pedía la nota ya está hecho) · 'pendiente' (deshace «hecha»).
-function shiftHandoffMarcar(area, que){
-  if(!getShiftHandoffNote(area)) return;
-  const e = shiftHandoffEstado(area), quien = (typeof currentActorName === 'function' ? currentActorName() : '') || '—', ahora = new Date().toISOString();
+function shiftHandoffMarcar(area, que, fecha){
+  if(!getShiftHandoffNote(area, fecha)) return;
+  const e = shiftHandoffEstado(area, fecha), quien = (typeof currentActorName === 'function' ? currentActorName() : '') || '—', ahora = new Date().toISOString();
   if(que === 'leida'){ if(e.leidas[quien]) return; e.leidas[quien] = ahora; }
   else if(que === 'hecha') e.hecha = {por: quien, ts: ahora};
   else if(que === 'pendiente') e.hecha = null;
   if(!e.hecha) delete e.hecha;
-  DB.shiftHandoffNotes[shiftHandoffEstadoKey(area)] = JSON.stringify(e);
+  DB.shiftHandoffNotes[shiftHandoffEstadoKey(area, fecha)] = JSON.stringify(e);
   saveDB();
-  const box = document.getElementById('dp-nota-estado'); if(box) box.outerHTML = shiftHandoffEstadoHtml(area);
+  const box = document.getElementById('dp-nota-estado' + (fecha || '')); if(box) box.outerHTML = shiftHandoffEstadoHtml(area, fecha);
 }
-function shiftHandoffEstadoHtml(area){
-  if(!getShiftHandoffNote(area)) return '<div id="dp-nota-estado"></div>';
-  const e = shiftHandoffEstado(area), hh = iso => new Date(iso).toTimeString().slice(0, 5);
+function shiftHandoffEstadoHtml(area, fecha){
+  if(!getShiftHandoffNote(area, fecha)) return '<div id="dp-nota-estado"></div>';
+  const deDia = fecha ? `,'${fecha}'` : '';
+  const e = shiftHandoffEstado(area, fecha), hh = iso => new Date(iso).toTimeString().slice(0, 5);
   const yo = (typeof currentActorName === 'function' ? currentActorName() : '') || '—';
   const leidas = Object.keys(e.leidas).map(n => `${escapeHtml(n)} ${hh(e.leidas[n])}`).join(' · ');
   const a = escapeJsAttr(area);
-  return `<div id="dp-nota-estado" class="dp-nota-estado">
+  return `<div id="dp-nota-estado${fecha || ''}" class="dp-nota-estado">
     <span class="dp-nota-et ${leidas ? 'is-leida' : ''}"><i class="ti ti-${leidas ? 'eye-check' : 'eye-off'}"></i> ${leidas ? escapeHtml(gl({es:'Leída por', ca:'Llegida per', en:'Read by'})) + ' ' + leidas : escapeHtml(gl({es:'Sin leer', ca:'Sense llegir', en:'Unread'}))}</span>
     <span class="dp-nota-et ${e.hecha ? 'is-hecha' : ''}"><i class="ti ti-${e.hecha ? 'circle-check' : 'circle-dashed'}"></i> ${e.hecha ? escapeHtml(gl({es:'Hecha por', ca:'Feta per', en:'Done by'})) + ' ' + escapeHtml(e.hecha.por) + ' ' + hh(e.hecha.ts) : escapeHtml(gl({es:'Pendiente', ca:'Pendent', en:'Pending'}))}</span>
     <span class="dp-nota-bt">
-      ${e.leidas[yo] ? '' : `<button type="button" class="btn btn-sm btn-fino" onclick="shiftHandoffMarcar('${a}','leida')"><i class="ti ti-eye-check"></i> ${escapeHtml(gl({es:'Marcar como leída', ca:'Marcar com a llegida', en:'Mark as read'}))}</button>`}
-      ${e.hecha ? `<button type="button" class="btn btn-sm btn-fino" onclick="shiftHandoffMarcar('${a}','pendiente')">${escapeHtml(gl({es:'Deshacer «hecha»', ca:'Desfer «feta»', en:'Undo "done"'}))}</button>`
-                : `<button type="button" class="btn btn-sm btn-fino is-on" onclick="shiftHandoffMarcar('${a}','hecha')"><i class="ti ti-check"></i> ${escapeHtml(gl({es:'Marcar como hecha', ca:'Marcar com a feta', en:'Mark as done'}))}</button>`}
+      ${e.leidas[yo] ? '' : `<button type="button" class="btn btn-sm btn-fino" onclick="shiftHandoffMarcar('${a}','leida'${deDia})"><i class="ti ti-eye-check"></i> ${escapeHtml(gl({es:'Marcar como leída', ca:'Marcar com a llegida', en:'Mark as read'}))}</button>`}
+      ${e.hecha ? `<button type="button" class="btn btn-sm btn-fino" onclick="shiftHandoffMarcar('${a}','pendiente'${deDia})">${escapeHtml(gl({es:'Deshacer «hecha»', ca:'Desfer «feta»', en:'Undo "done"'}))}</button>`
+                : `<button type="button" class="btn btn-sm btn-fino is-on" onclick="shiftHandoffMarcar('${a}','hecha'${deDia})"><i class="ti ti-check"></i> ${escapeHtml(gl({es:'Marcar como hecha', ca:'Marcar com a feta', en:'Mark as done'}))}</button>`}
     </span>
   </div>`;
 }
@@ -7555,6 +7607,8 @@ function showShiftBriefing(employeeId){
     : t('briefing.noTurnoToday');
   const tareasHoy = ((DB.limpieza||{}).tareas||[]).filter(lt => lt.responsableId===employeeId && limpiezaTocaEseDia(lt, new Date()) && (lt.zona||'cocina')===area);
   const reservasHoy = area==='sala' ? DB.reservations.filter(r => r.date===today && (r.status==='confirmada'||r.status==='pendiente')).length : null;
+  const yoMismo = (typeof currentActorName === 'function' ? currentActorName() : '') || '—';
+  const anterior = shiftHandoffAnterior(area), sinLeer = anterior && !shiftHandoffEstado(area, anterior.fecha).leidas[yoMismo] ? anterior : null;
   const handoffNote = getShiftHandoffNote(area, today);
   const descansoWarning = checkDescansoWarning(employeeId);
   openModal(`
@@ -7568,9 +7622,10 @@ function showShiftBriefing(employeeId){
       ${tareasHoy.length ? `<div><i class="ti ti-spray" style="width:18px"></i> ${t('briefing.cleaningTasksLabel').replace('${n}', tareasHoy.length)}: ${tareasHoy.map(x=>escapeHtml(x.producto||x.area||'')).join(', ')}</div>` : ''}
     </div>
     ${descansoWarning ? `<div class="card owner-only" style="margin-top:10px;border:1px solid var(--red);background:var(--red-l)"><i class="ti ti-alert-triangle" style="color:var(--red)"></i> ${escapeHtml(descansoWarning)}</div>` : ''}
+    ${sinLeer ? `<div class="card" style="margin-top:10px;background:var(--brand-cream)"><strong><i class="ti ti-arrow-forward-up"></i> ${t('briefing.handoffLabel')} (${escapeHtml(fichFechaLegible(sinLeer.fecha))}):</strong><br>${escapeHtml(sinLeer.texto)}</div>` : ''}
     ${handoffNote ? `<div class="card" style="margin-top:10px;background:var(--brand-cream)"><strong><i class="ti ti-arrow-forward-up"></i> ${t('briefing.handoffLabel')}:</strong><br>${escapeHtml(handoffNote)}</div>` : ''}
     <div class="modal-footer">
-      <button class="btn btn-primary" onclick="${handoffNote ? `shiftHandoffMarcar('${escapeJsAttr(area)}','leida');` : ''}closeModal()">${t('common.understood')}</button>
+      <button class="btn btn-primary" onclick="${sinLeer ? `shiftHandoffMarcar('${escapeJsAttr(area)}','leida','${sinLeer.fecha}');` : ''}${handoffNote ? `shiftHandoffMarcar('${escapeJsAttr(area)}','leida');` : ''}closeModal()">${t('common.understood')}</button>
     </div>
   `);
 }
