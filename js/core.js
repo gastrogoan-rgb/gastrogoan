@@ -8284,7 +8284,19 @@ function refreshAfterRemoteChange(origen){
     _refreshTimer = null; _refreshUltimo = Date.now(); repintarTrasCambioRemoto();
   }, Math.max(50, ventana - desdeElUltimo));
 }
+let _repintadoEnEspera = null;
 function repintarTrasCambioRemoto(){
+  /* Algo a medias que no se sabría reponer (una fila nueva sin guardar) o el dedo puesto en un botón: se vuelve a mirar enseguida. La cabecera y los avisos sí se
+     ponen al día ya: son de otra zona y no molestan a quien escribe. */
+  if(typeof ggEscHayQueEsperar === 'function' && ggEscHayQueEsperar()){
+    renderHeader(); renderModuleBadges();
+    if(!_repintadoEnEspera) _repintadoEnEspera = setTimeout(() => { _repintadoEnEspera = null; repintarTrasCambioRemoto(); }, ggEscPulsado ? 120 : 1000);
+    return;
+  }
+  if(_repintadoEnEspera){ clearTimeout(_repintadoEnEspera); _repintadoEnEspera = null; }
+  if(typeof ggConLoEscrito === 'function') ggConLoEscrito(repintarTrasCambioRemotoYa); else repintarTrasCambioRemotoYa();
+}
+function repintarTrasCambioRemotoYa(){
   // Hasta que pasen dos fotogramas (cuando polish.js lanza sus animaciones) no se anima nada.
   window.__ggSinAnimar = true;
   clearTimeout(window.__ggSinAnimarT);
@@ -8307,7 +8319,10 @@ function repintarTrasCambioRemoto(){
     return;
   }
   const active = document.querySelector('.view.active');
-  if(active) renderView(active.id.replace('view-',''));
+  if(!active) return;
+  // El Plan 360 tiene muchas pantallas dentro (contrato, cuestionario, un día…): se repinta la que se está mirando, no la portada del plan.
+  if(active.id === 'view-plan360' && typeof plan360RepintarDonde === 'function' && plan360RepintarDonde()) return;
+  renderView(active.id.replace('view-',''));
 }
 
 // Botón "Actualizar" de la cabecera: vuelve a leer los datos guardados

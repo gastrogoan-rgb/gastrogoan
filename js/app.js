@@ -7566,6 +7566,28 @@ function renderPlan360Intake(){
     </div>
   `;
 }
+/* Qué pantalla de dentro del Plan 360 se está mirando. Un cambio que llega de otro aparato repintaba siempre la portada del plan: quien leía el contrato, un día o el
+   cuestionario salía despedido (y perdía lo escrito). Se apunta sola: cada `renderPlan360…` de abajo se recuerda con sus parámetros. */
+let plan360Donde = null, plan360DondeNivel = 0;
+function plan360RepintarDonde(){
+  if(!plan360Donde || !document.getElementById('plan360-content') || isGestionLocked('plan360')) return false;
+  const [n, args] = plan360Donde;
+  ensurePlan360Program();
+  withScrollPreserved(() => window[n].apply(null, args));
+  return true;
+}
+if(typeof window !== 'undefined'){
+  ['Welcome', 'ContractMant', 'Mant', 'Intake', 'Questionnaire', 'Contract', 'Docs', 'DocRico', 'LibroMarca', 'DayDetail', 'TeamBuilding', 'PlanAccion', 'Inversiones', 'StaffVoice', 'Objectives',
+   'MisteryReport', 'ReunionReport', 'SummaryPage', 'Grid'].forEach(x => {
+    const n = 'renderPlan360' + x, f = window[n];
+    if(typeof f !== 'function') return;
+    window[n] = function(){
+      if(!plan360DondeNivel) plan360Donde = x === 'Grid' ? null : [n, [...arguments]];
+      plan360DondeNivel++;
+      try{ return f.apply(this, arguments); } finally{ plan360DondeNivel--; }
+    };
+  });
+}
 function plan360IntakeTotal(sections){ return sections.reduce((n, s) => n + s.questions.length, 0); }
 function plan360IntakeAnswered(sections){ return sections.reduce((n, s) => n + s.questions.filter(q => q.a).length, 0); }
 /* ---- Cuestionario inicial: su propia pantalla, no un bloque más dentro

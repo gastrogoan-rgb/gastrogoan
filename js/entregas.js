@@ -916,7 +916,8 @@ function pzGuardar(que){
   const b = DB.business; if(!b) return;
   const p = b.pedidos || (b.pedidos = {});
   const pinta = (filas, estadoId) => {
-    filas.forEach(f => { f.el.classList.toggle('is-error', !!f.error); const av = f.el.querySelector('.pz-aviso'); if(av && f.error){ av.textContent = f.error; av.classList.add('is-error'); } else if(av){ av.classList.remove('is-error'); av.textContent = av.dataset.base || ''; } });
+    // Una fila con error, o recién añadida y vacía, solo existe en la pantalla: mientras esté así, un cambio de otro aparato no la repinta (se perdería).
+    filas.forEach(f => { f.el.toggleAttribute('data-gg-a-medias', !!(f.error || f.vacia)); f.el.classList.toggle('is-error', !!f.error); const av = f.el.querySelector('.pz-aviso'); if(av && f.error){ av.textContent = f.error; av.classList.add('is-error'); } else if(av){ av.classList.remove('is-error'); av.textContent = av.dataset.base || ''; } });
     const malas = filas.filter(f => f.error).length, e = document.getElementById(estadoId);
     if(e) e.textContent = malas ? gl({es:malas + ' fila(s) con errores: no se guardan hasta corregirlas.', ca:malas + ' fila/es amb errors: no es desen fins corregir-les.', en:malas + ' row(s) with errors: not saved until fixed.'}) : gl({es:'Guardado ✓', ca:'Desat ✓', en:'Saved ✓'});
     return malas;
@@ -953,7 +954,7 @@ function pzConservarConError(filas, buenas, previas, clave){
 function pzAnadir(que){
   const caja = document.getElementById(que === 'zonas' ? 'pz-zonas-filas' : 'pz-codigos-filas'); if(!caja) return;
   caja.insertAdjacentHTML('beforeend', que === 'zonas' ? pzFilaZonaHtml() : pzFilaCodigoHtml());
-  const nueva = caja.lastElementChild; const i = nueva && nueva.querySelector('input'); if(i) i.focus();
+  const nueva = caja.lastElementChild; if(nueva) nueva.setAttribute('data-gg-a-medias', ''); const i = nueva && nueva.querySelector('input'); if(i) i.focus();
 }
 function pzQuitar(btn, que){
   const fila = btn.closest('.pz-fila'); if(fila) fila.remove();

@@ -2885,6 +2885,95 @@ if(typeof document !== 'undefined'){
   }, true);
 }
 
+/* ═══ UN CAMBIO DE OTRO APARATO NO BORRA LO QUE SE ESTÁ ESCRIBIENDO (25/12) ═══
+   Cada cambio que llega de la nube repinta la pantalla entera, y con ella se iban lo tecleado y sin guardar (la temperatura de la cámara a medias, el nombre del
+   negocio, las 28 respuestas del cuestionario del Plan 360) y el foco: en el móvil se cerraba el teclado a mitad de palabra. En un local con varios aparatos pasa
+   cada pocos segundos. Regla, para toda la app y sin registrar nada:
+   · Se apunta cada campo que TOCA la persona. Tras repintar, lo que siga sin guardar se vuelve a escribir en su sitio, con el foco y el cursor donde estaban.
+     El resto de la pantalla sí se pone al día (dejar la pantalla vieja haría que «Guardar» machacase lo que acaba de cambiar el otro aparato).
+   · Lo que no se puede volver a localizar —una fila nueva que aún no existe en los datos, un campo sin id— no se toca: el repintado espera a que se termine.
+   · Con el dedo o el ratón pulsado también se espera: el botón se cambiaba por otro entre apretar y soltar y ese toque no hacía nada.
+   Prueba: test/escribir-con-nube.mjs recorre las pantallas con campos. */
+const GG_ESC_TOCADOS = new Map();   // campo → valor con el que se pintó
+let ggEscPulsado = 0;
+const GG_ESC_TEXTO = 'input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file]):not([type=hidden]):not([type=range]):not([type=color]), textarea';
+function ggEscEsTexto(el){ return !!(el && el.matches && el.matches(GG_ESC_TEXTO)); }
+function ggEscEsCampo(el){ return !!(el && el.matches && el.matches('input:not([type=button]):not([type=submit]):not([type=file]):not([type=hidden]), textarea, select')); }
+// El valor sigue siendo solo de la pantalla: ha cambiado y nadie lo ha recogido. Un campo que guarda al salir de él (onchange) ya lo ha hecho si no tiene el foco.
+function ggEscSinGuardar(el){
+  if(!el.isConnected || !GG_ESC_TOCADOS.has(el) || ggGValor(el) === GG_ESC_TOCADOS.get(el)) return false;
+  return !el.getAttribute('onchange') || el === document.activeElement;
+}
+function ggEscRaiz(){
+  const ov = document.getElementById('modal-overlay');
+  return ov && ov.classList.contains('active') ? document.getElementById('modal-box') : document.querySelector('.view.active');
+}
+// ¿Hay algo a medias que un repintado no sabría devolver a su sitio? Entonces se espera.
+function ggEscHayQueEsperar(){
+  if(ggEscPulsado && Date.now() - ggEscPulsado < 1500) return true;
+  const raiz = ggEscRaiz(); if(!raiz) return false;
+  if(raiz.querySelector('[data-gg-a-medias]')) return true;
+  const a = document.activeElement;
+  if(a && !a.id && raiz.contains(a) && ggEscEsTexto(a)) return true;
+  for(const el of [...GG_ESC_TOCADOS.keys()]){
+    if(!el.isConnected){ GG_ESC_TOCADOS.delete(el); continue; }
+    if(!el.id && raiz.contains(el) && ggEscSinGuardar(el)) return true;
+  }
+  return false;
+}
+// Repinta con `fn` y deja lo que se estaba escribiendo como estaba.
+function ggConLoEscrito(fn){
+  const raiz = ggEscRaiz(), act = document.activeElement, foto = [];
+  if(raiz) for(const el of [...GG_ESC_TOCADOS.keys()]){
+    if(!el.isConnected){ GG_ESC_TOCADOS.delete(el); continue; }
+    if(el.id && raiz.contains(el) && ggEscSinGuardar(el)) foto.push({id: el.id, valor: el.value, marcado: el.checked, casilla: el.type === 'checkbox' || el.type === 'radio', datos: Object.assign({}, el.dataset), alto: el.style.height, guardia: GG_G_CAMPOS.has(el)});
+  }
+  let foco = null;
+  if(raiz && act && act.id && raiz.contains(act) && ggEscEsCampo(act)){
+    foco = {id: act.id, valor: act.value, a: null, b: null};
+    try{ foco.a = act.selectionStart; foco.b = act.selectionEnd; }catch(e){}
+  }
+  const r = fn();
+  foto.forEach(x => {
+    const el = document.getElementById(x.id);
+    if(!el || el.disabled || el.readOnly) return;
+    const pintado = ggGValor(el);
+    if(x.casilla) el.checked = x.marcado; else el.value = x.valor;
+    if(x.alto) el.style.height = x.alto;
+    Object.keys(x.datos).forEach(k => { if(!(k in el.dataset)) el.dataset[k] = x.datos[k]; });
+    GG_ESC_TOCADOS.set(el, pintado);
+    if(x.guardia){ GG_G_ORIGEN.set(el, pintado); GG_G_CAMPOS.add(el); }
+    for(let d = el.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
+    /* El navegador solo avisa de «ha cambiado» si se teclea con el campo ya enfocado: a uno repuesto y del que se sale sin más no le avisaría, y lo que guarda al
+       salir se quedaría escrito en pantalla y sin guardar. */
+    if(el.getAttribute('onchange')){
+      let avisado = false;
+      el.addEventListener('change', () => { avisado = true; });
+      el.addEventListener('blur', () => { if(!avisado && el.isConnected && ggGValor(el) !== pintado) el.dispatchEvent(new Event('change', {bubbles: true})); }, {once: true});
+    }
+  });
+  if(foco){
+    const el = document.getElementById(foco.id);
+    if(el && el !== document.activeElement && !el.disabled){
+      try{ el.focus({preventScroll: true}); }catch(e){}
+      if(foco.a != null && el.value === foco.valor){ try{ el.setSelectionRange(foco.a, foco.b); }catch(e){} }
+    }
+  }
+  // Lo que se calcula a partir del campo (el margen de un plato, el texto del contrato) se rehace con lo escrito, igual que si se acabara de teclear.
+  foto.forEach(x => {
+    const el = document.getElementById(x.id);
+    if(el && el.getAttribute('oninput') && ggGValor(el) !== GG_ESC_TOCADOS.get(el)){ try{ el.dispatchEvent(new Event('input', {bubbles: true})); }catch(e){} }
+  });
+  return r;
+}
+if(typeof document !== 'undefined' && document.addEventListener){
+  ['pointerdown', 'keydown', 'focusin'].forEach(ev => document.addEventListener(ev, e => {
+    if(ev === 'pointerdown') ggEscPulsado = Date.now();
+    if(ggEscEsCampo(e.target) && !GG_ESC_TOCADOS.has(e.target)) GG_ESC_TOCADOS.set(e.target, ggGValor(e.target));
+  }, true));
+  ['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, () => { setTimeout(() => { ggEscPulsado = 0; }, 60); }, true));
+}
+
 /* «ATRÁS» EN TODA LA APP (8/11, dueño: «cuando haces click a algo que lleva a otra página, al volver atrás no vuelve a donde estabas»)
    Causa: navigate() solo escribía location.hash. El navegador/móvil registraba el cambio, pero NADIE escuchaba el «atrás», así que
    cambiaba la dirección y la pantalla se quedaba donde estaba. Ahora cada pantalla —y cada «página» dentro de una pantalla: detalle
