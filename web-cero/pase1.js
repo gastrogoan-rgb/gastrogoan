@@ -64,7 +64,7 @@ function p1Medir(G){const {m,ph,pie}=G,tb=m&&!ph,an=W-2*M.pad,alt=H-pie,nb=t=>t.
    /* en una palabra corta, mordiscos más pequeños: tiene que seguir leyéndose */const co=w2<f*2.95;p1Z.innerHTML=`<svg fill="#fff" overflow="visible">${(co?[[w2+f*.04,-f*.50,f*.27,2.9],[w2*.60,f*.13,f*.25,-1.6],[f*.02,-f*.60,f*.17,.6]]:[[w2-f*.01,-f*.56,f*.30,2.5],[w2*.47,-f*.62,f*.25,1.6],[w2-f*.80,f*.09,f*.21,-1.6]]).map(([x,y,r,a])=>`<g data-x="${x.toFixed(1)}" data-y="${y.toFixed(1)}">${p1Mo(r,a)}</g>`).join('')}</svg>`+Array.from({length:12},()=>'<i></i>').join('');G.bo=[...p1Z.querySelectorAll('g')];G.mi=[...p1Z.querySelectorAll('i')]}}}
 /* los platos que pasan por el pase, vistos por las letras; el primero de la fila es el que sale */
 const p1X=u=>{const p=lim(u/1.02),G=paM;return G.t1.xe-G.D*4.1*(1-mix(p,1-(1-p)*(1-p),.45))};
-function p1Platos(u){const G=paM,t=G.t1,F=paFo.plato1;if(!F||!F.c)return;const yc=t.ba-t.fs*.36-H/2,gx=G.D*1.30,x0=p1X(u)-W/2;for(let f=0;f<(t.lh?2:1);f++)for(let k=5;k>=0;k--){const x=x0+k*gx+(f?gx*.5:0);if(Math.abs(x)>W/2+G.D||u>1&&!k&&!f)continue;paFoto(F,x,yc-f*t.lh,G.D,{...PA0,s:1,so:.75,al:1,z:10,r:k*1.9+f+x/G.D*.22},null,0,1)}}
+function p1Platos(u){const G=paM,t=G.t1,P=paFo.plato1;if(!P||!P.c)return;const yc=t.ba-t.fs*.36-H/2,gx=G.D*1.30,x0=p1X(u)-W/2;for(let f=0;f<(t.lh?2:1);f++)for(let k=5;k>=0;k--){const x=x0+k*gx+(f?gx*.5:0);if(Math.abs(x)>W/2+G.D||u>1&&!k&&!f)continue;const F=paFo['plato'+[1,3,5,7,8,3,5,8,7,1,3,5][k+f*6]];paFoto(F.c?F:P,x,yc-f*t.lh,G.D,{...PA0,s:1,so:.75,al:1,z:10,r:k*1.9+f+x/G.D*.22},null,0,1)}}
 const p1Vi=(e,v)=>{if(e._v!==v){e._v=v;e.style.visibility=v?'visible':'hidden'}};
 function p1Pinta(u,ea,eo,ei){const G=paM,m=G.m,t1=G.t1;
  /* ── título ── */
