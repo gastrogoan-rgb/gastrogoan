@@ -106,8 +106,8 @@ await caso('Borrado RGPD: el nombre y el teléfono no quedan en ningún rincón 
 });
 await caso('Un cliente nuevo no acepta promociones «de serie»; uno que ya las aceptaba sigue igual', async () => {
   const r = await ev(async () => { DB.clients = [{id: 1, name: 'Ana Ruiz', phone: '611222333'}]; openClientModal(); const nuevo = document.getElementById('client-marketing-consent').checked;
-    document.getElementById('client-name').value = 'Nora'; document.getElementById('client-phone').value = '600111222'; await saveClient(null); openClientModal(1); const vieja = document.getElementById('client-marketing-consent').checked; closeModal();
-    return [nuevo, DB.clients.find(c => c.name === 'Nora').marketingConsent, vieja]; });
+    document.getElementById('client-name').value = 'Nora Vila'; document.getElementById('client-phone').value = '600111222'; await saveClient(null); openClientModal(1); const vieja = document.getElementById('client-marketing-consent').checked; closeModal();
+    return [nuevo, DB.clients.find(c => c.name === 'Nora Vila').marketingConsent, vieja]; });
   assert.deepEqual(r, [false, false, true]);
 });
 await caso('Dos clientes con el mismo nombre no se mezclan las reservas en el historial', async () => {
