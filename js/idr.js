@@ -650,8 +650,16 @@ function idrCartaTexto(){
 // preferible que el asistente diga "no tengo datos" a que opine sobre una
 // tendencia sacada de tres tickets.
 const IDR_MIN_VENTAS = 40;
+/* Las ventas viven en DB.sales. Esto leía DB.ventas, un campo que no existe en la app (solo lo rellenaba su propia prueba): el
+   asistente no ha visto nunca una venta de verdad y la ingeniería de menú no salía jamás. Sin anuladas y de los últimos seis meses:
+   una carta de hace dos años no dice nada de la de ahora, y recorrer 20.000 tickets en cada consulta se nota. */
+const IDR_DIAS_VENTAS = 180;
+function idrVentasRecientes(){
+  const desde = addDaysStr(todayStr(), -IDR_DIAS_VENTAS);
+  return activeSales().filter(v => (v.date || '') >= desde);
+}
 function idrVentasTexto(){
-  const ventas = DB.ventas || [];
+  const ventas = idrVentasRecientes();
   if(ventas.length < IDR_MIN_VENTAS) return '';
   const cuenta = {};
   ventas.forEach(v => (v.items||[]).forEach(it => {
@@ -1774,7 +1782,10 @@ function idrConvertirCantidad(cantidad, unidadModelo, unidadIngrediente){
   const de = idrNormalizaUnidad(unidadModelo);
   const a  = idrNormalizaUnidad(unidadIngrediente);
   if(!de || !a || de === a) return q;
-  if(!IDR_FAMILIA[de] || !IDR_FAMILIA[a] || IDR_FAMILIA[de] !== IDR_FAMILIA[a]) return q;
+  // Peso y volumen se pasan a razón de 1 g = 1 ml (y se avisa para que se revise): dejar el número tal cual convertía 120 g de aceite en
+  // 120 LITROS si el negocio lo compra por litros, y el plato salía mil veces más caro. Aproximado es corregible; por mil, no se ve venir.
+  const deUds = x => IDR_FAMILIA[x] === 'ud';
+  if(!IDR_FAMILIA[de] || !IDR_FAMILIA[a] || (deUds(de) !== deUds(a))) return q;
   const v = q * IDR_A_BASE[de] / IDR_A_BASE[a];
   // Se redondea a 4 decimales: 120 g de queso son 0,12 kg, no 0,12000000000000001.
   return Math.round(v * 10000) / 10000;
@@ -1835,7 +1846,10 @@ function idrCasarLinea(ing, avisos){
   if(!ing || !ing.nombre) return null;
   const avisarSiNoConvertible = unidadDestino => {
     if(avisos && ing.unidad && !idrUnidadesConvertibles(ing.unidad, unidadDestino)){
-      avisos.push(`${ing.nombre}: "${ing.cantidad||''} ${ing.unidad||''}" no se pudo convertir a ${unidadDestino} — revisa esta cantidad, puede no ser correcta`);
+      const de = IDR_FAMILIA[idrNormalizaUnidad(ing.unidad)], a = IDR_FAMILIA[idrNormalizaUnidad(unidadDestino)];
+      avisos.push(de && a && de !== 'ud' && a !== 'ud'
+        ? `${ing.nombre}: "${ing.cantidad||''} ${ing.unidad||''}" pasado a ${unidadDestino} contando 1 g como 1 ml — revisa esta cantidad`
+        : `${ing.nombre}: "${ing.cantidad||''} ${ing.unidad||''}" no se pudo convertir a ${unidadDestino} — revisa esta cantidad, puede no ser correcta`);
     }
   };
   // Si el ingrediente SÍ está en el negocio pero la cantidad que propuso el
@@ -2013,6 +2027,20 @@ function idrMontarLineasDePlato(j){
   return {lineas, faltan, elaboraciones};
 }
 
+/* El precio de una ficha a partir del precio SIN IVA, que es el que se pide en el encargo y con el que se mide el food cost.
+   Antes ese número se escribía también como precio de carta: un plato encargado a 18 € + IVA se vendía a 18 € IVA incluido y el
+   negocio perdía el impuesto en cada ración. `redondear`: a los 10 céntimos de arriba (solo en el precio que propone la app). */
+function idrPonerPrecio(receta, base, redondear){
+  const iva = receta.ivaPct != null ? receta.ivaPct : 10;
+  let pvp = Math.round(base * (1 + iva / 100) * 100) / 100;
+  if(redondear) pvp = Math.ceil(Math.round(pvp * 1000) / 100) / 10;
+  receta.price = pvp;
+  receta.priceBase = redondear ? Math.round(pvp / (1 + iva / 100) * 100) / 100 : base;
+}
+// El precio de la ficha SIN IVA, que es contra lo que se mide un food cost.
+function idrPrecioNeto(r){ return r.priceBase != null ? r.priceBase : (r.ivaPct != null ? (parseFloat(r.price)||0) / (1 + r.ivaPct / 100) : (parseFloat(r.price)||0)); }
+function idrPrecioTexto(r){ return `${fmtMoney(parseFloat(r.price)||0)} (${t('idr.sinIva').replace('${x}', fmtMoney(idrPrecioNeto(r)))})`; }
+
 async function idrCrearPlatoRealInterno(id){
   const c = idrCreacion(id);
   if(!c || c.tipo !== 'plato') return;
@@ -2111,17 +2139,20 @@ Aprovecha las botellas y los productos que YA TIENE cuando encajen, con el mismo
      redondeado a los 10 céntimos de arriba), como punto de partida. */
   const enc = idrEncargo(c);
   const costeIni = (typeof recipeCost === 'function') ? recipeCost(receta) : 0;
-  if(enc.pvp > 0){
-    receta.price = enc.pvp;
-    receta.priceBase = enc.pvp;
+  // Si alguien cambió después el precio de la ficha a mano, no se toca: pedirle al asistente una versión más barata no es cambiar la carta.
+  const precioAMano = !!existente && receta.price > 0 && c.precioPuesto != null && receta.price !== c.precioPuesto;
+  if(precioAMano){
+    // se respeta
+  } else if(enc.pvp > 0){
+    idrPonerPrecio(receta, enc.pvp);
   } else {
     const objetivoFC = idrObjetivoFoodCost(c);
     if(isFinite(objetivoFC) && objetivoFC > 0 && costeIni > 0){
-      receta.price = Math.ceil((costeIni / (objetivoFC/100)) * 10) / 10;
-      receta.priceBase = receta.price;
+      idrPonerPrecio(receta, costeIni / (objetivoFC/100), true);
       c.precioSugerido = receta.price;
     }
   }
+  if(!precioAMano) c.precioPuesto = receta.price;
 
   c.recipeId = receta.id;
   c.faltan = faltan;
@@ -2400,12 +2431,11 @@ function idrCerrarConLaFicha(c, receta){
       .replace('${coste}', fmtMoney(coste))
       .replace('${unidad}', `${fmtMoney(coste / y)}/${receta.baseUnit || 'L'}`));
   } else {
-    const pvp = parseFloat(receta.price) || 0;
     partes.push(t('idr.doneDishWhere')
       .replace('${n}', receta.name)
       .replace('${comensales}', receta.comensales || 2)
       .replace('${coste}', fmtMoney(coste))
-      .replace('${pvp}', fmtMoney(pvp)));
+      .replace('${pvp}', idrPrecioTexto(receta)));
   }
   /* Las elaboraciones que ha creado el plato. Van ANTES que los avisos porque
      no son un problema: son trabajo hecho, y el cocinero tiene que saber que
@@ -2645,7 +2675,7 @@ Las cantidades, SIEMPRE en gramos ("g"), mililitros ("ml") o unidades ("ud"). Si
       };
       // El PVP sale del encargo, no del modelo: en una carta es el precio
       // medio que fijó el negocio; el escandallo dirá si sale o no.
-      if(e.pvp && c.tipo === 'carta'){ receta.price = e.pvp; receta.priceBase = e.pvp; }
+      if(e.pvp && c.tipo === 'carta') idrPonerPrecio(receta, e.pvp);
       DB.recipes.push(receta);
       if(typeof ensureFichaForRecipe === 'function') ensureFichaForRecipe(receta.id);
       creados.push(receta);
@@ -2676,8 +2706,8 @@ function idrHablarDelCoste(id){
   const receta = c.recipeId && typeof getRecipe === 'function' ? getRecipe(c.recipeId) : null;
   if(!receta){ showToast(t('idr.nothingToBuild')); return; }
   const coste = recipeCost(receta);
-  const pvp = parseFloat(receta.price) || 0;
-  const objetivo = parseFloat(idrAdn().foodCostObjetivo);
+  const pvp = idrPrecioNeto(receta);
+  const objetivo = idrObjetivoFoodCost(c);   // el del encargo manda sobre el general, también al hablar del coste
   const partes = [];
   if(receta.isBase){
     const y = parseFloat(receta.baseYield) || 1;
@@ -2685,7 +2715,7 @@ function idrHablarDelCoste(id){
       .replace('${coste}', fmtMoney(coste))
       .replace('${unidad}', `${fmtMoney(coste / y)}/${receta.baseUnit || 'L'}`));
   } else {
-    partes.push(t('idr.costTalkDish').replace('${coste}', fmtMoney(coste)).replace('${pvp}', fmtMoney(pvp)));
+    partes.push(t('idr.costTalkDish').replace('${coste}', fmtMoney(coste)).replace('${pvp}', idrPrecioTexto(receta)));
     if(pvp > 0 && isFinite(objetivo) && objetivo > 0){
       partes.push(t('idr.costTalkTarget')
         .replace('${pct}', ((coste / pvp) * 100).toFixed(1))
@@ -2903,9 +2933,8 @@ Cada plato con su receta para 2 comensales. Aprovecha fondos y mise en place ent
       if(!pl || !pl.nombre) return;
       const lineas = [];
       (pl.ingredientes||[]).forEach(ing => {
-        const real = idrBuscarIngrediente(ing.nombre, faltan);
-        const qty = Math.max(0, parseFloat(ing.cantidad) || 0);
-        if(real && qty > 0) lineas.push({type:'ingredient', ingredientId: real.id, qty, merma: 0});
+        const linea = idrCasarLinea(ing, faltan);
+        if(linea) lineas.push(linea);
         else if(ing.nombre) faltan.push(`${ing.nombre}${ing.cantidad ? ` (${ing.cantidad} ${ing.unidad||''})` : ''} — ${pl.nombre}`);
       });
       const receta = {
@@ -3276,35 +3305,14 @@ const IDR_PROPORCIONES = `PROPORCIONES CLÁSICAS (úsalas como referencia, no la
    Sin ventas suficientes NO se calcula: es preferible callar a opinar
    sobre una tendencia sacada de tres tickets. */
 function idrIngenieriaMenu(){
-  const ventas = DB.ventas || [];
-  if(ventas.length < IDR_MIN_VENTAS) return null;
-  const datos = {};
-  ventas.forEach(v => (v.items||[]).forEach(it => {
-    if(!it || it.isShipping || (!!it.bebida) !== idrEsSala() || !it.name) return;
-    const d = datos[it.name] || (datos[it.name] = {uds:0, ingreso:0, coste:0});
-    const q = parseFloat(it.qty) || 0;
-    d.uds += q;
-    d.ingreso += (parseFloat(it.price)||0) * q;
-    if(it.costeUnitario != null) d.coste += (parseFloat(it.costeUnitario)||0) * q;
-  }));
-  const nombres = Object.keys(datos);
-  if(nombres.length < 4) return null;
-  const totalUds = nombres.reduce((s,n) => s + datos[n].uds, 0);
-  if(!totalUds) return null;
-  // Un plato "se vende" si supera el 70% de lo que le tocaría en un reparto
-  // equitativo: es el criterio habitual de la ingeniería de menús.
-  const umbralUds = (totalUds / nombres.length) * 0.7;
-  const margenes = nombres.map(n => datos[n].ingreso - datos[n].coste);
-  const margenMedio = margenes.reduce((a,b)=>a+b,0) / nombres.length;
-  const grupos = {estrella:[], caballo:[], puzle:[], perro:[]};
-  nombres.forEach(n => {
-    const d = datos[n];
-    const vende = d.uds >= umbralUds;
-    const margen = (d.ingreso - d.coste) >= margenMedio;
-    const g = vende ? (margen ? 'estrella' : 'caballo') : (margen ? 'puzle' : 'perro');
-    grupos[g].push(n);
-  });
-  return grupos;
+  const ventas = idrVentasRecientes();
+  if(ventas.length < IDR_MIN_VENTAS || typeof ingenieriaCartaDe !== 'function') return null;
+  // El MISMO cálculo que ve el propietario en su informe del mes: con dos criterios, el asistente podía llamar «perro» a un plato que la
+  // app le enseñaba como «estrella». Los platos sin escandallo quedan fuera: sin coste parecían los más rentables de la casa.
+  const ic = ingenieriaCartaDe(ventas, l => (!!l.bebida) === idrEsSala());
+  if(!ic) return null;
+  const nombres = lista => lista.map(p => p.nombre);
+  return {estrella: nombres(ic.estrellas), caballo: nombres(ic.caballos), puzle: nombres(ic.puzles), perro: nombres(ic.perros)};
 }
 function idrIngenieriaTexto(){
   const g = idrIngenieriaMenu();
@@ -3428,7 +3436,7 @@ function idrValidarPlato(receta, opciones){
   //    con sus precios: es el número real, no una estimación del modelo.
   const objetivo = idrObjetivoFoodCost(o.creacion || idrCreacion(idrCreacionActiva));
   const coste = (typeof recipeCost === 'function') ? recipeCost(receta) : 0;
-  const pvp = parseFloat(receta.price) || 0;
+  const pvp = idrPrecioNeto(receta);
   // ⚠️ Un coste EXACTAMENTE 0 con ingredientes en la receta no es un food
   // cost buenísimo: es que ninguno de sus ingredientes se casó con uno real
   // del negocio (todos acabaron en `faltan`, sin vincular). Antes esto
@@ -3699,7 +3707,7 @@ function iaNumContexto(){
   const platos = {}, dias = {}, horas = {}, canal = {};
   const DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
   ventas.forEach(s => {
-    const total = (parseFloat(s.total)||0) - (parseFloat(s.propina)||0);
+    const total = ventaFacturada(s);
     const dn = DIAS[new Date((s.date||'') + 'T12:00:00').getDay()];
     if(dn) dias[dn] = r2((dias[dn]||0) + total);
     const h = String(s.time || s.hora || (s.createdAt ? new Date(s.createdAt).toTimeString() : '')).slice(0,2);
@@ -3755,7 +3763,7 @@ function iaNumContexto(){
   }, []);
   out.ventasPorDia45 = intenta(() => {
     const m = {}; const d45 = dateStr(new Date(hoy.getTime() - 44*86400000));
-    activeSales().filter(s => (s.date||'') >= d45).forEach(s => { m[s.date] = r2((m[s.date]||0) + (parseFloat(s.total)||0)); });
+    activeSales().filter(s => (s.date||'') >= d45).forEach(s => { m[s.date] = r2((m[s.date]||0) + ventaFacturada(s)); });
     return m;
   }, {});
   out.puntoDeEquilibrioMesEnCurso = intenta(() => {
@@ -3789,7 +3797,7 @@ function iaNumContexto(){
     let recurrentes = 0, enRiesgo = 0, nuevos = 0; cl.forEach(c => { const st = stats(c); if(!st.visitas) return; if(clEsRecurrente(c, st)) recurrentes++; if(st.atRisk) enRiesgo++; if(st.isNew) nuevos++; });
     return {ticketsConFicha: conFicha, ticketsSinFicha: sin, clientesConFicha: cl.length, recurrentes, enRiesgo, nuevos, noShows90dias: (DB.reservations||[]).filter(r => r.date >= desde && r.status === 'no_show').length};
   }, null);
-  out.ticketMedio90dias = ventas.length ? r2(ventas.reduce((a, s) => a + (parseFloat(s.total)||0), 0) / ventas.length) : 0;
+  out.ticketMedio90dias = ventas.length ? r2(ventas.reduce((a, s) => a + ventaFacturada(s), 0) / Math.max(1, ventas.reduce((a, s) => a + ventaNTickets(s), 0))) : 0;
   out.personal = {empleados: (DB.employees||[]).length, costeMensualPersonalSinIva: intenta(() => r2(geTotalPersonalNetoForMonth(hoy.getFullYear(), hoy.getMonth())), null)};
   out.glosario = {ventasNetasSinIva: 'facturación sin IVA', resultadoAntesDeImpuestos: 'ventas netas − compras − personal − fijos − comisiones − amortización − intereses', puntoDeEquilibrio: 'ventas netas del mes que cubren los costes fijos, dado el % que se va en compras y costes variables', modelos: '303 IVA, 111 retenciones de nóminas y profesionales, 115 alquiler, 130/131 pago a cuenta del IRPF, 202 pago a cuenta de Sociedades'};
   const en7 = dateStr(new Date(hoy.getTime()+7*86400000));

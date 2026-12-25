@@ -3101,7 +3101,9 @@ function updateIngredientIva(id, val, selectEl){
   if(!isOwnerSession() && !editUnlocked) return;
   const ing = DB.ingredients.find(i=>i.id===id);
   if(!ing) return;
-  ing.iva = parseFloat(val);
+  const pct = parseFloat(val);
+  if(isNaN(pct)) return;   // «Elige» no es un tipo: guardaba NaN y el coste con IVA salía roto
+  ing.iva = pct;
   saveDB();
   // Sin repintar la lista (se perdería el foco y la fila saltaría de sitio si se ordena por IVA):
   // solo se quita el rojo del desplegable y se ponen al día los contadores de «por revisar».

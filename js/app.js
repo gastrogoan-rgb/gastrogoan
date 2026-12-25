@@ -6717,15 +6717,19 @@ function plan360DiagnosticoDatos(){
    estrella (alta/alta), caballo (popular pero deja poco), puzle (deja mucho pero se vende poco) y perro (ni una cosa ni la
    otra). Solo platos con receta (coste conocido) y ≥ 3 unidades; con menos de 4 platos así no hay carta que analizar. */
 function plan360IngenieriaCarta(year, month){
+  const mesStr = `${year}-${String(month + 1).padStart(2, '0')}`;
+  return ingenieriaCartaDe(activeSales().filter(v => (v.date || '').startsWith(mesStr)));
+}
+// El cálculo, sobre las ventas que se le pasen. Lo usa también el asistente de I+D: un solo criterio en toda la app.
+function ingenieriaCartaDe(ventas, filtroLinea){
   try{
-    const mesStr = `${year}-${String(month + 1).padStart(2, '0')}`;
     const platos = {};
-    activeSales().filter(v => (v.date || '').startsWith(mesStr)).forEach(v => (v.items || []).forEach(l => {
-      if(!l || !l.name || l.isShipping) return;
+    ventas.forEach(v => (v.items || []).forEach(l => {
+      if(!l || !l.name || l.isShipping || (filtroLinea && !filtroLinea(l))) return;
       const coste = (typeof costoUnitarioDeLinea === 'function' && l.recipeId) ? costoUnitarioDeLinea(l) : null;
       const q = parseFloat(l.qty) || 0;
       if(coste == null || !(l.price > 0) || !(q > 0)) return;
-      const neto = (parseFloat(l.price) || 0) / (1 + (parseFloat(l.ivaPct) || 10) / 100);
+      const pctIva = parseFloat(l.ivaPct), neto = (parseFloat(l.price) || 0) / (1 + (isNaN(pctIva) ? 10 : pctIva) / 100);
       const p = platos[l.name] = platos[l.name] || {nombre: l.name, u: 0, ingreso: 0, coste: 0};
       p.u += q; p.ingreso += neto * q; p.coste += coste * q;
     }));
