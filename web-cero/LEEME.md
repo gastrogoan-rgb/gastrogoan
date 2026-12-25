@@ -237,3 +237,45 @@ Cada pantalla se puntúa del 0 al 10 en estas ocho cosas, en PC y en móvil. Si 
 - **Sin decidir**: qué día caen las fases 3 y 4 (no se pone, no lo ha dicho).
 - Dura unos 2 min 40 s. No se ha probado en un móvil de verdad.
 
+## La sección App (25/12) · `kit.js`, `kit2.js`, `kit3.js`, `kit.css`, `kit-textos.mjs`, `demo-web.js`, `demo-web.mjs`
+**Lo que pidió el dueño**: explicar bien el PORQUÉ de tener UNA sola herramienta que organiza, gestiona y controla el 100 % del negocio; luego «ven, que te enseño en qué te ayuda en tu día a día» y enseñar la app mientras se explica; el precio y el botón, solo al final. «Muy, muy interactivo.» Referencia suya: animaticss.com (la palabra que crece y se come la pantalla; el muro de palabras que se escriben con cursor y se borran letra a letra; color plano y letra enorme).
+
+Dura 2 min. Todo es función de `u`, como en El Pase (se puede ir atrás y adelante). Paradas en `kt` (`ggKaC` desde la consola).
+1. **El porqué** (`kit.js`, tipografía en un lienzo 2D y letras sueltas): «Todo tu negocio gastronómico en una sola app.» → queda «app» · «Hoy está repartido en mil sitios.» (el dedo borra el muro) · «Pregúntales cuánto ganaste ayer.» y contestan la libreta, el Excel, el TPV… (se borran tocándolas) · «Mejor una sola que lo sepa todo.»
+2. **La persiana y el día** (`kit2.js`): se sube arrastrando (o sola). Detrás, **la app DE VERDAD**. Ocho momentos con su hora: falta pan → precio de un plato (regla que se arrastra) → reserva desde tu web → comanda → cocina → cobro y «se entera todo» → lo que has ganado hoy → trastear libremente. Un aro marca dónde tocar; al tocar se pulsa el botón real. Si nadie toca, lo hace un dedo y sigue. Hilo: el pan y la GG Classic.
+3. **El precio** (`kit3.js`): baja la persiana de golpe y va pintado. 300 € + IVA el primer año, después 240 € + IVA. «Menos de 1 € al día, IVA incluido»: 363 / 365 = 0,99 €. Botón al enlace de Stripe vigente y dudas por WhatsApp.
+
+**La app dentro de la web**: `demo-web.mjs` coge la PUBLICADA (`deploy/app/public/index.html`), le pone el restaurante de ejemplo (`demo/datos-ggburger.js` + `demo/sembrar.js`) y `demo-web.js`, y escribe `demo/index.html` (no se guarda en git; lo monta el flujo de la vista previa). Así siempre enseña la versión que se vende: al publicar la app hay que volver a montar la web.
+- ⚠️ **CSP con `connect-src 'none'`**: no habla con ninguna nube, no cuesta nada y no toca datos de nadie. No quitarla. Tampoco abre ventanas ni imprime.
+- ⚠️ No usa el historial (`pushState` anulado) y el marco es nuevo en cada visita: si no, «Volver» de la web andaría por dentro de la app.
+- `focus` y `scrollIntoView` están cambiados: los de serie mueven también la página de fuera y descolocan la película.
+- `pule()` retoca los datos de ejemplo para que se sostengan (con la siembra tal cual, el Panel salía en pérdidas): más mesas, nómina, compras repartidas por el mes, un 15 % de margen.
+- Si cambia una pantalla de la app (el nombre de un botón, una clase), puede dejar de encontrarse lo que hay que tocar: `pruebas/kit.mjs` lo canta. Lo que se busca está en `M` de `demo-web.js`.
+- Dos retoques de CSS que tapan fallos pequeños de la app publicada en el Panel (cifra de «Resultado de hoy» diminuta y «Semana | Mes» encima del selector de fechas): arreglarlos en la app y quitarlos de aquí.
+
+**De ejemplo, y dicho en pantalla**: GG Burger y todos sus números, Laura, y «Ayer ganaste 312,40 €».
+
+**Pruebas** (con `PUERTO=…` si no es el 8950): `kit.mjs pc|m idioma toques|resto|pelicula` (la usa de verdad: persiana, precio, comanda, cobro, trastear, atrás, salir y volver, y que no se pida nada fuera) · `inspector.mjs W H idioma f app` · `roto.mjs W H idioma app` · `tira-kit.mjs W H carpeta desde hasta cada` (la película en marcha, para mirarla). Antes hay que montar: `node build.mjs && node demo-web.mjs`.
+
+## Le Petit Comité (sección 5): la película de la invitación
+
+Siete escenas, unos dos minutos, en es/ca/en. La historia: **recibes una invitación y acabas mandando tú otra.**
+
+| Escena | Qué se ve | Fichero |
+|---|---|---|
+| 1 El sobre | Se parte el lacre, se abre la solapa y sale la tarjeta «Estás invitado» | `lpc.js` (`p1`) |
+| 2 Quiénes somos | «Un catering pequeño, a propósito.» y el plato que gira con los cuatro valores | `lpc.js` (`p2`) |
+| 3 Tres servicios | EVENTOS (se apaga la luz y se enciende la vela), CATAS (el vino sube y llena la pantalla), CHEF (la mano echa la salsa) | `lpc2.js` (`p3`) |
+| 4 Cómo funciona | La salsa dibuja un aro y el tenedor para en los tres pasos | `lpc2.js` (`p4`) |
+| 5 Celebremos… | El mismo plato vuela a una mesa para dos, que crece hasta 50 | `lpc2.js` (`mesa5`, en canvas) |
+| 6 Ocho menús | Los ocho en fila; el primero crece; cada uno con su carta. Los nombres se tocan y adelante/atrás van de uno en uno | `lpc3.js` (`p6`) |
+| 7 Ahora invitas tú | Se elige ocasión, cuántos, menú y sitio, y la invitación se escribe sola. El lacre la manda por WhatsApp | `lpc3.js` (`p7`) |
+
+- **Motor**: `const lpc=(()=>{…})()`, repartido en `lpc.js` + `lpc2.js` + `lpc3.js` + `lpc9.js` (el orden importa: `lpc9.js` cierra la función). Todo es función de `u` (pantallas recorridas); los momentos están en `A` (`a b c d e s f g h h0 i z`). Cada escena se apunta en `mide`, `pinta` y `Q.guion`.
+- **Textos**: `lpc-textos.mjs`. El montaje aborta si un idioma no tiene la misma forma que el castellano. En `s7.wa`, `{0}…{3}` son lo elegido y `|` es salto de línea.
+- **Letra a pluma**: `pluma.woff2` = Mrs Saint Delafield (licencia OFL). ⚠️ Su «ú» venía rota: la rehace `fotos-herramientas/pluma.py`.
+- **Fotos** (del dueño, 25/12): `img/lpc/`, preparadas por `fotos-herramientas/lpc.py` (sobre en piezas para poder abrirlo, llama aparte de la vela, copa que deja ver lo de detrás, platos al mismo círculo).
+- **Móvil en vertical y tumbado**: la invitación se elige en la propia tarjeta, con flechas; en ordenador, a la izquierda.
+- **Fluidez**: en la mesa de 50 no se calculan sombras; hay una redonda ya hecha y los platos se reducen fuera del hilo principal mientras se ven los servicios. Medido con el procesador ×6 más lento: el peor fotograma pasó de 892 a 36 ms.
+- **Los menús son ejemplos** y la pantalla lo dice («Son ejemplos: el tuyo se diseña desde cero»). «2 a 50 personas», «48 horas» y «toda Cataluña» son promesas del dueño: si cambian, se cambian en los tres idiomas.
+- **Pruebas**: `pruebas/lpc.mjs pc|m|t [idioma]` (uso real), `pruebas/inspector.mjs W H idioma x lpc`, `pruebas/roto-lpc.mjs`, `pruebas/fluido-lpc.mjs`. En la consola: `ggLp(u)`, `ggLpA`.

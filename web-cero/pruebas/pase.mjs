@@ -1,7 +1,7 @@
 // El Pase: tocar piezas de verdad, seguir, volver y botones. uso: pase.mjs pc|m [idioma]
 import {createRequire} from 'node:module'; const pp=createRequire('/home/user/gastrogoan/')('puppeteer-core');
 const m=process.argv[2]==='m',L=process.argv[3]||'es';const b=await (pp.default||pp).launch({executablePath:'/opt/pw-browsers/chromium-1194/chrome-linux/chrome',args:['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'],headless:true});
-const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));p.on('requestfailed',r=>console.log('FALLA',r.url().slice(-60)));await p.setViewport(m?{width:390,height:780,isMobile:true,hasTouch:true}:{width:1100,height:620});await p.goto('http://localhost:8950/web-cero/'+(L==='es'?'':L+'/'));
+const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));p.on('requestfailed',r=>console.log('FALLA',r.url().slice(-60)));await p.setViewport(m?{width:390,height:780,isMobile:true,hasTouch:true}:{width:1100,height:620});await p.goto(`http://localhost:${process.env.PUERTO||8950}/web-cero/`+(L==='es'?'':L+'/'));
 const z=t=>new Promise(r=>setTimeout(r,t)),fin=()=>p.waitForFunction("document.getElementById('logo').style.pointerEvents==='auto'",{timeout:40000});await fin();await z(500);
 const h=await p.$$('.hueco');if(m)await h[3].tap();else await h[3].click();await p.waitForFunction("!document.getElementById('pel').hidden",{timeout:40000});await p.waitForFunction('ggPaL()');await p.waitForFunction('ggPeli.t>.3',{timeout:20000});const o=[];
 o.push('arranca sola '+await p.evaluate(()=>ggPeli.on));
