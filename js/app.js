@@ -7714,6 +7714,8 @@ function plan360SaveContractFields(){
 }
 function plan360SignContract(){
   if(plan360SoloLecturaAviso()) return;   // servicio terminado: solo se mira
+  // Firmar obliga al negocio: solo desde la sesión del propietario, como el contrato de mantenimiento. Un encargado que ha entrado en Gestión con el PIN no puede.
+  if(!plan360EsOwner()){ showToast(gl({es:'Solo el propietario puede firmar el contrato. Entra por «Acceso propietario».', ca:'Només el propietari pot signar el contracte. Entra per «Accés propietari».', en:'Only the owner can sign the contract. Sign in through “Owner access”.'})); return; }
   const c = DB.business.plan360Contract || {};
   if(!c.precio || !c.formaPago){ showToast(t('plan360.signBlockedNoPrice')); return; }
   if(!plan360CoachDatos()){ showToast(gl({es:'Tu coach completará sus datos antes de la firma.', ca:'El teu coach completarà les seves dades abans de la signatura.', en:'Your coach will complete their details before signing.'})); return; }
@@ -9755,20 +9757,137 @@ function handleRestoreBackupFile(file){
   reader.onerror = () => showToast(t('msg.restoreInvalidFile'));
   reader.readAsText(file);
 }
+/* ═══ RESTAURAR UNA COPIA (rehecho el 25/12) ═══
+   QUÉ PASABA: se cambiaba solo lo guardado en ESTE aparato y se recargaba. Al reconectar, la nube —que seguía con los datos estropeados— ganaba ficha a ficha, y las
+   lápidas volvían a borrar lo borrado: de tres clientes borrados, un precio roto y un ajuste cambiado no se recuperaba NADA, sin ningún aviso. Con el negocio en la nube
+   (todos) la copia no servía. Reproducido con dos aparatos y Firebase: test/emulador/recuperar-borrado.mjs.
+   QUÉ HACE AHORA: restaurar es un cambio más de este aparato, hecho sobre lo que hay, y se sube como cualquier otro: llega a todos.
+   · FICHAS (platos, ingredientes, cartas, proveedores, clientes, equipo, mesas, stock, ajustes): vuelven a como estaban en la copia. Lo creado después se conserva.
+   · MOVIMIENTOS (ventas, cierres, reservas, pedidos, gastos, fichajes, vales…): manda lo de AHORA y solo se añade lo que falte. Una copia de ayer no puede borrar las
+     ventas de hoy, descobrar un vale ni resucitar una mesa ya pagada.
+   · No se tocan: licencia, PIN, claves y conexión con la nube, Plan 360º, meses cerrados, el dinero de los repartidores, ni las bajas de publicidad y datos borrados (RGPD). */
+const COPIA_FICHAS = new Set(['ingredients', 'recipes', 'fichas', 'menuItems', 'cartas', 'menus', 'elaboraciones', 'providers', 'tables', 'employees', 'clients', 'promos', 'horariosFijos', 'cleaningTasks']);
+const COPIA_NO_TOCAR = new Set(['license', 'borrados', 'tpvOrders', 'pedidosMesaQr', 'pagosTarjetaEsperados', 'unmatchedOnlinePayments', 'paymentAmountMismatches', 'waitlist', 'chatMessages', 'chatPinned',
+  'trash', 'pushSubscriptions', 'shiftHandoffNotes', 'plan360LibroPdf', 'plan360Pruebas']);
+const COPIA_NEGOCIO_NO_TOCAR = /^(ownFirebase|firebase|ventasPorMes|archivadoHasta|pin$|pinSet$|fiscalFijado|verifactu|stripe|pagoOnlineActivo|publicId|publicSlug|reqPriv|repartoMonederos|plan360|lastSeen|lastBackupAt|backupAvisoDia|netlifySetupDone|extConnPromptSeen|tourSeen|categoryIconHintSeen|zonaHoraria)/;
+// Lo que de una ficha es de AHORA aunque la ficha vuelva a la copia.
+const COPIA_CAMPOS_DE_AHORA = {employees: ['pin', 'pinChanged', 'active', 'canUnlockEdit'], clients: ['points', 'noShows', 'marketingConsent', 'ultimoContacto'], tables: ['qrToken', 'qrAlias'], promos: ['usedDates']};
+function copiaNegocioSinUsar(d){ return !['sales', 'clients', 'recipes', 'employees', 'cartas', 'reservations'].some(k => (d[k] || []).length); }
+// Devuelve {db, resumen} sin tocar lo que recibe.
+function copiaFundir(actual, copia){
+  const A = JSON.parse(JSON.stringify(actual)), C = JSON.parse(JSON.stringify(copia));
+  const r = {vuelven: 0, cambian: 0, siguen: 0}, esObj = x => !!x && typeof x === 'object' && !Array.isArray(x), lista = x => Array.isArray(x) ? x.filter(y => y != null) : [];
+  const ids = l => new Map(lista(l).filter(x => x.id != null).map(x => [String(x.id), x])), conIds = l => { const p = lista(l)[0]; return esObj(p) && p.id != null; };
+  const borrados = new Set(lista(A.clients).filter(c => c.erasedAt).map(c => String(c.id)));   // pidieron que se borraran sus datos: no vuelven
+  const fichas = (key, a, c) => {
+    const deA = ids(a), deC = ids(c);
+    const out = lista(c).map(x => {
+      const y = deA.get(String(x.id));
+      if(!y){ r.vuelven++; return x; }
+      if(y.erasedAt) return y;
+      const z = Object.assign({}, x);
+      (COPIA_CAMPOS_DE_AHORA[key] || []).forEach(k => { if(y[k] !== undefined) z[k] = y[k]; });
+      if(canonicalStringify(z) !== canonicalStringify(y)) r.cambian++;
+      return z;
+    });
+    return out.concat(lista(a).filter(x => !deC.has(String(x.id))));
+  };
+  const movimientos = (key, a, c) => {
+    const deA = ids(a), deC = ids(c), hasta = (A.business || {}).archivadoHasta;
+    if(['sales', 'reservations', 'fichajes', 'purchaseOrders', 'cashClosures'].includes(key)) r.siguen += lista(a).filter(x => !deC.has(String(x.id))).length;
+    const faltan = lista(c).filter(x => x.id != null && !deA.has(String(x.id)) && !borrados.has(String(x.clientId))
+      && !(hasta && ['sales', 'reservations', 'cashClosures', 'purchaseOrders'].includes(key) && (x.date || x.fecha || '9') < hasta)   // archivado a propósito
+      && !(key === 'giftVouchers' && lapidaVigente(A.borrados || {}, key + ':' + x.id)));                                          // un vale anulado es dinero: no vuelve
+    r.vuelven += faltan.length;
+    return lista(a).concat(faltan);
+  };
+  const nombres = (a, c) => [...new Set(lista(c).concat(lista(a)))];
+  const objeto = (a, c, deFicha, deAhora) => {
+    const o = Object.assign({}, a);
+    Object.keys(c).forEach(k => {
+      if(deAhora.includes(k) && a[k] !== undefined) return;
+      if(deFicha.includes(k)) o[k] = fichas(k, a[k], c[k]);
+      else if(conIds(c[k]) || conIds(a[k])) o[k] = movimientos(k, a[k], c[k]);
+      else o[k] = c[k];
+    });
+    return o;
+  };
+  const negocio = (a, c) => {
+    const o = Object.assign({}, a, c);
+    Object.keys(o).forEach(k => { if(COPIA_NEGOCIO_NO_TOCAR.test(k) && !(k.startsWith('pin') && !a.pinSet)){ if(k in a) o[k] = a[k]; else if(!vacio) delete o[k]; } });
+    ['deliveryPlatforms', 'ownCouriers'].forEach(k => { if(conIds(a[k])){ const deC = ids(c[k]); o[k] = lista(c[k]).concat(lista(a[k]).filter(x => !deC.has(String(x.id)))); } });
+    o.facturaCounter = Math.max(Number(a.facturaCounter) || 0, Number(c.facturaCounter) || 0);
+    // Códigos promocionales: los usos gastados no se devuelven y los creados después (también los vales de compensación) se quedan.
+    const deA = lista((a.pedidos || {}).codigos), deC = lista((c.pedidos || {}).codigos);
+    if(deA.length || deC.length){
+      deC.forEach(x => { const y = deA.find(z => z.codigo === x.codigo); if(y && (Number(y.usados) || 0) > (Number(x.usados) || 0)) x.usados = y.usados; });
+      o.pedidos = Object.assign({}, o.pedidos, {codigos: deC.concat(deA.filter(y => !deC.some(x => x.codigo === y.codigo)))});
+    }
+    return o;
+  };
+  const vacio = copiaNegocioSinUsar(A);
+  if(vacio){   // negocio recién dado de alta: la copia entera (sin su licencia ni su nube), y fuera los ingredientes de muestra
+    const db = Object.assign({}, A, C); if(A.license) db.license = A.license; else delete db.license;
+    db.business = negocio(A.business || {}, C.business || {}); r.vuelven = [...COPIA_FICHAS].reduce((n, k) => n + lista(C[k]).length, 0);
+    db.nextId = Math.max(Number(A.nextId) || 1, Number(C.nextId) || 1);
+    return {db, resumen: r};
+  }
+  const db = Object.assign({}, A);
+  Object.keys(C).forEach(k => {
+    const a = A[k], c = C[k];
+    if(COPIA_NO_TOCAR.has(k) || c == null) return;
+    if(k === 'business') db[k] = negocio(a || {}, c);
+    else if(k === 'ge') db[k] = objeto(a || {}, c, ['fijos'], ['fijosLog', 'cierres', 'cierresTs', 'bajasCierre']);
+    else if(k === 'limpieza') db[k] = objeto(a || {}, c, ['tareas', 'mantenimiento'], ['checks', 'checksMes']);
+    else if(k === 'idr') db[k] = objeto(a || {}, c, ['creaciones', 'carpetas'], []);
+    else if(k === 'nextId') db[k] = Math.max(Number(a) || 1, Number(c) || 1);
+    else if(COPIA_FICHAS.has(k)) db[k] = fichas(k, a, c);
+    else if(Array.isArray(c)) db[k] = (conIds(c) || conIds(a)) ? movimientos(k, a, c) : nombres(a, c);
+    else if(k === 'categoryIcons') db[k] = {recipe: Object.assign({}, (a || {}).recipe, c.recipe), ingredient: Object.assign({}, (a || {}).ingredient, c.ingredient)};
+    else if(esObj(c)) db[k] = Object.assign({}, a, c);
+    else db[k] = c;
+  });
+  // Al borrar un cliente, sus ventas y reservas se quedan sin dueño: si el cliente vuelve, recupera las suyas.
+  const antes = ids(A.clients);
+  ['sales', 'reservations'].forEach(k => { const deC = ids(C[k]); lista(db[k]).forEach(x => { const y = deC.get(String(x.id)); if(x.clientId == null && y && y.clientId != null && !antes.has(String(y.clientId)) && !borrados.has(String(y.clientId))) x.clientId = y.clientId; }); });
+  return {db, resumen: r};
+}
+// ¿De cuándo es? El archivo no lo dice: lo último que se apuntó en él.
+function copiaFecha(c){
+  let m = '';
+  ['sales', 'auditLog', 'reservations', 'fichajes', 'tpvOrders'].forEach(k => (c[k] || []).forEach(x => { const f = x && (typeof x.ts === 'number' ? new Date(x.ts).toISOString() : (x.createdAt || x.ts || x.entrada)); if(typeof f === 'string' && /^\d{4}-\d\d-\d\dT/.test(f) && f > m) m = f; }));
+  return m;
+}
 function openConfirmRestoreBackupModal(parsed){
   const currentName = (DB.business && DB.business.name) || t('bs.defaultBusinessName');
   const backupName = (parsed.business && parsed.business.name) || '—';
   const backupSales = (parsed.sales||[]).length;
+  const deOtro = parsed.license && parsed.license.tenantId && DB.license && DB.license.tenantId && parsed.license.tenantId !== DB.license.tenantId;
+  // Las ventas de otro local mezcladas con las de este no se podrían separar después (libros, IVA, cierres). Solo se admite en un negocio aún sin usar (licencia nueva).
+  if(deOtro && !copiaNegocioSinUsar(DB)){
+    alertModal(gl({es:'Esta copia es de otro negocio («' + backupName + '»). Aquí se mezclarían sus ventas con las de «' + currentName + '». Entra en ese negocio y restáurala allí.',
+      ca:'Aquesta còpia és d\'un altre negoci («' + backupName + '»). Aquí es barrejarien les seves vendes amb les de «' + currentName + '». Entra en aquell negoci i restaura-la allà.',
+      en:'This backup belongs to another business (“' + backupName + '”). Restoring it here would mix its sales with those of “' + currentName + '”. Open that business and restore it there.'}));
+    return;
+  }
+  const res = copiaFundir(DB, parsed).resumen, fecha = copiaFecha(parsed);
+  const cuenta = (n, es, ca, en) => `<li><strong>${n}</strong> ${escapeHtml(gl({es, ca, en}))}</li>`;
   openModal(`
     <div class="modal-header">
       <h3><i class="ti ti-alert-triangle" style="color:var(--red)"></i> ${t('mn.data.restoreBackup')}</h3>
       <button class="modal-close" onclick="closeModal()">&times;</button>
     </div>
+    <p style="font-size:13px;margin-bottom:4px">${t('mn.data.restoreBackupOf')}: <strong>${escapeHtml(backupName)}</strong>${fecha ? ' · ' + escapeHtml(gl({es:'hasta el ', ca:'fins al ', en:'up to '}) + new Date(fecha).toLocaleString(localeActual(), {dateStyle:'medium', timeStyle:'short'})) : ''}</p>
+    <p style="font-size:13px;margin-bottom:10px">${t('mn.data.restoreBackupSalesCount').replace('${n}', backupSales)}</p>
+    <ul id="restore-resumen" style="font-size:13.5px;margin:0 0 12px 18px;padding:0;line-height:1.6">
+      ${cuenta(res.vuelven, 'fichas o apuntes que ya no están y vuelven', 'fitxes o apunts que ja no hi són i tornen', 'records that are gone and come back')}
+      ${cuenta(res.cambian, 'fichas que vuelven a como estaban en la copia', 'fitxes que tornen a com estaven a la còpia', 'records that go back to how they were in the backup')}
+      ${cuenta(res.siguen, 'ventas, reservas, pedidos, cierres y fichajes posteriores que se conservan', 'vendes, reserves, comandes, tancaments i fitxatges posteriors que es conserven', 'later sales, bookings, orders, closings and clock-ins that are kept')}
+    </ul>
     <div class="manual-warning" style="margin-bottom:12px"><i class="ti ti-alert-triangle"></i>${t('msg.restoreWarning')}</div>
-    <p style="font-size:13px;margin-bottom:4px">${t('mn.data.restoreBackupOf')}: <strong>${escapeHtml(backupName)}</strong></p>
-    <p style="font-size:13px;margin-bottom:14px">${t('mn.data.restoreBackupSalesCount').replace('${n}', backupSales)}</p>
+    <button type="button" class="btn btn-sm" style="margin-bottom:14px" onclick="downloadFullBackup()"><i class="ti ti-download"></i> ${escapeHtml(gl({es:'Descargar antes cómo está ahora', ca:'Descarregar abans com està ara', en:'Download the current state first'}))}</button>
     <div class="field">
-      <label>${t('msg.restoreTypeToConfirm').replace('${name}', currentName)}</label>
+      <label for="restore-confirm-name">${escapeHtml(t('msg.restoreTypeToConfirm').replace('${name}', currentName))}</label>
       <input type="text" id="restore-confirm-name" autocomplete="off">
     </div>
     <div class="modal-footer">
@@ -9779,7 +9898,7 @@ function openConfirmRestoreBackupModal(parsed){
   window._pendingRestoreBackup = parsed;
   window._pendingRestoreBackupExpectedName = currentName;
 }
-function confirmRestoreBackup(){
+async function confirmRestoreBackup(){
   const parsed = window._pendingRestoreBackup;
   const expected = window._pendingRestoreBackupExpectedName || '';
   const typed = (document.getElementById('restore-confirm-name').value || '').trim();
@@ -9787,31 +9906,18 @@ function confirmRestoreBackup(){
     showToast(t('gate.removeBusinessNameMismatch'));
     return;
   }
-  // El backup restaurado trae SU mapa de lápidas (DB.borrados), de la fecha
-  // en que se descargó. Sustituirlo sin más borraba de la memoria cualquier
-  // cosa eliminada DESPUÉS de esa fecha: al volver a sincronizar con la
-  // nube, mergeArraysById la resucitaba (sin lápida no hay quien la pare) y
-  // el borrado reaparecía en toda la flota de dispositivos del negocio. Se
-  // fusionan las dos listas de lápidas, quedándose con la fecha más nueva
-  // de cada clave, para no perder ninguna.
-  const lapidasActuales = (DB && DB.borrados) || {};
-  const lapidasBackup = parsed.borrados || {};
-  const lapidasFusionadas = {...lapidasBackup};
-  Object.keys(lapidasActuales).forEach(clave => {
-    if(!lapidasFusionadas[clave] || lapidasActuales[clave] > lapidasFusionadas[clave]) lapidasFusionadas[clave] = lapidasActuales[clave];
-  });
-  parsed.borrados = lapidasFusionadas;
-  // La bandera de las ventas una a una es del negocio, no de la copia: restaurar una copia vieja no la apaga (sería marcha atrás sin querer).
-  if(DB && DB.business && DB.business.ventasPorMes !== undefined){ parsed.business.ventasPorMes = DB.business.ventasPorMes; parsed.business.ventasPorMesDesde = DB.business.ventasPorMesDesde; }
-  olvidarBaseSync();   // la foto de lo sincronizado describe el estado ANTERIOR a la copia (GG-049)
-  idbSet(DB_KEY, parsed).then(() => {
-    delete window._pendingRestoreBackup;
-    delete window._pendingRestoreBackupExpectedName;
-    location.reload();
-  }).catch(e => {
-    console.error('Error restaurando backup', e);
-    showToast(t('msg.restoreInvalidFile'));
-  });
+  delete window._pendingRestoreBackup;
+  delete window._pendingRestoreBackupExpectedName;
+  const {db, resumen} = copiaFundir(DB, parsed);
+  Object.keys(db).forEach(k => { DB[k] = db[k]; });
+  logAudit('edit', gl({es:'Restauró una copia de seguridad: ' + resumen.vuelven + ' vuelven, ' + resumen.cambian + ' cambian', ca:'Va restaurar una còpia de seguretat: ' + resumen.vuelven + ' tornen, ' + resumen.cambian + ' canvien', en:'Restored a backup: ' + resumen.vuelven + ' came back, ' + resumen.cambian + ' changed'}), 'critical');
+  openModal(`<div style="text-align:center;padding:28px 12px"><i class="ti ti-database-import" style="font-size:34px;color:var(--ink)"></i><p style="font-size:15px;font-weight:600;margin:12px 0 4px">${escapeHtml(gl({es:'Restaurando la copia…', ca:'Restaurant la còpia…', en:'Restoring the backup…'}))}</p><p class="muted" style="font-size:13px;margin:0">${escapeHtml(gl({es:'No cierres la app: se está enviando a tus demás aparatos.', ca:'No tanquis l\'app: s\'està enviant als altres aparells.', en:'Keep the app open: it is being sent to your other devices.'}))}</p></div>`);
+  /* Se sube ANTES de recargar: es ahora, con la foto de lo sincronizado en la mano, cuando la nube acepta esto como un cambio de este aparato. Sin red se guarda aquí y
+     sube al volver, igual que cualquier otro cambio. */
+  try{ await saveDB(); }catch(e){ console.error('Error restaurando la copia', e); showToast(t('msg.restoreInvalidFile')); closeModal(); return; }
+  const falta = () => !!(cloudRef && lastSyncedSnapshot && socketConnected) && Object.keys(DB).some(k => k !== 'sales' && lastSyncedSnapshot[k] !== canonicalStringify(DB[k]));
+  for(let i = 0; i < 40 && falta(); i++) await new Promise(ok => setTimeout(ok, 500));
+  location.reload();
 }
 
 // No hay backend para backups automáticos de verdad (eso sería un proyecto

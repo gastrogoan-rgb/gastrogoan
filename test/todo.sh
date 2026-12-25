@@ -421,6 +421,7 @@ lanzar; node test/fichajes-limpieza-fino.mjs > "$SALIDA/fichajes-limpieza-fino.t
 lanzar; node test/turnos-vacaciones-fino.mjs > "$SALIDA/turnos-vacaciones-fino.txt" 2>&1 & PTVAC=$!
 lanzar; node test/reparto-telefono-fino.mjs > "$SALIDA/reparto-telefono-fino.txt" 2>&1 & PRTEL=$!
 lanzar; node test/escribir-con-nube.mjs > "$SALIDA/escribir-con-nube.txt" 2>&1 & PESCNU=$!
+lanzar; node test/restaurar-copia.mjs > "$SALIDA/restaurar-copia.txt" 2>&1 & PRESCO=$!
 lanzar; node test/ventas-coherentes.mjs > "$SALIDA/ventas-coherentes.txt" 2>&1 & PVCOH=$!
 lanzar; node test/cocina-unidades.mjs > "$SALIDA/cocina-unidades.txt" 2>&1 & PCOCU=$!
 lanzar; node test/compras-historico.mjs > "$SALIDA/compras-historico.txt" 2>&1 & PCOMH=$!
@@ -832,6 +833,7 @@ espera $PFICF "Personal y limpieza: turno partido, salida olvidada, propinas de 
 espera $PTVAC "Turnos, vacaciones aprobadas, cambios de turno y nota de traspaso" "$SALIDA/turnos-vacaciones-fino.txt" "Turnos, vacaciones y nota de traspaso, en verde"
 espera $PRTEL "Monedero del repartidor de noche, pedido por teléfono, autopausa y vale de pedido anulado" "$SALIDA/reparto-telefono-fino.txt" "Reparto y pedidos por teléfono, en verde"
 espera $PESCNU "Lo que se está escribiendo no se borra cuando llega un cambio de otro aparato (todas las pantallas)" "$SALIDA/escribir-con-nube.txt" "Escribir con la nube en marcha, en verde"
+espera $PRESCO "Restaurar una copia: vuelve lo borrado y lo roto, y no se toca lo posterior, el PIN ni la nube" "$SALIDA/restaurar-copia.txt" "Restaurar copia, en verde"
 espera $PVCOH "Ventas hoy, margen, camarero, cliente y Panel: la misma cifra, sin anulados ni propina" "$SALIDA/ventas-coherentes.txt" "Ventas coherentes: todos los casos pasaron"
 espera $PTPVU "TPV: añadir y quitar unidades (menús, pagado online, hora feliz, cupo, cocina y raciones)" "$SALIDA/tpv-unidades.txt" "todos los casos de unidades de la comanda pasaron"
 espera $PREMA "Remates de la auditoría: Panel compara lo comparable, formatos, recordatorios, Mi Negocio, comanda legible, contadores de dos aparatos y demo" "$SALIDA/remates-auditoria.txt" "todos los casos pasaron"

@@ -5025,7 +5025,7 @@ const MANUAL_CHAPTERS = [
 <h4>Mantenimiento de datos</h4>
 <ul>
 <li><strong>Descargar copia de seguridad</strong> — Un archivo con todos los datos del negocio. Debajo ves cuándo fue la última; la app te avisa pasados 30 días.</li>
-<li><strong>Restaurar copia de seguridad</strong> — Sustituye <strong>todos</strong> los datos de este dispositivo por los del archivo; te pide escribir el nombre del negocio para confirmar.</li>
+<li><strong>Restaurar copia de seguridad</strong> — Tus fichas (platos, cartas, ingredientes, proveedores, clientes, equipo, stock y ajustes) vuelven a como estaban en el archivo, en todos tus aparatos. Las ventas, cierres, gastos, reservas y fichajes posteriores <strong>se conservan</strong>. Antes de aplicarlo te dice cuántas fichas vuelven y cuántas cambian, y te pide escribir el nombre del negocio.</li>
 <li><strong>Papelera</strong> — Guarda 30 días lo que borras (empleados, clientes, recetas, ingredientes, elaboraciones, reservas, pedidos). <strong>Restaurar</strong> o <strong>Borrar definitivamente</strong>.</li>
 <li><strong>Registro de actividad</strong> — Quién hizo qué y cuándo, con filtro por empleado: sesiones, anulaciones, descuentos, cierres de caja con descuadre, aperturas del cajón, cambios de stock y de precio, reseteos de PIN... Registra <strong>solo a los empleados</strong>, nunca lo que haces tú; lo delicado sale en rojo.</li>
 <li><strong>Avisos del navegador</strong> — <strong>Activar avisos</strong> para recibir mensajes urgentes del chat o un cierre de caja raro, aunque tengas otra pestaña abierta. Solo con el navegador abierto.</li>
@@ -5190,7 +5190,7 @@ const MANUAL_CHAPTERS = [
 <h4>Manteniment de dades</h4>
 <ul>
 <li><strong>Descarregar còpia de seguretat</strong> — Un fitxer amb totes les dades del negoci. A sota veus quan va ser l'última; l'app t'avisa passats 30 dies.</li>
-<li><strong>Restaurar còpia de seguretat</strong> — Substitueix <strong>totes</strong> les dades d'aquest dispositiu per les del fitxer; et demana escriure el nom del negoci per confirmar.</li>
+<li><strong>Restaurar còpia de seguretat</strong> — Les teves fitxes (plats, cartes, ingredients, proveïdors, clients, equip, estoc i ajustos) tornen a com estaven al fitxer, a tots els teus aparells. Les vendes, tancaments, despeses, reserves i fitxatges posteriors <strong>es conserven</strong>. Abans d'aplicar-ho et diu quantes fitxes tornen i quantes canvien, i et demana escriure el nom del negoci.</li>
 <li><strong>Paperera</strong> — Guarda 30 dies el que esborres (empleats, clients, receptes, ingredients, elaboracions, reserves, comandes). <strong>Restaurar</strong> o <strong>Esborrar definitivament</strong>.</li>
 <li><strong>Registre d'activitat</strong> — Qui va fer què i quan, amb filtre per empleat: sessions, anul·lacions, descomptes, tancaments de caixa amb descaix, obertures del calaix, canvis d'estoc i de preu, reinicis de PIN... Registra <strong>només els empleats</strong>, mai el que fas tu; el delicat surt en vermell.</li>
 <li><strong>Avisos del navegador</strong> — <strong>Activar avisos</strong> per rebre missatges urgents del xat o un tancament de caixa estrany, encara que tinguis una altra pestanya oberta. Només amb el navegador obert.</li>
@@ -5355,7 +5355,7 @@ const MANUAL_CHAPTERS = [
 <h4>Data maintenance</h4>
 <ul>
 <li><strong>Download backup</strong> — A file with all the business's data. Below you see when the last one was; the app warns you after 30 days.</li>
-<li><strong>Restore backup</strong> — Replaces <strong>all</strong> the data on this device with the file's; it asks you to type the business name to confirm.</li>
+<li><strong>Restore backup</strong> — Your records (dishes, menus, ingredients, suppliers, customers, team, stock and settings) go back to how they were in the file, on all your devices. Later sales, closings, expenses, bookings and clock-ins <strong>are kept</strong>. Before applying it, it tells you how many records come back and how many change, and asks you to type the business name.</li>
 <li><strong>Recycle bin</strong> — Keeps what you delete for 30 days (employees, customers, recipes, ingredients, preparations, reservations, orders). <strong>Restore</strong> or <strong>Delete permanently</strong>.</li>
 <li><strong>Activity log</strong> — Who did what and when, with a filter by employee: sign-ins, voids, discounts, cash closures with a mismatch, drawer openings, stock and price changes, PIN resets... It records <strong>employees only</strong>, never what you do; delicate items show in red.</li>
 <li><strong>Browser notifications</strong> — <strong>Enable notifications</strong> to receive urgent chat messages or an odd cash closure, even with another tab open. Only with the browser open.</li>
@@ -5773,7 +5773,7 @@ const MANUAL_CHAPTERS = [
 <p>Tus datos están en tu aparato y en tu nube, pero una copia tuya es la mejor tranquilidad. En <strong>Mi Negocio → Mantenimiento de datos</strong>:</p>
 <ul>
 <li><strong>Descargar copia de seguridad</strong>: un archivo con todo el negocio. Si pasa tiempo sin hacerla, la app te lo recuerda al entrar (cuando eres propietario) con el botón para descargarla en el momento.</li>
-<li><strong>Restaurar copia de seguridad</strong>: vuelve a cargar un archivo; te dice de qué negocio es y cuántas ventas contiene antes de aplicarlo.</li>
+<li><strong>Restaurar copia de seguridad</strong>: vuelve a cargar un archivo; te dice de qué negocio es, de cuándo, y qué vuelve y qué se conserva antes de aplicarlo.</li>
 <li><strong>Archivar datos antiguos</strong> (<strong>Archivar anterior a</strong> una fecha → <strong>Archivar y descargar</strong>): descarga primero un archivo con ventas, reservas, cierres y pedidos recibidos antiguos y, solo si se ha guardado bien y lo confirmas, los quita de la app para aligerarla. Esos datos <strong>salen de la app</strong>: guarda el archivo y pregunta a tu gestor cuánto tiempo debes conservarlo.</li>
 </ul>
 <p>Además, <strong>Cerrar mes</strong> en Tesorería bloquea las compras y las inversiones de ese mes para que no se cambien tras enviárselas al gestor, y los pedidos a proveedor recibidos no se borran (solo se deshace la recepción).</p>
@@ -5837,7 +5837,7 @@ const MANUAL_CHAPTERS = [
 <p>Les teves dades són al teu aparell i al teu núvol, però una còpia teva és la millor tranquil·litat. A <strong>El Meu Negoci → Manteniment de dades</strong>:</p>
 <ul>
 <li><strong>Descarregar còpia de seguretat</strong>: un arxiu amb tot el negoci. Si passa temps sense fer-la, l'app t'ho recorda en entrar (quan ets propietari) amb el botó per descarregar-la al moment.</li>
-<li><strong>Restaurar còpia de seguretat</strong>: torna a carregar un arxiu; et diu de quin negoci és i quantes vendes conté abans d'aplicar-lo.</li>
+<li><strong>Restaurar còpia de seguretat</strong>: torna a carregar un arxiu; et diu de quin negoci és, de quan, i què torna i què es conserva abans d'aplicar-lo.</li>
 <li><strong>Arxivar dades antigues</strong> (<strong>Arxivar anterior a</strong> una data → <strong>Arxivar i descarregar</strong>): descarrega primer un arxiu amb vendes, reserves, tancaments i comandes rebudes antigues i, només si s'ha desat bé i ho confirmes, les treu de l'app per alleugerir-la. Aquestes dades <strong>surten de l'app</strong>: guarda l'arxiu i pregunta al teu gestor quant de temps l'has de conservar.</li>
 </ul>
 <p>A més, <strong>Tancar mes</strong> a Tresoreria bloqueja les compres i les inversions d'aquell mes perquè no es canviïn després d'enviar-les al gestor, i les comandes a proveïdor rebudes no s'esborren (només es desfà la recepció).</p>
@@ -5901,7 +5901,7 @@ const MANUAL_CHAPTERS = [
 <p>Your data is on your device and in your cloud, but a copy of your own is the best peace of mind. In <strong>My Business → Data maintenance</strong>:</p>
 <ul>
 <li><strong>Download backup</strong>: a file with the whole business. If time passes without one, the app reminds you on entry (when you're the owner) with a button to download it right away.</li>
-<li><strong>Restore backup</strong>: loads a file again; it tells you which business it belongs to and how many sales it contains before applying it.</li>
+<li><strong>Restore backup</strong>: loads a file again; it tells you which business it belongs to, its date, and what comes back and what is kept before applying it.</li>
 <li><strong>Archive old data</strong> (<strong>Archive before</strong> a date → <strong>Archive and download</strong>): first downloads a file with old sales, bookings, cash closings and received orders and, only if it saved properly and you confirm, removes them from the app to lighten it. That data <strong>leaves the app</strong>: keep the file and ask your accountant how long you must keep it.</li>
 </ul>
 <p>In addition, <strong>Close month</strong> in Treasury locks that month's purchases and investments so they can't change after being sent to your accountant, and received supplier orders are never deleted (you can only undo the receipt).</p>
@@ -6054,7 +6054,7 @@ const MANUAL_CHAPTERS = [
 
 <h4>Copias, borrados y datos</h4>
 <p><strong>¿Cómo hago una copia de seguridad?</strong> Mi Negocio → <strong>Mantenimiento de datos</strong> → <strong>Descargar copia de seguridad</strong>. Se guarda un archivo con todos los datos del negocio; guárdalo fuera del dispositivo. La app te lo recuerda si pasan 30 días.</p>
-<p><strong>¿Cómo la recupero?</strong> <strong>Restaurar copia de seguridad</strong> y elegir el archivo. Cuidado: sustituye todos los datos de este dispositivo y te pide escribir el nombre del negocio para confirmar.</p>
+<p><strong>¿Cómo la recupero?</strong> <strong>Restaurar copia de seguridad</strong> y elegir el archivo. Tus fichas y ajustes vuelven a como estaban en la copia, en todos tus aparatos; las ventas, cierres, gastos, reservas y fichajes posteriores se conservan. Si solo has borrado algo suelto, mira antes en la <strong>Papelera</strong>: no hace falta la copia.</p>
 <p><strong>He borrado algo por error</strong>: Mi Negocio → Mantenimiento de datos → <strong>Papelera</strong>. Guarda 30 días lo borrado (empleados, clientes, recetas, ingredientes, elaboraciones, reservas y pedidos) y se recupera con <strong>Restaurar</strong>. Las relaciones ya limpiadas, como los turnos de un empleado, hay que rehacerlas.</p>
 <p><strong>¿Por qué no puedo borrar este registro?</strong></p>
 <ul>
@@ -6205,7 +6205,7 @@ const MANUAL_CHAPTERS = [
 
 <h4>Còpies, esborrats i dades</h4>
 <p><strong>Com faig una còpia de seguretat?</strong> El Meu Negoci → <strong>Manteniment de dades</strong> → <strong>Descarregar còpia de seguretat</strong>. Es desa un fitxer amb totes les dades del negoci; guarda'l fora del dispositiu. L'app te ho recorda si passen 30 dies.</p>
-<p><strong>Com la recupero?</strong> <strong>Restaurar còpia de seguretat</strong> i triar el fitxer. Compte: substitueix totes les dades d'aquest dispositiu i et demana escriure el nom del negoci per confirmar.</p>
+<p><strong>Com la recupero?</strong> <strong>Restaurar còpia de seguretat</strong> i triar el fitxer. Les teves fitxes i ajustos tornen a com estaven a la còpia, a tots els teus aparells; les vendes, tancaments, despeses, reserves i fitxatges posteriors es conserven. Si només has esborrat alguna cosa solta, mira abans a la <strong>Paperera</strong>: no cal la còpia.</p>
 <p><strong>He esborrat alguna cosa per error</strong>: El Meu Negoci → Manteniment de dades → <strong>Paperera</strong>. Guarda 30 dies l'esborrat (empleats, clients, receptes, ingredients, elaboracions, reserves i comandes) i es recupera amb <strong>Restaurar</strong>. Les relacions ja netejades, com els torns d'un empleat, cal refer-les.</p>
 <p><strong>Per què no puc esborrar aquest registre?</strong></p>
 <ul>
@@ -6356,7 +6356,7 @@ const MANUAL_CHAPTERS = [
 
 <h4>Backups, deletions and data</h4>
 <p><strong>How do I make a backup?</strong> My Business → <strong>Data maintenance</strong> → <strong>Download backup</strong>. A file with all the business's data is saved; keep it off the device. The app reminds you after 30 days.</p>
-<p><strong>How do I recover it?</strong> <strong>Restore backup</strong> and choose the file. Careful: it replaces all the data on this device and asks you to type the business name to confirm.</p>
+<p><strong>How do I recover it?</strong> <strong>Restore backup</strong> and choose the file. Your records and settings go back to how they were in the backup, on all your devices; later sales, closings, expenses, bookings and clock-ins are kept. If you only deleted something, check the <strong>Trash</strong> first: you may not need the backup.</p>
 <p><strong>I deleted something by mistake</strong>: My Business → Data maintenance → <strong>Recycle bin</strong>. It keeps what you deleted for 30 days (employees, customers, recipes, ingredients, preparations, reservations and orders) and you recover it with <strong>Restore</strong>. Relationships already cleaned up, such as an employee's shifts, must be redone.</p>
 <p><strong>Why can't I delete this record?</strong></p>
 <ul>

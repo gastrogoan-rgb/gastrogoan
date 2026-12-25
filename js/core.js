@@ -7667,8 +7667,9 @@ const LISTAS_DE_NOMBRES = new Set(['ingredientCategories', 'recipeCategories']);
    · Solo en los bloques donde una resurrección se VE y molesta (el catálogo,
      las fichas, el equipo). Las ventas y las comandas no se borran, se anulan,
      y ponerles lápida solo llenaría el mapa.
-   · Al volver a crear algo con la misma clave, su lápida desaparece — si no,
-     no se podría reutilizar el nombre de una carpeta borrada nunca más.
+   · Al volver a crear algo con la misma clave, su lápida deja de valer (se
+     apunta que ha vuelto, ver lapidaVigente) — si no, no se podría reutilizar
+     el nombre de una carpeta borrada nunca más.
    · Caducan a los 60 días. Un aparato que lleva dos meses sin encenderse
      tiene problemas mayores, y sin caducidad el mapa crece para siempre. */
 const ARRAYS_CON_LAPIDA = new Set([
@@ -7758,17 +7759,29 @@ function claveDeElemento(x){
 function lapidasLeer(){
   return (DB.borrados && typeof DB.borrados === 'object') ? DB.borrados : null;
 }
+/* 25/12, LO RECUPERADO VOLVÍA A DESAPARECER. Al recuperar algo borrado (papelera, copia de seguridad, o volver a crear una carpeta con el mismo nombre) este aparato
+   quitaba su lápida, pero los demás conservaban la suya y las lápidas se SUMAN: el otro volvía a borrarlo a los pocos segundos, y como la entrada de la papelera ya se
+   había gastado, se perdía para siempre. Con dos tablets, la papelera no servía. Quitar una anotación no viaja; anotar sí: ahora se apunta que ha VUELTO, en el mismo
+   mapa y con el mismo formato ({"+clients:7": cuándo}). Vale lo último que pasó: si se borra otra vez, la lápida nueva es posterior y vuelve a mandar.
+   Va dentro de `borrados` a propósito: un aparato sin actualizar no lo entiende, pero lo guarda y lo reenvía. Prueba: test/emulador/recuperar-borrado.mjs. */
+/* Tal como la guarda Firebase, que no admite puntos en una clave: «ge.variables:7» viajaba como «ge_variables:7» y ningún otro aparato la reconocía, así que un gasto,
+   un fijo o una inversión borrados volvían en cuanto conectaba una tablet que aún los tenía. */
+function lapidaClave(key, clave){ return claveSeguraFirebase(key + ':' + clave); }
+function lapidaVigente(mapa, k){ const t = Number(mapa[k]) || 0; return t > 0 && !((Number(mapa['+' + k]) || 0) >= t); }
 function hayLapida(key, clave){
   if(clave == null) return false;
   const mapa = lapidasLeer();
   if(!mapa) return false;
-  const t = mapa[key + ':' + clave];
-  return !!t && (Date.now() - t) < LAPIDA_DIAS * 86400000;
+  const k = lapidaClave(key, clave);
+  return lapidaVigente(mapa, k) && (Date.now() - mapa[k]) < LAPIDA_DIAS * 86400000;
 }
+// «Ha vuelto» y «se ha borrado», siempre un poco después de lo anterior aunque los relojes de los aparatos no vayan iguales.
+function lapidaAnotarVuelta(mapa, k){ mapa['+' + k] = Math.max(Date.now(), (Number(mapa[k]) || 0) + 1); }
+function lapidaAnotarBorrado(mapa, k){ mapa[k] = Math.max(Date.now(), (Number(mapa['+' + k]) || 0) + 1); }
 
 /* Se llama justo ANTES de subir. Compara bloque a bloque lo que se va a
    enviar con lo último enviado: lo que estaba y ya no está, se borró aquí.
-   Y lo que está presente pierde su lápida, que es lo que permite volver a
+   Y lo que está presente anula su lápida, que es lo que permite volver a
    crear una carpeta con un nombre que se borró hace meses. */
 /* Las claves de lo que había en la última foto subida. Se calcula UNA vez por foto: antes se hacía JSON.parse de cada lista en
    cada subida (con fichas que llevan fotos de varios MB, ~0,1 s en un PC y varias veces eso en un móvil, justo al cobrar). */
@@ -7788,10 +7801,11 @@ function anotarLapidas(){
   if(!lastSyncedSnapshot) return false;
   const mapa = lapidasLeer() || {};
   let cambio = false;
+  Object.keys(mapa).forEach(k => { const s = claveSeguraFirebase(k); if(s !== k){ mapa[s] = Math.max(Number(mapa[s]) || 0, Number(mapa[k]) || 0); delete mapa[k]; cambio = true; } });   // las anotadas antes con punto
   ARRAYS_CON_LAPIDA.forEach(key => {
     if(!Array.isArray(DB[key])) return;
     const ahora = new Set(DB[key].map(claveDeElemento).filter(c => c != null));
-    ahora.forEach(c => { if(mapa[key + ':' + c] != null){ delete mapa[key + ':' + c]; cambio = true; } });
+    ahora.forEach(c => { if(lapidaVigente(mapa, lapidaClave(key, c))){ lapidaAnotarVuelta(mapa, lapidaClave(key, c)); cambio = true; } });
     let antes;
     if(key === 'sales' && typeof vnActivo === 'function' && vnActivo()){
       antes = vnIdsParaLapidas();        // con las ventas una a una, «lo que había» es lo que la nube de ventas tiene
@@ -7801,8 +7815,8 @@ function anotarLapidas(){
     }
     if(!antes) return;
     antes.forEach(c => {
-      if(!ahora.has(c) && mapa[key + ':' + c] == null){
-        mapa[key + ':' + c] = Date.now();
+      if(!ahora.has(c) && !lapidaVigente(mapa, lapidaClave(key, c))){
+        lapidaAnotarBorrado(mapa, lapidaClave(key, c));
         cambio = true;
       }
     });
@@ -7816,13 +7830,13 @@ function anotarLapidas(){
       const key = parent + '.' + nestedKey;
       if(!Array.isArray(DB[parent][nestedKey])) return;
       const ahora = new Set(DB[parent][nestedKey].map(claveDeElemento).filter(c => c != null));
-      ahora.forEach(c => { if(mapa[key + ':' + c] != null){ delete mapa[key + ':' + c]; cambio = true; } });
+      ahora.forEach(c => { if(lapidaVigente(mapa, lapidaClave(key, c))){ lapidaAnotarVuelta(mapa, lapidaClave(key, c)); cambio = true; } });
       if(!lastSyncedSnapshot[parent]) return;
       const antesN = clavesPreviasLapida(key, lastSyncedSnapshot[parent], p => p && p[nestedKey]);
       if(!antesN) return;
       antesN.forEach(c => {
-        if(!ahora.has(c) && mapa[key + ':' + c] == null){
-          mapa[key + ':' + c] = Date.now();
+        if(!ahora.has(c) && !lapidaVigente(mapa, lapidaClave(key, c))){
+          lapidaAnotarBorrado(mapa, lapidaClave(key, c));
           cambio = true;
         }
       });
