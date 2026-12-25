@@ -1210,7 +1210,9 @@ function parseRepartidorFieldValue(raw){
 
 function orderTotal(order){
   const bruto = (order.items||[]).reduce((sum, line) => sum + line.price * line.qty, 0), ahorro = roundMoney(tpvNxMAhorro(order) + tpvComboAhorro(order));
-  return (ahorro > 0 ? roundMoney(bruto - ahorro) : bruto) + (order.costeEnvio || 0);
+  // Siempre en céntimos justos (25/12): 9,50 + 3 × 2,35 + 3,10 suma 19,650000000000002, y con un 50 % de descuento el ticket redondeaba 9,825 para un lado y
+  // el IVA (ivaDeTicketPorTipo, que parte de céntimos) para el otro: base + IVA no eran lo cobrado por un céntimo.
+  return roundMoney(bruto - ahorro + (order.costeEnvio || 0));
 }
 
 /* ───────── PROMOCIÓN «LLEVA N, PAGA M» (2×1, 3×2…), 18/12 — SOLO en el TPV (no se publica a la web) ─────────

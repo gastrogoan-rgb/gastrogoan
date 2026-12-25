@@ -178,7 +178,7 @@ function clTarjetaHtml(c, st){
     <div class="cl-card-cab">
       <span class="pr-av" style="--c:${c.erasedAt ? '#9A9A92' : '#8A7440'}">${escapeHtml(prIniciales(c.name))}</span>
       <div class="cl-card-nom"><b>${escapeHtml(c.name)}</b>
-        <small>${st.lastDate ? escapeHtml(t('label.daysAgo').replace('${n}', st.recency)) : escapeHtml(gl({es:'Sin visitas todavía', ca:'Sense visites encara', en:'No visits yet'}))}${st.visitas30d ? ' · ' + escapeHtml(gl({es:`${st.visitas30d} ${st.visitas30d === 1 ? 'visita' : 'visitas'} este mes`, ca:`${st.visitas30d} ${st.visitas30d === 1 ? 'visita' : 'visites'} aquest mes`, en:`${st.visitas30d} ${st.visitas30d === 1 ? 'visit' : 'visits'} this month`})) : ''}</small></div>
+        <small>${st.lastDate ? escapeHtml(haceDias(st.recency)) : escapeHtml(gl({es:'Sin visitas todavía', ca:'Sense visites encara', en:'No visits yet'}))}${st.visitas30d ? ' · ' + escapeHtml(gl({es:`${st.visitas30d} ${st.visitas30d === 1 ? 'visita' : 'visitas'} este mes`, ca:`${st.visitas30d} ${st.visitas30d === 1 ? 'visita' : 'visites'} aquest mes`, en:`${st.visitas30d} ${st.visitas30d === 1 ? 'visit' : 'visits'} this month`})) : ''}</small></div>
     </div>
     ${etiquetas ? `<div class="pm-ets">${etiquetas}</div>` : ''}
     <div class="cl-puntos" title="${escapeHtml(t('label.loyaltyPoints'))}"><div class="nv-barra" role="progressbar" aria-valuenow="${puntos}" aria-valuemin="0" aria-valuemax="10" aria-label="${escapeHtml(t('label.loyaltyPoints'))}"><span style="width:${pct}%"></span></div><b>${puntos}/10</b></div>
@@ -394,7 +394,7 @@ function renderClienteHistorial(){
       {et: t('label.visitsYear'), v: st.visitasYear, sub: escapeHtml(t('label.visits30d') + ': ' + st.visitas30d)},
       {et: t('label.totalYear'), v: fmtMoney(st.totalYear)},
       {et: t('label.avgTicket'), v: fmtMoney(st.ticketMedio)},
-      {et: t('label.lastVisit'), v: st.lastDate ? `<small>${escapeHtml(fechaLegibleCorta(st.lastDate))}</small>` : '—', sub: st.recency !== null ? escapeHtml(t('label.daysAgo').replace('${n}', st.recency)) : ''},
+      {et: t('label.lastVisit'), v: st.lastDate ? `<small>${escapeHtml(fechaLegibleCorta(st.lastDate))}</small>` : '—', sub: st.recency !== null ? escapeHtml(haceDias(st.recency)) : ''},
     ])}
     <div class="cl-chips" role="group">${filtros.map(([k, et, n]) => `<button type="button" class="btn btn-sm btn-fino${clienteHistTipo === k ? ' is-on' : ''}" aria-pressed="${clienteHistTipo === k}" onclick="clHistTipo('${k}')">${escapeHtml(et)} <b>${n}</b></button>`).join('')}</div>
     ${vis.length ? `<ul class="cl-lista-ev">${vis.map(fila).join('')}</ul>${ev.length > vis.length ? `<div class="pm-ver-mas"><button type="button" class="btn btn-sm btn-fino" onclick="clHistMas()">${escapeHtml(gl({es:`Ver ${Math.min(40, ev.length - vis.length)} más`, ca:`Veure'n ${Math.min(40, ev.length - vis.length)} més`, en:`Show ${Math.min(40, ev.length - vis.length)} more`}))}</button></div>` : ''}`

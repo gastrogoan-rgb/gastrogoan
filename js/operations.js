@@ -33,7 +33,7 @@ function getCashClosurePeriod(){
   const last = todaysClosures[todaysClosures.length-1] || null;
   let desde = last ? new Date(last.hasta) : new Date(today+'T00:00:00');
   // Con ventas de ayer sin cerrar (GG-022) el periodo arranca en la primera de ellas, para que lo que se enseña diga la verdad.
-  const ayer = diaAnteriorStr(today);
+  const ayer = diaDeCajaAnterior(today);
   (DB.sales || []).forEach(s => { if(s.date === ayer && !s.cierreId && s.status !== 'anulada' && !esVentaPlataformaManual(s) && s.createdAt){ const c = new Date(s.createdAt); if(c < desde) desde = c; } });
   const hasta = new Date();
   return {desde, hasta, lastClosure: last};
@@ -51,8 +51,9 @@ function getSalesForClosure(){
   const today = todayStr();
   /* GG-022: un local que cierra pasada la medianoche (o que olvidó cerrar ayer) tiene ventas de AYER sin arqueo: con `date === hoy`
      no entraban en NINGÚN cierre y el efectivo del cajón no cuadraba. Entran las de ayer que sigan sin cierreId (solo ayer: una venta
-     antigua sin marca de cierre es de antes de que existiera, no se arrastra para siempre). */
-  const ayer = diaAnteriorStr(today);
+     antigua sin marca de cierre es de antes de que existiera, no se arrastra para siempre).
+     25/12: «ayer» es el último día que se VENDIÓ, no el del calendario (diaDeCajaAnterior). */
+  const ayer = diaDeCajaAnterior(today);
   return DB.sales.filter(s => {
     if(s.status === 'anulada') return false;
     if(s.date !== today && s.date !== ayer) return false;
@@ -63,6 +64,24 @@ function getSalesForClosure(){
 function diaAnteriorStr(fechaStr){
   const d = new Date(fechaStr + 'T12:00:00'); d.setDate(d.getDate() - 1);
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+/* El día de caja anterior: el último en que se vendió algo, hasta una semana atrás. Con el «ayer» del calendario, un cierre olvidado el domingo en un
+   local que descansa el lunes ya no se podía hacer: el martes las ventas del domingo no entraban en NINGÚN arqueo y el cajón no cuadraba (25/12). */
+function diaDeCajaAnterior(hoy){
+  const ayer = diaAnteriorStr(hoy);
+  let tope = hoy, ultimo = '';
+  for(let i = 0; i < 7; i++) tope = diaAnteriorStr(tope);
+  (DB.sales || []).forEach(s => {
+    if(s.date && s.date < hoy && s.date >= tope && s.date > ultimo && s.status !== 'anulada' && !esVentaPlataformaManual(s)) ultimo = s.date;
+  });
+  return ultimo || ayer;
+}
+/* A qué día pertenece lo que se apunta de Glovo, Uber Eats… en el cierre. Quien cierra a las 00:30 está apuntando el día que acaba de terminar: con la
+   fecha de hoy, esa cifra caía en el día siguiente y la noche siguiente la PISABA la nueva (hay una sola venta por plataforma y día): un día entero de
+   ventas de plataforma desaparecía de Ventas, del IVA y de la Cuenta de Resultados (25/12). Hasta las 6:00 cuenta como la noche anterior. */
+function diaDePlataformasCierre(){
+  const hoy = todayStr();
+  return new Date().getHours() < 6 ? diaAnteriorStr(hoy) : hoy;
 }
 
 /* ============================================================
@@ -151,11 +170,21 @@ function rellenarVentaPlataforma(sale, plat, totalBruto, pedidosN){
 // cierre, para que el arqueo muestre quién dio cada descuento, cuánto y por
 // qué (los importes/porcentajes negativos son descuentos revertidos antes de cobrar).
 function getDiscountsForClosure(){
-  const {desde, hasta, lastClosure} = getCashClosurePeriod();
-  const today = todayStr();
-  return (DB.discountLog||[]).filter(d => {
-    if(d.fecha !== today) return false;
-    if(!d.createdAt) return !lastClosure;
+  return registrosDelCierre(DB.discountLog);
+}
+/* Los descuentos y las anulaciones que tocan a ESTE cierre: los hechos desde el último cierre (o desde que empezó el día de caja que se está cerrando).
+   Antes se pedía `fecha === hoy`: al cerrar a las 00:30, las ventas de la noche entraban (GG-022) pero sus descuentos y anulaciones no, ni esa noche ni
+   nunca, y el aviso de «muchos descuentos del mismo responsable» se quedaba ciego justo en los locales que cierran tarde (25/12). */
+function registrosDelCierre(lista){
+  const {hasta, lastClosure} = getCashClosurePeriod();
+  const hoy = todayStr(), previo = diaDeCajaAnterior(hoy);
+  const inicioPrevio = new Date(previo + 'T00:00:00');
+  let ultimo = null;
+  (DB.cashClosures || []).forEach(c => { const h = new Date(c.hasta); if(!isNaN(h) && (!ultimo || h > ultimo)) ultimo = h; });
+  const quedaAlgoDelPrevio = getSalesForClosure().some(s => s.date === previo);
+  const desde = ultimo && ultimo >= inicioPrevio ? ultimo : quedaAlgoDelPrevio ? inicioPrevio : new Date(hoy + 'T00:00:00');
+  return (lista || []).filter(d => {
+    if(!d.createdAt) return d.fecha === hoy && !lastClosure;
     const dt = new Date(d.createdAt);
     return dt > desde && dt <= hasta;
   });
@@ -165,14 +194,7 @@ function getDiscountsForClosure(){
 // los descuentos, es lo que hace falta para cuadrar de verdad un turno
 // (ventas frente a lo descontado y lo anulado/mermado).
 function getVoidsForClosure(){
-  const {desde, hasta, lastClosure} = getCashClosurePeriod();
-  const today = todayStr();
-  return (DB.voidLog||[]).filter(v => {
-    if(v.fecha !== today) return false;
-    if(!v.createdAt) return !lastClosure;
-    const dt = new Date(v.createdAt);
-    return dt > desde && dt <= hasta;
-  });
+  return registrosDelCierre(DB.voidLog);
 }
 
 function computeClosureTotals(sales){
@@ -274,7 +296,7 @@ function openCashClosureModal(){
    (y liquida al local descontando su comisión), no efectivo ni tarjeta del local. Una fila por plataforma
    activa: ventas del día con IVA, nº de pedidos (opcional) y, debajo, lo que la app calcula con ello. */
 function cierrePlataformasHtml(platforms){
-  const hoy = todayStr();
+  const hoy = diaDePlataformasCierre(), esDeAnoche = hoy !== todayStr();
   const filas = platforms.map(p => {
     const ex = ventaPlataformaDelDia(p.id, hoy);
     const bloqueada = !!ex && !editUnlocked;   // corregir lo ya apuntado = tocar una venta registrada: solo propietario / con edición
@@ -300,12 +322,13 @@ function cierrePlataformasHtml(platforms){
   return `
     <h3 class="clp-tit"><i class="ti ti-moped"></i> ${t('title.platformSalesThisPeriod')}</h3>
     <p class="txt-xs clp-hint">${t('closure.platformSalesHint')}</p>
+    ${esDeAnoche ? `<p class="txt-xs clp-ya"><i class="ti ti-moon"></i> ${escapeHtml(gl({es:'Se apunta en el ', ca:'S\'apunta al ', en:'Recorded for '}) + fechaParaCliente(hoy) + gl({es:': el día que acaba de terminar.', ca:': el dia que acaba de passar.', en:': the day that has just ended.'}))}</p>` : ''}
     ${filas}
     <div class="clp-total"><span>${gl({es:'Cobrado por las plataformas, no entra en caja', ca:'Cobrat per les plataformes, no entra a caixa', en:'Collected by the platforms, not in the till'})}</span><b id="closure-platform-total">${fmtMoney(0)}</b></div>`;
 }
 // Recalcula al teclear lo que saldrá de cada plataforma (IVA de la venta, comisión y neto) sin repintar la ventana.
 function cierrePlataformasPreview(){
-  const hoy = todayStr();
+  const hoy = diaDePlataformasCierre();
   let total = 0;
   plataformasActivasCierre().forEach(p => {
     const inp = document.getElementById(`closure-platform-${p.id}`);
@@ -432,7 +455,7 @@ function detectClosureWarnings(diferencia, discounts, voids){
 // Apunta (o corrige) la venta del día de UNA plataforma. Ver el bloque «VENTAS DE PLATAFORMAS APUNTADAS A MANO»
 // más arriba para el porqué de cada decisión. Devuelve {sale, nueva}.
 function registerPlatformSettlementSale(plat, totalBruto, closureHasta, pedidosN){
-  const hoy = todayStr();
+  const hoy = diaDePlataformasCierre();
   const ex = ventaPlataformaDelDia(plat.id, hoy);
   if(ex){
     // Corregir en el sitio, no duplicar: si el cierre se reabre o se hace el segundo del día, la cifra se SUSTITUYE.
@@ -556,7 +579,7 @@ function performCashClosureConCandado(lock){
     const amount = leerImporteCierre(input.value);
     const nEl = document.getElementById(`closure-platform-n-${p.id}`);
     const n = nEl ? (parseInt(String(nEl.value).trim(), 10) || 0) : 0;
-    const ex = ventaPlataformaDelDia(p.id, todayStr());
+    const ex = ventaPlataformaDelDia(p.id, diaDePlataformasCierre());
     if(amount == null || amount <= 0){
       // Vacío o 0 sobre algo ya apuntado = no tocarlo (para anular está «Anular lo apuntado»); solo cambian los pedidos.
       if(ex && nEl && n !== (ex.pedidosN || 0) && editUnlocked) platOps.push({p, amount: ex.total, n});
@@ -575,7 +598,7 @@ function performCashClosureConCandado(lock){
   // Foto de TODO lo que las plataformas tienen apuntado hoy (lo de este cierre y lo de un cierre anterior del día).
   const platformSales = [];
   (DB.business.deliveryPlatforms || []).forEach(p => {
-    const s = ventaPlataformaDelDia(p.id, todayStr());
+    const s = ventaPlataformaDelDia(p.id, diaDePlataformasCierre());
     if(s) platformSales.push({platformId: p.id, saleId: s.id, nombre: p.nombre, total: s.total, comision: s.comisionPlataforma, pedidos: s.pedidosN || 0, facturaReal: !!p.facturaReal, isp: !!p.isp, ivaVentaPct: s.ivaVentaPct});
   });
 
@@ -2738,7 +2761,7 @@ function sendPedidoEmail(order){
   const prov = getProviderByName(o.supplier);
   const to = prov && prov.email ? prov.email : '';
   if(!to){ showToast(t('msg.supplierMissingEmail')); return; }
-  const subject = encodeURIComponent(t('msg.supplierOrderSubject').replace('${supplier}', o.supplier).replace('${date}', o.date));
+  const subject = encodeURIComponent(t('msg.supplierOrderSubject').replace('${supplier}', o.supplier).replace('${date}', fechaLegibleCorta(o.date)));
   const body = encodeURIComponent(pedidoTexto(o));
   window.location.href = 'mailto:'+to+'?subject='+subject+'&body='+body;
   markPedidoSentIfDraft(o);
@@ -3287,7 +3310,7 @@ async function buildNewPedido(estado){
   const items = orderModalLines.filter(l => l.cantidad > 0).map(l => ({...l}));
   if(!items.length){ showToast(t('msg.addAtLeastOneItem')); return null; }
   const pending = pendingOrderForSupplier(orderModalSupplier);
-  if(pending && !(await confirmModal(t('msg.confirmPendingOrderExists').replace('${date}', pending.date).replace('${status}', pedidoEstadoLabel(pending.estado))))) return null;
+  if(pending && !(await confirmModal(t('msg.confirmPendingOrderExists').replace('${date}', fechaLegibleCorta(pending.date)).replace('${status}', pedidoEstadoLabel(pending.estado))))) return null;
   const finalEstado = estado || 'ENVIADO';
   const notasEl = document.getElementById('order-notas');
   const order = {id: genId(), supplier: orderModalSupplier, date, estado: finalEstado, items, notas: notasEl ? notasEl.value.trim() : '', recepcion:null, comprobacion:'', area: currentArea()};

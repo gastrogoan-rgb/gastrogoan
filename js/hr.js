@@ -6179,7 +6179,7 @@ function prAtencionHtml(pulse){
     const to = DB.employees.find(e=>e.id===r.toEmployeeId);
     const turno = (DB.turnos||[]).find(x=>x.id===r.fromTurnoId);
     filas.push(`<div class="pr-aviso"><i class="ti ti-replace"></i>
-      <div class="pr-aviso-txt">${t('swap.ownerPendingLine').replace('${from}', escapeHtml(from?from.name:'?')).replace('${to}', escapeHtml(to?to.name:'?')).replace('${date}', escapeHtml(turno?turno.fecha:'?'))}</div>
+      <div class="pr-aviso-txt">${t('swap.ownerPendingLine').replace('${from}', escapeHtml(from?from.name:'?')).replace('${to}', escapeHtml(to?to.name:'?')).replace('${date}', escapeHtml(turno?fechaLegibleCorta(turno.fecha):'?'))}</div>
       <div class="pr-aviso-bt"><button type="button" class="btn btn-sm btn-fino is-on" onclick="ownerApproveTurnoSwap(${r.id}, true)">${t('common.accept')}</button><button type="button" class="btn btn-sm btn-fino" onclick="ownerApproveTurnoSwap(${r.id}, false)">${t('common.reject')}</button></div></div>`);
   });
   pulse.vacations.forEach(r => {
@@ -7228,7 +7228,7 @@ function renderIncomingSwapRequestsHtml(employeeId){
         const from = DB.employees.find(x=>x.id===r.fromEmployeeId);
         const turno = (DB.turnos||[]).find(x=>x.id===r.fromTurnoId);
         return `<div class="pr-aviso"><i class="ti ti-replace"></i>
-          <div class="pr-aviso-txt">${t('swap.incomingLine').replace('${name}', escapeHtml(from?from.name:'?')).replace('${date}', escapeHtml(turno?turno.fecha:'?'))}</div>
+          <div class="pr-aviso-txt">${t('swap.incomingLine').replace('${name}', escapeHtml(from?from.name:'?')).replace('${date}', escapeHtml(turno?fechaLegibleCorta(turno.fecha):'?'))}</div>
           <div class="pr-aviso-bt"><button type="button" class="btn btn-sm btn-fino is-on" onclick="respondTurnoSwapRequest(${r.id}, true)">${t('common.accept')}</button><button type="button" class="btn btn-sm btn-fino" onclick="respondTurnoSwapRequest(${r.id}, false)">${t('common.reject')}</button></div>
         </div>`;
       }).join('')}
@@ -7844,18 +7844,6 @@ function doFichaje(employeeId, action){
   }
   saveDB();
   closeModal();
-  // Si este fichaje de entrada venía de la pantalla de bloqueo (fichar para
-  // entrar en Cocina/Sala), retomamos la navegación pendiente en vez de
-  // simplemente refrescar la pestaña de Personal (que puede ni existir
-  // todavía, si aún no se había llegado a entrar en la carpeta).
-  if(action === 'entrada' && typeof fichaGatePendingView !== 'undefined' && fichaGatePendingView){
-    const resumeView = fichaGatePendingView;
-    fichaGatePendingView = null;
-    showToast(descansoWarning || t('msg.clockInRegistered'));
-    navigate(resumeView);
-    showShiftBriefing(employeeId);
-    return;
-  }
   renderHorariosTab();
   showToast(action === 'entrada' ? (descansoWarning || t('msg.clockInRegistered')) : t('msg.clockOutRegistered'));
   if(action === 'entrada') showShiftBriefing(employeeId);

@@ -7019,6 +7019,14 @@ function withDefaults(def, data){
   return data;
 }
 
+/* Firebase devuelve como LISTA un mapa cuyas claves son números seguidos ({"1":…,"2":…} → [null, …, …]): le pasa a `stock` en cuanto los ingredientes
+   tienen ids correlativos. El texto de una lista y el de un mapa no coinciden nunca, así que cada cambio que llegaba parecía traer algo sin subir y
+   este aparato volvía a mandar el stock ENTERO, a ciegas, encima de lo que el otro acabara de vender. Se deja como mapa antes de comparar. */
+function mapaDeNube(def, valor){
+  if(!Array.isArray(valor) || !def || typeof def !== 'object' || Array.isArray(def)) return valor;
+  const o = {}; valor.forEach((x, i) => { if(x != null) o[String(i)] = x; }); return o;
+}
+
 function mergeArraysById(local, remote){
   if(!Array.isArray(local) || !Array.isArray(remote)) return remote;
   /* ⚠️ Fuera los huecos ANTES de nada. Firebase devuelve `null` donde una
@@ -7217,6 +7225,26 @@ function mergeListaTresBandas(local, remote, lastSyncedJson, key){
   return out;
 }
 
+/* El stock de los ingredientes (25/12, auditoría). Hasta ahora usaba mergeStockField a secas: si dos aparatos gastaban el MISMO ingrediente a la vez,
+   se quedaba el valor de uno y lo del otro se perdía. Dos tablets cobrando la misma hamburguesa (2 y 3 unidades) descontaban 2 en vez de 5, y una
+   que había pasado una hora sin wifi borraba, al volver, todo lo que las demás habían gastado de los ingredientes que ella también tocó. El
+   inventario se quedaba siempre por ENCIMA de lo real, que es justo el lado malo. Se suman los dos movimientos desde el último punto en común,
+   igual que ya se hacía con las raciones de los platos (mergeCartaStock). El mínimo y el resto de datos, como siempre: si se tocó aquí, lo de aquí. */
+function mergeStockIngredientes(localStock, remoteStock, lastSyncedStockJson){
+  const merged = mergeStockField(localStock, remoteStock, lastSyncedStockJson);
+  if(!merged || typeof merged !== 'object' || !localStock || !remoteStock || !lastSyncedStockJson) return merged;
+  let base = null; try{ base = JSON.parse(lastSyncedStockJson); }catch(e){}
+  if(!base || typeof base !== 'object') return merged;
+  const num = x => (x && typeof x === 'object' && Number.isFinite(parseFloat(x.qty))) ? parseFloat(x.qty) : null;
+  Object.keys(merged).forEach(id => {
+    const b = num(base[id]), l = num(localStock[id]), n = num(remoteStock[id]);
+    if(b === null || l === null || n === null || l === b || n === b) return;   // solo se movió en un lado: ya está bien
+    const qty = Math.max(0, Math.round((l + n - b) * 1e6) / 1e6);
+    if(merged[id].qty !== qty) merged[id] = Object.assign({}, merged[id], {qty});
+  });
+  return merged;
+}
+
 // DB.stock no es un array (es un mapa {ingredientId: {qty, min}}), así que
 // no lo cubre mergeArraysById/MERGEABLE_ARRAYS: sin esto, dos dispositivos
 // offline ajustando stock de DOS ingredientes distintos a la vez (uno
@@ -7254,6 +7282,11 @@ function mergeStockField(localStock, remoteStock, lastSyncedStockJson){
   return merged;
 }
 
+/* ⚠️ contadorYaEsElDeAqui (25/12, auditoría): las cinco fusiones de contadores de abajo (raciones de platos y menús, elaboraciones, cupo de las
+   promos, puntos del cliente) suman lo gastado aquí y lo gastado allí desde el último punto en común. Pero corren DESPUÉS de
+   preferLocalWhenRemoteStale, que cuando la nube no ha tocado esa fila deja puesta la de AQUÍ, el mismo objeto. Entonces «lo de allí» era otra vez
+   lo de aquí y se descontaba DOS veces: se vendía una ración (10 → 9), llegaba de otro aparato un cambio de OTRO plato y se quedaba en 8; los
+   puntos del cliente subían de dos en dos y el cupo de la promo se gastaba al doble. Si la fila que ganó es la de aquí, ya lleva lo suyo. */
 // mergeArraysById fusiona `cartas` por el id del documento ENTERO: si dos
 // dispositivos venden del mismo plato con raciones limitadas casi a la vez
 // (el sábado con 5 camareros), el que sincroniza segundo pisa la carta
@@ -7278,7 +7311,7 @@ function mergeCartaStock(localCartas, mergedCartas, lastSyncedCartasJson){
   mergedCartas.forEach(c => (c && c.secciones || []).forEach(sec => (sec && sec.platos || []).forEach(p => {
     if(!p || p.id == null || p.stock == null) return;
     const local = localPlatos.get(p.id);
-    if(!local || local.stock == null) return;
+    if(!local || local === p || local.stock == null) return;   // la fila que ganó ES la de aquí (contadorYaEsElDeAqui)
     const base = baselinePlatos.get(p.id);
     const baseStock = base && base.stock != null ? base.stock : local.stock;
     // Suma de las DOS rebajas desde el último punto en común, no "gana el
@@ -7367,12 +7400,16 @@ function preferLocalWhenRemoteStale(local, merged, baselineJson){
     const loc = localMap.get(item.id);
     if(!loc) return item;
     if(loc === item || sonIgualesRapido(loc, item)) return item; // ya coinciden, no hay nada que decidir
-    const remoteStr = canonicalStringify(item);
-    const localStr = canonicalStringify(loc);
+    /* Las tres versiones se comparan COMO LAS GUARDA FIREBASE (huellaDeNube), no como las tiene la app (25/12, auditoría). Firebase no guarda listas
+       ni campos vacíos: toda comanda lleva `tandas: []`, así que la foto y la nube no coincidían nunca, se tomaba por «la ha cambiado otro» y
+       ganaba la nube. Resultado: cambiar los comensales, poner un descuento o COBRAR una mesa se deshacía si en ese segundo otra tablet tocaba
+       otra mesa cualquiera. */
+    const remoteStr = huellaDeNube(item);
+    const localStr = huellaDeNube(loc);
     if(localStr === remoteStr) return item;
     const base = baseDe(item.id);
-    const baseStr = base ? canonicalStringify(base) : null;
-    if(baseStr !== null && remoteStr === baseStr && localStr !== baseStr) return loc;
+    const baseStr = base ? huellaDeNube(base) : null;
+    if(baseStr !== null && remoteStr === baseStr) return loc;
     return item;
   });
 }
@@ -7401,7 +7438,7 @@ function mergeMenuStock(localMenus, mergedMenus, lastSyncedMenusJson){
   // común, exactamente igual que mergeCartaStock — mismo razonamiento, se
   // reutiliza en vez de duplicarlo para el menú y para cada opción.
   const fusionarContador = (obj, local, base) => {
-    if(!obj || obj.stock == null || !local || local.stock == null) return;
+    if(!obj || obj.stock == null || !local || local === obj || local.stock == null) return;   // contadorYaEsElDeAqui
     const baseStock = base && base.stock != null ? base.stock : local.stock;
     const deltaLocal = baseStock - local.stock;
     const deltaRemote = baseStock - obj.stock;
@@ -7441,7 +7478,7 @@ function mergeElaboracionesStock(localElabs, mergedElabs, lastSyncedElabsJson){
   mergedElabs.forEach(e => {
     if(!e || e.id == null || e.qty == null) return;
     const local = localMap.get(e.id);
-    if(!local || local.qty == null) return;
+    if(!local || local === e || local.qty == null) return;   // contadorYaEsElDeAqui
     const base = baselineMap.get(e.id);
     const baseQty = base && base.qty != null ? base.qty : local.qty;
     const deltaLocal = baseQty - local.qty;
@@ -7467,7 +7504,7 @@ function mergePromosUsedDates(localPromos, mergedPromos, lastSyncedPromosJson){
   mergedPromos.forEach(p => {
     if(!p || p.id == null) return;
     const local = localMap.get(p.id);
-    if(!local) return;
+    if(!local || local === p) return;   // contadorYaEsElDeAqui
     const base = baselineMap.get(p.id);
     const baseUD = (base && base.usedDates) || {};
     const localUD = local.usedDates || {};
@@ -7505,7 +7542,7 @@ function mergeClientCounters(localClients, mergedClients, lastSyncedClientsJson)
     mergedClients.forEach(c => {
       if(!c || c.id == null || c[campo] == null) return;
       const local = localMap.get(c.id);
-      if(!local || local[campo] == null) return;
+      if(!local || local === c || local[campo] == null) return;   // contadorYaEsElDeAqui
       const base = baselineMap.get(c.id);
       const baseVal = (base && base[campo] != null) ? base[campo] : local[campo];
       const deltaLocal = local[campo] - baseVal;
@@ -8644,6 +8681,7 @@ async function comprobarEspejoEnNubePropia(){
   try{ app = firebase.app(); }catch(e){ return false; }
   if(!app) return false;
   if(!(await ggEsperarSesionNegocio(app, 20000))) return false;   // sin sesión aún: no se sabe nada, se vuelve a intentar
+  let paso = '';   // fuera del try: declarado dentro, el catch de abajo no lo veía y el diagnóstico decía siempre «conexión», nunca qué regla faltaba
   try{
     // Se prueban los nodos que las reglas VIEJAS no contemplaban: si estos
     // pasan, el resto también.
@@ -8661,7 +8699,7 @@ async function comprobarEspejoEnNubePropia(){
     // de pisar la sonda del otro (que hacía fallar la comprobación de uno de
     // los dos esa vez, sin motivo real — el negocio sí tenía las reglas bien).
     const sondaId = '_prueba_' + getOrCreateDeviceId();
-    let paso = 'aforoHold (aforo de la web)';
+    paso = 'aforoHold (aforo de la web)';
     await base.child('aforoHold/' + sondaId + '/_prueba').set(0);
     await base.child('aforoHold/' + sondaId + '/_prueba').remove();
     // Y con los campos que el `.validate` de orderStatus espera, no un {ts}
@@ -8752,7 +8790,7 @@ async function comprobarEspejoEnNubePropia(){
     console.warn('La nube del negocio todavía no acepta el espejo público completo; se sigue usando la compartida', e && e.message);
     if(!ggEsPermisoDenegado(e)) return false;   // red, tiempo agotado…: no es un veredicto sobre las reglas
     espejoEnNubePropia = false;
-    reglasAntiguas = true; reglasFallo = {paso: (typeof paso === 'string' ? paso : 'conexión'), msg: String((e && e.message) || e)};
+    reglasAntiguas = true; reglasFallo = {paso: paso || 'conexión', msg: String((e && e.message) || e)};
     return false;
   }
 }
@@ -11503,9 +11541,10 @@ function warnIfConcurrentEditLost(key, localArr, remoteArr){
     let lastSynced;
     try{ lastSynced = JSON.parse(lastSyncedSnapshot[key]); }catch(e){ return; }
     if(!Array.isArray(lastSynced)) return;
-    const lastById = new Map(lastSynced.filter(x=>x&&x.id!=null).map(x=>[x.id, canonicalStringify(x)]));
-    const localById = new Map((localArr||[]).filter(x=>x&&x.id!=null).map(x=>[x.id, canonicalStringify(x)]));
-    const remoteById = new Map((remoteArr||[]).filter(x=>x&&x.id!=null).map(x=>[x.id, canonicalStringify(x)]));
+    // Con huellaDeNube y no con el texto tal cual: si no, una fila con un campo vacío (Firebase no los guarda) parecía cambiada por otro y se anotaba un conflicto que no existía.
+    const lastById = new Map(lastSynced.filter(x=>x&&x.id!=null).map(x=>[x.id, huellaDeNube(x)]));
+    const localById = new Map((localArr||[]).filter(x=>x&&x.id!=null).map(x=>[x.id, huellaDeNube(x)]));
+    const remoteById = new Map((remoteArr||[]).filter(x=>x&&x.id!=null).map(x=>[x.id, huellaDeNube(x)]));
     const collided = [];
     localById.forEach((localJson, id) => {
       if(!remoteById.has(id)) return;
@@ -11594,7 +11633,7 @@ function descartesNombre(key, it, id){
 function descartesCampos(base, loc, rem){
   const out = [];
   const sinBase = base === DESCARTES_SIN_BASE;
-  const eq = (a, b) => a === b || sonIgualesRapido(a, b) || canonicalStringify(a) === canonicalStringify(b);
+  const eq = (a, b) => a === b || sonIgualesRapido(a, b) || huellaDeNube(a) === huellaDeNube(b);
   const esObj = x => x && typeof x === 'object' && !Array.isArray(x);
   const conId = a => a.length > 0 && a.every(x => x && typeof x === 'object' && !Array.isArray(x) && x.id != null);
   const rec = (b, l, r, ruta, prof) => {
@@ -11678,7 +11717,7 @@ function descartesDeListas(key, local, remote, getBase){
       if(key === 'sales' && typeof ventasSonCobrosDistintos === 'function' && ventasSonCobrosDistintos(l, r)) continue;   // dos cobros: se conservan los dos
       const b = baseDe(id);
       if(!b) continue;                                    // sin foto anterior no se distingue «mi cambio» de «su cambio»
-      if(sonIgualesRapido(r, b) || canonicalStringify(r) === canonicalStringify(b)) continue;   // la nube no cambió este registro: manda lo local (preferLocalWhenRemoteStale)
+      if(sonIgualesRapido(r, b) || huellaDeNube(r) === huellaDeNube(b)) continue;   // la nube no cambió este registro: manda lo local (preferLocalWhenRemoteStale)
       const campos = descartesCampos(b, l, r);
       if(campos.length) nuevos.push({bloque: key, ref: id, nombre: descartesNombre(key, l, id), motivo: 'edicion', campos});
     }
@@ -12046,7 +12085,7 @@ function fusionarLinea(local, remota){
 function fusion3(b, l, r, ctx, ruta){
   /* T6 (GG-080): `ctx` (opcional) recoge los datos donde los DOS lados cambiaron y gana la nube, para poder avisar de lo descartado. No cambia el resultado. */
   ruta = ruta || '';
-  const igual = (x, y) => canonicalStringify(x) === canonicalStringify(y);
+  const igual = (x, y) => huellaDeNube(x) === huellaDeNube(y);   // como lo guarda Firebase: un campo vacío no es «lo cambió otro» (ver preferLocalWhenRemoteStale)
   if(igual(l, b)) return r;
   if(igual(r, b)) return l;
   if(igual(l, r)) return r;
@@ -12138,12 +12177,24 @@ function applyRemoteBlock(key, remoteValue){
   const vnBanderaAntes = (key === 'business' && DB.business) ? !!DB.business.ventasPorMes : false;
   if(key === 'plan360Pruebas') remoteValue = plan360PruebasNormalizar(remoteValue);
   const def = defaultData();
+  const crudo = remoteValue;
+  remoteValue = mapaDeNube(def[key], remoteValue);
   let merged = def.hasOwnProperty(key) ? withDefaults(def[key], remoteValue) : remoteValue;
   // Lo que la nube tiene de verdad ahora mismo, ANTES de fusionar con nada
   // local — se necesita para saber, después, si el resultado fusionado
   // lleva algo que la nube todavía no tiene (ver mergedFromLocal más abajo).
   const remoteOnlyJson = canonicalStringify(merged);
   if(subidaEnVuelo[key] && subidaEnVuelo[key] === remoteOnlyJson) return;   // el eco de lo que acabamos de subir: no es de otro aparato
+  if(!SUBIDA_SIN_COMPROBAR.has(key)){
+    const huella = huellaDeNube(crudo);
+    if(eraNuestraSubidaCortada(key, huella)){ if(canonicalStringify(DB[key]) !== lastSyncedSnapshot[key]) scheduleCloudSync(); return; }
+    if(subidaDudosa[key] && cloudRef && cloudRef.parent){ aclararSubidaCortada(key, crudo); return; }   // vuelve por aquí en cuanto se sepa
+    /* El mismo eco, dicho como lo guarda Firebase (sin campos vacíos): si no se reconocía, los contadores sumaban lo de AQUÍ otra vez
+       (elaboración puesta de 3 a 10 → 17). */
+    if(huellaEnVuelo[key] !== undefined && huellaEnVuelo[key] === huella) return;
+    if(huellaNube[key] !== huella) deOtroAparato.add(key);
+    huellaNube[key] = huella;   // desde aquí este aparato ya cuenta con lo que tiene la nube (ver subirBloqueComprobando)
+  }
   const remotaBase = merged;   // para reconocer, al final, que la fusión no cambió ni una fila de la nube (ver más abajo)
   if(LISTAS_DE_NOMBRES.has(key) && Array.isArray(DB[key]) && Array.isArray(merged)){
     merged = mergeListaDeNombres(DB[key], merged, lastSyncedSnapshot && lastSyncedSnapshot[key]);
@@ -12200,7 +12251,7 @@ function applyRemoteBlock(key, remoteValue){
     });
   }
   if(key === 'stock' && DB[key] && typeof merged === 'object'){
-    merged = mergeStockField(DB[key], merged, lastSyncedSnapshot && lastSyncedSnapshot[key]);
+    merged = mergeStockIngredientes(DB[key], merged, lastSyncedSnapshot && lastSyncedSnapshot[key]);
   }
   if(key === 'ge' && DB[key] && typeof merged === 'object'){
     ['fijos', 'variables', 'capex'].forEach(k => {
@@ -12497,7 +12548,13 @@ function aplicarBloqueRemotoSeguro(clave, valor){
 // también en el caso "nube vacía" cuando otro dispositivo gana la carrera de
 // activación (ver startCloudSync).
 function mergeRemoteIntoLocal(val){
-  const merged = withDefaults(defaultData(), val);
+  const defArranque = defaultData();
+  huellaNube = {};
+  Object.keys(val || {}).forEach(k => { if(!SUBIDA_SIN_COMPROBAR.has(k)) { huellaNube[k] = huellaDeNube(val[k]); deOtroAparato.add(k); } });   // antes de fusionar: es lo que hay AHORA en la nube
+  Object.keys(subidaDudosa).forEach(k => { delete subidaDudosa[k]; });
+  const valMapas = Object.assign({}, val);
+  Object.keys(valMapas).forEach(k => { valMapas[k] = mapaDeNube(defArranque[k], valMapas[k]); });
+  const merged = withDefaults(defArranque, valMapas);
   if(merged.plan360Pruebas !== undefined) merged.plan360Pruebas = plan360PruebasNormalizar(merged.plan360Pruebas);
   let changedLocally = false;
   let needsReupload = false;
@@ -12529,6 +12586,10 @@ function mergeRemoteIntoLocal(val){
     // silencio comandas/ventas/stock hechos offline en esta misma carga.
     const remoteOnlyJson = canonicalStringify(merged[key]);
     let value = merged[key];
+    /* La foto de lo último subido se guarda en disco un momento DESPUÉS de subir. Si se cerró la pestaña justo entonces (vender y recargar), la foto dice 10
+       y aquí y en la nube hay 9: los contadores tomaban ese 1 como gastado en los dos sitios y dejaban 8. Si lo de aquí es exactamente lo de la nube, no
+       hay nada pendiente: esa es la foto buena. */
+    if(BLOQUES_CON_CONTADORES.has(key) && lastSyncedSnapshot && huellaNube[key] !== undefined && huellaDeNube(DB[key]) === huellaNube[key]) lastSyncedSnapshot[key] = canonicalStringify(DB[key]);
     if(MERGEABLE_ARRAYS.has(key) && Array.isArray(DB[key]) && Array.isArray(value)){
       value = key === 'sales' ? mergeVentas(DB[key], value) : key === 'giftVouchers' ? mergeValesRegalo(DB[key], value) : mergeArraysById(DB[key], value);
       if(PREFER_LOCAL_ARRAYS.has(key)){
@@ -12571,7 +12632,7 @@ function mergeRemoteIntoLocal(val){
     // atrás del arranque, que es justo cuando llega la nube entera de golpe.
     value = quitarResucitados(key, value);
     if(key === 'stock' && DB[key] && typeof value === 'object'){
-      value = mergeStockField(DB[key], value, lastSyncedSnapshot && lastSyncedSnapshot[key]);
+      value = mergeStockIngredientes(DB[key], value, lastSyncedSnapshot && lastSyncedSnapshot[key]);
     }
     if(key === 'ge' && DB[key] && typeof value === 'object'){
       value = mergeNestedArraysByKey(DB[key], value, ['fijos','variables','capex']);
@@ -12869,7 +12930,9 @@ function startCloudSync(tenantId){
     if(!infoConnectedListenerAttached){
     infoConnectedListenerAttached = true;
     firebase.database().ref('.info/connected').on('value', s => {
+      const vuelve = !socketConnected && !!s.val();
       socketConnected = !!s.val();
+      if(vuelve) setTimeout(flushCloudSync, 400);   // lo que se quedó a medias en el corte (subirBloqueComprobando) o se hizo sin red
       /* ⚠️ Esto NO puede borrar un error real. El socket se establece ANTES de
          que Firebase evalúe las reglas, así que con las reglas mal puestas
          `.info/connected` vale true igualmente y esta línea pintaba "Nube
@@ -15155,6 +15218,158 @@ function marcarNubeAlDia(opciones){
    SIN token y se lo lleva por delante → el QR que se acaba de mostrar queda «no válido». Si lo que llega es exactamente lo que se
    mandó, no es de nadie más: se ignora. */
 const subidaEnVuelo = {};
+
+/* ============================================================
+   SUBIR COMPROBANDO (25/12, auditoría)
+
+   EL FALLO, REPRODUCIDO CON DOS TABLETS Y CORTES DE RED REALES (test/emulador/subida-comprobada.mjs):
+   cada bloque (comandas, clientes, reservas, stock, empleados…) se subía ENTERO y a ciegas con `update()`. Una tablet que había perdido el wifi
+   tenía ese bloque como estaba antes del corte; al volver, el SDK mandaba lo que tenía en cola ANTES de escuchar lo de los demás y lo pisaba
+   todo. Con solo cambiar una mesa sin red, la mesa que otro había COBRADO mientras tanto volvía a estar abierta, la reserva cancelada volvía a
+   estar confirmada y el stock, el cliente y el empleado volvían a su valor de antes. Los demás aparatos lo daban por bueno («la nube ha cambiado,
+   gana la nube»). Con red pasaba lo mismo si dos tablets guardaban a la vez (unos 200 ms): sobrevivía solo el último cambio.
+
+   LA SOLUCIÓN: escribir solo si la nube sigue como este aparato cree que está. Es una transacción de Firebase por bloque: el servidor rechaza la
+   escritura si el dato cambió por el camino, también la que se quedó en cola sin red. Si hay algo que no se había visto, NO se escribe: se funde
+   por el camino de siempre (applyRemoteBlock, con sus tres bandas, sus lápidas y su aviso de descartes) y se vuelve a intentar enseguida. No cambia
+   el formato guardado ni las reglas, y un aparato con la versión anterior convive igual que hasta ahora (él sí sigue pisando hasta que se actualice).
+
+   Fuera de esto (siguen con `update()`): `business` y `plan360Pruebas`, que ya suben clave a clave, y el bloque antiguo `sales`, que con miles de
+   ventas es demasiado grande para comprobarlo entero en cada cobro (para eso están las ventas una a una, js/ventas-nube.js).
+
+   `huellaNube[bloque]` = texto de lo último que se sabe que hay en la nube, ya fundido aquí. Es distinto de lastSyncedSnapshot, que guarda el bloque
+   como lo tiene la app: Firebase no guarda campos vacíos y devuelve algunos mapas como listas, y comparar una cosa con la otra daba falsos
+   «ha cambiado». Los dos lados pasan por huellaDeNube, que quita justo esas diferencias. */
+const BLOQUES_CON_CONTADORES = new Set(['stock', 'cartas', 'menus', 'elaboraciones', 'promos', 'clients']);
+const SUBIDA_SIN_COMPROBAR = new Set(['business', 'plan360Pruebas', 'sales']);
+let huellaNube = {};
+const huellaEnVuelo = {};
+const comprobandoSubida = new Map();   // bloque → la conexión por la que sube; mientras no conteste, ese bloque no se vuelve a mandar
+/* Subidas que se cortaron justo a la mitad: se mandaron, pero la conexión cayó antes del «recibido», así que pudieron llegar o no. Si al volver la nube
+   tiene exactamente eso, es lo NUESTRO y no de otro aparato: sin esto los contadores volvían a sumarlo (se vendía 1 y se descontaban 2). */
+const subidaDudosa = {};               // bloque → {huella, json, ts: cuándo salió}
+let repetirSubida = false, subidasRechazadas = 0;
+function eraNuestraSubidaCortada(key, huella){
+  const d = subidaDudosa[key];
+  if(!d || BLOQUES_CON_CONTADORES.has(key)) return false;   // en los contadores la duda se aclara con los acuses (aclararSubidaCortada)
+  delete subidaDudosa[key];
+  if(d.huella !== huella || !lastSyncedSnapshot) return false;
+  lastSyncedSnapshot[key] = d.json; huellaNube[key] = huella; guardarBaseSync([key]);
+  return true;
+}
+/* Y si cuando vuelve ya hay OTRA cosa encima, no se puede saber mirando la nube: ¿llegó lo nuestro y otra tablet vendió después, o no llegó? Restando a
+   ciegas, esa venta se descontaba dos veces (la prueba de caña lo sacaba 1 de cada 300 cambios). Lo dice quien escribió encima: antes de subir sobre algo
+   que escribió otro aparato, cada uno deja un ACUSE, el sello de lo que vio y la hora (`tenants/{id}/acuses/{bloque}/{aparato}/{0-19}`, unos bytes, siempre los
+   mismos huecos). Va por la misma conexión y delante de la subida: quien ve la subida ve también el acuse. Un aparato sin actualizar no los deja, y
+   entonces queda como estaba.
+   Que la nube tenga EXACTAMENTE lo que se mandó tampoco prueba que sea lo nuestro: la otra tablet pudo vender la misma cerveza desde el mismo punto, y se
+   perdía una de las dos. Por eso cada aparato deja también el sello de lo último que ha subido ÉL (hueco `p`): si otro dice que eso es suyo, lo es; si no
+   lo reclama nadie, es lo nuestro. */
+const ACUSES_POR_APARATO = 20;
+let acuseTurno = Math.floor(Math.random() * ACUSES_POR_APARATO);
+const deOtroAparato = new Set();      // bloques cuyo contenido de la nube lo escribió otro (o no se sabe quién, al arrancar)
+const aclarando = {};                 // bloque → {valor, hecho}
+function selloDeHuella(txt){
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for(let i = 0; i < txt.length; i++){ const c = txt.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
+function dejarAcuse(key){
+  if(!BLOQUES_CON_CONTADORES.has(key) || !deOtroAparato.has(key) || !huellaNube[key] || !cloudRef || !cloudRef.parent) return;
+  deOtroAparato.delete(key);
+  acuseTurno = (acuseTurno + 1) % ACUSES_POR_APARATO;
+  try{ cloudRef.parent.child('acuses/' + key + '/' + getOrCreateDeviceId() + '/' + acuseTurno).set({s: selloDeHuella(huellaNube[key]), t: firebase.database.ServerValue.TIMESTAMP}).catch(() => {}); }catch(e){}
+}
+function dejarAcusePropio(key, ref){
+  if(!BLOQUES_CON_CONTADORES.has(key) || !ref.parent) return;
+  Promise.resolve().then(() => {   // en cuanto Firebase haya mandado la subida: va justo detrás de ella
+    if(cloudRef !== ref || !huellaEnVuelo[key]) return;
+    try{ ref.parent.child('acuses/' + key + '/' + getOrCreateDeviceId() + '/p').set({s: selloDeHuella(huellaEnVuelo[key]), t: firebase.database.ServerValue.TIMESTAMP}).catch(() => {}); }catch(e){}
+  });
+}
+function aclararSubidaCortada(key, valor, soloEsperar){
+  if(aclarando[key]){ if(!soloEsperar) aclarando[key].valor = valor; return aclarando[key].hecho; }
+  const ref = cloudRef, d = subidaDudosa[key], yo = aclarando[key] = {valor}, igual = huellaDeNube(valor) === d.huella;
+  yo.hecho = (async () => {
+    let llego = igual;   // sin respuesta, lo de siempre: si es idéntico, es lo nuestro
+    try{
+      const s = await Promise.race([Promise.all([ref.parent.child('acuses/' + key).once('value'), ref.root.child('.info/serverTimeOffset').once('value')]), new Promise((_, no) => setTimeout(() => no(new Error('tarde')), 5000))]);
+      // La hora (la del servidor en los dos lados) es por si el bloque volvió a quedar igual que otro día: 3 raciones → 2 → repuestas → 2.
+      const sello = selloDeHuella(d.huella), dif = Number(s[1].val()) || 0, todos = Object.assign({}, s[0].val());
+      delete todos[getOrCreateDeviceId()];
+      const vale = x => !!x && x.s === sello && x.t >= d.ts + dif - 3000;
+      llego = igual ? !Object.values(todos).some(ap => ap && vale(ap.p))
+        : Object.values(todos).some(ap => Object.keys(ap || {}).some(h => h !== 'p' && vale(ap[h])));
+    }catch(e){}
+    delete aclarando[key];
+    if(cloudRef !== ref) return;   // la conexión se ha rehecho: el arranque nuevo vuelve a comparar todo
+    if(subidaDudosa[key] === d) delete subidaDudosa[key];
+    if(llego && lastSyncedSnapshot){ lastSyncedSnapshot[key] = d.json; guardarBaseSync([key]); }
+    aplicarBloqueRemotoSeguro(key, yo.valor);
+  })();
+  return yo.hecho;
+}
+function huellaDeNube(v){
+  if(v === null || v === undefined) return '';
+  if(typeof v !== 'object') return (typeof v === 'number' && !Number.isFinite(v)) ? '' : JSON.stringify(v);
+  const claves = Array.isArray(v) ? v.map((_, i) => String(i)) : Object.keys(v);
+  const partes = [];
+  claves.sort().forEach(k => { const h = huellaDeNube(v[k]); if(h !== '') partes.push(JSON.stringify(k) + ':' + h); });
+  return partes.length ? '{' + partes.join(',') + '}' : '';
+}
+/* Sube UN bloque si la nube sigue como se esperaba. Resuelve true si quedó subido, false si había algo de otro aparato (ya fundido aquí: toca repetir) y
+   null si se cayó la conexión (se repite solo al volver, ver el oyente de .info/connected). */
+function subirBloqueComprobando(key, json){
+  const ref = cloudRef;
+  let limpio = sinIndefinidos(DB[key]), enviado = json, primera = true, ajeno = null, yaEstaba = false, salio = Date.now();
+  comprobandoSubida.set(key, ref);
+  subidaEnVuelo[key] = enviado; huellaEnVuelo[key] = huellaDeNube(limpio);
+  dejarAcuse(key);
+  const soltar = () => {
+    if(comprobandoSubida.get(key) !== ref) return;   // la conexión se rehízo mientras tanto: lo que hay en vuelo ya es de otra
+    comprobandoSubida.delete(key); delete subidaEnVuelo[key]; delete huellaEnVuelo[key];
+  };
+  const apuntar = huella => { if(cloudRef === ref && lastSyncedSnapshot){ lastSyncedSnapshot[key] = enviado; huellaNube[key] = huella; } };
+  return ref.child(key).transaction(actual => {
+    if(cloudRef !== ref) return;
+    ajeno = null; yaEstaba = false;
+    if(actual !== null && actual !== undefined){
+      const hay = huellaDeNube(actual);
+      if(hay !== huellaNube[key]){
+        if(!eraNuestraSubidaCortada(key, hay)){ ajeno = {valor: actual, hay}; return; }
+        primera = false;
+      }
+    }
+    if(!primera){   // se repite porque el servidor tenía otra cosa: se manda lo que hay en la app AHORA, no lo de cuando salió
+      const ahora = canonicalStringify(DB[key]);
+      if(lastSyncedSnapshot && lastSyncedSnapshot[key] === ahora){ enviado = ahora; yaEstaba = true; return; }
+      limpio = sinIndefinidos(DB[key]); enviado = ahora;
+      subidaEnVuelo[key] = enviado; huellaEnVuelo[key] = huellaDeNube(limpio);
+    }
+    primera = false;
+    dejarAcusePropio(key, ref);
+    return limpio;
+  }, undefined, false).then(res => {
+    soltar();
+    if(cloudRef !== ref) return false;
+    if(res.committed){ apuntar(huellaDeNube(res.snapshot.val())); return true; }
+    if(yaEstaba || !ajeno) return true;
+    if(subidaDudosa[key] && cloudRef.parent) return aclararSubidaCortada(key, ajeno.valor, true).then(() => false);
+    // Puede haber llegado ya por el oyente de bloques (y estar fundido); si no, se funde aquí con lo que ha dicho el servidor.
+    if(huellaNube[key] !== ajeno.hay && !aplicarBloqueRemotoSeguro(key, ajeno.valor)) throw new Error('No se pudo fundir «' + key + '»');
+    return false;
+  }, e => {
+    const cortada = {huella: huellaEnVuelo[key], json: enviado, ts: salio};
+    soltar();
+    const motivo = String((e && e.message) || '');
+    if(motivo === 'disconnect'){ if(cloudRef === ref) subidaDudosa[key] = cortada; return null; }
+    if(motivo === 'maxretry') return false;   // demasiadas tablets a la vez: se funde lo que haya llegado y se repite con un poco más de espera
+    if(e && !e.code && /permission/i.test(String(e.message))) e.code = 'PERMISSION_DENIED';
+    throw e;
+  });
+}
 /* Rutas de lo que cambió entre dos versiones de un mismo árbol: baja por objetos y por listas de IGUAL largo hasta la hoja que
    cambió; si una lista cambia de largo o un tipo cambia, esa rama se sube entera (Firebase no admite huecos en una lista). */
 function diffProfundoRutas(antes, ahora, ruta, out){
@@ -15177,9 +15392,11 @@ function flushCloudSync(){
   const pendingJson = {};
   /* Con las ventas «una a una» (js/ventas-nube.js) `sales` NO pasa por aquí: ni se convierte a texto ni se sube entera. */
   const vnOn = typeof vnActivo === 'function' && vnActivo();
+  /* Lo que todavía está subiendo no se manda otra vez: al contestar el servidor se vuelve a mirar qué falta (repetirSubida). */
   Object.keys(DB).forEach(key => {
     if(vnOn && key === 'sales') return;
     const json = canonicalStringify(DB[key]);
+    if(comprobandoSubida.get(key) === cloudRef){ if(subidaEnVuelo[key] !== json) repetirSubida = true; return; }
     if(lastSyncedSnapshot[key] !== json){
       updates[key] = DB[key];
       pendingJson[key] = json;
@@ -15220,10 +15437,17 @@ function flushCloudSync(){
       Object.assign(updates, sub);
     }catch(e){ /* si el snapshot no se puede leer, se sube entero */ }
   }
+  /* Cada bloque va por su lado, comprobando que nadie lo haya cambiado (subirBloqueComprobando). Las lápidas, las primeras: si un aparato recibe antes la
+     lista sin la fila que la lápida que la explica, la vuelve a poner. */
+  const comprobados = Object.keys(updates).filter(k => !k.includes('/') && !SUBIDA_SIN_COMPROBAR.has(k)).sort((a, b) => (b === 'borrados') - (a === 'borrados'));
+  comprobados.forEach(k => { delete updates[k]; });
   const keys = Object.keys(updates);
-  if(keys.length === 0 && !vn.hay){ marcarSlotPendiente(false); marcarNubeAlDia(); return; }
+  if(keys.length === 0 && !comprobados.length && !vn.hay){
+    if(!comprobandoSubida.size){ marcarSlotPendiente(false); marcarNubeAlDia(); }
+    return;
+  }
   const seqAlSubir = cambiosLocalesSeq;
-  const bloquesEnVuelo = Object.keys(pendingJson);
+  const bloquesEnVuelo = Object.keys(pendingJson).filter(k => SUBIDA_SIN_COMPROBAR.has(k));
   bloquesEnVuelo.forEach(k => { subidaEnVuelo[k] = pendingJson[k]; });
   const soltarEnVuelo = () => bloquesEnVuelo.forEach(k => { if(subidaEnVuelo[k] === pendingJson[k]) delete subidaEnVuelo[k]; });
   const onFail = (e) => {
@@ -15239,17 +15463,30 @@ function flushCloudSync(){
     const aSubir = {};
     Object.keys(updates).forEach(k => { aSubir[k] = sinIndefinidos(updates[k]); });
     /* Las dos subidas (bloques y ventas sueltas) se confirman juntas: el indicador solo vuelve a verde si ninguna falló. */
-    Promise.all([keys.length ? cloudRef.update(aSubir) : Promise.resolve(), vn.hay ? vn.subir() : Promise.resolve()]).then(() => {
+    Promise.all([keys.length ? cloudRef.update(aSubir) : Promise.resolve(), vn.hay ? vn.subir() : Promise.resolve(),
+      ...comprobados.map(k => subirBloqueComprobando(k, pendingJson[k]))]).then(([, , ...subidos]) => {
       soltarEnVuelo();
+      if(!lastSyncedSnapshot) return;   // la conexión se está rehaciendo: el arranque nuevo vuelve a comparar todo
       cloudSyncRetryAttempt = 0; // subida buena: la próxima vez que falle, se vuelve a empezar en 15s
       keys.forEach(key => { const bloque = key.split('/')[0]; lastSyncedSnapshot[bloque] = pendingJson[bloque]; });
-      guardarBaseSync([...new Set(keys.map(k => k.split('/')[0]))]);
+      guardarBaseSync([...new Set(keys.map(k => k.split('/')[0]).concat(comprobados))]);
       lastSyncOkAt = Date.now();
+      /* Algún bloque traía cosas de otro aparato (ya fundidas aquí) o cambió mientras subía: se manda lo que falte sin esperar a otro guardado. Con
+         varias tablets guardando sin parar se espera un pelín más en cada intento, cada una lo suyo, para que no se rechacen entre ellas. */
+      if(subidos.includes(null)) return;   // se cayó la conexión: ni verde ni rojo, se repite al volver
+      const rechazado = subidos.includes(false);
+      subidasRechazadas = rechazado ? subidasRechazadas + 1 : 0;
+      if(rechazado || repetirSubida){
+        repetirSubida = false;
+        clearTimeout(cloudSyncTimer);
+        cloudSyncTimer = setTimeout(flushCloudSync, Math.min(1500, 40 * subidasRechazadas) + Math.random() * 60);
+        return;
+      }
       // Solo se vuelve a "conectado" si ya no queda ningún bloque distinto
       // del último sincronizado — si mientras tanto se hizo otro cambio
       // local (o el reintento de otro bloque sigue en curso), se queda en
       // "pending" hasta que de verdad no falte nada por confirmar.
-      const stillPending = cambiosLocalesSeq !== seqAlSubir;
+      const stillPending = cambiosLocalesSeq !== seqAlSubir || comprobandoSubida.size > 0;
       if(!stillPending){ marcarSlotPendiente(false); marcarNubeAlDia({trasSubirBien: true}); }
     }).catch(onFail);
   }catch(e){

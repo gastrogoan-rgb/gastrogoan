@@ -541,7 +541,7 @@ function esHojaDatos(){
   return escandalloHojaNueva || {name:'', ingredients:[], isBase: escandalloHoja.isBase, consumiblesPct:5, baseYield:1, baseUnit:'L'};
 }
 // Un decimal y coma, como el resto de cifras de la app (toFixed pintaba «28.0%»).
-function fmtPct1(v){ return (Number(v) || 0).toLocaleString('es-ES', {minimumFractionDigits:1, maximumFractionDigits:1}); }
+function fmtPct1(v){ return fmtDecimales(v, 1, 1); }
 function esPrecioFinal(priceBase, ivaPct){ return ivaPct == null ? priceBase : priceBase * (1 + ivaPct/100); }
 
 function esPintarHoja(estado){

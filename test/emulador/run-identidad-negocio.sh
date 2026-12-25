@@ -68,7 +68,7 @@ if(!quitados){ console.error("no habia nodos del candado que quitar"); process.e
 fs.writeFileSync(process.argv[2], JSON.stringify(r,null,2));' \
   "$RAIZ/reglas/reglas-de-cada-negocio.json" "$TRABAJO/reglas-antiguas.json" || exit 1
 
-( cd "$RAIZ" && python3 -m http.server "$IDN_WEB" >/dev/null 2>&1 ) &
+( cd "$RAIZ" && exec python3 -m http.server "$IDN_WEB" >/dev/null 2>&1 ) &
 PID_WEB=$!
 
 arrancar(){   # $1 = fichero de reglas del negocio

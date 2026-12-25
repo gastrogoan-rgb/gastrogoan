@@ -3,7 +3,7 @@
 # distintos de run.sh (9000/9099/8951), run-ventas.sh (9100/9199/8961), run-aislamiento.sh (9300/9399, 9310/9319): db 9400, auth 9499, web 8971.
 # Cada aparato de la prueba usa además un proxy TCP propio (9410…) por el que se corta la red; ver la cabecera de sync-escenarios.mjs.
 # NO va en run.sh ni en test/todo.sh a propósito (lo pidió así el encargo que la creó).
-# Variables: SE_SOLO=S1,S3 (solo esos escenarios), SE_PROXY0=… (primer puerto de proxies).
+# Variables: SE_PRUEBA=subida-comprobada.mjs (otra prueba con el mismo montaje, ver run-subida-comprobada.sh), SE_SOLO=S1,S3 (solo esos escenarios), SE_PROXY0=… (primer puerto de proxies).
 set -uo pipefail
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 BASE="${TMPDIR:-/tmp}/gg_emulador"        # firebase-tools y SDK ya instalados por run.sh, si se ha corrido antes
@@ -68,7 +68,7 @@ echo "→ levantando el emulador (db:$SE_DB auth:$SE_AUTH web:$SE_WEB)…"
 ( cd "$TRABAJO/emu" && env -u JAVA_TOOL_OPTIONS -u HTTPS_PROXY -u HTTP_PROXY -u https_proxy -u http_proxy -u ALL_PROXY -u all_proxy \
     "$BASE/fbtools/node_modules/.bin/firebase" emulators:start --only database,auth --project demo-gastrogoan > "$TRABAJO/emu.log" 2>&1 ) &
 PID_EMU=$!
-( cd "$RAIZ" && python3 -m http.server "$SE_WEB" >/dev/null 2>&1 ) &
+( cd "$RAIZ" && exec python3 -m http.server "$SE_WEB" >/dev/null 2>&1 ) &
 PID_WEB=$!
 
 for i in $(seq 1 30); do
@@ -82,5 +82,5 @@ if { [ "${db:-}" != "200" ] && [ "${db:-}" != "401" ]; } || [ "${au:-}" != "200"
 fi
 echo "→ emulador listo"
 
-node "$RAIZ/test/emulador/sync-escenarios.mjs" "$@"
+node "$RAIZ/test/emulador/${SE_PRUEBA:-sync-escenarios.mjs}" "$@"
 exit $?

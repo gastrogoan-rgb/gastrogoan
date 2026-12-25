@@ -135,6 +135,12 @@ function fechaImpresaLegible(ds){
 function ggFechaCorta(ds){ return fechaLegibleCorta(ds); }
 // «2026-11-10» → «10 nov 2026»: la misma idea, más corta (sin día de la semana) para chips y celdas estrechas de móvil. Cualquier
 // texto que no sea una fecha ISO se devuelve tal cual.
+/* La fecha para escribirle a un cliente: «sábado, 26 de diciembre». Los recordatorios de WhatsApp decían «el 2026-12-26». */
+function fechaParaCliente(ds){
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ds || '');
+  if(!m) return ds || '';
+  return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString(localeActual(), {weekday:'long', day:'numeric', month:'long'});
+}
 function fechaLegibleCorta(ds){
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ds || '');
   if(!m) return ds || '';

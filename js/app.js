@@ -4102,7 +4102,7 @@ function deleteReservation(id){
   requestBusinessPinAction(t('title.deleteReservation'), t('msg.confirmDeleteReservation'), () => {
     if(r.status !== 'completada') marcarSenalParaDevolver(r);   // GG-038: la señal cobrada no se pierde de vista al borrar (queda en el registro de auditoría y en la papelera)
     moveToTrash('reservation', r);
-    logAudit('delete', t('audit.deletedReservation').replace('${name}', r.clientName||'?').replace('${date}', r.date), 'critical');
+    logAudit('delete', t('audit.deletedReservation').replace('${name}', r.clientName||'?').replace('${date}', fechaLegibleCorta(r.date)), 'critical');
     DB.reservations = DB.reservations.filter(x=>x.id!==id);
     saveDB();
     closeModal();
@@ -4121,7 +4121,7 @@ function openReservationReminderModal(id){
   const email = client && client.email;
   const bizName = (DB.business && DB.business.name) || t('mn.online.ourRestaurant');
   const peopleLabel = r.people===1 ? t('label.oneReservationPerson') : t('label.nReservationPeople').replace('${n}', r.people);
-  const msg = t('msg.reservationReminder').replace('${name}', name).replace('${biz}', bizName).replace('${date}', r.date).replace('${time}', r.time).replace('${people}', peopleLabel);
+  const msg = t('msg.reservationReminder').replace('${name}', name).replace('${biz}', bizName).replace('${date}', fechaParaCliente(r.date)).replace('${time}', r.time).replace('${people}', peopleLabel);
   openModal(`
     <div class="modal-header">
       <h3><i class="ti ti-bell"></i> ${t('title.sendReminderTo')} ${escapeHtml(name)}</h3>
@@ -4183,7 +4183,7 @@ function openReservationNotifyChangeModal(id, tipo){
   const bizName = (DB.business && DB.business.name) || t('mn.online.ourRestaurant');
   const peopleLabel = r.people===1 ? t('label.oneReservationPerson') : t('label.nReservationPeople').replace('${n}', r.people);
   const claveMsg = tipo === 'cancelada' ? 'msg.reservationCancelledNotify' : 'msg.reservationEditedNotify';
-  const msg = t(claveMsg).replace('${name}', name).replace('${biz}', bizName).replace('${date}', r.date).replace('${time}', r.time).replace('${people}', peopleLabel);
+  const msg = t(claveMsg).replace('${name}', name).replace('${biz}', bizName).replace('${date}', fechaParaCliente(r.date)).replace('${time}', r.time).replace('${people}', peopleLabel);
   openModal(`
     <div class="modal-header">
       <h3><i class="ti ti-message-circle"></i> ${t('title.notifyReservationChange')}</h3>

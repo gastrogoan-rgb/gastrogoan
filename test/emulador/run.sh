@@ -119,7 +119,7 @@ echo "→ levantando los emuladores…"
     --only database,auth --project demo-gastrogoan > "$TRABAJO/emu.log" 2>&1 ) &
 PID_EMU=$!
 
-( cd "$RAIZ" && python3 -m http.server "$PUERTO_WEB" >/dev/null 2>&1 ) &
+( cd "$RAIZ" && exec python3 -m http.server "$PUERTO_WEB" >/dev/null 2>&1 ) &
 PID_WEB=$!
 
 for i in $(seq 1 30); do

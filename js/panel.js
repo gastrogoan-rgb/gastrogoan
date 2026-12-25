@@ -655,7 +655,7 @@ function avisosLista(){
     if(yo != null) (DB.turnoSwapRequests || []).filter(r => r.toEmployeeId === yo && r.status === 'pending_peer').forEach(r => {
       const de = (DB.employees || []).find(e => e.id === r.fromEmployeeId), turno = (DB.turnos || []).find(x => x.id === r.fromTurnoId);
       filas.push({id: 'swapPeer' + r.id, icon: 'ti-replace', warn: true,
-        html: t('swap.incomingLine').replace('${name}', escapeHtml(de ? de.name : '?')).replace('${date}', escapeHtml(turno ? turno.fecha : '?')),
+        html: t('swap.incomingLine').replace('${name}', escapeHtml(de ? de.name : '?')).replace('${date}', escapeHtml(turno ? fechaLegibleCorta(turno.fecha) : '?')),
         acciones: [[t('common.accept'), `respondTurnoSwapRequest(${r.id}, true)`, true], [t('common.reject'), `respondTurnoSwapRequest(${r.id}, false)`]]});
     });
   }
@@ -691,7 +691,7 @@ function avisosLista(){
       const de = (DB.employees || []).find(e => e.id === r.fromEmployeeId), a = (DB.employees || []).find(e => e.id === r.toEmployeeId);
       const turno = (DB.turnos || []).find(x => x.id === r.fromTurnoId);
       filas.push({id: 'swap' + r.id, icon: 'ti-replace', warn: true,
-        html: t('swap.ownerPendingLine').replace('${from}', escapeHtml(de ? de.name : '?')).replace('${to}', escapeHtml(a ? a.name : '?')).replace('${date}', escapeHtml(turno ? turno.fecha : '?')),
+        html: t('swap.ownerPendingLine').replace('${from}', escapeHtml(de ? de.name : '?')).replace('${to}', escapeHtml(a ? a.name : '?')).replace('${date}', escapeHtml(turno ? fechaLegibleCorta(turno.fecha) : '?')),
         acciones: [[t('common.accept'), `ownerApproveTurnoSwap(${r.id}, true)`, true], [t('common.reject'), `ownerApproveTurnoSwap(${r.id}, false)`]]});
     });
   }
