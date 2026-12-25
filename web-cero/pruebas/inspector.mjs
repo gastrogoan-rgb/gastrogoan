@@ -20,7 +20,7 @@ S.push(...await p.evaluate(()=>mira('portada',['.logo'])));if(foto)await p.scree
 const mo=process.argv[6];if(!mo||mo==='sinpase'){await paso('quién soy','ggYo(.20)',[],'01');await paso('soy Marcos','ggYo(1)',[],'02');
 const f=[.72,.80,.80,.84,.75,.80,.97,.86,.86,.88,.90,.90,.85,1],ex={3:['.fm'],6:['.tr'],11:[]};
 for(let k=0;k<14;k++)await paso('tray '+k,`ggFo(${FR[k][0]+f[k]*FL[k]})`,k===13?['.fe:nth-child(13) .ca:not(#f2)','.ca:not(#f2)']:ex[k],String(k+3).padStart(2,'0'));
-await paso('tray 13a',`ggFo(${FR[13][0]+2.4+.33*(FL[13]-2.4)})`,[]);await paso('enlace 6',`ggFo(${FR[6][0]+1.5})`,[]);await paso('enlace 6b',`ggFo(${FR[6][0]+3.2})`,[]);await paso('enlace 12',`ggFo(${FR[12][0]+2.0})`,[]);await paso('enlace 13',`ggFo(${FR[13][0]+2.0})`,[]);
+await paso('tray 13a',`ggFo(${FR[13][0]+.35*FL[13]})`,[]);
 for(let k=0;k<4;k++)await paso('ment '+k,`ggMe(${A0+k*A1+1.85})`,[],'2'+k);
 await paso('palabras',`ggMe(${B0+2.6})`,['.ru'],'24');await paso('me dicen',`ggMe(${B0+2.6},-1)`,['.ru'],'25');await paso('pienso',`ggMe(${B0+2.6},1)`,['.ru'],'26');
 for(const [i,z] of [1.6,3.2,4.9,7.2].entries())await paso('final '+i,`ggMe(${C0+z})`,[],'3'+i);
