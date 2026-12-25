@@ -150,6 +150,22 @@ await caso('Web pública: «Entrega sin contacto» al lado de su casilla, no deb
   const r = await c.evaluate(() => { const i = document.getElementById('o-sincontacto').getBoundingClientRect(), t = document.querySelector('.ent-sc span').getBoundingClientRect(); return {dy: Math.abs(i.top + i.height / 2 - t.top - t.height / 2), dx: t.left - i.right}; });
   assert.ok(r.dy < 6 && r.dx > 0 && r.dx < 20, JSON.stringify(r));
 });
+/* La semana empieza en lunes, y lo que quedaba sin hacer el domingo desaparecía del aviso justo al día siguiente. */
+await caso('Mi puesto: el lunes avisa de lo que quedó sin hacer el domingo, «Verla» lleva a ese día y al marcarla se va', async () => {
+  const r = await p.evaluate(async () => {
+    const esp = ms => new Promise(s => setTimeout(s, ms)), aviso = () => { const a = document.querySelector('#view-distribucion .dp-aviso'); return a ? a.innerText.replace(/\s+/g, ' ').trim() : ''; };
+    DB.employees = [{id: 1, name: 'Ana Pérez', area: 'cocina', active: true, rol: 'Cocina'}]; DB.workDistribution = {}; const d = getDistEmpData(1);
+    d.tareasUnicas = {'2026-12-13': [{id: 't0', text: 'Limpiar la plancha', bySelf: false}]};
+    const mie = window.__off; window.__off -= 2 * 86400000;   // de miércoles 16 a lunes 14
+    currentFolder = 'cocina'; navigate('distribucion'); await esp(250); const casilla = document.querySelector('.dp-resumen .st-cel.is-bajo')?.innerText.replace(/\s+/g, ' ') || '';
+    openDistEmployee(1); await esp(150); const lunes = aviso();
+    document.querySelector('#view-distribucion .dp-aviso-ver').click(); await esp(150); const v = document.getElementById('view-distribucion'), dia = v.innerText.includes('Limpiar la plancha');
+    await toggleDistTareaDone('2026-12-13', 't0', true); distHoy(); await esp(150); const hecha = aviso();
+    window.__off = mie; d.tareasUnicas = {'2026-12-13': [{id: 't1', text: 'Otra', bySelf: false}]}; distHoy(); await esp(150);
+    return {hoy: todayStr(), casilla, lunes, dia, hecha, miercoles: aviso()};
+  });
+  assert.equal(r.hoy, '2026-12-16'); assert.match(r.lunes, /^1 (tarea atrasada|overdue task)/); assert.match(r.casilla, /1 (de ayer, domingo|from yesterday, sunday)/i); assert.ok(r.dia, 'no abre el domingo'); assert.equal(r.hecha, ''); assert.equal(r.miercoles, '');
+});
 /* El selector con varios negocios y sucursales, en móvil: cada fila entera en su caja, con su flecha y su papelera a la derecha del nombre. */
 const sel = await nav.newPage(); sel.on('pageerror', e => errs.push('selector: ' + String(e.message || e).slice(0, 200)));
 await sel.setRequestInterception(true); sel.on('request', r => /firebase|gstatic|googleapis|workers\.dev/.test(r.url()) ? r.abort() : r.continue());

@@ -1738,6 +1738,13 @@ function distResumenSemana(emp, offset){
     return {date, idx, ds, tareas, total: tareas.length, hechas, atrasadas: ds < hoy ? tareas.length - hechas : 0};
   });
   const total = dias.reduce((s, x) => s + x.total, 0), hechas = dias.reduce((s, x) => s + x.hechas, 0), atrasadas = dias.reduce((s, x) => s + x.atrasadas, 0);
+  /* El lunes también cuenta lo que quedó sin hacer el domingo (25/12): la semana empieza en lunes y lo del día más fuerte desaparecía del aviso
+     sin que nadie lo viera. De martes a domingo «ayer» ya está dentro de la semana. */
+  if(!offset && dias[0].ds === hoy){
+    const date = new Date(dias[0].date); date.setDate(date.getDate() - 1);
+    const ds = dateStr(date), deAyer = distTareasDelDia(emp, ds, 6, date).filter(x => !x.done).length;
+    if(deAyer) return {dias, total, hechas, atrasadas: deAyer, primerAtrasado: {ds}, deAyer};
+  }
   return {dias, total, hechas, atrasadas, primerAtrasado: dias.find(x => x.atrasadas)};
 }
 function distTurnoDe(empId, ds){
@@ -1777,7 +1784,7 @@ function renderDistList(){
   const resumen = yo != null ? '' : `
     <div class="st-resumen dp-resumen">
       <div class="st-cel${sumHoyT && sumHoyH === sumHoyT ? ' is-ok' : ''}"><span class="st-cel-et">${gl({es:'Hoy hecho', ca:'Avui fet', en:'Done today'})}</span><span class="st-cel-v">${sumHoyH} / ${sumHoyT}</span><span class="st-cel-s">${gl({es:'tareas de todo el equipo', ca:'tasques de tot l\'equip', en:'tasks across the team'})}</span></div>
-      <div class="st-cel${sumAtr ? ' is-bajo' : ''}"><span class="st-cel-et">${gl({es:'Atrasadas', ca:'Endarrerides', en:'Overdue'})}</span><span class="st-cel-v">${sumAtr}</span><span class="st-cel-s">${gl({es:'de días anteriores de esta semana', ca:'de dies anteriors d\'aquesta setmana', en:'from earlier days this week'})}</span></div>
+      <div class="st-cel${sumAtr ? ' is-bajo' : ''}"><span class="st-cel-et">${gl({es:'Atrasadas', ca:'Endarrerides', en:'Overdue'})}</span><span class="st-cel-v">${sumAtr}</span><span class="st-cel-s">${filas.some(f => f.sem.deAyer) ? gl({es:'de ayer, domingo', ca:'d\'ahir, diumenge', en:'from yesterday, Sunday'}) : gl({es:'de días anteriores de esta semana', ca:'de dies anteriors d\'aquesta setmana', en:'from earlier days this week'})}</span></div>
       <div class="st-cel${sumPend ? ' is-bajo' : ''}"><span class="st-cel-et">${gl({es:'Manual sin leer', ca:'Manual sense llegir', en:'Manual unread'})}</span><span class="st-cel-v">${sumPend}</span><span class="st-cel-s">${sumSin ? sumSin + ' ' + gl({es:'aún sin manual', ca:'encara sense manual', en:'have no manual yet'}) : gl({es:'todos tienen el suyo', ca:'tots tenen el seu', en:'everyone has one'})}</span></div>
     </div>`;
   const tarjetas = filas.map(({emp, sem, hoyTotal, hoyHechas, turno, nCargo, manual}) => {
@@ -1881,6 +1888,8 @@ function distWeekShift(delta){
   renderDistDetail();
 }
 function distElegirDia(ds){
+  // El día puede ser de otra semana (el lunes, «Verla» lleva al domingo): se abre la suya.
+  distWeekOffset = Math.floor(Math.round((new Date(ds + 'T12:00:00') - new Date(dateStr(getWeekDates(0)[0]) + 'T12:00:00')) / 86400000) / 7);
   distDiaSel = ds;
   renderDistDetail();
 }

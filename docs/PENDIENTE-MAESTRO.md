@@ -20,7 +20,8 @@ Recorrida entera (acceso, selector, portada, Cocina, Sala, Gestión, página pú
 - [x] Página pública: nombres cortados en el móvil, «13,50 € desde», rótulo tapado, casilla descolocada.
 - [x] Demo: «Reimprimir», «Factura» y «Anular» no hacían nada.
 - [x] Selector de negocio en el móvil, con varios locales: al primero le desaparecían la flecha y la papelera, y cada sucursal ocupaba el doble de alto.
-- [x] La batería daba por buenas pruebas con casos en rojo.
+- [x] **Los lunes desaparecía lo que quedó sin hacer el domingo** en Distribución del trabajo y en «Mi puesto»: ahora avisa y «Verla» abre ese día (la prueba de «Mi puesto» fallaba todos los lunes por esto).
+- [x] La batería daba por buenas pruebas con casos en rojo, y dos pruebas compartían archivo de resultados.
 
 **Decisiones del dueño (no se ha tocado nada):**
 - [ ] **Código `GGGG`**: en una tablet donde el dueño haya entrado alguna vez, quien lo sepa puede cambiarle el PIN y dejarle fuera, y el código sale en el manual del cliente. Propuesta: quitarlo, porque ya existe recuperar el acceso por email.

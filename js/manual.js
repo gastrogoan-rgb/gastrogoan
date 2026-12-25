@@ -2116,7 +2116,7 @@ const MANUAL_CHAPTERS = [
 <h4>Si eres el propietario: la lista del equipo</h4>
 <p>Al entrar ves primero a tu equipo:</p>
 <ul>
-<li>Arriba, tres cifras: <strong>Hoy hecho</strong> (tareas hechas de todo el equipo), <strong>Atrasadas</strong> (de días anteriores de esta semana) y <strong>Manual sin leer</strong>.</li>
+<li>Arriba, tres cifras: <strong>Hoy hecho</strong> (tareas hechas de todo el equipo), <strong>Atrasadas</strong> (de días anteriores de esta semana; el lunes, las del domingo) y <strong>Manual sin leer</strong>.</li>
 <li>Un buscador y <strong>Imprimir todo</strong>: una hoja por empleado con lo que lleva a su cargo y sus tareas de cada día de la semana.</li>
 <li>Una tarjeta por empleado: cuántas tareas lleva hechas hoy (con barra), su turno de hoy o <strong>Sin turno hoy</strong>, las atrasadas, si su manual está <strong>Leído</strong>, <strong>Por leer</strong> o <strong>Sin manual</strong>, y cuántos platos o rangos tiene. Pulsa la tarjeta (<strong>Abrir su puesto</strong>) para entrar. El icono de la esquina abre su ficha de fichaje.</li>
 </ul>
@@ -2182,7 +2182,7 @@ const MANUAL_CHAPTERS = [
 <h4>Si ets el propietari: la llista de l'equip</h4>
 <p>En entrar veus primer el teu equip:</p>
 <ul>
-<li>A dalt, tres xifres: <strong>Avui fet</strong> (tasques fetes de tot l'equip), <strong>Endarrerides</strong> (de dies anteriors d'aquesta setmana) i <strong>Manual sense llegir</strong>.</li>
+<li>A dalt, tres xifres: <strong>Avui fet</strong> (tasques fetes de tot l'equip), <strong>Endarrerides</strong> (de dies anteriors d'aquesta setmana; dilluns, les de diumenge) i <strong>Manual sense llegir</strong>.</li>
 <li>Un cercador i <strong>Imprimir tot</strong>: un full per empleat amb el que porta al seu càrrec i les seves tasques de cada dia de la setmana.</li>
 <li>Una targeta per empleat: quantes tasques porta fetes avui (amb barra), el seu torn d'avui o <strong>Sense torn avui</strong>, les endarrerides, si el seu manual és <strong>Llegit</strong>, <strong>Per llegir</strong> o <strong>Sense manual</strong>, i quants plats o rangs té. Prem la targeta (<strong>Obrir el seu lloc</strong>) per entrar. La icona de la cantonada obre la seva fitxa de fitxatge.</li>
 </ul>
@@ -2248,7 +2248,7 @@ const MANUAL_CHAPTERS = [
 <h4>If you are the owner: the team list</h4>
 <p>When you enter you first see your team:</p>
 <ul>
-<li>At the top, three figures: <strong>Done today</strong> (tasks done across the team), <strong>Overdue</strong> (from earlier days this week) and <strong>Manual unread</strong>.</li>
+<li>At the top, three figures: <strong>Done today</strong> (tasks done across the team), <strong>Overdue</strong> (from earlier days this week; on Mondays, Sunday's) and <strong>Manual unread</strong>.</li>
 <li>A search box and <strong>Print all</strong>: one sheet per employee with what they are in charge of and their tasks for each day of the week.</li>
 <li>One card per employee: how many tasks they have done today (with a bar), today's shift or <strong>No shift today</strong>, their overdue tasks, whether their manual is <strong>Manual read</strong>, <strong>Manual unread</strong> or <strong>No manual</strong>, and how many dishes or sections they have. Press the card (<strong>Open workspace</strong>) to go in. The icon in the corner opens their clock-in profile.</li>
 </ul>
