@@ -139,6 +139,7 @@ await caso('Producción de una elaboración base hecha → suma al stock SOLO si
     return out;
   });
   assert.deepEqual(r, [7, 7, 7, 7, 2], JSON.stringify(r));
+  assert.deepEqual(await page.evaluate(() => DB.stockLog.filter(x => x.source === 'produccion').map(x => x.delta)), [5, -5], 'lo producido no sale en el historial de Stock');
   assert.deepEqual(page.erroresJs, []); await page.close();
 });
 

@@ -2269,7 +2269,7 @@ function distProdStockAjustar(d, ds, taskId, checked){
     const prev = d.prodStock[clave];
     if(!prev) return;
     const e = getElaboracion(prev.elabId);
-    if(e){ e.qty = Math.max(0, Math.round(((Number(e.qty) || 0) - prev.cant) * 1000) / 1000); showToast(gl({es:'Stock restado: ', ca:'Estoc restat: ', en:'Stock subtracted: '}) + e.name + ' −' + fmtNum(prev.cant) + ' ' + (e.unit || '')); }
+    if(e){ const antes = Number(e.qty) || 0; e.qty = Math.max(0, Math.round((antes - prev.cant) * 1000) / 1000); logStockAdjustment('elab', e.id, e.name, antes, e.qty, 'produccion'); showToast(gl({es:'Stock restado: ', ca:'Estoc restat: ', en:'Stock subtracted: '}) + e.name + ' −' + fmtNum(prev.cant) + ' ' + (e.unit || '')); }
     delete d.prodStock[clave];
     return;
   }
@@ -2281,7 +2281,8 @@ function distProdStockAjustar(d, ds, taskId, checked){
   const e = (DB.elaboraciones || []).find(x => x && (x.area || 'cocina') === currentArea() && String(x.name || '').trim().toLowerCase() === nombre);
   if(!e || !e.unit || distProdUnidadNorm(e.unit) !== distProdUnidadNorm(tarea.prod.unidad)) return;
   const cant = Number(tarea.prod.cant) || 0; if(!(cant > 0)) return;
-  e.qty = Math.round(((Number(e.qty) || 0) + cant) * 1000) / 1000;
+  const antesQty = Number(e.qty) || 0; e.qty = Math.round((antesQty + cant) * 1000) / 1000;
+  logStockAdjustment('elab', e.id, e.name, antesQty, e.qty, 'produccion');   // en el historial de Stock, con quién lo hizo
   d.prodStock[clave] = {elabId: e.id, cant};
   showToast(gl({es:'Stock sumado: ', ca:'Estoc sumat: ', en:'Stock added: '}) + e.name + ' +' + fmtNum(cant) + ' ' + e.unit);
 }

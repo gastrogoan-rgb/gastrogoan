@@ -1394,7 +1394,7 @@ const I18N = {
     'track.orderNumber':'Nº','track.contactTitle':'¿Necesitas anular o cambiar tu pedido?','track.saveLinkHint':'Guarda este enlace: lo necesitarás para ver el estado de tu pedido.',
     'error.pago':'No se ha podido iniciar el pago con tarjeta.','error.pago.conexion':'No se ha podido iniciar el pago con tarjeta. Comprueba tu conexión e inténtalo de nuevo.',
     'pago.ok.title':'¡Pago realizado!','pago.ok.msg':'Pago hecho. En cuanto el banco lo confirme, el restaurante lo verá en su pantalla.','pago.ok.banner':'Pago hecho. Aquí puedes seguir tu pedido en directo.','pago.ok.bannerRes':'Pago de la señal hecho. Aquí puedes ver y gestionar tu reserva.','pago.ok.btn':'Volver al inicio',
-    'pago.ko.title':'Pago no completado','pago.ko.msg':'El pago no se ha procesado. Si lo deseas, puedes volver a intentarlo.','pago.ko.btn':'Volver',
+    'pago.ko.title':'Pago no completado','pago.ko.retry':'Volver a intentar el pago','pago.ko.guardado':'No se te ha cobrado nada. Lo que has enviado está guardado: se confirma en cuanto se complete el pago.','pago.ko.noAbre':'No se ha podido abrir el pago. Inténtalo otra vez en un momento.','pago.ko.msg':'El pago no se ha procesado. Si lo deseas, puedes volver a intentarlo.','pago.ko.btn':'Volver',
     'branch.title':'¿En qué local quieres reservar o pedir?','branch.subtitle':'Este negocio tiene varios locales. Elige el tuyo:',
     'app.title':'Reservas y Pedidos','app.loading':'Cargando…','common.back':'Volver','label.dishes':'Platos','label.oneDish':'1 plato','label.nDishes':'${n} platos','label.oneDrink':'1 bebida','label.nDrinks':'${n} bebidas'
   },
@@ -1484,7 +1484,7 @@ const I18N = {
     'track.orderNumber':'No.','track.contactTitle':'Need to cancel or change your order?','track.saveLinkHint':'Save this link: you\'ll need it to check your order status.',
     'error.pago':'Could not start card payment.','error.pago.conexion':'Could not start card payment. Check your connection and try again.',
     'pago.ok.title':'Payment successful!','pago.ok.msg':'Payment done. As soon as the bank confirms it, the restaurant will see it on their screen.','pago.ok.banner':'Payment done. You can follow your order live here.','pago.ok.bannerRes':'Deposit paid. You can view and manage your booking here.','pago.ok.btn':'Back to home',
-    'pago.ko.title':'Payment not completed','pago.ko.msg':'The payment was not processed. You can try again if you wish.','pago.ko.btn':'Go back',
+    'pago.ko.title':'Payment not completed','pago.ko.retry':'Try the payment again','pago.ko.guardado':'You have not been charged. What you sent is saved: it will be confirmed as soon as the payment goes through.','pago.ko.noAbre':'The payment page could not be opened. Please try again in a moment.','pago.ko.msg':'The payment was not processed. You can try again if you wish.','pago.ko.btn':'Go back',
     'branch.title':'Which location would you like?','branch.subtitle':'This business has multiple locations. Choose yours:',
     'app.title':'Reservations and Orders','app.loading':'Loading…','common.back':'Back','label.dishes':'Dishes','label.oneDish':'1 dish','label.nDishes':'${n} dishes','label.oneDrink':'1 drink','label.nDrinks':'${n} drinks'
   },
@@ -1574,7 +1574,7 @@ const I18N = {
     'track.orderNumber':'Núm.','track.contactTitle':'Necessites anul·lar o canviar la teva comanda?','track.saveLinkHint':'Guarda aquest enllaç: el necessitaràs per veure l\'estat de la teva comanda.',
     'error.pago':'No s\'ha pogut iniciar el pagament amb targeta.','error.pago.conexion':'No s\'ha pogut iniciar el pagament amb targeta. Comprova la connexió i torna-ho a provar.',
     'pago.ok.title':'Pagament realitzat!','pago.ok.msg':'Pagament fet. Tan bon punt el banc el confirmi, el restaurant el veurà a la pantalla.','pago.ok.banner':'Pagament fet. Aquí pots seguir la teva comanda en directe.','pago.ok.bannerRes':'Pagament de la paga i senyal fet. Aquí pots veure i gestionar la teva reserva.','pago.ok.btn':'Tornar a l\'inici',
-    'pago.ko.title':'Pagament no completat','pago.ko.msg':'El pagament no s\'ha processat. Si ho desitges, pots tornar-ho a intentar.','pago.ko.btn':'Tornar',
+    'pago.ko.title':'Pagament no completat','pago.ko.retry':'Tornar a intentar el pagament','pago.ko.guardado':'No s\'ha cobrat res. El que has enviat està guardat: es confirma tan bon punt es completi el pagament.','pago.ko.noAbre':'No s\'ha pogut obrir el pagament. Torna-ho a provar d\'aquí a un moment.','pago.ko.msg':'El pagament no s\'ha processat. Si ho desitges, pots tornar-ho a intentar.','pago.ko.btn':'Tornar',
     'branch.title':'A quin local vols reservar o demanar?','branch.subtitle':'Aquest negoci té diversos locals. Tria el teu:',
     'app.title':'Reserves i Comandes','app.loading':'Carregant…','common.back':'Enrere','label.dishes':'Plats','label.oneDish':'1 plat','label.nDishes':'${n} plats','label.oneDrink':'1 beguda','label.nDrinks':'${n} begudes'
   }
@@ -2195,7 +2195,8 @@ function init(){
       <div class="error-box">
         <div class="icon warn-icon" aria-hidden="true"></div>
         <h2>${t('pago.ko.title')}</h2>
-        <p style="font-size:13px;color:var(--muted)">${t('pago.ko.msg')}</p>
+        <p style="font-size:13px;color:var(--muted)">${t(pagoIntentoVivo() ? 'pago.ko.guardado' : 'pago.ko.msg')}</p>
+        ${pagoIntentoVivo() ? `<button class="btn btn-primary" id="pago-otra-vez" style="margin-top:16px" onclick="pagoOtraVez()">${t('pago.ko.retry')}</button><p id="pago-otra-vez-err" role="alert" style="font-size:13px;color:var(--red)" hidden></p>` : ''}
         <button class="btn" style="margin-top:16px" onclick="location.href='${escapeHtml(backToSiteUrl)}'">${t('success.otraPedido')}</button>
       </div>
     `;
@@ -4386,6 +4387,7 @@ function submitReserva(){
           return;
         }
       }
+      apartadoAhora = aforoInfo ? [() => releaseAforoHold(date, aforoInfo.turnoIdx, people)] : [];
       let tableResult = await reserveTableAtomic(date, matchedTable.id, slots);
       // Mesas juntadas: hay que coger TAMBIÉN la segunda; si falla, se suelta la primera (nunca una reserva a medias).
       if(tableResult.committed && matchedTable.extra && matchedTable.extra.length){
@@ -4396,13 +4398,14 @@ function submitReserva(){
         }
       }
       if(!tableResult.committed){
-        if(aforoInfo) releaseAforoHold(date, aforoInfo.turnoIdx, people).catch(()=>{});
+        soltarLoApartado();
         if(btn) btn.disabled = false;
         submittingRequest = false;
         setBtnLoading('r-submit', false);
         showInlineError(t('error.mesa.nodisponible'));
         return;
       }
+      [matchedTable.id, ...(matchedTable.extra || [])].forEach(id => apartadoAhora.push(() => releaseTableAtomic(date, id, slots)));
       sendReservaRequest(req, t('reserva.ok') + (clientEmail ? t('reserva.ok.emailHint') : ''));
     }catch(e){
       console.error(e);
@@ -5478,6 +5481,7 @@ async function submitOrder(){
       return;
     }
     pedidoSlotReservado = {date, slot};
+    apartadoAhora = [() => releasePedidoSlot(date, slot)];
   }
 
   if(zoneRestricted){
@@ -5486,7 +5490,7 @@ async function submitOrder(){
       // Si ya se había reservado franja y el pedido no sigue adelante, hay
       // que liberarla: si no, ese hueco se queda ocupado sin ningún pedido
       // real detrás (ver releasePedidoSlot).
-      if(pedidoSlotReservado) releasePedidoSlot(pedidoSlotReservado.date, pedidoSlotReservado.slot);
+      soltarLoApartado();
       showInlineError(t('error.zona'));
       submittingRequest = false;
       setBtnLoading('o-submit', false);
@@ -5513,7 +5517,7 @@ async function submitOrder(){
       const pagaConEl = document.getElementById('o-paga-con');
       pagaCon = pagaConEl ? parseFloat(pagaConEl.value) : NaN;
       if(isNaN(pagaCon) || pagaCon < total){
-        if(pedidoSlotReservado) releasePedidoSlot(pedidoSlotReservado.date, pedidoSlotReservado.slot);
+        soltarLoApartado();
         showInlineError(t('error.pagaCon').replace('%s', fmtMoney(total)));
         submittingRequest = false;
         setBtnLoading('o-submit', false);
@@ -5777,6 +5781,31 @@ function entCestaCargar(){
 // (clientRef para pedidos, resToken para la señal de una reserva — ver
 // pago_confirmado en initPublicRequestsListener, js/core.js, que busca por
 // ambos). submitBtnId: qué botón reactivar si algo falla.
+/* Lo que ESTE cliente acaba de apartar (plazas del turno, mesa, franja del pedido) antes de enviar. Si después el envío o la apertura del pago fallan, se
+   suelta: sin esto, al volver a intentarlo su propia mesa le salía ocupada y la web le decía «no hay disponibilidad» (25/12, auditoría). */
+let apartadoAhora = [];
+function soltarLoApartado(){ const l = apartadoAhora; apartadoAhora = []; l.forEach(f => { try{ const p = f(); if(p && p.catch) p.catch(() => {}); }catch(e){} }); }
+
+/* Volver de Stripe sin pagar (tarjeta rechazada, «atrás»): el pedido o la reserva ya están enviados, a la espera del cobro. Se puede reintentar el MISMO pago
+   (misma referencia) en vez de tener que hacer otra solicitud, que en una reserva chocaba con la mesa apartada por la primera. */
+const PAGO_INTENTO_LS = 'gastrogoan_pago_intento';
+function pagoIntentoGuardar(cuerpo){ try{ sessionStorage.setItem(PAGO_INTENTO_LS, JSON.stringify({cuerpo, ts: Date.now()})); }catch(e){} }
+function pagoIntentoVivo(){
+  try{
+    const g = JSON.parse(sessionStorage.getItem(PAGO_INTENTO_LS) || 'null');
+    if(!g || !g.cuerpo || g.cuerpo.publicId !== publicId) return null;
+    const min = (Date.now() - g.ts) / 60000;
+    return min >= 0 && min < (g.cuerpo.expiraMin ? g.cuerpo.expiraMin - 5 : 120) ? g : null;   // en la mesa el importe caduca con la cuenta
+  }catch(e){ return null; }
+}
+function pagoOtraVez(){
+  const g = pagoIntentoVivo(), btn = document.getElementById('pago-otra-vez'), err = document.getElementById('pago-otra-vez-err');
+  if(!g || !btn || btn.disabled) return;
+  btn.disabled = true; err.hidden = true;
+  fetch(`${PAGOS_WORKER_URL}/stripe/pagar`, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(g.cuerpo)})
+    .then(x => x.json()).then(d => { if(!d || !d.url || d.error) throw new Error((d && d.error) || 'sin url'); location.href = d.url; })
+    .catch(e => { console.error(e); btn.disabled = false; err.textContent = t('pago.ko.noAbre'); err.hidden = false; });
+}
 function payWithCard(req, amount, description, refField, submitBtnId){
   refField = refField || 'clientRef';
   submitBtnId = submitBtnId || 'o-submit';
@@ -5792,29 +5821,34 @@ function payWithCard(req, amount, description, refField, submitBtnId){
   // pantalla de siempre.
   const seguimiento = refField === 'resToken' ? '&res=' + encodeURIComponent(ref)
     : (req.type === 'pedido' && req.tipo !== 'mesa') ? '&track=' + encodeURIComponent(ref) : '';
-  fetch(`${PAGOS_WORKER_URL}/stripe/pagar`, {
-    method: 'POST',
-    headers: {'content-type':'application/json'},
-    body: JSON.stringify({
+  const cuerpo = {
       publicId, orderRef: ref, amount, description,
       urlOk: base + seguimiento + '&pago=ok' + (req.type === 'pago_mesa' ? '&gp=1' : ''),
       urlKo: base + '&pago=ko',
       // En la mesa la sesión de pago caduca (30 min): el importe se fijó con la cuenta de ese momento y no debe poder pagarse horas después.
       ...((req.type === 'pago_mesa' || req.type === 'pedido_mesa') ? {expiraMin: 30} : {}),
       ...(req.slot ? {slot: req.slot} : {})
-    })
+  };
+  fetch(`${PAGOS_WORKER_URL}/stripe/pagar`, {
+    method: 'POST',
+    headers: {'content-type':'application/json'},
+    body: JSON.stringify(cuerpo)
   }).then(r => r.json()).then(data => {
     if(!data || !data.url || data.error){
+      soltarLoApartado();
       showInlineError(t('error.pago') + (data && data.error ? ' ' + data.error : ''));
       setPaySubmitEnabled(true, submitBtnId);
       return;
     }
     return pushSolicitud(req).then(() => {
+      apartadoAhora = [];
+      pagoIntentoGuardar(cuerpo);
       yendoAPagar = true;   // salir hacia Stripe no es «perder el pedido»: el aviso de salida no debe saltar
       location.href = data.url;   // la página de pago de Stripe
     });
   }).catch(e => {
     console.error(e);
+    soltarLoApartado();
     showInlineError(e && e.huella ? t('error.huella') : t('error.pago.conexion'));
     setPaySubmitEnabled(true, submitBtnId);
   });
@@ -6600,6 +6634,7 @@ function pushSolicitud(req){
 let reservaOptimista = false;
 function sendRequest(req, successMsg){
   pushSolicitud(req).then(() => {
+    apartadoAhora = [];
     // En vez de una pantalla de éxito de un solo uso con un botón para IR a
     // ver el estado, se entra DIRECTAMENTE en la vista en vivo (seguimiento
     // de pedido / gestión de reserva) — es la misma pantalla a la que
@@ -6637,6 +6672,7 @@ function sendRequest(req, successMsg){
     `;
   }).catch(e => {
     console.error(e);
+    soltarLoApartado();
     showInlineError(mensajeDeEnvioFallido(e));
     submittingRequest = false;
     setBtnLoading(req.type === 'reserva' ? 'r-submit' : 'o-submit', false);
