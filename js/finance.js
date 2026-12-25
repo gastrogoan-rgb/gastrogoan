@@ -2774,7 +2774,7 @@ function openIngredientModal(id, overrideState){
       <div class="field-row">
         <div class="field">
           <label>${t('common.unit')}</label>
-          <select id="ing-unit" onchange="updateIngPackPrice()">
+          <select id="ing-unit" data-antes="${escapeHtml(ing.unit||'')}" onchange="ingUnidadCambia(this)">
             ${UNITS.map(u=>`<option value="${u}" ${ing.unit===u?'selected':''}>${u}</option>`).join('')}
           </select>
         </div>
@@ -2831,6 +2831,13 @@ function ingPackQtyHint(unit){
   if(unit === 'ml') return t('megalista.hintL');
   if(unit === 'cl') return t('megalista.hintCl');
   return '';
+}
+// Al cambiar la unidad, el envase se pasa a la nueva (1 kg → 1000 g): si no, «1 kg a 3 €» se convertía en «1 g a 3 €».
+function ingUnidadCambia(sel){
+  const f = sel.dataset.antes ? unidadFactor(sel.dataset.antes, sel.value) : null, q = document.getElementById('ing-pack-qty');
+  if(f && q && parseFloat(q.value) > 0) q.value = redondeaCant(parseFloat(q.value) * f);
+  sel.dataset.antes = sel.value;
+  updateIngPackPrice();
 }
 function updateIngPackPrice(){
   const unit = document.getElementById('ing-unit').value;
@@ -2997,6 +3004,36 @@ function confirmNewIngredientCategory(id){
   openIngredientModal(id, state);
 }
 
+/* CAMBIAR LA UNIDAD de un producto o de una elaboración (25/12). Pasar el tomate de kg a g dejaba 0,2 en el escandallo —ahora 0,2 g— y 5 en el stock —5 g—: el
+   coste del plato caía mil veces y nadie lo veía. Entre unidades de la misma familia (kg↔g, L↔cl↔ml) la app lo convierte todo; entre familias distintas (kg → ud)
+   no hay conversión posible, así que se dice qué hay que repasar antes de guardar. */
+function unidadFactor(de, a){
+  if(de === a || !lfUnidadesConvertibles(de, a)) return de === a ? 1 : null;
+  return IDR_A_BASE[idrNormalizaUnidad(de)] / IDR_A_BASE[idrNormalizaUnidad(a)];
+}
+const redondeaCant = v => Math.round((Number(v) || 0) * 1e6) / 1e6;
+function convertirUnidadIngrediente(ing, a){
+  const f = unidadFactor(ing.unit, a);
+  if(f == null || f === 1) return;
+  const por = (o, k) => { if(o[k] != null && o[k] !== '') o[k] = redondeaCant(o[k] * f); }, entre = (o, k) => { if(o[k] != null && o[k] !== '') o[k] = Math.round(o[k] / f * 1e8) / 1e8; };
+  const s = DB.stock[ing.id]; if(s){ por(s, 'qty'); por(s, 'min'); }
+  const lineas = arr => (arr || []).forEach(l => { if(l.type !== 'base' && l.ingredientId === ing.id) por(l, 'qty'); });
+  (DB.recipes || []).forEach(r => lineas(r.ingredients));
+  if(typeof recipeModalLines !== 'undefined') lineas(recipeModalLines);   // la hoja de un plato que se dejó abierta
+  (DB.purchaseOrders || []).forEach(o => { (o.items || []).forEach(l => { if(l.ingredientId !== ing.id) return; ['cantidad', 'cantidadRecibida', 'recibidoQty'].forEach(k => por(l, k)); ['precioCompra', 'precioAlbaran'].forEach(k => entre(l, k)); });
+    ((o.factura && o.factura.lineas) || []).forEach(l => { if(l.ingredientId === ing.id) por(l, 'qtyIng'); }); });
+  if(typeof orderModalLines !== 'undefined') orderModalLines.forEach(l => { if(l.ingredientId === ing.id) por(l, 'cantidad'); });
+  (DB.preciosHistorial || []).forEach(h => { if(h.ingredientId === ing.id){ entre(h, 'antes'); entre(h, 'despues'); h.unidad = a; } });
+  ((DB.ge && DB.ge.variables) || []).forEach(v => (Array.isArray(v.compras) ? v.compras : []).forEach(c => { if(c && c.ingredientId === ing.id) por(c, 'qty'); }));
+  ing.price = (Number(ing.price) || 0) / f;   // para que el historial compare el precio de antes y el de ahora en la MISMA unidad
+}
+// Mensaje de aviso cuando no se puede convertir (null = no hace falta preguntar nada).
+function avisoUnidadNoConvertible(nombre, de, a, platos){
+  const lista = platos.slice(0, 6).map(r => r.name).join(', ') + (platos.length > 6 ? '…' : '');
+  return gl({es:`Pasas «${nombre}» de ${de} a ${a}: la app no puede convertir entre esas unidades. Repasa la cantidad en Stock${platos.length ? ` y en ${platos.length} escandallo(s): ${lista}` : ''}. ¿Guardar el cambio?`,
+    ca:`Passes «${nombre}» de ${de} a ${a}: l'app no pot convertir entre aquestes unitats. Repassa la quantitat a l'Estoc${platos.length ? ` i a ${platos.length} escandall(s): ${lista}` : ''}. Desar el canvi?`,
+    en:`You are changing “${nombre}” from ${de} to ${a}: the app cannot convert between those units. Check the quantity in Stock${platos.length ? ` and in ${platos.length} recipe(s): ${lista}` : ''}. Save the change?`});
+}
 async function saveIngredient(id){
   if(!isOwnerSession() && !editUnlocked) return;
   const name = document.getElementById('ing-name').value.trim();
@@ -3022,6 +3059,12 @@ async function saveIngredient(id){
   if(id){
     const ing = getIngredient(id);
     if(!ing) return;
+    if(ing.unit && unit !== ing.unit){
+      const usos = recipesUsingIngredient(id), st = DB.stock[id];
+      if(unidadFactor(ing.unit, unit) != null) convertirUnidadIngrediente(ing, unit);
+      else if((usos.length || (st && (st.qty || st.min))) && !(await confirmModal(avisoUnidadNoConvertible(name, ing.unit, unit, usos)))) return;
+      else ing.price = 0;   // €/kg contra €/ud no es una subida ni una bajada: no se anota en el historial
+    }
     registrarCambioPrecio(ing, price, 'megalista', supplier);
     Object.assign(ing, {name, category, unit, supplier, price, packQty, packPrice, allergens});
     if(ivaElegido !== '') ing.iva = parseFloat(ivaElegido);

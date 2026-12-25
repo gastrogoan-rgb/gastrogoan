@@ -1018,6 +1018,15 @@ async function saveRecipe(id){
     // checkbox está deshabilitado al editar uno existente) — así una
     // elaboración nunca puede acabar puesta a la venta como plato, ni
     // viceversa.
+    // Cambiar en qué se mide una elaboración (L → ml) afecta a su stock y a las recetas que la llevan: ver unidadFactor en finance.js.
+    const uAntes = r.baseUnit || 'L';
+    if(r.isBase && baseUnit !== uAntes){
+      const f = unidadFactor(uAntes, baseUnit), usan = DB.recipes.filter(x => x.id !== id && (x.ingredients || []).some(l => l.type === 'base' && l.baseRecipeId === id)), el = (DB.elaboraciones || []).find(e => e.recipeId === id);
+      if(f != null){
+        usan.forEach(x => x.ingredients.forEach(l => { if(l.type === 'base' && l.baseRecipeId === id) l.qty = redondeaCant(l.qty * f); }));
+        if(el){ el.qty = redondeaCant(el.qty * f); el.min = redondeaCant(el.min * f); }
+      } else if((usan.length || (el && (el.qty || el.min))) && !(await confirmModal(avisoUnidadNoConvertible(name, uAntes, baseUnit, usan)))) return false;
+    }
     Object.assign(r, {name, price, priceBase, deliverySupplement, ivaPct, comensales, consumiblesPct, category, ingredients, allergens:[...allergenSet], isBase: r.isBase, baseYield, baseUnit});
   }else{
     recipeId = genId();

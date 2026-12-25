@@ -1974,7 +1974,7 @@ function renderPedidoDetail(){
     const state = line.recibidoCheck; // true=OK, false=problema, undefined=sin revisar
     const recQ = pdRecibidoDe(line);   // lo que se ha apuntado como llegado (null = sin apuntar)
     const pa = ing ? (line.precioAlbaran != null ? line.precioAlbaran : (ing.price || 0)) : 0;
-    const distinto = ing && line.precioAlbaran != null && Math.abs(line.precioAlbaran - (ing.price || 0)) > 0.0001;
+    const distinto = ing && line.precioAlbaran != null && precioUdDistinto(line.precioAlbaran, ing.price);
     return `
       <div class="pd-linea plegable${state === true ? ' ok' : state === false ? ' mal' : ''}${ggPlegableAbierta('pdl-' + idx) ? ' is-abierta' : ''}" data-pl="pdl-${idx}"${showRecepcion ? ' onclick="ggTogglePlegable(event, this)"' : ''}>
         <div class="pd-l-nom"><b>${ing ? escapeHtml(ing.name) : '—'}</b>${ing && ing.activo === false ? ` <span class="badge badge-gray txt-xs">${t('label.discontinued')}</span>` : ''}</div>
@@ -1995,7 +1995,7 @@ function renderPedidoDetail(){
           ${ing && !isRecibido && canEditChecklist ? `
             <input type="number" class="es-in${distinto ? ' is-distinto' : ''}" step="0.01" min="0" value="${pa}" aria-label="${escapeHtml(t('precios.albaranLabel'))}" onchange="updatePedidoLinePrecio(${idx}, this.value)"><span class="es-l-u">€/${escapeHtml(ing.unit)}</span>
             ${distinto ? `<span class="pd-delta">${line.precioAlbaran > (ing.price || 0) ? '▲' : '▼'} ${fmtNum(Math.abs((line.precioAlbaran - (ing.price || 0)) / (ing.price || 1) * 100), 1)} %</span>` : ''}`
-          : `<span class="es-pista">${ing ? fmtMoney(line.precioCompra != null ? line.precioCompra : (ing.price || 0)) + '/' + escapeHtml(ing.unit) : '—'}</span>`}
+          : `<span class="es-pista">${ing ? pcPrecio(line.precioCompra != null ? line.precioCompra : (ing.price || 0)) + '/' + escapeHtml(ing.unit) : '—'}</span>`}
         </div>
         <div class="pd-l-nota pl-extra" data-et="${escapeHtml(t('ph.receptionNote'))}">
           <input type="text" class="es-in" placeholder="${escapeHtml(t('ph.receptionNote'))}" aria-label="${escapeHtml(t('ph.receptionNote'))}" value="${escapeHtml(line.notaRecepcion||'')}" ${canEditChecklist ? '' : 'disabled'} onchange="updatePedidoLineNota(${idx}, this.value)">
@@ -2378,11 +2378,15 @@ function gvCategoryForIngredient(ing){
    —desde la Mega Lista o desde el albarán al recibir un pedido— se anota en
    DB.preciosHistorial, que se sincroniza entre aparatos (fusión por id). */
 const PRECIOS_HISTORIAL_MAX = 1500;
+/* Precio POR UNIDAD de los productos que se compran en g o ml (25/12): un kilo a 1,25 € son 0,00125 €/g. Redondeado a 4 decimales era 0,0013 (un 4 % de más) y,
+   con el margen fijo de 0,0001, una subida del 8 % «no era un cambio»: ni se actualizaba el producto ni quedaba en el historial. */
+function redondeaPrecioUd(v){ v = Number(v) || 0; return Math.abs(v) < 0.1 ? Math.round(v * 1e7) / 1e7 : Math.round(v * 10000) / 10000; }
+function precioUdDistinto(a, b){ a = Number(a) || 0; b = Number(b) || 0; return Math.abs(a - b) > Math.min(0.0001, Math.max(a, b) * 0.002) + 1e-12; }
 function registrarCambioPrecio(ing, precioNuevo, origen, proveedor, fechaPrecio){
   if(!ing) return;
   const antes = Number(ing.price) || 0;
-  const despues = Math.round((Number(precioNuevo) || 0) * 10000) / 10000;
-  if(!antes || Math.abs(despues - antes) < 0.0001) return; // alta nueva o sin cambio: nada que comparar
+  const despues = redondeaPrecioUd(precioNuevo);
+  if(!antes || !precioUdDistinto(antes, despues)) return; // alta nueva o sin cambio: nada que comparar
   if(!DB.preciosHistorial) DB.preciosHistorial = [];
   DB.preciosHistorial.push({
     id: genId(), fecha: todayStr(), createdAt: new Date().toISOString(),
@@ -2399,7 +2403,7 @@ function registrarCambioPrecio(ing, precioNuevo, origen, proveedor, fechaPrecio)
 // de compra, para que la ficha siga cuadrando).
 function aplicarPrecioAlbaran(ing, precio, proveedor, fechaPrecio){
   registrarCambioPrecio(ing, precio, 'albaran', proveedor, fechaPrecio);
-  ing.price = Math.round(precio * 10000) / 10000;
+  ing.price = redondeaPrecioUd(precio);
   if(ing.packQty > 0) ing.packPrice = Math.round(ing.price * ing.packQty * 100) / 100;
 }
 // ¿El precio que tiene hoy el producto es de una fecha POSTERIOR a la de esta factura? Apuntar en diciembre una factura de noviembre devolvía el producto al
@@ -2412,7 +2416,7 @@ function updatePedidoLinePrecio(idx, valor){
   if(!o || !o.items || !o.items[idx]) return;
   const n = parseImporte(valor, {milesSiUnPunto: false});
   if(isNaN(n) || n < 0){ showToast(t('msg.invalidPrice')); renderPedidoDetail(); return; }
-  o.items[idx].precioAlbaran = Math.round(n * 10000) / 10000;
+  o.items[idx].precioAlbaran = redondeaPrecioUd(n);
   saveDB();
   renderPedidoDetail();
 }
@@ -2550,7 +2554,7 @@ function openSubidasPrecioModal(){
       ${total ? `<div class="cp-total ${sube ? 'sube' : 'baja'}"><b>${sube ? escapeHtml(t('precios.total').replace('${v}', fmtMoney(total))) : escapeHtml(gl({es:`Ahorras unos ${fmtMoney(Math.abs(total))} al mes`, ca:`Estalvies uns ${fmtMoney(Math.abs(total))} al mes`, en:`You save about ${fmtMoney(Math.abs(total))} a month`}))}</b></div>` : ''}
       ${lista.map(x => `<section class="cp-card">
         <div class="cp-cab"><b>${escapeHtml(x.nombre)}</b><span class="cp-pct ${sube ? 'sube' : 'baja'}">${x.pct > 0 ? '+' : '−'}${fmtNum(Math.abs(x.pct), 1)} %</span></div>
-        <div class="cp-precios">${fmtMoney(x.antes)} → <b>${fmtMoney(x.despues)}</b>/${escapeHtml(x.unidad || '')} · ${escapeHtml(x.proveedor || '—')} · ${escapeHtml(x.fecha || '')}</div>
+        <div class="cp-precios">${pcPrecio(x.antes)} → <b>${pcPrecio(x.despues)}</b>/${escapeHtml(x.unidad || '')} · ${escapeHtml(x.proveedor || '—')} · ${escapeHtml(x.fecha || '')}</div>
         <div class="cp-impacto${x.impactoMes ? ' con' : ''}">${x.impactoMes ? escapeHtml(sube ? t('precios.impacto').replace('${v}', fmtMoney(x.impactoMes)) : gl({es:`Ahorro: ${fmtMoney(Math.abs(x.impactoMes))} al mes`, ca:`Estalvi: ${fmtMoney(Math.abs(x.impactoMes))} al mes`, en:`Saving: ${fmtMoney(Math.abs(x.impactoMes))} a month`})) : escapeHtml(t('precios.sinConsumo'))}</div>
         ${platosHtml(x)}
       </section>`).join('')}` : `<div class="empty"><i class="ti ti-circle-check"></i>${sube ? t('precios.vacio') : gl({es:'Ningún precio ha bajado en los últimos 30 días.', ca:'Cap preu ha baixat els últims 30 dies.', en:'No price has dropped in the last 30 days.'})}</div>`}
@@ -2731,7 +2735,7 @@ async function changePedidoEstado(estado){
       // El albarán manda: si trae otro precio, se actualiza el producto y
       // queda en el historial. Y el precio con el que se compró se guarda en
       // la línea, para que el gasto sea el real y no el de la Mega Lista.
-      if(checked && line.precioAlbaran != null && Math.abs(line.precioAlbaran - (ing.price || 0)) > 0.0001){
+      if(checked && line.precioAlbaran != null && precioUdDistinto(line.precioAlbaran, ing.price)){
         aplicarPrecioAlbaran(ing, line.precioAlbaran, o.supplier);
         preciosCambiados++;
       }
@@ -2892,7 +2896,7 @@ function pcPaso(ing){
   return 1;
 }
 // Un precio por gramo (0,002 €) no cabe en dos decimales: por debajo de 10 céntimos se enseñan cuatro.
-const pcPrecio = n => (n > 0 && n < 0.1) ? fmtNum(n, 4) + ' €' : fmtMoney(n);
+const pcPrecio = n => (n > 0 && n < 0.1) ? fmtNum(n, 5) + ' €' : fmtMoney(n);
 // Ese ± puede dar 0,30000000004: se redondea a céntimos de unidad.
 const pcRedondea = n => Math.round(n * 100) / 100;
 
@@ -3574,7 +3578,7 @@ function lfRecalcularLinea(l){
     l.unidadRara = !lfUnidadesConvertibles(l.unidad, ing.unit);
     l.qtyIng = idrConvertirCantidad(l.cantidad, l.unidad, ing.unit);
   }
-  l.precioIng = l.qtyIng > 0 ? Math.round(l.total / l.qtyIng * 10000) / 10000 : 0;
+  l.precioIng = l.qtyIng > 0 ? redondeaPrecioUd(l.total / l.qtyIng) : 0;
 }
 
 /* Lo que la app comprueba por su cuenta. Devuelve los fallos por línea y
@@ -3763,13 +3767,13 @@ function lfPintarRevision(){
           <div class="field"><label>${escapeHtml(t('lf.qtyIng').replace('${u}', ing.unit || ''))}</label>${inp('qtyIng', i, l.qtyIng)}</div>
           <div class="field"><label>${escapeHtml(t('lf.newPrice').replace('${u}', ing.unit || ''))}</label>
             <div style="min-height:44px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-              <span>${antes ? fmtMoney(antes) + ' → ' : ''}<strong>${fmtMoney(l.precioIng)}</strong></span>
+              <span>${antes ? pcPrecio(antes) + ' → ' : ''}<strong>${pcPrecio(l.precioIng)}</strong></span>
               ${pct > 0 ? `<span class="lf-subida" style="color:var(--red);font-weight:700;white-space:nowrap"><i class="ti ti-trending-up"></i> ${escapeHtml(t('lf.rise').replace('${p}', fmtNum(pct, 1)))}</span>` : ''}
               ${pct < 0 ? `<span style="color:#4A5D4E;font-weight:700;white-space:nowrap">${escapeHtml(t('lf.drop').replace('${p}', fmtNum(-pct, 1)))}</span>` : ''}
             </div></div>
         </div>
         ${l.unidadRara ? `<div style="color:var(--red);font-size:13px"><i class="ti ti-alert-triangle"></i> ${escapeHtml(t('lf.unitCheck').replace('${a}', l.unidad || '?').replace('${b}', ing.unit || '?'))}</div>` : ''}
-        ${antes && Math.abs(l.precioIng - antes) > 0.0001 ? `<label style="display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px"><input type="checkbox" ${l.actualizarPrecio ? 'checked' : ''} onchange="lfCambiarLinea(${i},'actualizarPrecio',this.checked)"> ${t('lf.updatePrice')}</label>${precioPosteriorA(ing.id, f.fecha) ? `<div class="txt-xs lf-posterior" style="color:var(--muted)">${gl({es:'Hay un precio más reciente que esta factura: se deja el que está.', ca:'Hi ha un preu més recent que aquesta factura: es deixa el que hi ha.', en:'There is a more recent price than this invoice: the current one is kept.'})}</div>` : ''}` : ''}` : ''}
+        ${antes && precioUdDistinto(l.precioIng, antes) ? `<label style="display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px"><input type="checkbox" ${l.actualizarPrecio ? 'checked' : ''} onchange="lfCambiarLinea(${i},'actualizarPrecio',this.checked)"> ${t('lf.updatePrice')}</label>${precioPosteriorA(ing.id, f.fecha) ? `<div class="txt-xs lf-posterior" style="color:var(--muted)">${gl({es:'Hay un precio más reciente que esta factura: se deja el que está.', ca:'Hi ha un preu més recent que aquesta factura: es deixa el que hi ha.', en:'There is a more recent price than this invoice: the current one is kept.'})}</div>` : ''}` : ''}` : ''}
       </div>`;
     }).join('')}
     <button class="btn btn-sm" style="min-height:44px" onclick="lfAnadirLinea()"><i class="ti ti-plus"></i> ${t('lf.addLine')}</button>
@@ -3898,7 +3902,7 @@ async function lfGuardar(){
     const ing = l.ingredientId != null ? getIngredient(l.ingredientId) : null;
     if(!ing) return;
     if(l.descripcion) cas[lfClaveCasamiento(proveedor, l.descripcion)] = ing.id;
-    if(l.actualizarPrecio && l.precioIng > 0 && Math.abs(l.precioIng - (Number(ing.price) || 0)) > 0.0001){
+    if(l.actualizarPrecio && l.precioIng > 0 && precioUdDistinto(l.precioIng, ing.price)){
       // Producto sin precio todavía: registrarCambioPrecio no anota nada
       // (no hay con qué comparar) y aquí simplemente se le pone.
       aplicarPrecioAlbaran(ing, l.precioIng, proveedor, f.fecha);
@@ -4124,13 +4128,13 @@ function pfCuadre(o, e){
       return;
     }
     const qtyFactura = Math.round(g.qty * 10000) / 10000;
-    const precioFactura = qtyFactura > 0 ? Math.round(g.total / qtyFactura * 10000) / 10000 : 0;
+    const precioFactura = qtyFactura > 0 ? redondeaPrecioUd(g.total / qtyFactura) : 0;
     const precioAntes = pedidoPrecioLinea(o, it, ing);   // recibido: el precio con el que entró, no el de hoy
     const pct = precioAntes && precioFactura ? Math.round((precioFactura - precioAntes) / precioAntes * 1000) / 10 : 0;
     const fila = {ingredientId: it.ingredientId, nombre, unidad, qtyPedido, qtyFactura, precioAntes, precioFactura, pct,
       actualizarPrecio: g.lineas.every(l => l.actualizarPrecio !== false)};
     // Una fila puede traer cantidad distinta Y cambio de precio a la vez.
-    fila.cambiaPrecio = !!(precioAntes && precioFactura && Math.abs(precioFactura - precioAntes) > 0.0001);
+    fila.cambiaPrecio = !!(precioAntes && precioFactura && precioUdDistinto(precioFactura, precioAntes));
     if(Math.abs(qtyFactura - qtyPedido) > 0.001) fila.tipo = 'cantidad';
     else if(fila.cambiaPrecio) fila.tipo = precioFactura > precioAntes ? 'sube' : 'baja';
     else fila.tipo = 'igual';
@@ -4146,8 +4150,8 @@ function pfCuadre(o, e){
   return {filas, totalPedido: lfR2(pedidoTotalConIva(o)), totalFactura, recibido};
 }
 function pfTextoPrecio(c){
-  return t('pf.row.' + (c.precioFactura > c.precioAntes ? 'sube' : 'baja')).replace('${a}', fmtMoney(c.precioAntes))
-    .replace('${b}', fmtMoney(c.precioFactura)).replace('${p}', fmtNum(Math.abs(c.pct), 1));
+  return t('pf.row.' + (c.precioFactura > c.precioAntes ? 'sube' : 'baja')).replace('${a}', pcPrecio(c.precioAntes))
+    .replace('${b}', pcPrecio(c.precioFactura)).replace('${p}', fmtNum(Math.abs(c.pct), 1));
 }
 function pfTextoFila(c){
   const u = c.unidad || '';
@@ -4232,7 +4236,7 @@ function pfConfirmar(){
     c.filas.forEach(f => {
       if(!f.cambiaPrecio || !f.actualizarPrecio) return;
       const ing = getIngredient(f.ingredientId);
-      if(!ing || Math.abs((Number(ing.price) || 0) - f.precioFactura) <= 0.0001) return;
+      if(!ing || !precioUdDistinto(ing.price, f.precioFactura)) return;
       aplicarPrecioAlbaran(ing, f.precioFactura, o.supplier, e.fecha);
       precios++;
     });
