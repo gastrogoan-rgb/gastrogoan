@@ -36,7 +36,7 @@ export const T=[
 // ── Trayectoria: formación
 ["<p>Hace</p>","<p>Fa</p>","<p>It’s been</p>"],
 ["</span></span>años</div><p>que empecé mi carrera<br>en el mundo gastronómico.</p>","</span></span>anys</div><p>que vaig començar la meva carrera<br>en el món gastronòmic.</p>","</span></span>years</div><p>since I started my career<br>in the food world.</p>"],
-["'Hoy':atras>=1?'Aquí empieza todo'","'Avui':atras>=1?'Aquí comença tot'","'Today':atras>=1?'This is where it starts'"],
+["'Hoy':atras>=1?'Aquí empieza <b>todo<","'Avui':atras>=1?'Aquí comença <b>tot<","'Today':atras>=1?'This is where <b>it starts<"],
 ["t:['Grado','*medio.'],s:'Empecé mi formación en la Escuela de Hostelería de Castelldefels.|Dos grados a la vez.',n:'dormir,|ya dormiría'","t:['Grau','*mitjà.'],s:'Vaig començar la formació a l’Escola d’Hostaleria de Castelldefels.|Dos graus alhora.',n:'dormir,|ja dormiria'","t:['Chef’s','*diploma.'],s:'I started training at the Castelldefels School of Hospitality.|Two diplomas at once.',n:'sleep|could wait'"],
 ["g:['Grado','*superior.'],s:'Dirección de cocina.|Institut Martí Dot.',n:'un escalón|más'","g:['Grau','*superior.'],s:'Direcció de cuina.|Institut Martí Dot.',n:'un graó|més'","g:['Higher','*diploma.'],s:'Kitchen management.|Institut Martí Dot.',n:'one|step up'"],
 ["'Un año aprendiendo de los grandes.'","'Un any aprenent dels grans.'","'A year learning from the greats.'"],
