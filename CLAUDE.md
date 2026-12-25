@@ -1904,3 +1904,16 @@ Plan y estado punto a punto en `reports/plan-sala-gestion-18-11.md`. Cada una sa
 - **Revisión independiente**: promo cupo por unidad, `promoVigenteAhora`, línea no verificada no entra sola, señal ya cancelada se marca para devolver, producción → stock (`distProdStockAjustar`), vales (canje con venta no se deshace), fiscal (1.620 € en módulos, 130 con pérdidas ⇒ 100 €). Pendiente del gestor: la reducción de 6.498 € (probablemente solo autónomo con un cliente/dependiente).
 - **Seguimiento de nuevos clientes**: `docs/SEGUIMIENTO-NUEVOS-CLIENTES.md`.
 - **Juntar mesas solas (rama `claude/juntar-mesas`, SIN publicar)**: sin mesa del tamaño pedido, la web junta dos libres de la misma zona (`mesasExtra`, `reservaMesaIds`, `mesasJuntablesLibres`).
+
+## Auditoría completa (25/12, rama `claude/auditoria-app-2512`): lo que NO se puede volver a romper
+
+- **Ningún bloque se sube a ciegas** (`subirBloqueComprobando`, js/core.js): cada bloque va en una transacción que comprueba que la nube sigue como se esperaba; si otro aparato la cambió, primero se funde. Antes la tablet que volvía de un corte deshacía lo de las demás. Un bloque nuevo hereda esto solo si pasa por `flushCloudSync`: **nada de `update()`/`set()` directos sobre `tenants/{id}/db`**.
+- **Contadores** (stock, raciones de carta y menú, elaboraciones, puntos, usos de promo): se SUMAN las diferencias de cada aparato, no gana el último. Lo que se corta a mitad de subida se aclara con acuses y firmas (`acuses/{bloque}/{aparato}`, huecos `m0`-`m59`) para no descontar cero ni dos veces. Cada **pestaña** firma con su número (`idFirmante`).
+- **Volver tras un corte** (`insistirSinRed`): Firebase espacia sus intentos hasta 5 min (y con la pestaña detrás de otra, desde el primero). La app insiste cada 10 s mientras no hay conexión. No quitarlo pensando que Firebase ya lo hace.
+- **Guardado local** (`idbSet`, `volcarLocalDB`): `tx.commit()` y volcado al ocultar/cerrar; con el disco lleno (`tx.onabort`) avisa y sigue. Editar y recargar al instante NO puede perder nada (`test/recarga-inmediata.mjs`).
+- **Cierre de caja de madrugada**: la noche entera (cobros, descuentos, anulaciones y lo de Glovo/Uber) va al día que acaba, también con un día de descanso por medio (`getSalesForClosure`).
+- **Panel**: un periodo a medias se compara con los MISMOS días (u horas) del anterior, nunca con el entero. El food cost del Panel pesa por euros vendidos y es «de tus recetas»; el de Punto de equilibrio es compras ÷ ventas: son dos cifras y cada una lleva su apellido.
+- **Tablas oficiales** (Seguridad Social, salario mínimo, módulos): son de 2026. Desde el 1/1/2027 la app avisa donde se usan (`GE.avisoTablas`) hasta que se carguen las nuevas.
+- **Texto**: `fmtMoney`/`fmtNum`/`fmtPct1` (miles con punto desde 1.000, nunca «-0,00»), `haceDias`, `fechaParaCliente` para lo que lee un cliente. `data-i18n-aria` y `data-i18n-title` para etiquetas de `index.html`.
+- **La batería estaba ciega a algunos rojos**: `espera()` daba por buena una prueba que imprimía «❌» en un caso si luego decía «✅ Sin errores». Ya no: cualquier línea «❌» la tumba.
+- Pruebas: `remates-auditoria`, `dinero-azar`, `ano-nuevo`, `recarga-inmediata` (en `todo.sh`) y `test/emulador/subida-comprobada.mjs` (varios aparatos con cortes de red de verdad; correrla SIEMPRE que se toque la sincronización).

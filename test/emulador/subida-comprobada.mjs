@@ -212,6 +212,17 @@ if(caso(8)){   // La app abierta en DOS PESTAÑAS del mismo aparato (comparten d
   ok('8e. Al volver la red, lo que hizo cada pestaña sin conexión llega a todas y se descuenta una vez', r.every(x => x === 'sin red, pestaña 2,sin red, pestaña 1,995'), r.join(' / '));
   errs2.push(...P.errs, ...Z.errs, ...Q.errs); await P.fin(); await Z.fin();
 }
+if(caso(9)){   // Vuelve internet: cuánto tarda la app en enterarse. Firebase por su cuenta espacia los intentos hasta 5 minutos (y con la pestaña detrás de otra, desde el primero).
+  const CORTE = +(process.env.SC_CORTE || 40), TOPE = 90;
+  const [D, V] = await Promise.all([tableta(50), tableta(50)]), C4 = CODE + 'V'; await arrancar(D, C4, true); await arrancar(V, C4, false);
+  const tapa = await D.browser().newPage(); await tapa.goto('about:blank'); await tapa.bringToFront(); await w(500);
+  const oculta = await D.evaluate(() => document.hidden);
+  [D, V].forEach(t => t.hilo.cortar()); await w(CORTE * 1000); [D, V].forEach(t => t.hilo.unir());
+  const t0 = Date.now(), tarda = async t => { while(Date.now() - t0 < TOPE * 1000){ if(await t.evaluate(() => socketConnected)) return Math.round((Date.now() - t0) / 1000); await w(250); } return Infinity; };
+  const [d, v] = await Promise.all([tarda(D), tarda(V)]);
+  ok(`9. Vuelve internet tras ${CORTE} s: la app conecta enseguida, en pantalla (≤ 15 s) y detrás de otra pestaña (≤ 15 s)`, oculta && d <= 15 && v <= 15, `en pantalla ${v} s · detrás ${d} s${oculta ? '' : ' · (la pestaña no llegó a ocultarse: la prueba no vale)'}`);
+  await D.fin(); await V.fin();
+}
 ok('7. Sin errores de JavaScript', errs2.length === 0, errs2.slice(0, 3).join(' · '));
 console.log(`\n${pasaron}/${total} casos pasaron`);
 process.exit(pasaron === total ? 0 : 1);

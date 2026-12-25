@@ -12764,6 +12764,15 @@ function waitForWinnerAfterLostRace(attempt){
    abrir la app por primera vez. */
 let reintentoNubeTimer = null;
 let reintentoNubeIntento = 0;
+/* Que vuelva en cuanto vuelva internet (25/12). Firebase espacia solo sus intentos hasta 5 MINUTOS, y con la app detrás de otra pestaña empieza ya por los
+   5: el router recuperaba la línea y la cocina seguía minutos sin recibir comandas (el navegador solo avisa si se apaga la wifi, no si se cae la fibra).
+   goOnline() no abre una segunda conexión: adelanta el intento que estaba esperando, y si ya hay uno en marcha no hace nada. Un intento no gasta datos. */
+let insistirTimer = null;
+function insistirSinRed(sinRed){
+  if(!sinRed){ clearInterval(insistirTimer); insistirTimer = null; return; }
+  if(insistirTimer) return;
+  insistirTimer = setInterval(() => { try{ firebase.database().goOnline(); }catch(e){} }, 10000);
+}
 function reintentarConexionNube(tenantId){
   if(reintentoNubeTimer) return;
   reintentoNubeIntento++;
@@ -12937,6 +12946,7 @@ function startCloudSync(tenantId){
     firebase.database().ref('.info/connected').on('value', s => {
       const vuelve = !socketConnected && !!s.val();
       socketConnected = !!s.val();
+      insistirSinRed(!socketConnected);
       if(vuelve) setTimeout(flushCloudSync, 400);   // lo que se quedó a medias en el corte (subirBloqueComprobando) o se hizo sin red
       /* ⚠️ Esto NO puede borrar un error real. El socket se establece ANTES de
          que Firebase evalúe las reglas, así que con las reglas mal puestas

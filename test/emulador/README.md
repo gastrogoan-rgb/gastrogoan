@@ -35,6 +35,20 @@ caché.
 - Lo creado en uno —empleado y su ficha de trabajo— aparece solo en el otro.
 - Un borrado desde un dispositivo no rompe la pantalla del otro.
 
+## Varios aparatos con cortes de red: `run-subida-comprobada.sh` (25/12)
+
+```bash
+bash test/emulador/run-subida-comprobada.sh
+```
+
+Cada aparato es un navegador con su propio cable (un proxy TCP) que se corta de
+verdad. Comprueba que nadie pisa lo de nadie: tablets que vuelven de un corte,
+dos ventas del mismo ingrediente a la vez, cortes a mitad de subida, 4 tablets a
+la vez con cortes al azar, dos pestañas del mismo aparato y cuánto tarda en
+reconectar. **Correrla siempre que se toque la sincronización** (js/core.js,
+`flushCloudSync` y alrededores). Con `SC_SOLO=1,3` solo esos casos, con
+`SC_SEG=60` más caña y con `SC_CORTE=150` un corte de internet más largo.
+
 ## Qué falta por cubrir (siguiente paso)
 
 La carrera exacta del bug de Distribución del Trabajo —que el borrado

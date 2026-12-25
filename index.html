@@ -68,7 +68,7 @@
        área; owner-strict lo oculta a cualquier sesión de empleado, tenga
        o no ese permiso. -->
   <button class="btn btn-sm owner-strict" id="help-fab" onclick="toggleHelpPanel()" data-i18n-title="title.help" title="Ayuda" style="margin-right:4px"><i class="ti ti-help-hexagon" id="help-fab-icon"></i><span class="hdr-text" data-i18n="title.help"> Ayuda</span></button>
-  <button class="btn btn-sm hdr-icon-btn" id="avisos-fab" onclick="toggleAvisosPanel()" title="Avisos" aria-label="Avisos" style="margin-right:4px;position:relative">
+  <button class="btn btn-sm hdr-icon-btn" id="avisos-fab" onclick="toggleAvisosPanel()" data-i18n-title="aria.avisos" data-i18n-aria="aria.avisos" title="Avisos" aria-label="Avisos" style="margin-right:4px;position:relative">
     <i class="ti ti-bell"></i>
     <span class="chat-badge" id="avisos-badge" style="display:none"></span>
   </button>
@@ -253,7 +253,7 @@
           <select id="escandallo-filter-cat" class="es-filtro" onchange="renderEscandallo()">
             <option value="" data-i18n="filter.allCategories">Todas las categorías</option>
           </select>
-          <select id="escandallo-orden" class="es-filtro" onchange="esSetOrden(this.value)" aria-label="Ordenar" hidden></select>
+          <select id="escandallo-orden" class="es-filtro" onchange="esSetOrden(this.value)" data-i18n-aria="aria.ordenar" aria-label="Ordenar" hidden></select>
         </div>
       </div>
 
@@ -317,7 +317,7 @@
             <div class="left">
               <button class="btn btn-sm btn-fino" onclick="backToCartaList()"><i class="ti ti-arrow-left"></i> <span data-i18n="nav.cartas">Cartas</span></button>
               <input type="text" id="carta-f-nombre" class="oc-nombre-in" data-i18n-ph="ph.cartaName" placeholder="Nombre de la carta...">
-              <label class="oc-fcobj" title="Food cost objetivo (vacío = el del negocio)"><span data-i18n="oferta.fcObj">Objetivo FC</span><input type="number" id="carta-f-fc" min="1" max="99" step="1" inputmode="decimal" placeholder="" oninput="ocFcCambia('carta', this)" aria-label="Objetivo de food cost"><span>%</span></label>
+              <label class="oc-fcobj" data-i18n-title="oferta.fcObjAyuda" title="Food cost objetivo (vacío = el del negocio)"><span data-i18n="oferta.fcObj">Objetivo FC</span><input type="number" id="carta-f-fc" min="1" max="99" step="1" inputmode="decimal" placeholder="" oninput="ocFcCambia('carta', this)" data-i18n-aria="oferta.fcObjAria" aria-label="Objetivo de food cost"><span>%</span></label>
             </div>
             <span id="carta-sucio" class="oc-sucio" hidden><i class="ti ti-point-filled"></i> <span data-i18n="oferta.sucio">Cambios sin guardar</span></span>
             <button class="btn btn-fino is-on" onclick="saveCarta()"><i class="ti ti-device-floppy"></i> <span data-i18n="common.save">Guardar</span></button>
@@ -343,7 +343,7 @@
             <div class="left">
               <button class="btn btn-sm btn-fino" onclick="backToMenuList()"><i class="ti ti-arrow-left"></i> <span id="menu-editor-back-label">Menús</span></button>
               <input type="text" id="menu-f-nombre" class="oc-nombre-in" data-i18n-ph="ph.menuName" placeholder="Nombre del menú... Ej. Menú del día">
-              <label class="oc-fcobj" title="Food cost objetivo (vacío = el del negocio)"><span data-i18n="oferta.fcObj">Objetivo FC</span><input type="number" id="menu-f-fc" min="1" max="99" step="1" inputmode="decimal" placeholder="" oninput="ocFcCambia('menu', this)" aria-label="Objetivo de food cost"><span>%</span></label>
+              <label class="oc-fcobj" data-i18n-title="oferta.fcObjAyuda" title="Food cost objetivo (vacío = el del negocio)"><span data-i18n="oferta.fcObj">Objetivo FC</span><input type="number" id="menu-f-fc" min="1" max="99" step="1" inputmode="decimal" placeholder="" oninput="ocFcCambia('menu', this)" data-i18n-aria="oferta.fcObjAria" aria-label="Objetivo de food cost"><span>%</span></label>
             </div>
             <span id="menu-sucio" class="oc-sucio" hidden><i class="ti ti-point-filled"></i> <span data-i18n="oferta.sucio">Cambios sin guardar</span></span>
             <button class="btn btn-fino is-on" onclick="saveMenu()"><i class="ti ti-device-floppy"></i> <span data-i18n="common.save">Guardar</span></button>
@@ -861,7 +861,7 @@
   </div>
   <div class="chat-author-row">
     <span id="chat-author-row-label" style="font-size:12px;color:var(--muted)"></span>
-    <button class="btn btn-sm btn-danger" style="margin-left:auto" onclick="sendUrgentHelpAlert()" title="Avisar al encargado ahora mismo"><i class="ti ti-alert-triangle"></i></button>
+    <button class="btn btn-sm btn-danger" style="margin-left:auto" onclick="sendUrgentHelpAlert()" data-i18n-title="title.avisarEncargado" data-i18n-aria="title.avisarEncargado" title="Avisar al encargado ahora mismo" aria-label="Avisar al encargado ahora mismo"><i class="ti ti-alert-triangle"></i></button>
   </div>
   <div id="chat-pinned"></div>
   <div class="help-tab-panel active" style="display:flex">

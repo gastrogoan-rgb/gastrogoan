@@ -603,6 +603,7 @@ const I18N = {
     'prov.info': 'Ver ficha del proveedor', 'prov.ficha': 'Ficha del proveedor', 'prov.sinDatos': 'Todavía no hay datos de contacto. Pulsa Editar para añadirlos.', 'prov.articulos': 'Artículos', 'prov.nArticulos': 'artículos',
     'oferta.sucio': 'Cambios sin guardar',
     'oferta.fcObj': 'Objetivo FC',
+    'oferta.fcObjAyuda': 'Food cost objetivo (vacío = el del negocio)', 'oferta.fcObjAria': 'Objetivo de food cost', 'aria.ordenar': 'Ordenar', 'aria.avisos': 'Avisos', 'title.avisarEncargado': 'Avisar al encargado ahora mismo',
     'hdr.subtitle': 'Kit de Gestión', 'hdr.updateTitle': 'Actualizar datos',
     'hdr.businesses': 'Negocios', 'hdr.switchBusinessTitle': 'Cambiar de negocio',
     'hdr.cloud': 'Nube', 'hdr.archive': 'Archivar', 'hdr.backup': 'Copia de seguridad',
@@ -3658,6 +3659,7 @@ const I18N = {
     'prov.info': 'Veure la fitxa del proveïdor', 'prov.ficha': 'Fitxa del proveïdor', 'prov.sinDatos': 'Encara no hi ha dades de contacte. Prem Editar per afegir-les.', 'prov.articulos': 'Articles', 'prov.nArticulos': 'articles',
     'oferta.sucio': 'Canvis sense desar',
     'oferta.fcObj': 'Objectiu FC',
+    'oferta.fcObjAyuda': 'Food cost objectiu (buit = el del negoci)', 'oferta.fcObjAria': 'Objectiu de food cost', 'aria.ordenar': 'Ordenar', 'aria.avisos': 'Avisos', 'title.avisarEncargado': 'Avisar l\'encarregat ara mateix',
     'hdr.subtitle': 'Kit de Gestió', 'hdr.updateTitle': 'Actualitzar dades',
     'hdr.businesses': 'Negocis', 'hdr.switchBusinessTitle': 'Canviar de negoci',
     'hdr.cloud': 'Núvol', 'hdr.archive': 'Arxivar', 'hdr.backup': 'Còpia de seguretat',
@@ -6713,6 +6715,7 @@ const I18N = {
     'prov.info': 'View supplier details', 'prov.ficha': 'Supplier details', 'prov.sinDatos': 'No contact details yet. Press Edit to add them.', 'prov.articulos': 'Items', 'prov.nArticulos': 'items',
     'oferta.sucio': 'Unsaved changes',
     'oferta.fcObj': 'Target FC',
+    'oferta.fcObjAyuda': 'Target food cost (empty = your business default)', 'oferta.fcObjAria': 'Target food cost', 'aria.ordenar': 'Sort', 'aria.avisos': 'Notifications', 'title.avisarEncargado': 'Alert the manager right now',
     'hdr.subtitle': 'Management Kit', 'hdr.updateTitle': 'Update data',
     'hdr.businesses': 'Businesses', 'hdr.switchBusinessTitle': 'Switch business',
     'hdr.cloud': 'Cloud', 'hdr.archive': 'Archive', 'hdr.backup': 'Backup',
@@ -9528,6 +9531,11 @@ function applyI18n(){
     const key = el.getAttribute('data-i18n-title');
     const val = t(key);
     if(val !== key) el.title = val;
+  });
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => {
+    const key = el.getAttribute('data-i18n-aria');
+    const val = t(key);
+    if(val !== key) el.setAttribute('aria-label', val);
   });
 }
 
