@@ -6693,9 +6693,11 @@ function plan360DiagnosticoDatos(){
         detalle: {es:`${k.personalPct} % de las ventas frente a un objetivo del ${objPer} %.`, ca:`${k.personalPct} % de les vendes davant d'un objectiu del ${objPer} %.`, en:`${k.personalPct}% of sales against a ${objPer}% target.`}});
     }
     if(k.mermas > 0){
+      const yaEnFc = hallazgos.some(h => h.id === 'foodcost');
+      const aparte = yaEnFc ? {es:' Ya va dentro del food cost de arriba: no se suma dos veces.', ca:' Ja va dins del food cost de dalt: no se suma dues vegades.', en:' Already inside the food cost above: not added twice.'} : {es:'', ca:'', en:''};
       hallazgos.push({id:'mermas', euros: r0(k.mermas * 12),
         titulo: {es:'Lo que se tira o se pierde (mermas)', ca:'El que es llença o es perd (minves)', en:'What is thrown away or lost (waste)'},
-        detalle: {es:`${r0(k.mermas)} € el último mes${k.mermasPct != null ? ` (${k.mermasPct} % de lo comprado)` : ''}.`, ca:`${r0(k.mermas)} € l'últim mes${k.mermasPct != null ? ` (${k.mermasPct} % del comprat)` : ''}.`, en:`€${r0(k.mermas)} last month${k.mermasPct != null ? ` (${k.mermasPct}% of purchases)` : ''}.`}});
+        detalle: {es:`${r0(k.mermas)} € el último mes${k.mermasPct != null ? ` (${k.mermasPct} % de lo comprado)` : ''}.${aparte.es}`, ca:`${r0(k.mermas)} € l'últim mes${k.mermasPct != null ? ` (${k.mermasPct} % del comprat)` : ''}.${aparte.ca}`, en:`€${r0(k.mermas)} last month${k.mermasPct != null ? ` (${k.mermasPct}% of purchases)` : ''}.${aparte.en}`}});
     }
     const al = k.alertas || {};
     if(al.peorPlato && al.peorPlato.fc > objFc + 10){
@@ -6709,7 +6711,11 @@ function plan360DiagnosticoDatos(){
         detalle: {es:`+${al.subida.pct} %${al.subida.proveedor ? ' (' + al.subida.proveedor + ')' : ''}.`, ca:`+${al.subida.pct} %${al.subida.proveedor ? ' (' + al.subida.proveedor + ')' : ''}.`, en:`+${al.subida.pct}%${al.subida.proveedor ? ' (' + al.subida.proveedor + ')' : ''}.`}});
     }
     hallazgos.sort((a, b) => (b.euros || 0) - (a.euros || 0));
-    return {mes, netas: k.netas, hallazgos, kpis: k, carta: plan360IngenieriaCarta(f.getFullYear(), f.getMonth()), total: hallazgos.reduce((n, h) => n + (h.euros || 0), 0)};
+    /* El food cost sale de lo COMPRADO (con la variación de existencias), así que lo tirado ya está dentro: sumar las dos cosas le enseñaba al cliente dinero que no
+       existe (5 puntos de más = 6.000 € y 2.400 € de mermas salían como 8.400 €; 25/12). De esa pareja cuenta la mayor. */
+    const eurosDe = id => (hallazgos.find(h => h.id === id) || {}).euros || 0;
+    const total = eurosDe('personal') + Math.max(eurosDe('foodcost'), eurosDe('mermas'));
+    return {mes, netas: k.netas, hallazgos, kpis: k, carta: plan360IngenieriaCarta(f.getFullYear(), f.getMonth()), total};
   }catch(e){ return null; }
 }
 /* Ingeniería de carta (Kasavana-Smith, 17/11): cada plato vendido el mes se coloca por POPULARIDAD (su parte de las

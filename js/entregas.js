@@ -830,7 +830,7 @@ function pzFilaZonaHtml(f){
   f = f || {cp: '', fee: '', minimo: '', gratis: ''};
   const ph = escapeHtml(gl({es:'general', ca:'general', en:'general'}));
   const campo = (cls, etiqueta, valor, extra) => `<div class="field"><label>${escapeHtml(etiqueta)}</label><input class="${cls}" ${extra || 'inputmode="decimal"'} value="${escapeHtml(valor)}" placeholder="${ph}" onchange="pzGuardar('zonas')"></div>`;
-  return `<div class="pz-fila" data-pz="zona">
+  return `<div class="pz-fila" data-pz="zona" data-clave="${escapeHtml(f.cp)}">
     <div class="field"><label>${escapeHtml(gl({es:'Código postal', ca:'Codi postal', en:'Postcode'}))}</label><input class="pz-cp" inputmode="numeric" maxlength="5" autocomplete="off" value="${escapeHtml(f.cp)}" placeholder="08001" onchange="pzGuardar('zonas')"></div>
     ${campo('pz-fee', gl({es:'Tarifa de envío (€)', ca:'Tarifa d\'enviament (€)', en:'Delivery fee (€)'}), f.fee)}
     ${campo('pz-min', gl({es:'Pedido mínimo (€)', ca:'Comanda mínima (€)', en:'Minimum order (€)'}), f.minimo)}
@@ -851,7 +851,7 @@ function pzZonasHtml(p){
 function pzFilaCodigoHtml(c){
   c = c || {codigo: '', tipo: 'pct', valor: '', minimo: '', hasta: '', usosMax: '', usados: 0};
   const lbl = t0 => escapeHtml(t0);
-  return `<div class="pz-fila pz-fila-cod" data-pz="codigo" data-usados="${escapeHtml(c.usados || 0)}">
+  return `<div class="pz-fila pz-fila-cod" data-pz="codigo" data-clave="${escapeHtml(c.codigo)}" data-usados="${escapeHtml(c.usados || 0)}">
     <div class="field"><label>${lbl(gl({es:'Código', ca:'Codi', en:'Code'}))}</label><input class="pc-cod" maxlength="20" autocapitalize="characters" autocomplete="off" value="${escapeHtml(c.codigo)}" placeholder="BIENVENIDA" onchange="pzGuardar('codigos')"></div>
     <div class="field"><label>${lbl(gl({es:'Descuento', ca:'Descompte', en:'Discount'}))}</label><div class="pz-doble"><select class="pc-tipo" onchange="pzGuardar('codigos')" aria-label="${lbl(gl({es:'Tipo de descuento', ca:'Tipus de descompte', en:'Discount type'}))}"><option value="pct" ${c.tipo !== 'eur' ? 'selected' : ''}>%</option><option value="eur" ${c.tipo === 'eur' ? 'selected' : ''}>€</option></select><input class="pc-val" inputmode="decimal" value="${escapeHtml(c.valor)}" placeholder="10" onchange="pzGuardar('codigos')" aria-label="${lbl(gl({es:'Valor del descuento', ca:'Valor del descompte', en:'Discount value'}))}"></div></div>
     <div class="field"><label>${lbl(gl({es:'Pedido mínimo (€)', ca:'Comanda mínima (€)', en:'Minimum order (€)'}))}</label><input class="pc-min" inputmode="decimal" value="${escapeHtml(c.minimo)}" placeholder="0" onchange="pzGuardar('codigos')"></div>
@@ -924,15 +924,31 @@ function pzGuardar(que){
   if(que === 'zonas'){
     const filas = pzLeerZonas(); pinta(filas, 'pz-zonas-estado');
     const buenas = filas.filter(f => !f.vacia && !f.error);
+    pzConservarConError(filas, buenas, pzFilasDeZonas(p), x => x.cp);
     p.cpList = buenas.map(f => f.cp).sort();
     p.zonas = buenas.filter(f => f.fee !== '' || f.minimo !== '' || f.gratis !== '').map(f => ({nombre: f.cp, cps: [f.cp], fee: f.fee, minimo: f.minimo, gratis: f.gratis})).slice(0, 200);
   }else{
     const filas = pzLeerCodigos(); pinta(filas, 'pz-codigos-estado');
     const comp = (p.codigos || []).filter(c => c && c.compensacion && !(c.usosMax > 0 && c.usados >= c.usosMax));
-    const items = filas.filter(f => !f.vacia && !f.error).map(f => { const it = {codigo: f.codigo, minimo: f.minimo, hasta: f.hasta, usosMax: f.usosMax, usados: f.usados}; if(f.tipo === 'eur') it.eur = f.valor; else it.pct = Math.min(100, f.valor); return it; });
+    /* Los usos los cuenta la app según entran pedidos: lo escrito en la fila es de cuando se abrió la pantalla. Guardar una casilla con la pantalla abierta desde hacía
+       rato devolvía el contador atrás y un código de 50 usos servía para más (25/12). Manda siempre el mayor. */
+    const usosVivos = clave => { const c = (p.codigos || []).find(x => x && x.codigo === clave); return (c && c.usados) || 0; };
+    const buenos = filas.filter(f => !f.vacia && !f.error).map(f => { const it = {codigo: f.codigo, minimo: f.minimo, hasta: f.hasta, usosMax: f.usosMax, usados: Math.max(f.usados, usosVivos(f.codigo), usosVivos(f.el.dataset.clave))}; if(f.tipo === 'eur') it.eur = f.valor; else it.pct = Math.min(100, f.valor); return it; });
+    pzConservarConError(filas, buenos, (p.codigos || []).filter(c => c && !c.compensacion), x => x.codigo);
+    const items = buenos;
     p.codigos = items.concat(comp).slice(0, 80);
   }
   saveDB();
+}
+/* Una fila que YA estaba guardada y ahora tiene un error a medio corregir sigue valiendo como estaba. Antes se quitaba del todo hasta corregirla: por escribir «12 euros»
+   en el mínimo, ese código postal se quedaba sin reparto en la web (o el código promocional dejaba de existir) sin que nadie lo hubiera pedido (25/12). */
+function pzConservarConError(filas, buenas, previas, clave){
+  const ya = new Set(buenas.map(clave));
+  filas.filter(f => f.error && f.el.dataset.clave && !ya.has(f.el.dataset.clave)).forEach(f => {
+    const antes = previas.find(x => clave(x) === f.el.dataset.clave);
+    if(antes){ buenas.push(antes); ya.add(f.el.dataset.clave); }
+  });
+  filas.filter(f => !f.error && !f.vacia).forEach(f => { f.el.dataset.clave = f.cp || f.codigo; });
 }
 function pzAnadir(que){
   const caja = document.getElementById(que === 'zonas' ? 'pz-zonas-filas' : 'pz-codigos-filas'); if(!caja) return;

@@ -1260,7 +1260,7 @@ function plan360KpisMes(year, month){
     const coste = (typeof costoUnitarioDeLinea === 'function' && l.recipeId) ? costoUnitarioDeLinea(l) : null;
     if(coste == null || !(l.price > 0)) return;
     const p = platos[l.name] = platos[l.name] || {u:0, ingreso:0, coste:0};
-    const neto = (parseFloat(l.price)||0) / (1 + (parseFloat(l.ivaPct)||10)/100);
+    const pctIva = parseFloat(l.ivaPct), neto = (parseFloat(l.price)||0) / (1 + (isNaN(pctIva) ? 10 : pctIva)/100);   // 0 % es 0 %, no «sin dato»
     p.u += parseFloat(l.qty)||0; p.ingreso += neto*(parseFloat(l.qty)||0); p.coste += coste*(parseFloat(l.qty)||0);
   }));
   let peorPlato = null;
