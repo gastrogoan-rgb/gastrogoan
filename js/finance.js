@@ -1243,7 +1243,7 @@ function plan360KpisMes(year, month){
   const canal = {mesa:0, takeaway:0, delivery:0};
   ventas.forEach(v => { const k = v.tipo === 'delivery' ? 'delivery' : v.tipo === 'takeaway' ? 'takeaway' : 'mesa'; canal[k] += (parseFloat(v.total)||0) - (parseFloat(v.propina)||0); });
   const mermas = (DB.mermas||[]).filter(x => (x.fecha||'').startsWith(mesStr) && x.motivo !== 'consumoPropio' && x.motivo !== 'comidaPersonal').reduce((s,x)=>s+(parseFloat(x.coste)||0), 0);
-  const nps = (DB.npsScores||[]).filter(x => (x.createdAt||'').startsWith(mesStr) && x.score != null);
+  const nps = (DB.npsScores||[]).filter(x => x.score != null && x.createdAt && diaLocalDe(x.createdAt).startsWith(mesStr));
   // Día más flojo: media de ventas de cada día de la semana en el mes.
   const porDia = {};
   ventas.forEach(v => { const d = new Date(v.date+'T12:00:00').getDay(); (porDia[d] = porDia[d] || {s:0, dias:new Set()}); porDia[d].s += (parseFloat(v.total)||0); porDia[d].dias.add(v.date); });
@@ -1382,7 +1382,7 @@ function plan360KpisRango(desde, hasta){
     personal += geTotalPersonalNetoForMonth(d.getFullYear(), d.getMonth()) / nm;
   }
   const mermas = (DB.mermas || []).filter(x => x.fecha >= desde && x.fecha <= hasta && x.motivo !== 'consumoPropio' && x.motivo !== 'comidaPersonal').reduce((s, x) => s + (parseFloat(x.coste) || 0), 0);
-  const nps = (DB.npsScores || []).filter(x => x.score != null && (x.createdAt || '').slice(0, 10) >= desde && (x.createdAt || '').slice(0, 10) <= hasta);
+  const nps = (DB.npsScores || []).filter(x => { const dia = x.score != null && x.createdAt ? diaLocalDe(x.createdAt) : ''; return dia && dia >= desde && dia <= hasta; });
   const ok = dias.size >= PLAN360_RANGO_MIN_DIAS && netas > 0;
   // Las mermas solo cuentan si el negocio las ANOTA (alguna en los últimos 90 días): sin eso un 0 % sería «no lo apunto», no «no tiro nada».
   const usaMermas = (DB.mermas || []).some(x => x.fecha >= addDaysStr(hasta, -90));
@@ -3616,7 +3616,7 @@ function openUnmatchedPaymentsModal(){
         <thead><tr><th>${t('common.date')}</th><th>${t('label.amount')}</th><th>${t('label.reference')}</th><th></th></tr></thead>
         <tbody>${list.map(p => `
           <tr>
-            <td>${escapeHtml((p.createdAt||p.detectedAt||'').slice(0,16).replace('T',' '))}</td>
+            <td>${escapeHtml((iso => { const d = new Date(iso); return isNaN(d) ? '' : diaLocalDe(iso) + ' ' + d.toTimeString().slice(0, 5); })(p.createdAt || p.detectedAt || ''))}</td>
             <td style="font-weight:700">${fmtMoney(p.amount||0)}</td>
             <td style="font-family:monospace;font-size:11px">${escapeHtml(p.orderRef||'—')}${p.motivo === 'linea-anulada' ? `<br><span style="font-family:inherit">${escapeHtml(gl({es:'Línea anulada ya pagada', ca:'Línia anul·lada ja pagada', en:'Voided line already paid'}))}: ${escapeHtml(p.plato||'')}${p.mesa ? ' · ' + escapeHtml(p.mesa) : ''}</span>` : ''}</td>
             <td><button class="btn btn-sm" onclick="dismissUnmatchedPayment(${p.id})"><i class="ti ti-check"></i> ${t('unmatchedPay.markResolved')}</button></td>
@@ -3864,8 +3864,9 @@ function guardarMerma(){
   const cu = mermaCosteUnidad(d.tipo, d.id);
   const coste = Math.round(cu * d.qty * 100) / 100;
   if(!DB.mermas) DB.mermas = [];
+  const enStock = (d.tipo === 'ing' ? getStockEntry(d.id).qty : d.item.qty) || 0;
   DB.mermas.push({
-    id: genId(), fecha: todayStr(), hora: new Date().toTimeString().slice(0,5), createdAt: new Date().toISOString(),
+    id: genId(), descontado: Math.min(Math.max(0, enStock), Math.round(d.qty * 100000) / 100000), fecha: todayStr(), hora: new Date().toTimeString().slice(0,5), createdAt: new Date().toISOString(),
     area: currentArea(), tipo: d.tipo, refId: d.id, name: d.item.name, unit: d.item.unit || '',
     qty: Math.round(d.qty * 100000) / 100000, motivo: d.motivo, motivoOtro: d.motivo === 'otro' ? d.otro : '', coste,
     ...(d.unidadEntrada && d.unidadEntrada !== d.item.unit ? {qtyEntrada: d.qtyEntrada, unidadEntrada: d.unidadEntrada} : {}),
@@ -3886,13 +3887,42 @@ function guardarMerma(){
   showToast(t('merma.saved').replace('${v}', coste ? fmtMoney(coste) : d.item.name));
   if(typeof renderStock === 'function') withScrollPreserved(() => renderStock());
 }
+/* ANULAR una merma mal apuntada (25/12): «15 kg» en vez de «1,5» se quedaba para siempre en el informe, en el % de mermas del coach, en el autoconsumo de la
+   Cuenta de Resultados y en el stock. Devuelve al stock lo que se descontó DE VERDAD (si solo quedaban 2 kg se descontaron 2, no 15), pasado a la unidad que
+   el producto tenga hoy. Las de antes no guardaban ese dato: se devuelve la cantidad apuntada. */
+async function anularMerma(id){
+  if(!isOwnerSession() && !editUnlocked) return;
+  const m = (DB.mermas || []).find(x => x.id === id);
+  if(!m) return;
+  if(geIsDateClosed(m.fecha)){ showToast(gl({es:'Ese mes ya está cerrado: la merma no se puede anular.', ca:'Aquest mes ja està tancat: la merma no es pot anul·lar.', en:'That month is already closed: the waste entry cannot be cancelled.'})); return; }
+  const item = m.tipo === 'ing' ? getIngredient(m.refId) : getElaboracion(m.refId);
+  const f = item ? unidadFactor(m.unit || item.unit, item.unit) : null;
+  const vuelve = f == null ? 0 : Math.round((m.descontado != null ? m.descontado : m.qty) * f * 1000) / 1000;
+  const que = `${m.name} · ${fmtNum(m.qty)} ${m.unit || ''}`;
+  const ok = await confirmModal(vuelve > 0
+    ? gl({es:`Se anula la merma «${que}» y vuelven al stock ${fmtNum(vuelve)} ${item.unit || ''}.`, ca:`S'anul·la la merma «${que}» i tornen a l'estoc ${fmtNum(vuelve)} ${item.unit || ''}.`, en:`The waste entry “${que}” is cancelled and ${fmtNum(vuelve)} ${item.unit || ''} go back to stock.`})
+    : gl({es:`Se anula la merma «${que}». El stock no cambia.`, ca:`S'anul·la la merma «${que}». L'estoc no canvia.`, en:`The waste entry “${que}” is cancelled. Stock does not change.`}), {icon:'ti-arrow-back-up', danger:true});
+  if(!ok || !(DB.mermas || []).some(x => x.id === id)) return;
+  DB.mermas = DB.mermas.filter(x => x.id !== id);
+  if(vuelve > 0){
+    const s = m.tipo === 'ing' ? getStockEntry(m.refId) : item;
+    const before = s.qty || 0;
+    s.qty = Math.round((before + vuelve) * 1000) / 1000;
+    logStockAdjustment(m.tipo, m.refId, item.name, before, s.qty, 'merma-anulada');
+  }
+  logAudit('delete', gl({es:'Merma anulada: ', ca:'Merma anul·lada: ', en:'Waste entry cancelled: '}) + que, 'normal');
+  saveDB();
+  if(typeof renderStock === 'function') withScrollPreserved(() => renderStock());
+  openMermasInformeModal();
+  showToast(gl({es:'Merma anulada', ca:'Merma anul·lada', en:'Waste entry cancelled'}));
+}
 function mermaLunes(fecha){
   const d = new Date(fecha + 'T12:00:00');
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
   return dateStr(d);
 }
 function openMermasInformeModal(){
-  const area = currentArea();
+  const area = currentArea(), puedeAnular = isOwnerSession() || editUnlocked;
   const lista = (DB.mermas||[]).filter(m => (m.area||'cocina') === area);
   const hoy = todayStr();
   const lunes = mermaLunes(hoy);
@@ -3933,8 +3963,8 @@ function openMermasInformeModal(){
     <div class="table-wrap"><table class="table-cards"><thead><tr><th>${t('merma.reason')}</th><th>${t('merma.times')}</th><th>${t('label.total')}</th></tr></thead>
       <tbody>${porMotivo.map(g => `<tr><td data-label="${t('merma.reason')}">${escapeHtml(g.n)}</td><td data-label="${t('merma.times')}">${g.veces}</td><td data-label="${t('label.total')}" style="font-weight:700">${fmtMoney(g.coste)}</td></tr>`).join('')}</tbody></table></div>` : ''}
     <div class="es-tit es-tit-2">${t('merma.recent')}</div>
-    <div class="table-wrap"><table class="table-cards"><thead><tr><th>${t('common.date')}</th><th>${t('merma.product')}</th><th>${t('merma.qtyShort')}</th><th>${t('merma.reason')}</th><th>${t('label.total')}</th><th>${t('common.responsible')}</th></tr></thead>
-      <tbody>${ultimas.map(m => `<tr><td data-label="${t('common.date')}">${escapeHtml(m.fecha)} ${escapeHtml(m.hora||'')}</td><td data-label="${t('merma.product')}">${escapeHtml(m.name)}</td><td data-label="${t('merma.qtyShort')}">${fmtNum(m.qty)} ${escapeHtml(m.unit||'')}</td><td data-label="${t('merma.reason')}">${escapeHtml(mermaMotivoLabel(m))}</td><td data-label="${t('label.total')}">${m.coste ? fmtMoney(m.coste) : '—'}</td><td data-label="${t('common.responsible')}">${escapeHtml(m.actor||'—')}</td></tr>`).join('')}</tbody></table></div>
+    <div class="table-wrap"><table class="table-cards"><thead><tr><th>${t('common.date')}</th><th>${t('merma.product')}</th><th>${t('merma.qtyShort')}</th><th>${t('merma.reason')}</th><th>${t('label.total')}</th><th>${t('common.responsible')}</th>${puedeAnular ? '<th></th>' : ''}</tr></thead>
+      <tbody>${ultimas.map(m => `<tr><td data-label="${t('common.date')}">${escapeHtml(m.fecha)} ${escapeHtml(m.hora||'')}</td><td data-label="${t('merma.product')}">${escapeHtml(m.name)}</td><td data-label="${t('merma.qtyShort')}">${fmtNum(m.qty)} ${escapeHtml(m.unit||'')}</td><td data-label="${t('merma.reason')}">${escapeHtml(mermaMotivoLabel(m))}</td><td data-label="${t('label.total')}">${m.coste ? fmtMoney(m.coste) : '—'}</td><td data-label="${t('common.responsible')}">${escapeHtml(m.actor||'—')}</td>${puedeAnular ? `<td><button type="button" class="btn btn-sm btn-fino" onclick="anularMerma(${m.id})" aria-label="${escapeHtml(gl({es:'Anular', ca:'Anul·lar', en:'Cancel entry'}) + ': ' + m.name)}"><i class="ti ti-arrow-back-up"></i> ${gl({es:'Anular', ca:'Anul·lar', en:'Cancel entry'})}</button></td>` : ''}</tr>`).join('')}</tbody></table></div>
     ` : `<div class="empty"><i class="ti ti-trash-x"></i>${t('merma.none')}</div>`}
     <div class="modal-footer">
       <button class="btn" onclick="closeModal()">${t('common.close')}</button>
@@ -4024,7 +4054,10 @@ async function saveElaboracion(id){
   const dupe = (DB.elaboraciones||[]).find(x => x.id !== id && (x.area||'cocina')===currentArea() && x.name.trim().toLowerCase() === name.toLowerCase());
   if(dupe && !(await confirmModal(t('msg.confirmDuplicateElaboration').replace('${name}', dupe.name)))) return;
   if(id){
-    Object.assign(getElaboracion(id), {name, category, unit, qty, min});
+    const e = getElaboracion(id); if(!e) return;
+    const antes = e.qty || 0, mismaUnidad = e.unit === unit;
+    Object.assign(e, {name, category, unit, qty, min});
+    if(mismaUnidad && antes !== qty) logStockAdjustment('elab', id, name, antes, qty);
   } else {
     if(!DB.elaboraciones) DB.elaboraciones = [];
     DB.elaboraciones.push({id: genId(), name, category, unit, qty, min, area: currentArea()});

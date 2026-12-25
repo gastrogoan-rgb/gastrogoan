@@ -5,7 +5,7 @@ import puppeteer from 'puppeteer-core';
 import assert from 'node:assert/strict';
 const PUERTO = process.env.GG_PUERTO || 8950;
 const nav = await puppeteer.launch({executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'], headless: true});
-const p = await nav.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e.message || e).slice(0, 200)));
+const p = await nav.newPage(); await p.emulateTimezone('Europe/Madrid'); await p.emulateTimezone('Europe/Madrid'); const errs = []; p.on('pageerror', e => errs.push(String(e.message || e).slice(0, 200)));
 await p.setViewport({width: 1280, height: 900}); await p.setRequestInterception(true);
 p.on('request', r => /firebase|gstatic|googleapis|qrserver|githubusercontent|workers\.dev/.test(r.url()) ? r.abort() : r.continue());
 await p.evaluateOnNewDocument(() => {
@@ -122,6 +122,13 @@ await caso('Un escenario del punto de equilibrio con apóstrofo («L\'estiu») s
     sel.click(); const tic = document.getElementById('pe-ticket').value; window.confirmModal = async () => true;
     const m = [...document.querySelectorAll('[data-acc]')].find(b => /peDeleteScenario/.test(b.dataset.acc)); m.click(); document.querySelector('.mn-menu .mn-item').click(); await new Promise(x => setTimeout(x, 100)); return [tic, DB.ge.config.scenarios.length]; });
   assert.deepEqual(r, ['31', 0]);
+});
+await caso('Las marcas de hora se enseñan en hora de aquí: un pago, un vale y una nota de cliente de las 00:30 no salen «ayer»', async () => {
+  const r = await ev(() => { DB.unmatchedOnlinePayments = [{id: 1, amount: 20, orderRef: 'R1', createdAt: '2026-05-31T22:30:00.000Z'}]; openUnmatchedPaymentsModal();
+    const pago = document.querySelector('#modal-box tbody td').innerText; closeModal();
+    DB.npsScores = [{score: 9, createdAt: '2026-05-31T22:30:00.000Z'}]; const k = plan360KpisMes(2026, 5), k5 = plan360KpisMes(2026, 4);
+    return {pago, vale: valeDiaLocal('2026-05-31T22:30:00.000Z'), junio: k.nps, mayo: k5.nps}; });
+  assert.equal(r.pago, '2026-06-01 00:30'); assert.equal(r.vale, '2026-06-01'); assert.equal(r.junio, 9); assert.ok(r.mayo == null);
 });
 await caso('Sin errores de página', async () => assert.deepEqual(errs, []));
 await nav.close();

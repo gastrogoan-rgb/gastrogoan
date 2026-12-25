@@ -73,6 +73,27 @@ await caso('Sin producto o sin cantidad avisa y no guarda (nada se rechaza en si
   assert.ok(r.igual && r.t1.length > 5, JSON.stringify(r));
   await page.evaluate(() => closeModal());
 });
+// 25/12: una merma mal apuntada no se podía corregir nunca (ni en el informe ni en el stock).
+await caso('Anular una merma mal apuntada: sale del informe y vuelve al stock lo que se descontó DE VERDAD, no lo escrito', async () => {
+  await page.evaluate(() => { window.confirmModal = async () => true; DB.mermas = []; DB.ge.cierres = []; getStockEntry(1).qty = 2; });
+  const r1 = await abrirYAnotar('salsa', '15', 'kg');   // quería poner 1,5: solo había 2 kg, se descontaron 2
+  assert.equal(await page.evaluate(() => getStockEntry(1).qty), 0);
+  const r = await page.evaluate(async id => {
+    openMermasInformeModal(); const b = [...document.querySelectorAll('#modal-box button')].find(x => /anularMerma/.test(x.getAttribute('onclick') || '')); if(!b) return 'sin botón';
+    b.click(); await new Promise(x => setTimeout(x, 200)); return {n: DB.mermas.length, stock: getStockEntry(1).qty, ultimo: DB.stockLog[DB.stockLog.length - 1].source};
+  }, r1.nueva.id);
+  assert.deepEqual(r, {n: 0, stock: 2, ultimo: 'merma-anulada'});
+});
+await caso('Anular con el producto pasado de kg a g devuelve gramos; y en un mes cerrado no se anula', async () => {
+  const r = await page.evaluate(async () => {
+    DB.ingredients.find(i => i.id === 1).unit = 'g'; getStockEntry(1).qty = 1000;
+    DB.mermas = [{id: 77, fecha: todayStr(), tipo: 'ing', refId: 1, name: 'Salsa de tomate', unit: 'kg', qty: 0.5, descontado: 0.5, motivo: 'error', coste: 4, area: 'cocina'}];
+    DB.ge.cierres = [todayStr().slice(0, 7)]; await anularMerma(77); const cerrado = DB.mermas.length;
+    DB.ge.cierres = []; await anularMerma(77); const out = {cerrado, n: DB.mermas.length, stock: getStockEntry(1).qty};
+    DB.ingredients.find(i => i.id === 1).unit = 'kg'; closeModal(); return out;
+  });
+  assert.deepEqual(r, {cerrado: 1, n: 0, stock: 1500});
+});
 await caso('Ningún error de JavaScript', async () => assert.deepEqual(errs, [], errs.join(' | ')));
 console.log('\n' + '═'.repeat(60) + '\n' + (fallos ? `❌ ${fallos} caso(s) fallaron` : '✅ todos los casos pasaron'));
 await browser.close(); process.exitCode = fallos ? 1 : 0;

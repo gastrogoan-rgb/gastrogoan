@@ -517,6 +517,17 @@ await caso('Con puntero táctil, las tarjetas de Novedades miden 44 px y ningún
   } finally { await tact.close(); }
 });
 
+// 25/12: la sincronización cambia los objetos de DB.novedades; la campaña abierta quedaba suelta y lo escrito después se perdía al recargar.
+await caso('Lo que se escribe DESPUÉS de una sincronización también se guarda, y no se pierde lo marcado desde otro aparato', async () => {
+  const r = await page.evaluate(() => {
+    DB.novedades = []; nvMem = null; const c = nvC(); nvSet('asunto', 'Antes'); nvMarcar([1], 'wa');
+    const nube = JSON.parse(JSON.stringify(DB.novedades)); nube[0].enviados[2] = {wa: new Date().toISOString()};
+    DB.novedades = mergeArraysById(DB.novedades, nube);
+    nvSet('asunto', 'Después de sincronizar');
+    return {n: DB.novedades.length, asunto: DB.novedades[0].asunto, marcados: Object.keys(DB.novedades[0].enviados).sort()};
+  });
+  assert.deepEqual(r, {n: 1, asunto: 'Después de sincronizar', marcados: ['1', '2']});
+});
 await caso('Sin errores de JavaScript', async () => { assert.deepEqual(errores, [], errores.join(' | ')); });
 await browser.close();
 console.log(fallos ? `\n❌ ${fallos} fallo(s)` : '\n✅ todos los casos de Novedades pasaron');

@@ -57,7 +57,11 @@ function nvToca(){
   const c = nvC();
   c.actualizadaEn = new Date().toISOString();
   const lista = nvLista();
-  if(!lista.some(x => x.id === c.id)) lista.unshift(c);
+  /* ⚠️ Cada sincronización cambia los objetos de la lista por los que llegan de la nube: el que se está escribiendo se quedaba SUELTO y lo tecleado después (y las
+     marcas de «enviado») ya no se guardaba nunca (25/12). Se vuelve a colgar el que está en pantalla, sin perder a quién se marcó desde otro aparato. */
+  const i = lista.findIndex(x => x && x.id === c.id);
+  if(i < 0) lista.unshift(c);
+  else if(lista[i] !== c){ c.enviados = Object.assign({}, lista[i].enviados, c.enviados); lista[i] = c; }
   clearTimeout(nvGuardarTimer);
   nvGuardarTimer = setTimeout(() => { try{ saveDB(); }catch(e){} }, 900);
 }
@@ -306,9 +310,9 @@ function nvEmailHtml(c, cli, opts){
   const datos = [b.address, b.phone].filter(Boolean).map(esc).join(' &nbsp;·&nbsp; ');
   const legal = nvLegalPie();
   const baja = gl({
-    es: 'Recibes este correo porque nos diste tu permiso para enviarte novedades. Si prefieres no recibir más, responde a este mensaje con la palabra BAJA y dejaremos de escribirte.',
-    ca: 'Reps aquest correu perquè ens vas donar permís per enviar-te novetats. Si prefereixes no rebre\'n més, respon a aquest missatge amb la paraula BAIXA i deixarem d\'escriure\'t.',
-    en: 'You are receiving this email because you gave us permission to send you news. If you would rather not receive more, reply to this message with the word UNSUBSCRIBE and we will stop writing to you.'
+    es: 'Recibes este correo porque eres cliente nuestro o nos diste tu permiso para enviarte novedades. Si prefieres no recibir más, responde a este mensaje con la palabra BAJA y dejaremos de escribirte.',
+    ca: 'Reps aquest correu perquè ets client nostre o ens vas donar permís per enviar-te novetats. Si prefereixes no rebre\'n més, respon a aquest missatge amb la paraula BAIXA i deixarem d\'escriure\'t.',
+    en: 'You are receiving this email because you are our customer or gave us permission to send you news. If you would rather not receive more, reply to this message with the word UNSUBSCRIBE and we will stop writing to you.'
   });
   const firma = gl({es:'Un abrazo,', ca:'Una abraçada,', en:'Warm regards,'});
   return `<!DOCTYPE html>
@@ -358,9 +362,9 @@ function nvEmailTexto(c, cli, opts){
   const pie = [b.address, b.phone].filter(Boolean).join(' · ');
   if(pie) l.push('', pie);
   l.push('', '--', gl({
-    es: 'Recibes este correo porque nos diste tu permiso para enviarte novedades. Si prefieres no recibir más, responde con la palabra BAJA.',
-    ca: 'Reps aquest correu perquè ens vas donar permís per enviar-te novetats. Si prefereixes no rebre\'n més, respon amb la paraula BAIXA.',
-    en: 'You are receiving this email because you gave us permission to send you news. If you would rather not receive more, reply with the word UNSUBSCRIBE.'
+    es: 'Recibes este correo porque eres cliente nuestro o nos diste tu permiso para enviarte novedades. Si prefieres no recibir más, responde con la palabra BAJA.',
+    ca: 'Reps aquest correu perquè ets client nostre o ens vas donar permís per enviar-te novetats. Si prefereixes no rebre\'n més, respon amb la paraula BAIXA.',
+    en: 'You are receiving this email because you are our customer or gave us permission to send you news. If you would rather not receive more, reply with the word UNSUBSCRIBE.'
   }));
   return l.join('\n');
 }

@@ -347,7 +347,7 @@ function clienteLineaTiempo(c){
    
     .forEach(r => ev.push({tipo:'reserva', fecha: r.date, orden: r.date + ' ' + (r.time || ''), r}));
   valesDeCliente(c.id).forEach(v => {
-    ev.push({tipo:'vale', fecha: (v.createdAt || '').slice(0, 10), orden: v.createdAt || '', v, que:'emitido'});
+    ev.push({tipo:'vale', fecha: valeDiaLocal(v.createdAt), orden: v.createdAt || '', v, que:'emitido'});
     valeCanjes(v).forEach(k => ev.push({tipo:'vale', fecha: k.fecha, orden: k.fecha + 'T99', v, que:'canje', k}));
   });
   (c.rewardsHistory || []).forEach(r => ev.push({tipo:'premio', fecha: r.fecha, orden: r.fecha + 'T98', r}));
@@ -650,7 +650,7 @@ function valeTarjetaHtml(v){
       ${v.tipo === 'experiencia' ? `<small>${fmtMoney(v.importe)} · ${escapeHtml(gl({es:'experiencia', ca:'experiència', en:'experience'}))}</small>` : ''}</div>
     <div class="cl-vale-datos">
       ${v.paraNombre || v.clienteNombre ? `<span><i class="ti ti-user"></i> ${escapeHtml(v.paraNombre || v.clienteNombre)}</span>` : ''}
-      <span><i class="ti ti-calendar"></i> ${escapeHtml(gl({es:'Emitido ', ca:'Emès ', en:'Issued '}))}${escapeHtml((v.createdAt || '').slice(0, 10))}</span>
+      <span><i class="ti ti-calendar"></i> ${escapeHtml(gl({es:'Emitido ', ca:'Emès ', en:'Issued '}))}${escapeHtml(valeDiaLocal(v.createdAt))}</span>
       <span class="${e === 'caducado' || (dias !== null && dias <= 30 && usable) ? 'cl-aviso-vence' : ''}"><i class="ti ti-hourglass"></i> ${escapeHtml(v.venceEn ? (e === 'caducado' ? gl({es:'Caducó el ', ca:'Va caducar el ', en:'Expired on '}) : gl({es:'Vence el ', ca:'Venç el ', en:'Expires on '})) + v.venceEn : valeVence(v))}${usable && dias !== null && dias <= 30 && dias >= 0 ? ` (${escapeHtml(gl({es:`en ${dias} días`, ca:`d'aquí ${dias} dies`, en:`in ${dias} days`}))})` : ''}</span>
       ${e === 'canjeado' ? `<span><i class="ti ti-check"></i> ${escapeHtml(gl({es:'Canjeado ', ca:'Bescanviat ', en:'Redeemed '}))}${escapeHtml((valeCanjes(v).slice(-1)[0] || {}).fecha || '')}</span>` : ''}
     </div>
