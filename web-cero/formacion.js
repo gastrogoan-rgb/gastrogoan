@@ -14,6 +14,8 @@ const wClip=(e,p)=>{if(p>=1)return'none';const P=(...a)=>'polygon('+a.map(([x,y]
  if(e==='f'){const a=[[W,0]];for(let i=0;i<NF;i++){const x=W*(1-wF(i,p));a.push([x,i*H/NF],[x,(i+1)*H/NF])}a.push([W,H]);return P(...a)}
  const z=p*p*p;return`circle(${(foP[2]+z*Math.hypot(W,H)).toFixed(1)}px at ${foP[0].toFixed(1)}px ${foP[1].toFixed(1)}px)`};let foP=[0,0,4],foPt={};
 const wCub=(e,p,x,y)=>p>=1||(e==='u'?y>H*(1-p)-H*.34*Math.sin(3.1416*p)*(1-Math.abs(x/W*2-1)**2)*.5:e==='k'?y>H*(1-wK(Math.min(NC-1,Math.floor(x/W*NC)),p)):e==='f'?x>W*(1-wF(Math.min(NF-1,Math.floor(y/H*NF)),p)):Math.hypot(x-foP[0],y-foP[1])<p*p*p*Math.hypot(W,H));
+/* la cámara nunca se queda quieta: de 0 a 1 con el reloj, desde que entra cada paso (s = segundos que tarda en asentarse) */
+const foTv=[],foVida=(k,s)=>quieto?0:1-Math.exp(-Math.max(0,foT-(foTv[k]||0))/s);
 const wP=(k,u)=>EN[k]?sua((u-FR[k][0]+PRE)/DUR):u>=FR[k][0]?1:0,foVi=[];
 const FO=[{a:2012},
  {a:2012,t:['Grado','*medio.'],s:'Empecé mi formación en la Escuela de Hostelería de Castelldefels.|Dos grados a la vez.',n:'dormir,|ya dormiría'},
@@ -43,7 +45,7 @@ function foMedir(){fo.style.height=H*(1+FT*FU)+'px';const m=esMo(),pad=M.pad,an=
 
 function foPinta(u,dt){foT+=dt;const m=esMo(),pad=M.pad;
  /* ── hace tantos días ── */
- foV+=((u-foUa)/Math.max(.008,dt||.016)-foV)*.12;foUa=u;const hs=1-sua((u-1.28)/.24);foH.style.visibility=u<1.55?'visible':'hidden';foH.style.opacity=hs;foHn.style.transform=`translateY(${(-foHy*sua((u+.30)/.95)/(foHy+1)*100).toFixed(3)}%)`;foH.lastElementChild.style.opacity=sua((u-.50)/.22);
+ foV+=((u-foUa)/Math.max(.008,dt||.016)-foV)*.12;foUa=u;const hs=1-sua((u-1.28)/.24);foH.style.visibility=u<1.55?'visible':'hidden';foH.style.opacity=hs;foHn.style.transform=`translateY(${(-foHy*sua((u+.75)/1.35)/(foHy+1)*100).toFixed(3)}%)`;foH.lastElementChild.style.opacity=sua((u-.50)/.22);
  /* ── el año ── */
  const t0=(u-1.45)/2.45,atras=lim((t0-.10)/.56),Y1=foHoy.getFullYear();let r=Y1-(Y1-2012)*atras,i=0;for(let k=1;k<FO.length;k++)if(u>=FR[k][0]-(EN[k]?PRE:0)){i=k;r=k===1?r:mix(FO[k-1].a,FO[k].a,sua((u-FR[k][0]+PRE)/.7))}
  /* fuera, del 22 al 26: el año avanza mientras se van llenando los destinos */if(i===10)r=2022+4*lim((u-FR[10][0]-FL[10]*.17)/(FL[10]*.60));
@@ -51,10 +53,11 @@ function foPinta(u,dt){foT+=dt;const m=esMo(),pad=M.pad;
  const q=sua((t0-.74)/.24),sc=mix(1,foG.c,q),w=foG.F*2.368*foG.c;foA.style.transform=`translate(-50%,-50%) translate(${mix(W/2,W-pad-w/2,q)}px,${mix(H*.47,H-pad-foG.F*foG.c*.37,q)}px) scale(${sc})`;foA.style.opacity=sua((u-1.42)/.22);
  const cap=sua((u-1.5)/.2)*(1-sua((t0-.70)/.08)); foI.textContent=atras<=0?'Hoy':atras>=1?'Aquí empieza todo':'';foD.textContent='';foI.style.opacity=foD.style.opacity=cap;
  /* ── el fondo de cada paso y su número ── */
- foP=foPt[i]||[W/2,H/2,4];for(let k=1;k<FO.length;k++){if(k===8)continue;const n=k+1,p=wP(k,u),fin=k===13?1e9:k===7?FR[8][0]+1.2:k===6?FR[7][0]+.02:EN[n]?FR[n][0]-PRE+DUR:FR[n][0],v=foVi[k]=p>0&&u<fin,e=foS[k].e;e.style.visibility=v?'visible':'hidden';if(!v)continue;e.style.clipPath=wClip(EN[k],p);const o=n<14&&EN[n]?wP(n,u):0;e.style.transform=o?(EN[n]==='u'?`translateY(${(-o*22).toFixed(2)}%)`:EN[n]==='c'?'':`scale(${(1+o*.12).toFixed(4)})`):''}
+ foP=foPt[i]||[W/2,H/2,4];for(let k=1;k<FO.length;k++){if(k===8)continue;const n=k+1,antes=foVi[k],p=wP(k,u),fin=k===13?1e9:k===7?FR[8][0]+1.2:k===6?FR[7][0]+.02:EN[n]?FR[n][0]-PRE+DUR:FR[n][0],v=foVi[k]=p>0&&u<fin,e=foS[k].e;if(v&&!antes)foTv[k]=foT;e.style.visibility=v?'visible':'hidden';if(!v)continue;e.style.clipPath=wClip(EN[k],p);const o=n<14&&EN[n]?wP(n,u):0;e.style.transform=o?(EN[n]==='u'?`translateY(${(-o*22).toFixed(2)}%)`:EN[n]==='c'?'':`scale(${(1+o*.12).toFixed(4)})`):''}
  const p=wP(i,u),co=(x,y)=>{if(i===7||i===8)return'#fff';if(i===12)return wCub(EN[i],p,x,y)?'#fff':BG[i-1]===NE?'#fff':'#111';return [NE,PU].includes(BG[wCub(EN[i],p,x,y)?i:Math.max(0,i-1)])?'#fff':'#111'};let cI=co(pad+20,H-pad-20),cA=co(W-pad-60,H-pad-20),cV=co(pad+20,pad+8);if(i===6&&(u-FR[6][0])/FL[6]>.70||i===9&&(u-FR[9][0])/FL[9]<.16)cI=cA=cV='#fff';else if(i===9||i===13&&(u-FR[13][0])/FL[13]>.50)cI=cA=cV='#111';
  foA.style.color=cA;foK.style.color=foL.style.color=cI;$('volver').style.color=cV;const kn=sua((t0-.86)/.12)*(1-sua((u-FR[13][0]+.1)/.3));foK.style.opacity=foL.style.opacity=kn;let ks=i;if(i>1)ks=i-1+sua((u-FR[i][0]+PRE)/.6);foK.firstChild.style.transform=`translateY(${(-ks/FO.length*100).toFixed(3)}%)`;foL.textContent=ETI[i];caPinta(u,dt);
  /* ── las etapas ── */
+ {const s=foS[2].e.firstElementChild;s.style.transformOrigin=`${W/2}px ${H*.42}px`;s.style.transform=foVi[2]?`scale(${(1+.03*foVida(2,4)).toFixed(5)})`:''}
  foS.forEach((s,k)=>{if(!s||k>5)return;const [a,b]=FR[k],t=(u-a)/(b-a),ve=foVi[k];if(!ve){if(k===5)piVaciar();return}const sal=0;
   const letras=(L,h,o={})=>L.forEach((l,j)=>{const e=sua((t-(k>1?.16:.24)-j*.010)/.12)*(1-sal);l.style.opacity=e;l.style.transform=`translateY(${((o.y?o.y(j):0)+(1-e)*(sal?-.3:.4)).toFixed(3)}em)`;l.style.filter=e>.995?'':`blur(${((1-e)*.09).toFixed(3)}em)`});
   if(s.h.length)s.h.forEach((h,j)=>{h.style.transform=`translate(${(W-s.an)/2}px,${s.y}px)`});
@@ -63,7 +66,7 @@ function foPinta(u,dt){foT+=dt;const m=esMo(),pad=M.pad;
   if(k===3){/* un nombre detrás de otro, de lado a lado, y se queda el último; la cámara va al revés */const p=lim((t-.13)/.75),x=mix(W*1.04,W/2-s.x[s.x.length-1],p<.88?p/.94:mix(.936,1,sua((p-.88)/.12)));s.m[0].style.transform=`translateX(${x.toFixed(1)}px)`}
   if(k===4){const L=s.q[0],p=(t-.16)/.44,CH='0123456789€%';letras(L);L.forEach((l,j)=>{if(l.classList.contains('pt'))return;const f=p>(j+.6)/L.length,c=f?l._c:CH[Math.floor(foT*7+u*38+j*5.3)%12];if(l.textContent!==c)l.textContent=c;l.style.color=f?'':'#b3e2bf';l.style.fontVariantNumeric='tabular-nums'})}
   if(k===5){letras(s.q[0]);t>.12?piPaso(dt,t>.86):piVaciar()}
-  if(s.im)s.im.style.transform=k===1?`scale(${(1.16-.12*t).toFixed(4)})`:`scale(1.16) translateX(${(6.5-13*t).toFixed(2)}%)`;
+  if(s.im)s.im.style.transform=k===1?`scale(${(1.15-.12*foVida(1,5)).toFixed(5)})`:`scale(${(1.15+.05*foVida(3,6)).toFixed(5)}) translateX(${(6.2-12.4*t).toFixed(3)}%)`;
   s.w.forEach((l,j)=>{const e=sua((t-(k===1?.64:.42)-j*(k===1?.010:.016))/.08)*(1-sal);l.style.opacity=e;l.style.transform=e>=1?'':`translateY(${(1-e)*.4}em)`});
   if(s.n){const z=FO[k].n,p=(t-(k===1?.62:.30))/(k===1?.10:.20);tecla(s.n.firstChild,z,Math.floor(p*z.length));flecha(s.n,sua((t-(k===1?.72:.50))/.10));s.n.style.opacity=1-sal;const fz=parseFloat(s.n.style.fontSize),nw=s.n.offsetWidth,nh=s.n.offsetHeight,iz=FO[k].izq,der=(W+s.an)/2,lado=!m&&!iz&&der+fz*2.2+nw<W-pad;s.n.classList.toggle('izq',!!iz);const nx=iz?Math.max(pad+2,(W-s.an)/2-(m?0:fz*.5)):lado?der+fz*1.9:Math.min(der-nw*.6,W-pad-nw-fz*.4),ny=lado?s.y+s.lh*.10:s.y-nh*(m?2.15:2.05);s.n.style.transform=`translate(${nx}px,${Math.max(ny,m?46:16)}px) rotate(${iz?-7:m?4:9}deg)`}})}
 
