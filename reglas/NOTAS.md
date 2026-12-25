@@ -92,3 +92,9 @@ Verificado en el código: sin `PUENTE_CLAVE` (≥16 caracteres) el Worker contes
 "auth != null && newData.isString() && newData.val().length >= 16 && newData.val().length <= 40 && (auth.uid === $uid || (data.exists() && root.child('gastrogoan/ownerAuth').child(newData.val()).child('movedFrom').val() === data.val()))"
 ```
 - **Prueba:** `REGLAS_PLATAFORMA=$PWD/reglas/propuesta-plataforma-email.json SOLO=recuperacion-acceso.mjs bash test/emulador/run.sh` (y sin la variable, con las de hoy: también en verde). **Vuelta atrás:** pegar `reglas/reglas-de-la-plataforma.json`.
+
+## Las tres propuestas en un solo archivo (25/12): `reglas/propuesta-plataforma-completa.json`
+- **Qué es:** las reglas de hoy + B1 (nadie se fabrica la cuenta de otro propietario) + «candada» (nadie crea fichas nuevas en la plataforma) + email. Cuatro reglas cambiadas; la genera `node tools/generar-propuesta-completa.mjs` y la vigila `test/reglas-propuesta.mjs`.
+- **Cuándo:** unos 7 días después de publicar la versión del 25/12. Antes no: un aparato con la app vieja que cambie el PIN recibiría «permiso denegado».
+- **Cómo:** Firebase → `plataforma-gastrogoan` → Realtime Database → Reglas → borrar todo, pegar ENTERO el archivo → Publicar. Después: cambiar tu contraseña en Mi Negocio, entrar con la nueva en otro aparato y hacer una reserva desde la web pública.
+- **Vuelta atrás:** pegar entero `reglas/reglas-de-la-plataforma.json`. Es inmediata.

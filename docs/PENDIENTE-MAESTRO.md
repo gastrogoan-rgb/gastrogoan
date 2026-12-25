@@ -4,7 +4,7 @@
 Quién: **Yo** = Claude · **Juntos** = hacen falta tus cuentas · **Tú** = solo tú puedes. Marca `[x]` al terminar y ponle la fecha.
 Los demás pendientes antiguos siguen en `docs/PENDIENTES.md`, `docs/PENDIENTE.md` y `reports/`; este manda cuando haya duda.
 
-## AUDITORÍA COMPLETA 25/12/2026 (rama `claude/auditoria-app-2512`, SIN publicar)
+## AUDITORÍA COMPLETA 25/12/2026, primera vuelta
 
 Recorrida entera (acceso, selector, portada, Cocina, Sala, Gestión, página pública) y probada con varios aparatos y cortes de red de verdad. Lo que no se puede volver a romper está en `CLAUDE.md`, apartado «Auditoría completa (25/12)».
 
@@ -23,14 +23,14 @@ Recorrida entera (acceso, selector, portada, Cocina, Sala, Gestión, página pú
 - [x] **Los lunes desaparecía lo que quedó sin hacer el domingo** en Distribución del trabajo y en «Mi puesto»: ahora avisa y «Verla» abre ese día (la prueba de «Mi puesto» fallaba todos los lunes por esto).
 - [x] La batería daba por buenas pruebas con casos en rojo, y dos pruebas compartían archivo de resultados.
 
-**Los tres encargos del dueño (25/12, en esta rama, SIN publicar):**
+**Los tres encargos del dueño (25/12):**
 - [x] **`GGGG` quitado del todo.** Escribirlo es un PIN incorrecto más. El propietario recupera el PIN **solo por email**; el del empleado lo restablece el propietario (Personal → su ficha → «Restablecer PIN a 1234»). Al quitarlo salieron tres callejones sin salida que `GGGG` tapaba, y están cubiertos:
   - Dueño **sin email vinculado**: la app avisa sin bloquear (campana, selector de negocios y Mi Negocio → PIN del negocio → «Tu acceso de propietario») y, si ya olvidó el PIN, le dice que escriba a GastroGoan. Tú le das uno nuevo en el panel: ficha del cliente → **«Nuevo PIN»** (el botón no existía). Conserva sus negocios.
   - Dueño que **cambió el PIN después** de vincular el email: el email apuntaba a la cuenta vieja y el enlace no servía. La app lo sabe y le pide confirmarlo otra vez. Con la regla opcional de abajo pasa solo.
   - **Móvil lento al volver del correo**: la pantalla de entrada se pintaba tarde y cerraba la ventana del PIN nuevo, con el enlace ya gastado.
-- [ ] **Tú, ANTES DE PUBLICAR ESTA RAMA** · Firebase de la plataforma → Authentication → Método de acceso: comprobar que **«Vínculo del correo electrónico»** está activado y que `app.gastrogoan.com` está en Dominios autorizados. Sin eso, un dueño que olvide el PIN solo podrá entrar con el que le des tú desde el panel. **Y hacer una prueba real de punta a punta** (pedir el enlace, abrirlo en el móvil, poner un PIN nuevo): a primeros de diciembre quedó apuntado que en la app publicada fallaba con un error que nunca se llegó a leer (`docs/PLAN-MIERCOLES.md`), y no consta que se haya vuelto a probar. En el emulador funciona; en el Firebase de verdad no lo he podido comprobar.
+- [ ] **Tú, LO PRIMERO** · Firebase de la plataforma → Authentication → Método de acceso: comprobar que **«Vínculo del correo electrónico»** está activado y que `app.gastrogoan.com` está en Dominios autorizados. Sin eso, un dueño que olvide el PIN solo podrá entrar con el que le des tú desde el panel. **Y hacer una prueba real de punta a punta** (pedir el enlace, abrirlo en el móvil, poner un PIN nuevo): a primeros de diciembre quedó apuntado que en la app publicada fallaba con un error que nunca se llegó a leer (`docs/PLAN-MIERCOLES.md`), y no consta que se haya vuelto a probar. En el emulador funciona; en el Firebase de verdad no lo he podido comprobar.
 - [ ] **Tú, saberlo** · El plan gratuito de Firebase manda **5 enlaces de acceso al día para todos los clientes juntos**. Pasado el tope, la app dice que escriban a GastroGoan. Con el plan de pago por uso el tope es de 25.000.
-- [ ] **Tú (opcional)** · Pegar la regla propuesta del email (`reglas/propuesta-plataforma-email.json`, explicada en `reglas/NOTAS.md`): el email sigue a la cuenta al cambiar el PIN y nadie tiene que confirmarlo otra vez. Probada en el emulador con y sin ella.
+- [x] La regla del email va dentro del archivo único de reglas (ver «Segunda vuelta», abajo).
 
 - [x] **Freno a los intentos de PIN.** Tras 5 fallos seguidos hay que esperar 30 s, y cada fallo más dobla la espera (tope 5 minutos), con la cuenta atrás a la vista. Vale en los nueve sitios donde se teclea un PIN (empleado, propietario y negocio). Cuenta por persona y por aparato, aguanta recargar y los cambios de hora, y no para el servicio: los demás entran y una sesión abierta sigue cobrando. Límite: frena a quien prueba en la pantalla, no a quien sepa usar las herramientas del navegador en ese aparato.
 
@@ -40,10 +40,30 @@ Recorrida entera (acceso, selector, portada, Cocina, Sala, Gestión, página pú
   - [ ] Escala autonómica del IRPF de la **C. Valenciana** para 2027 → Ley 5/2026, BOE-A-2026-19331 (ya publicada; faltan por leer sus tramos). **Madrid y Andalucía** la tenían en proyecto; del resto, mirar en el boletín de cada una.
   - [ ] Límite de retención con 2 o más hijos → algoritmo de retenciones 2027, web de la AEAT. No mueve ninguna retención (comprobado).
   - [ ] **Tú o tu gestor** · Abrir los enlaces del BOE de la tabla y confirmar las cifras: desde el taller solo se han podido leer a través del buscador.
-- [x] **Cálculos de 2026 que la app publicada hace mal desde el 25/11** (RDL 43/2026): difícil justificación al 10 % con tope de 3.000 € (la app usaba 5 % y 2.000 €) y reducción de módulos al 10 % (usaba el 5 %). Afecta al IRPF anual de 2026 y al 130/131 del 4.º trimestre, que se presenta en enero: **se arregla al publicar esta rama**.
+- [x] **Cálculos de 2026 que la app publicada hace mal desde el 25/11** (RDL 43/2026): difícil justificación al 10 % con tope de 3.000 € (la app usaba 5 % y 2.000 €) y reducción de módulos al 10 % (usaba el 5 %). Afecta al IRPF anual de 2026 y al 130/131 del 4.º trimestre, que se presenta en enero: arreglado con esta tanda.
 - [ ] **Dos pestañas a la vez y sin internet**: hoy avisa y pregunta antes de cerrar; quitar el riesgo del todo es un cambio mayor.
 
 **Límites conocidos:** hasta que un aparato se actualice sigue pisando como antes; si dos aparatos cambian LO MISMO a la vez gana la nube y se avisa (decisión C2/T6).
+
+## SEGUNDA VUELTA DE LA AUDITORÍA (25/12/2026)
+
+Código leído módulo a módulo; cada fallo se reprodujo antes de tocarlo y dejó una prueba. Reglas para no volver a romperlo: `CLAUDE.md`, «Segunda vuelta».
+
+**Tuyo, por orden de importancia:**
+- [ ] **VeriFactu: pregúntalo YA a un asesor.** Que a tus clientes no les obligue hasta el 6/10/2028 (RDL 43/2026) no te cubre a ti: según las preguntas frecuentes de la AEAT para desarrolladores, **quien VENDE programas de facturación está obligado desde el 29/07/2025 a vender solo versiones adaptadas**, con sanciones de hasta 150.000 € por año y tipo de sistema (art. 201 bis LGT). GastroGoan emite tickets y facturas y su VeriFactu sigue en «Próximamente». Leído a través del buscador, no en la web de la AEAT: que lo confirme el asesor. Lo que falta por hacer está en `docs/VERIFACTU_PENDIENTE.md`.
+- [ ] **Reglas de Firebase, un solo archivo**, unos 7 días después de publicar: `reglas/propuesta-plataforma-completa.json` (junta las tres propuestas: nadie puede suplantar a un propietario, nadie crea fichas basura y el email sigue a la cuenta). Pasos y vuelta atrás en `reglas/NOTAS.md`.
+- [ ] **Clientes antiguos y publicidad**: las fichas nuevas nacen sin permiso; las de antes siguen contando como si lo hubieran dado. Decídelo con el abogado (lo prudente: pedirlo otra vez).
+- [ ] Worker de pagos y puente de pedidos externos: pegar en Cloudflare la versión del repositorio si no es la que está puesta, y poner un límite de peticiones a `/stripe/pagar`.
+- [ ] Probar con aparatos de verdad: iPhone, iPad, impresora, cajón y un pago real de Stripe.
+
+**Mejoras que propongo (decides tú):**
+- [ ] Señal sin pagar: hoy la reserva web se queda «pendiente» ocupando la mesa hasta que alguien la toca. Propuesta: soltarla sola a los 30 minutos y avisar al cliente.
+- [ ] Alérgenos en los extras («salsa especial», «extra de queso»): hoy no se pueden marcar.
+- [ ] Casilla opcional «quiero recibir novedades» en la web pública, sin marcar.
+- [ ] Al producir una elaboración, descontar sus ingredientes del stock (hoy solo suma la elaboración).
+- [ ] Mermas de platos terminados, no solo de ingredientes y elaboraciones.
+- [ ] Puente de pedidos externos: una clave por negocio (hoy es la misma para todos).
+- [ ] Identidad por negocio en la nube (GG-029, 054, 069-071, 076): el proyecto de seguridad grande que queda.
 
 ## ESTADO 18/12/2026 (lo primero que hay que leer; manda sobre todo lo de abajo)
 

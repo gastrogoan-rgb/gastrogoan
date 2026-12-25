@@ -1930,9 +1930,40 @@ Plan y estado punto a punto en `reports/plan-sala-gestion-18-11.md`. Cada una sa
 - **Guardado local** (`idbSet`, `volcarLocalDB`): `tx.commit()` y volcado al ocultar/cerrar; con el disco lleno (`tx.onabort`) avisa y sigue. Editar y recargar al instante NO puede perder nada (`test/recarga-inmediata.mjs`).
 - **Cierre de caja de madrugada**: la noche entera (cobros, descuentos, anulaciones y lo de Glovo/Uber) va al día que acaba, también con un día de descanso por medio (`getSalesForClosure`).
 - **Panel**: un periodo a medias se compara con los MISMOS días (u horas) del anterior, nunca con el entero. El food cost del Panel pesa por euros vendidos y es «de tus recetas»; el de Punto de equilibrio es compras ÷ ventas: son dos cifras y cada una lleva su apellido.
-- **Tablas oficiales** (Seguridad Social, salario mínimo, módulos): son de 2026. Desde el 1/1/2027 la app avisa donde se usan (`GE.avisoTablas`) hasta que se carguen las nuevas.
+- **Tablas oficiales**: ver «Tablas oficiales por año (25/12)». Donde un año no tiene un dato publicado, la app usa el último y lo nombra (`avisoTablasTxt`).
 - **Texto**: `fmtMoney`/`fmtNum`/`fmtPct1` (miles con punto desde 1.000, nunca «-0,00»), `haceDias`, `fechaParaCliente` para lo que lee un cliente. `data-i18n-aria` y `data-i18n-title` para etiquetas de `index.html`.
 - **La batería estaba ciega a algunos rojos**: `espera()` daba por buena una prueba que imprimía «❌» en un caso si luego decía «✅ Sin errores». Ya no: cualquier línea «❌» la tumba.
 - **La semana empieza en lunes**: lo que mira «esta semana» tiene que pensar qué pasa el lunes con lo del domingo (`distResumenSemana`). Para cazarlo, correr la batería con `GG_FECHA` en lunes.
 - **Selector de negocio en móvil**: nombre junto a la flecha y la papelera; si su palabra más larga no cabe o pasa de 36 letras (`bs-largo`), el nombre se queda la línea entera. Las dos cosas las pidió el dueño o las vigila una prueba (`video-movil-global`, `remates-auditoria`).
 - Pruebas: `remates-auditoria`, `dinero-azar`, `ano-nuevo`, `recarga-inmediata` (en `todo.sh`) y `test/emulador/subida-comprobada.mjs` (varios aparatos con cortes de red de verdad; correrla SIEMPRE que se toque la sincronización).
+
+## Segunda vuelta de la auditoría (25/12): más reglas que NO se pueden volver a romper
+
+**Medianoche.** Un restaurante cierra a la 1. Nada puede preguntar «¿es de hoy?» con `date === todayStr()` a secas si se usa de noche.
+- `diaDeCajaAnterior` (caja y movimientos de efectivo), `entJornada` (reparto y monedero: antes de las 6:00 es la noche de ayer), `tramosDeHoyEnMinutos` (turnos que pasan de las 00:00, minutos por encima de 1440). La página pública repite las mismas reglas.
+- Días en hora LOCAL (`todayStr`, `diaLocalDe`, `addDaysStr`), nunca `toISOString().slice(0,10)`. Lo que lee un cliente, con `fechaParaCliente`.
+
+**Dinero: una sola cifra por concepto.**
+- «Ventas» = `activeSales()` (sin anuladas) + `ventaFacturada(s)` (sin propina, decisión del 18/12). Sin IVA: `ventaSinIva(s)`. Número de tickets: `ventaNTickets(s)` (lo apuntado de una plataforma vale por sus pedidos). No sumes `s.total` a mano.
+- Juntar mesas y dividir cuenta conservan señal, pagos por QR y pagos por móvil: lo ya pagado nunca se vuelve a pedir (`test/tpv-juntar-dividir.mjs`).
+- **Entradas y salidas de efectivo** (`DB.cashMoves`, `movimientosCajaPendientes`): explican el cajón, NO son gasto ni ingreso. Llevan `cierreId` como las ventas y van copiadas dentro del cierre (`closure.movimientos`).
+- Compras: el total de un pedido recibido es histórico (no cambia si sube el precio) y corregirlo no toca un mes cerrado.
+
+**Comanda y cocina.** Añadir o quitar una unidad pasa siempre por el mismo camino, da igual desde dónde se toque (menús, 2×1, pagado online, hora feliz, cupo, raciones). Cambiar la unidad de un ingrediente convierte escandallo, stock e historial.
+
+**Alérgenos: una sola cuenta.** Carta pública, comanda, TPV y lista de la inspección beben de la misma función; un plato SIN datos nunca se presenta como seguro (`test/alergenos-todas.mjs`).
+
+**Sincronización (además de lo de arriba).**
+- Un cambio que llega de otro aparato no repinta encima de lo que se está escribiendo (`ggConLoEscrito`, filas a medias con `data-gg-a-medias`). Una pantalla nueva con campos lo hereda si se repinta por el camino común.
+- Listas dentro de un bloque (`ge`, `limpieza`, `idr`): se funden por id y con lápida (`mergeBloqueConListas`, `NESTED_ARRAYS_CON_LAPIDA`). **Una lista nueva que se pueda borrar tiene que entrar en `MERGEABLE_ARRAYS` y en `ARRAYS_CON_LAPIDA` (o en la anidada)**: si no, lo borrado vuelve desde la otra tablet.
+- Restaurar de la papelera o recrear algo con el mismo nombre quita su lápida. «Restaurar copia» funde (`copiaFundir`): recupera lo borrado y lo roto sin pisar lo posterior, el PIN ni la nube.
+- Tras sincronizar, los objetos de `DB` son OTROS: no guardes una referencia entre dos toques, guarda el id y vuelve a buscar.
+- Los `id` son números y llegan como TEXTO desde un `onclick`: compara con `String()` en los dos lados. En las pruebas usa ids numéricos (con textos se escondió que la producción no sumaba al stock).
+
+**Página pública.** Si el pago o el envío falla, se suelta la mesa apartada (`apartadoAhora`, `soltarLoApartado`) y se puede reintentar (`pagoIntentoGuardar`). «Modificar mi reserva» pasa por el mismo horario que una nueva.
+
+**Personal.** Un fichaje sin salida de más de 16 h es un olvido (`fichajeOlvidado`): ni bloquea la entrada siguiente ni suma horas. El turno partido compara cada mitad con la suya. El horario fijo no pisa vacaciones aprobadas.
+
+**Permiso para publicidad.** Un cliente nuevo nace SIN `marketingConsent`; no se vuelve a premarcar. La web pública no lo pide.
+
+**Pruebas de esta vuelta** (en `todo.sh`): `tpv-unidades`, `tpv-juntar-dividir`, `compras-historico`, `cocina-unidades`, `alergenos-todas`, `reservas-clientes-fino`, `turnos-medianoche`, `fichajes-limpieza-fino`, `turnos-vacaciones-fino`, `reparto-telefono-fino`, `ventas-coherentes`, `escribir-con-nube`, `restaurar-copia`, `mi-negocio-mesas-logo`, `mi-negocio-zonas-codigos`, `web-pago-fallido`, `caja-movimientos`. Con emulador: `run-borrar-en-dos.sh`, `run-recuperar-borrado.sh`.

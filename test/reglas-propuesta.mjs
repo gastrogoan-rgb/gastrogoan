@@ -27,5 +27,14 @@ caso('La app escribe `movedFrom` al cambiar el PIN (changeOwnerAccessPin)', () =
   const s = fs.readFileSync('js/core.js', 'utf8'), i = s.indexOf('async function changeOwnerAccessPin');
   assert.ok(i > 0 && s.slice(i, i + 4000).includes('payload.movedFrom = login.authKey'));
 });
+caso('El archivo único (completa) junta las tres propuestas, ni una regla más, y está al día con su generador', () => {
+  const f = 'reglas/propuesta-plataforma-completa.json', antes = fs.readFileSync(f, 'utf8');
+  execFileSync('node', ['tools/generar-propuesta-completa.mjs'], {stdio: 'pipe'});
+  assert.equal(fs.readFileSync(f, 'utf8'), antes);
+  const c = leer(f).rules.gastrogoan, de = n => leer(`reglas/propuesta-plataforma-${n}.json`).rules.gastrogoan;
+  assert.equal(c.ownerAuth.$authKey['.write'], de('b1').ownerAuth.$authKey['.write']);
+  assert.equal(c.ownerByUid.$uid['.write'], de('email').ownerByUid.$uid['.write']);
+  assert.equal(c.public.$publicId.info['.write'], de('candada').public.$publicId.info['.write']);
+});
 console.log(mal ? '\n❌ ' + mal + ' caso(s) fallaron' : '\n✅ Reglas propuestas: ' + ok + ' casos en orden');
 process.exit(mal ? 1 : 0);
