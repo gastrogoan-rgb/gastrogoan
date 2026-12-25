@@ -161,7 +161,8 @@ Cada paso va numerado (1, 2, 3… hasta hoy) y tiene su mundo:
 - **El punto dice TRES cosas por frase** (`ME_T[i][1]`, tiempos en `ME_V`): se abre, se cierra en punto y se abre con la siguiente. Nada de citas inventadas de otras personas.
 - **Dos columnas con cabecera**: izquierda «Como lo veo yo», derecha «Como lo ve la sociedad». Cada fila es LA MISMA cosa vista de dos maneras (`ME_P`); las primeras de la lista son las que se ven en la película, así que delante van las que más pegan (mismo orden en los tres idiomas).
 - Al abrirse un lado, ocupa toda la pantalla y se escribe a mano (`ME_F`, tres tandas; `*…*` = rotulador). Primero la sociedad y después él, para que su respuesta cierre: el dueño tiene que salir bien parado.
-- **Retrato nuevo** (`fotos-herramientas/perfil.py`): busto sin brazo (la mano se apoyaba en una pared que ya no está y salía suelta). En «una mente abierta» la tapa de la cabeza gira sobre la nuca y salen las ideas; se apagan al pasar por detrás del texto (`uL`).
+- **Retrato nuevo** (`fotos-herramientas/perfil.py`): busto sin brazo (la mano se apoyaba en una pared que ya no está y salía suelta). En «una mente abierta» la parte de arriba de la cabeza se deshace en puntos.
+- **Final (25/12, 2.ª vuelta)**: la tapa que se abría la descartó el dueño («muy forzado»): no volver a ella. Ahora la propia frase se hace puntos (`meTinta`: un punto por celda de letra), sube, le entra por la cabeza y cada punto se queda en un sitio del retrato (`aT`); el punto verde entra el último, una onda recorre la cara y el retrato pasa al centro (`meCaja`, `G.r2`) deshecho por los bordes.
 
 ## El libro · 1.ª toma (24/12): «Las crónicas de un chef marciano»
 - ⚠️ **NORMA DEL DUEÑO: si hace falta una imagen, se le PIDE** con el texto listo para ChatGPT/Gemini; las hace muy bien y rápido. No buscarlas ni generarlas aquí.
