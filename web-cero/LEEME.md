@@ -176,6 +176,17 @@ Cada paso va numerado (1, 2, 3… hasta hoy) y tiene su mundo:
 - PENDIENTE antes de publicar en el dominio: la página pesa ya 3,9 MB en un solo fichero; sacar las imágenes a ficheros aparte.
 - Pruebas: `encajal.mjs` (9 tamaños), `tiral.mjs` (en marcha, pc y móvil).
 
+### El libro · 3.ª vuelta (25/12, dictada por el dueño: «está bien, sigue con esta base pero potenciarlo»)
+- **Se presenta**: la máquina escribe «Te presento mi libro.», lo borra y escribe el título. El libro entra de pie, enseña el lomo (con su título), gira y se tumba (`c[7]` = giro, uniforme `uY`). Debajo del título, de qué va en una línea (`#liS`).
+- **Cada hoja contesta una pregunta y se llena entera** (`LI_P` = [título impreso, texto]). La letra se ajusta sola hasta ocupar la hoja (`liOps`, `liCab`): si se cambia un texto no hay que medir nada. Pies de foto en `LI_C`.
+- **Las cosas de la mesa acompañan a su hoja** (`liM.A`: de cada una, cuándo entra, cuándo sale y dónde). En móvil asoman por detrás del libro.
+- **Cinta de raso** (`CIN` = el camino en 3D, `liCinta`, modos 4 y 5 del sombreador): canalé, orillos, brillo según dobla, punta al bies y sombra. La de antes era una tira plana y el dueño la vio «falsísima».
+- **Una sola tela** para tapa, lomo y cantos (`fotos-herramientas/tela.py`). El canto de las hojas, color papel.
+- **Cierre**: libro y texto son UN grupo centrado y la mesa se vuelve a llenar. En móvil, todo centrado.
+- En móvil tumbado la cámara baja con lo que se escribe (`dy`).
+- ⚠️ Textos de `LI_P` escritos aquí a partir de la historia que contó el dueño. Por confirmar con él: «No es un libro de recetas», lo de cenar de pie a la una y lo del lunes, el jefe y el turno doblado.
+- Prueba: `pruebas/inspector.mjs W H idioma '' libro`.
+
 ## Cierre del 24/12: «Sobre mí» completo (Trayectoria, Mentalidad, El libro) en es · ca · en
 - **El libro**: acaba en «Al final volvió a su mundo…» (el dueño quitó «Se llamaba Socram / Marcos»). Botón «Prerreservar · 22,90 €» (precio confirmado por él) → WhatsApp; debajo, «Está casi a punto.» Para cobrar: poner el enlace en `LI.compra`.
 - **Libro real**: páginas con perfil curvo desde el lomo (`liPer`), cantos con hojas, lomo redondeado (`liLomo`), cinta (`liCinta`), láminas con margen de papel, luz de ventana. La hoja en el aire nunca baja de lo que tiene debajo; la del retrato se pinta sobre la tapa sin profundidad (si no, sale a rayas).
