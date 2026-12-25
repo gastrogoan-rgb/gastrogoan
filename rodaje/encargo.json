@@ -1,3 +1,2 @@
-{"id": "sm-pelicula-1", "trabajos": [
- {"escena": "sm", "toma": "pc", "calidad": "video", "cuadros": "claves/sm_pc.json", "partes": 40},
+{"id": "sm-pelicula-movil-1", "trabajos": [
  {"escena": "sm", "toma": "mo", "calidad": "video", "cuadros": "claves/sm_mo.json", "partes": 30}]}
