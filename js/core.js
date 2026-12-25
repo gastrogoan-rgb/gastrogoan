@@ -7272,6 +7272,8 @@ function mergeStockField(localStock, remoteStock, lastSyncedStockJson){
     const lastJson = canonicalStringify(lastSynced[id]);
     const localChanged = localStock[id] !== undefined && localJson !== lastJson;
     const valor = localChanged ? localStock[id] : remoteStock[id];
+    // Quitado AQUÍ (estaba en la última foto) y la nube sigue teniendo la misma versión de entonces: es un borrado, no algo que falte (25/12).
+    if(localStock[id] === undefined && lastSynced[id] !== undefined && canonicalStringify(remoteStock[id]) === lastJson) return;
     // Si la nube ya no tiene esa entrada y aquí tampoco se ha tocado desde
     // la última sincronización, es que se borró de verdad: la clave se
     // QUITA, no se deja puesta valiendo undefined.
@@ -7600,6 +7602,29 @@ function mergeNestedArraysByKey(localObj, remoteObj, arrayKeys){
   return merged;
 }
 
+/* Gestión Económica, Limpieza e I+D son UN bloque cada uno en la nube, con listas (NESTED_ARRAYS_CON_LAPIDA) y además mapas sueltos: casillas de
+   limpieza marcadas, impuestos presentados, objetivos, saldo del banco, valor del almacén, ADN de la marca… (25/12, auditoría). Las listas se fundían por id,
+   pero (1) editar una fila se deshacía si otra tablet tocaba cualquier otra cosa del bloque, y (2) todo lo que no era lista se sustituía por lo de la
+   nube: lo marcado o apuntado aquí sin wifi desaparecía sin aviso. Ahora: listas, por id y con la fila de aquí si la nube no la ha tocado; lo demás, a tres
+   bandas (fusion3). Los cierres de mes y su historial tienen su propia fusión y se quedan fuera. */
+const FUSION_APARTE = {ge: ['cierres', 'cierresTs', 'bajasCierre', 'fijosLog']};
+function mergeBloqueConListas(key, local, remote, baseJson){
+  if(!local || typeof local !== 'object' || !remote || typeof remote !== 'object') return remote;
+  const listas = NESTED_ARRAYS_CON_LAPIDA[key] || [], aparte = new Set([...listas, ...(FUSION_APARTE[key] || [])]);
+  let base = null; if(baseJson){ try{ base = JSON.parse(baseJson); }catch(e){} }
+  const out = mergeNestedArraysByKey(local, remote, listas);
+  listas.forEach(k => {
+    if(!Array.isArray(remote[k]) && Array.isArray(local[k])) out[k] = local[k];   // Firebase no guarda listas vacías: que no la traiga no es que la haya vaciado (lo borrado lo dicen las lápidas)
+    if(base && base[k]) out[k] = preferLocalWhenRemoteStale(local[k], out[k], JSON.stringify(base[k]));
+  });
+  new Set([...Object.keys(local), ...Object.keys(remote)]).forEach(k => {
+    if(aparte.has(k)) return;
+    const v = fusion3(base ? base[k] : undefined, local[k], remote[k]);
+    if(v === undefined) delete out[k]; else out[k] = v;
+  });
+  return out;
+}
+
 // DB.ge.cierres (meses cerrados en Gestión Económica) y DB.ge.fijosLog (histórico
 // de gastos fijos, snapshotGeFijosNeto) son arrays SIN `id`: cierres son strings
 // sueltos ("2026-09") y fijosLog son objetos {fecha, totalNeto, ...}. Pasarlos
@@ -7720,6 +7745,7 @@ const ARRAYS_CON_LAPIDA = new Set([
      un dispositivo que aún la tenía, y una segunda restauración duplicaba
      el empleado/cliente/receta/ingrediente/reserva/pedido restaurado. */
   'trash',
+  'mermas',   // 25/12: una merma anulada (anularMerma) volvía desde la otra tablet y el gasto con ella
 ]);
 // Mismo fallo que ARRAYS_CON_LAPIDA, pero para arrays que no cuelgan
 // directamente de DB sino de un objeto anidado (DB.ge.fijos/variables/capex):
@@ -7735,7 +7761,10 @@ const ARRAYS_CON_LAPIDA = new Set([
 // se fusiona aparte con mergeGeCierres (mismo mecanismo que
 // mergeListaDeNombres: detecta el borrado con la foto de lo último
 // sincronizado, en vez de perder el cierre entero como antes).
-const NESTED_ARRAYS_CON_LAPIDA = {ge: ['fijos', 'variables', 'capex']};
+/* 25/12 (auditoría): también Limpieza (tareas, mantenimiento, plagas…), I+D y el resto de listas de Gestión Económica. Sin lápida, una tarea de limpieza,
+   una receta de pruebas o una carpeta borradas aquí volvían desde la otra tablet a los pocos segundos. */
+const NESTED_ARRAYS_CON_LAPIDA = {ge: ['fijos', 'variables', 'capex', 'otrosIngresos', 'vales', 'dividendos'],
+  limpieza: ['tareas', 'temperaturas', 'alergenos', 'plagas', 'mantenimiento'], idr: ['creaciones', 'carpetas']};
 const LAPIDA_DIAS = 60;
 
 // La clave con la que se reconoce un elemento: su id si lo tiene, su nombre
@@ -12298,6 +12327,7 @@ function applyRemoteBlock(key, remoteValue){
         DB[k] = limpio;
       }
     });
+    Object.keys(NESTED_ARRAYS_CON_LAPIDA).forEach(p => { if(DB[p]) quitarResucitadosNested(p, DB[p]); });
   }
   if(key === 'stock' && DB[key] && typeof merged === 'object'){
     merged = mergeStockIngredientes(DB[key], merged, lastSyncedSnapshot && lastSyncedSnapshot[key]);
@@ -12308,7 +12338,7 @@ function applyRemoteBlock(key, remoteValue){
       let baseGe; const getBase = () => { if(baseGe === undefined){ try{ baseGe = lastSyncedSnapshot && lastSyncedSnapshot.ge ? JSON.parse(lastSyncedSnapshot.ge) : null; }catch(e){ baseGe = null; } } return baseGe && baseGe[k]; };
       descartesDeListas('ge.' + k, DB[key][k], merged[k], getBase);
     });
-    merged = mergeNestedArraysByKey(DB[key], merged, ['fijos','variables','capex']);
+    merged = mergeBloqueConListas(key, DB[key], merged, lastSyncedSnapshot && lastSyncedSnapshot[key]);
     if(Array.isArray(DB[key].cierres) && Array.isArray(merged.cierres)){
       merged.cierres = mergeGeCierres(DB[key].cierres, merged.cierres, lastSyncedSnapshot && lastSyncedSnapshot.ge);
       merged.cierresTs = mergeGeCierresTs(DB[key].cierresTs, merged.cierresTs);
@@ -12320,7 +12350,7 @@ function applyRemoteBlock(key, remoteValue){
     merged = quitarResucitadosNested('ge', merged);
   }
   if(key === 'limpieza' && DB[key] && typeof merged === 'object'){
-    merged = mergeNestedArraysByKey(DB[key], merged, ['tareas','temperaturas','alergenos','plagas','mantenimiento']);
+    merged = quitarResucitadosNested(key, mergeBloqueConListas(key, DB[key], merged, lastSyncedSnapshot && lastSyncedSnapshot[key]));
   }
   // El cuaderno de I+D tiene el MISMO problema que ge y limpieza: sus
   // arrays (creaciones y carpetas) cuelgan de un objeto, así que
@@ -12342,7 +12372,7 @@ function applyRemoteBlock(key, remoteValue){
     if(typeof plan360MigrarPruebas === 'function') plan360MigrarPruebas(merged);
   }
   if(key === 'idr' && DB[key] && typeof merged === 'object'){
-    merged = mergeNestedArraysByKey(DB[key], merged, ['creaciones','carpetas']);
+    merged = quitarResucitadosNested(key, mergeBloqueConListas(key, DB[key], merged, lastSyncedSnapshot && lastSyncedSnapshot[key]));
     /* Y una vuelta más: fusionar las creaciones POR ID no basta, porque para
        una creación que existe en los dos lados gana entera la de la nube —
        con su conversación. Si la nube contesta mientras el cocinero está
@@ -12684,7 +12714,7 @@ function mergeRemoteIntoLocal(val){
       value = mergeStockIngredientes(DB[key], value, lastSyncedSnapshot && lastSyncedSnapshot[key]);
     }
     if(key === 'ge' && DB[key] && typeof value === 'object'){
-      value = mergeNestedArraysByKey(DB[key], value, ['fijos','variables','capex']);
+      value = mergeBloqueConListas(key, DB[key], value, lastSyncedSnapshot && lastSyncedSnapshot[key]);
       if(Array.isArray(DB[key].cierres) && Array.isArray(value.cierres)){
         value.cierres = mergeGeCierres(DB[key].cierres, value.cierres, lastSyncedSnapshot && lastSyncedSnapshot.ge);
         value.cierresTs = mergeGeCierresTs(DB[key].cierresTs, value.cierresTs);
@@ -12696,7 +12726,7 @@ function mergeRemoteIntoLocal(val){
       value = quitarResucitadosNested('ge', value);
     }
     if(key === 'limpieza' && DB[key] && typeof value === 'object'){
-      value = mergeNestedArraysByKey(DB[key], value, ['tareas','temperaturas','alergenos','plagas','mantenimiento']);
+      value = quitarResucitadosNested(key, mergeBloqueConListas(key, DB[key], value, lastSyncedSnapshot && lastSyncedSnapshot[key]));
     }
     // Mismo tratamiento que en applyRemoteBlock: sin esto, la carga inicial
     // completa (al abrir la app) sustituía el cuaderno de I+D entero por el
@@ -12705,7 +12735,7 @@ function mergeRemoteIntoLocal(val){
     // seguía hablando con el asistente desaparecía del hilo. Hallazgo de una
     // auditoría externa: faltaba solo aquí, en el arranque.
     if(key === 'idr' && DB[key] && typeof value === 'object'){
-      value = mergeNestedArraysByKey(DB[key], value, ['creaciones','carpetas']);
+      value = quitarResucitadosNested(key, mergeBloqueConListas(key, DB[key], value, lastSyncedSnapshot && lastSyncedSnapshot[key]));
       if(Array.isArray(value.creaciones) && Array.isArray(DB[key].creaciones)){
         const locales = new Map(DB[key].creaciones.map(c => [c && c.id, c]));
         value.creaciones = value.creaciones.map(c => {

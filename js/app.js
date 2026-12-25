@@ -2275,7 +2275,7 @@ function distProdStockAjustar(d, ds, taskId, checked){
   }
   if(d.prodStock[clave]) return;   // ya sumada
   const idx = (new Date(ds + 'T12:00:00').getDay() + 6) % 7;
-  const tarea = ((d.tareasUnicas || {})[ds] || []).concat(d.produccion[idx] || []).find(x => x && x.id === taskId && x.prod);
+  const tarea = ((d.tareasUnicas || {})[ds] || []).concat(d.produccion[idx] || []).find(x => x && String(x.id) === String(taskId) && x.prod);   // del HTML llega como texto: con === no se sumaba nunca nada al stock (25/12)
   if(!tarea || tarea.prod.tipo !== 'elab') return;
   const nombre = String(tarea.prod.nombre || '').trim().toLowerCase();
   const e = (DB.elaboraciones || []).find(x => x && (x.area || 'cocina') === currentArea() && String(x.name || '').trim().toLowerCase() === nombre);
@@ -10699,8 +10699,8 @@ function previewTicketConfig(){
     date: new Date().toLocaleString(localeActual()),
     tipo: 'mesa',
     items: [
-      {qty:2, name:'Ejemplo de plato', price:9.5},
-      {qty:1, name:'Bebida de ejemplo', price:2.5},
+      {qty:2, name: gl({es:'Ejemplo de plato', ca:'Exemple de plat', en:'Sample dish'}), price:9.5},
+      {qty:1, name: gl({es:'Bebida de ejemplo', ca:'Beguda d\'exemple', en:'Sample drink'}), price:2.5},
     ],
     total: 21.5,
     metodoPago: t('mn.ticket.samplePayment'),
@@ -11035,7 +11035,7 @@ function toggleComandaPrinter(id, activo){
 }
 function renameComandaPrinter(id, nombre){
   const p = ensureComandaPrinters().find(x=>x.id==id); if(!p) return;
-  p.nombre = nombre.trim();
+  p.nombre = nombre.trim() || p.nombre;   // sin nombre, el papel salía sin decir de qué puesto era
   saveDB();
 }
 function setComandaPrinterAncho(id, val){
@@ -11117,12 +11117,12 @@ function printComandaTicket(destino, titulo, lineas, anchoTicket, alergenos, pri
   printViaBrowser(cuerpo, ancho, titulo, {html: true});
 }
 function testComandaPrint(printerId){
-  const sample = [{qty:2, name:'Ejemplo de plato', notas:'sin sal', bebida:false}, {qty:1, name:'Ejemplo de bebida', bebida:true}];
+  const sample = [{qty:2, name: gl({es:'Ejemplo de plato', ca:'Exemple de plat', en:'Sample dish'}), notas: gl({es:'sin sal', ca:'sense sal', en:'no salt'}), bebida:false}, {qty:1, name: gl({es:'Ejemplo de bebida', ca:'Exemple de beguda', en:'Sample drink'}), bebida:true}];
   let printer = printerId ? ensureComandaPrinters().find(p=>p.id==printerId) : null;
   if(!printer) printer = {nombre:'COCINA', anchoTicket:80, contenido:'todo'};
   const lineas = printer.contenido==='todo' ? sample : sample.filter(l => printer.contenido==='comida' ? !l.bebida : l.bebida);
   if(!lineas.length){ showToast(t('mn.comandas.testNoLines')); return; }
-  printComandaTicket(printer.nombre, 'Mesa de prueba', lineas, printer.anchoTicket, null, printer.id, {interactivo: true});
+  printComandaTicket(printer.nombre, gl({es:'Mesa de prueba', ca:'Taula de prova', en:'Test table'}), lineas, printer.anchoTicket, null, printer.id, {interactivo: true});
 }
 
 // Se guarda al instante al marcar/desmarcar (no espera a "Guardar todo"),

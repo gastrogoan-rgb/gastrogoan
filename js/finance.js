@@ -1386,9 +1386,11 @@ function plan360KpisRango(desde, hasta){
   const ok = dias.size >= PLAN360_RANGO_MIN_DIAS && netas > 0;
   // Las mermas solo cuentan si el negocio las ANOTA (alguna en los últimos 90 días): sin eso un 0 % sería «no lo apunto», no «no tiro nada».
   const usaMermas = (DB.mermas || []).some(x => x.fecha >= addDaysStr(hasta, -90));
+  // Una entrada de plataforma del cierre son muchos pedidos: contada como un tique, el ticket medio de la semana salía inflado frente al Día 1, que sí los cuenta uno a uno. (25/12)
+  const tickets = ventas.reduce((s,v) => s + ventaNTickets(v), 0);
   return {
-    desde, hasta, dias: dias.size, valido: ok, tickets: ventas.reduce((s,v) => s + ventaNTickets(v), 0), netas: r2(netas),
-    ticketMedio: ok && ventas.length ? r2(brutas / ventas.length) : null,
+    desde, hasta, dias: dias.size, valido: ok, tickets, netas: r2(netas),
+    ticketMedio: ok && tickets ? r2(brutas / tickets) : null,
     foodCostPct: ok && compras > 0 ? r1(compras / netas * 100) : null,
     personalPct: ok && personal > 0 ? r1(personal / netas * 100) : null,
     mermas: r2(mermas), mermasPct: ok && compras > 0 && usaMermas ? r1(mermas / compras * 100) : null,
@@ -1886,7 +1888,7 @@ function objProgreso(clave, hoy){
 function objEtiquetaPeriodo(clave){
   const p = objPeriodo(clave); if(!p) return clave;
   if(p.gran === 'a') return String(p.year);
-  if(p.gran === 't') return gl({es: `${p.m0 / 3 + 1}.º trimestre ${p.year}`, ca: `${p.m0 / 3 + 1}r trimestre ${p.year}`, en: `Q${p.m0 / 3 + 1} ${p.year}`});
+  if(p.gran === 't') return gl({es: `${p.m0 / 3 + 1}.º trimestre ${p.year}`, ca: `${['1r', '2n', '3r', '4t'][p.m0 / 3]} trimestre ${p.year}`, en: `Q${p.m0 / 3 + 1} ${p.year}`});
   return `${monthFull(p.m0)} ${p.year}`;
 }
 const OBJ_ROTULOS = () => ({
@@ -1934,7 +1936,7 @@ function avisosDeLaApp(){
   const openOrders = DB.tpvOrders.filter(o => o.status==='abierta').length;
   const clockedIn = DB.employees.filter(e => getOpenFichaje(e.id)).length;
   const pendingReservations = DB.reservations.filter(r => r.date===todayDate && !r.llegada && (r.status==='confirmada'||r.status==='pendiente')).length;
-  const tomorrowDate = dateStr(new Date(today.getTime() + 86400000));
+  const tomorrowDate = tomorrowStr();
   const tomorrowReservations = DB.reservations.filter(r => r.date===tomorrowDate && !r.llegada && (r.status==='confirmada'||r.status==='pendiente')).length;
   // Incluye tanto ingredientes (sin contar los descatalogados, que ya no se
   // reponen y no deberían generar aviso) como elaboraciones (fondos, salsas,
