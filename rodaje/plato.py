@@ -527,3 +527,10 @@ def rueda(color='neutro', franja=None, **ajustes):
     os.makedirs(os.path.dirname(SALIDA), exist_ok=True); crudo = SALIDA[:-4] + '_crudo.png'; S.render.filepath = crudo; S.render.threads_mode = 'FIXED'; S.render.threads = os.cpu_count() or 4; t = time.time()
     bpy.ops.render.render(write_still=True)
     print('· calculó %.0f s' % (time.time() - t)); subprocess.run([sys.executable, RODAJE + '/revela.py', crudo, SALIDA, color, json.dumps(ajustes)], check=True); print('LISTO', SALIDA)
+def calle_foto(id, giro=0, campo=70, sube=0, tam=(2048, 1152), res='4k', luz=.55):
+    """trozo de un sitio real (HDRI) visto recto, como si se mirara por una puerta: devuelve la ruta de una imagen lineal .hdr. giro y campo en grados"""
+    import cv2, numpy as np
+    r = '%s/calle_%s_%d_%d.hdr' % (CACHE, id, giro, campo)
+    if os.path.exists(r): return r
+    q = _ficha(id)['hdri']; q = (q.get(res) or q['1k'])['hdr']; im = cv2.imread(_baja(q['url'], '%s/h/%s_%s.hdr' % (CACHE, id, res)), cv2.IMREAD_UNCHANGED).astype(np.float32); H, W = im.shape[:2]; w, h = tam; f = w / 2 / math.tan(math.radians(campo / 2)); x, y = np.meshgrid((np.arange(w) - w / 2) / f, (np.arange(h) - h / 2) / f - math.tan(math.radians(sube))); lon = np.arctan2(x, 1) + math.radians(giro); lat = np.arctan2(-y, np.hypot(x, 1)); u = ((lon / (2 * math.pi) + .5) % 1) * W; v = (.5 - lat / math.pi) * H
+    o = cv2.remap(im, u.astype(np.float32), v.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP); o = np.minimum(o, np.percentile(o, 99.3) * 1.5); o *= luz / max(1e-4, float(np.median(o))); cv2.imwrite(r, o); return r

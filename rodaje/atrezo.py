@@ -247,7 +247,7 @@ def persiana_movil(ancho, alto, pos=(0, 0, 0), paso=.078, cajon=.34):
     g = persiana(ancho, alto, -.06, pos, None, paso, cajon); h = vacio('hoja', (0, 0, 0)); h.parent = g
     for o in list(g.children):
         if o.name.startswith(('lamas', 'zocalo', 'tirador')): o.parent = h
-    next(o for o in h.children if o.name.startswith('lamas')).location.z = .07; return g, h
+    next(o for o in h.children if o.name.startswith('lamas')).location.z = .0; return g, h
 def tomo(lomo, pos, giro=0, tam=(.24, .17, .045), color=(.05, .075, .06), tinta_=(.62, .47, .20), alto=.020, fuente='semi'):
     """libro gordo tumbado, con el lomo hacia la cámara y su rótulo dorado"""
     w, d, h = tam; g = vacio('tomo', pos, giro); t = tela_mat(color, 900, .3, .0004); hj = material('hojas', (.78, .72, .60), .9); relieve(hj, ruido(hj, 1, 1, (2, 2, 2600)), .8, .0006)
@@ -257,7 +257,7 @@ def tomo(lomo, pos, giro=0, tam=(.24, .17, .045), color=(.05, .075, .06), tinta_
         for i in range(n + 1): a = math.pi * i / n; V.append((x, -d / 2 + .001 - math.sin(a) * .007, h / 2 - math.cos(a) * h / 2))
     for i in range(n): F.append((i, n + 1 + i, n + 2 + i, i + 1))
     o = malla('lomo', V, F, t, True); q = o.modifiers.new('s', 'SOLIDIFY'); q.thickness = .003; o.parent = g
-    if lomo: o = texto(lomo, fuente, alto, .0004, material('pan de oro', tinta_, .28, 1), (0, -d / 2 - .0066, h / 2), (90, 0, 0), junta=1.04); o.parent = g
+    if lomo: o = texto(lomo, fuente, alto, .0004, material('pan de oro', tinta_, .42), (0, -d / 2 - .0066, h / 2), (90, 0, 0), junta=1.04); o.parent = g
     return g
 def pegatina(texto_, bandera, clave, forma='rect'):
     """etiqueta de viaje antigua, con su bandera. Devuelve (ruta, alto/ancho). bandera: se no dk (cruz nórdica) · nl (franjas) · ch (cruz)"""
@@ -278,6 +278,11 @@ def pegatina(texto_, bandera, clave, forma='rect'):
     im = Image.fromarray(a.clip(0, 255).astype('uint8')).filter(ImageFilter.GaussianBlur(.8)); p = '%s/tiques/peg_%s.png' % (CACHE, clave); os.makedirs(os.path.dirname(p), exist_ok=True); im.save(p); return p, H / W
 def pega(texto_, bandera, clave, ancho, pos, rot, forma='rect'):
     p, k = pegatina(texto_, bandera, clave, forma); m = foto_mat(p, 0, .5); une(m, next(n for n in m.node_tree.nodes if n.type == 'TEX_IMAGE').outputs[1], _b(m).inputs['Alpha']); o = plano('pegatina ' + clave, ancho, ancho * k, pos, rot, m); return o
+def pega_en(x, z, y0, texto_, bandera, clave, ancho, gira=0, forma='rect', hacia=(0, 1, 0)):
+    """pega una etiqueta en lo primero que encuentre yendo recto desde (x, y0, z): se adapta a la cara del objeto"""
+    bpy.context.view_layer.update(); D = bpy.context.evaluated_depsgraph_get(); ok, h, n, _, ob, _ = bpy.context.scene.ray_cast(D, Vector((x, y0, z)), Vector(hacia).normalized(), distance=3)
+    if not ok: print('pegatina al aire', clave); return None
+    p, k = pegatina(texto_, bandera, clave, forma); m = foto_mat(p, 0, .5); une(m, next(q for q in m.node_tree.nodes if q.type == 'TEX_IMAGE').outputs[1], _b(m).inputs['Alpha']); o = plano('pegatina ' + clave, ancho, ancho * k, (0, 0, 0), (0, 0, 0), m); q = n.normalized().to_track_quat('Z', 'Y'); o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = q @ Quaternion((0, 0, 1), math.radians(gira)); o.location = h + n.normalized() * .0025; return o
 def marco(imagen, alto=.30, pos=(0, 0, 0), giro=0, inclina=80):
     """foto enmarcada en latón, de pie sobre la mesa. pos = centro de abajo"""
     im = _abre(imagen); w = alto * im.size[0] / im.size[1]; g = vacio('marco', pos); g.rotation_euler = (math.radians(inclina), 0, math.radians(giro)); la = laton(.22); q = .012; pa = .016

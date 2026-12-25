@@ -25,4 +25,27 @@ def calcula(t):
         for f in os.listdir(o):
             if f.endswith('_crudo.png'): os.remove(o + '/' + f)
     print('\n'.join(sorted(os.listdir(o))[:12]), len(os.listdir(o)), 'ficheros'); sys.exit(r.returncode)
+def monta(carpeta):
+    """junta los cuadros de cada película; si falta uno de cada dos (planos lentos), lo inventa siguiendo el movimiento"""
+    import re, cv2, numpy as np
+    G = {}
+    for r, _, fs in os.walk(carpeta):
+        for f in fs:
+            m = re.match(r'(.+)_(\d{5})\.jpg$', f)
+            if m: G.setdefault(m[1], {})[int(m[2])] = r + '/' + f
+    os.makedirs('pelicula', exist_ok=True); dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
+    def medio(a, b):
+        ga, gb = (cv2.cvtColor(x, cv2.COLOR_BGR2GRAY) for x in (a, b)); h, w = ga.shape; X, Y = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32)); ab, ba = dis.calc(ga, gb, None), dis.calc(gb, ga, None); q = lambda i, f: cv2.remap(i, X - f[..., 0] * .5, Y - f[..., 1] * .5, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32); return ((q(a, ab) + q(b, ba)) / 2 + .5).clip(0, 255).astype(np.uint8)
+    for n, F in G.items():
+        k = sorted(F); pasos = [b - a for a, b in zip(k, k[1:])]; p = min(pasos) if pasos else 1; h, w = cv2.imread(F[k[0]]).shape[:2]
+        for sal, ops in (('pelicula/%s_master.mp4' % n, ['-crf', '12', '-preset', 'medium']),):
+            ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', '%dx%d' % (w, h), '-r', '%g' % (24 / p), '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', *ops, '-movflags', '+faststart', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', sal], stdin=subprocess.PIPE); ant = None
+            for i, x in enumerate(k):
+                im = cv2.imread(F[x])
+                if ant is not None and pasos[i - 1] == 2 * p: ff.stdin.write(medio(ant, im).tobytes())
+                elif ant is not None and pasos[i - 1] > 2 * p: print('¡FALTAN cuadros!', n, k[i - 1], x); [ff.stdin.write(ant.tobytes()) for _ in range(pasos[i - 1] // p - 1)]
+                ff.stdin.write(im.tobytes()); ant = im
+            ff.stdin.close(); ff.wait()
+        print(n, len(k), 'cuadros', k[0], k[-1])
+if __name__ == '__main__' and sys.argv[1] == 'monta': monta(sys.argv[2]); sys.exit()
 if __name__ == '__main__': reparte() if sys.argv[1] == 'reparte' else calcula(sys.argv[2])

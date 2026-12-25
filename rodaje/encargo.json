@@ -1,4 +1,3 @@
-{"id": "siete-finales-2", "trabajos": [
- {"escena": "petit", "calidad": "final", "crudo": 1}, {"escena": "libro", "calidad": "final", "crudo": 1}, {"escena": "asesoria", "calidad": "final", "crudo": 1}, {"escena": "mentalidad", "calidad": "final", "crudo": 1},
- {"escena": "sobremi", "calidad": "final", "crudo": 1}, {"escena": "portada", "calidad": "final", "crudo": 1},
- {"escena": "app", "toma": "m", "calidad": "final", "crudo": 1, "env": {"GG_FRANJA": "0,.43"}}, {"escena": "app", "toma": "d", "calidad": "final", "crudo": 1, "env": {"GG_FRANJA": ".27,.73"}}, {"escena": "app", "toma": "n", "calidad": "final", "crudo": 1, "env": {"GG_FRANJA": ".57,1"}}]}
+{"id": "sm-boceto-1", "trabajos": [
+ {"escena": "sm", "toma": "pc", "calidad": "guion", "cuadros": [0, 2076], "paso": 4, "trozo": 232},
+ {"escena": "sm", "toma": "mo", "calidad": "guion", "cuadros": [0, 2076], "paso": 4, "trozo": 232}]}
