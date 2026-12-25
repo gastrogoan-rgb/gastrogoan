@@ -234,11 +234,15 @@ def arena(pos, ancho, fondo, alto=.018, semilla=2, granos=500, m=None):
     for i in range(granos): a = r.uniform(0, 6.283); d = 1 + abs(r.gauss(0, .30)); c = _pon(b[i % 3].copy()); e = r.uniform(.5, 1.5); c.scale = (e,) * 3; c.location = (math.cos(a) * ancho * .42 * d, math.sin(a) * fondo * .42 * d, .0005 * e); c.rotation_euler = (0, 0, r.uniform(0, 3)); c.parent = g
     return g
 
+def radio_de(o, x, y, z):
+    """a qué distancia del centro (x, y) está la pared de un cazo, por delante, a la altura z"""
+    bpy.context.view_layer.update(); D = bpy.context.evaluated_depsgraph_get(); ok, h, *_ = bpy.context.scene.ray_cast(D, Vector((x, y - .6, z)), Vector((0, 1, 0)), distance=.6); return y - h.y if ok else .14
 def texto_curvo(t, radio, alto, z, m, fuente='gorda', centro=0., grosor=.0008, junta=1.02):
     """letras que abrazan un cazo o una botella, mirando a -y. radio en metros, z = altura de la línea"""
     o = texto(t, fuente, alto, grosor, m, (0, 0, 0), (0, 0, 0), junta=junta); d = bpy.context.evaluated_depsgraph_get(); bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(d)); bpy.data.objects.remove(o); bm = bmesh.new(); bm.from_mesh(me)
     for _ in range(2): bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if e.calc_length() > .004], cuts=1)
-    for v in bm.verts: a = v.co.x / radio + math.radians(centro); q = radio + v.co.z; v.co = (math.sin(a) * q, -math.cos(a) * q, z + v.co.y)
+    r0, r1 = radio if hasattr(radio, '__len__') else (radio, radio)
+    for v in bm.verts: rr = r0 + (r1 - r0) * v.co.y / (alto * .72); a = v.co.x / r0 + math.radians(centro); q = rr + v.co.z; v.co = (math.sin(a) * q, -math.cos(a) * q, z + v.co.y)
     bm.to_mesh(me); bm.free(); n = _pon(bpy.data.objects.new('curvo·' + t[:10], me))
     if not me.materials: me.materials.append(m)
     return n
