@@ -56,7 +56,7 @@ Código leído módulo a módulo; cada fallo se reprodujo antes de tocarlo y dej
 - [ ] **VeriFactu: consulta con un asesor** las obligaciones del FABRICANTE del programa, que tienen su propia fecha, distinta de la de los clientes. Estado: `docs/VERIFACTU_PENDIENTE.md`.
 - [ ] **Reglas de Firebase, un solo archivo**, unos 7 días después de publicar: `reglas/propuesta-plataforma-completa.json`. Pasos y vuelta atrás en `reglas/NOTAS.md`.
 - [ ] **Clientes antiguos y publicidad**: las fichas nuevas nacen sin permiso; las de antes siguen contando como si lo hubieran dado. Decídelo con el abogado (lo prudente: pedirlo otra vez).
-- [ ] Worker de pagos y puente de pedidos externos: pegar en Cloudflare la versión del repositorio si no es la que está puesta, y poner un límite de peticiones a `/stripe/pagar`.
+- [ ] Worker de pagos: pegar en Cloudflare la versión del repositorio (pasos en `worker/README.md`, «Publicarlo») y comprobar que `/version` dice 26/12/2026. El límite de peticiones ya va dentro del código. El puente de pedidos externos no hace falta hasta que haya un cliente con Glovo o Uber conectado.
 - [ ] Probar con aparatos de verdad: iPhone, iPad, impresora, cajón y un pago real de Stripe.
 
 **Comprobado en directo el 26/12 (00:05):** `app`, `reservas` y `admin` sirven lo probado, byte a byte, y la app abre también sin conexión. Única diferencia: Cloudflare («Email Address Obfuscation», ajuste del dominio) reescribe el correo de contacto de Ayuda y añade su propio guion para descifrarlo; el cliente lo ve bien, pero depende de un fichero que no es nuestro. En la próxima tanda: envolverlo en `<!--email_off-->…<!--/email_off-->` o apagar ese ajuste.

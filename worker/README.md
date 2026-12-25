@@ -54,6 +54,7 @@ cuenta lleva su `modo`): basta con volver a pulsar «Conectar con Stripe».
 1. Abre `pagos-worker.js` en GitHub → **Raw** → selecciona todo y copia.
 2. dash.cloudflare.com → **Workers y Pages** → `gastro` → **Editar código**.
 3. Selecciona todo, bórralo, pega y **Desplegar**.
+4. Abre `https://gastro.gastrogoan.workers.dev/version`: tiene que salir la misma fecha que `VERSION_WORKER` en el fichero. Si sale «Not found», sigue la versión vieja.
 
 ## Probarlo en modo pruebas (sin dinero real)
 
