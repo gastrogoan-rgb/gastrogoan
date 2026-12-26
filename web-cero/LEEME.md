@@ -207,7 +207,7 @@ Cada paso va numerado (1, 2, 3… hasta hoy) y tiene su mundo:
 - **Fotos**: ChatGPT, del dueño. `fotos-herramientas/pase.py` quita la luz del acero, tapa sus manchas y calza los tres platos en el mismo círculo.
 - **Pruebas**: `pruebas/pase.mjs pc|m [idioma]` (toca piezas, sigue, botones, volver) y el inspector, que ya recorre 23 momentos de El Pase. `ggPa(u)` enseña un momento; `ggPaC` son las paradas.
 
-### La App, versión del 26/12 · GUION DEL DUEÑO (en construcción; sustituye a la persiana y al «día entero»)
+### La App, versión del 26/12 · GUION DEL DUEÑO (hecha; ver «La sección App»)
 Orden dictado por él. Todo en la misma película (`kit*.js`), con atrás · pausar · adelante.
 0. **Entrada** igual; la palabra grande pasa de «app» a **«GastroGoan App»**.
 1. **«Hoy tu negocio está repartido en mil sitios»** con trozos reales de cada sitio (WhatsApp, email, Excel, libreta, memoria, calculadora, albarán, llamada perdida…) que se amontonan; se les pregunta cuánto ganaste ayer y contesta cada uno a su manera; se los traga una sola.
@@ -284,25 +284,19 @@ Cada pantalla se puntúa del 0 al 10 en estas ocho cosas, en PC y en móvil. Si 
 - **Sin decidir**: qué día caen las fases 3 y 4 (no se pone, no lo ha dicho).
 - Dura unos 2 min 40 s. No se ha probado en un móvil de verdad.
 
-## La sección App (25/12) · `kit.js`, `kit2.js`, `kit3.js`, `kit.css`, `kit-textos.mjs`, `demo-web.js`, `demo-web.mjs`
-**Lo que pidió el dueño**: explicar bien el PORQUÉ de tener UNA sola herramienta que organiza, gestiona y controla el 100 % del negocio; luego «ven, que te enseño en qué te ayuda en tu día a día» y enseñar la app mientras se explica; el precio y el botón, solo al final. «Muy, muy interactivo.» Referencia suya: animaticss.com (la palabra que crece y se come la pantalla; el muro de palabras que se escriben con cursor y se borran letra a letra; color plano y letra enorme).
+## La sección App (26/12) · `kit.js` … `kit4.js`, `kit.css`, `kit-textos.mjs`
 
-Dura 2 min. Todo es función de `u`, como en El Pase (se puede ir atrás y adelante). Paradas en `kt` (`ggKaC` desde la consola).
-1. **El porqué** (`kit.js`, tipografía en un lienzo 2D y letras sueltas): «Todo tu negocio gastronómico en una sola app.» → queda «app» · «Hoy está repartido en mil sitios.» (el dedo borra el muro) · «Pregúntales cuánto ganaste ayer.» y contestan la libreta, el Excel, el TPV… (se borran tocándolas) · «Mejor una sola que lo sepa todo.»
-2. **La persiana y el día** (`kit2.js`): se sube arrastrando (o sola). Detrás, **la app DE VERDAD**. Ocho momentos con su hora: falta pan → precio de un plato (regla que se arrastra) → reserva desde tu web → comanda → cocina → cobro y «se entera todo» → lo que has ganado hoy → trastear libremente. Un aro marca dónde tocar; al tocar se pulsa el botón real. Si nadie toca, lo hace un dedo y sigue. Hilo: el pan y la GG Classic.
-3. **El precio** (`kit3.js`): baja la persiana de golpe y va pintado. 300 € + IVA el primer año, después 240 € + IVA. «Menos de 1 € al día, IVA incluido»: 363 / 365 = 0,99 €. Botón al enlace de Stripe vigente y dudas por WhatsApp.
+Una película de 2 min 27 s, función de `u` (paradas en `kt`), con el guion del dueño. Sustituye a la persiana y al «día entero» del 25/12 (están en el historial de git).
+1. `kit.js` · la frase se queda en «GastroGoan App.» · «Hoy tu negocio está repartido en mil sitios» (12 trozos, cada uno con la pinta de donde vive) · «Pregúntales cuánto ganaste ayer» (seis contestan) · una sola que lo sabe · «Ven, que te enseño…».
+2. `kit2.js` · la pasada SIN explicar: el punto verde se hace tablet (móvil en el móvil) → acceso → negocio → inicio → la tarjeta de Cocina se abre: Cocina (pantallas tumbadas), Sala (anillo), Gestión (pasillo) → la web del local en cuatro móviles.
+3. `kit3.js` · «(estoy convencido)» y las tres áreas: foto del dueño + lista entera a la vista; se abre una cosa cada vez y la cámara va a donde pasa (`k3F`). Se puede tocar cualquiera.
+4. `kit4.js` · tres cosas (columnas blanco/verde/tinta) → el muro de pantallas que resulta ser «300 €» → comprar, dudas y **«Probarla ahora»** (la app de verdad, `demo/`, solo se carga si se pide).
 
-**La app dentro de la web**: `demo-web.mjs` coge la PUBLICADA (`deploy/app/public/index.html`), le pone el restaurante de ejemplo (`demo/datos-ggburger.js` + `demo/sembrar.js`) y `demo-web.js`, y escribe `demo/index.html` (no se guarda en git; lo monta el flujo de la vista previa). Así siempre enseña la versión que se vende: al publicar la app hay que volver a montar la web.
-- ⚠️ **CSP con `connect-src 'none'`**: no habla con ninguna nube, no cuesta nada y no toca datos de nadie. No quitarla. Tampoco abre ventanas ni imprime.
-- ⚠️ No usa el historial (`pushState` anulado) y el marco es nuevo en cada visita: si no, «Volver» de la web andaría por dentro de la app.
-- `focus` y `scrollIntoView` están cambiados: los de serie mueven también la página de fuera y descolocan la película.
-- `pule()` retoca los datos de ejemplo para que se sostengan (con la siembra tal cual, el Panel salía en pérdidas): más mesas, nómina, compras repartidas por el mes, un 15 % de margen.
-- Si cambia una pantalla de la app (el nombre de un botón, una clase), puede dejar de encontrarse lo que hay que tocar: `pruebas/kit.mjs` lo canta. Lo que se busca está en `M` de `demo-web.js`.
-- Los dos fallos del Panel que se tapaban aquí con CSS se arreglaron en la app el 25/12: ya no hay retoques.
-
-**De ejemplo, y dicho en pantalla**: GG Burger y todos sus números, Laura, y «Ayer ganaste 312,40 €».
-
-**Pruebas** (con `PUERTO=…` si no es el 8950): `kit.mjs pc|m idioma toques|resto|pelicula` (la usa de verdad: persiana, precio, comanda, cobro, trastear, atrás, salir y volver, y que no se pida nada fuera) · `inspector.mjs W H idioma f app` · `roto.mjs W H idioma app` · `tira-kit.mjs W H carpeta desde hasta cada` (la película en marcha, para mirarla). Antes hay que montar: `node build.mjs && node demo-web.mjs`.
+- **Pantallas**: `img/app/<idioma>/*.webp`, sacadas de la app con `node pruebas/pantallas.mjs <idioma>` (servidor en 8950). Si la app cambia de aspecto, volver a pasarlo. `toques.json` = dónde pulsa el dedo.
+- **Fotos**: `img/app-{cocina,sala,gestion}.webp` (+ `-mo`), del dueño, ampliadas con `fotos-herramientas/amp.py`.
+- **Pruebas**: `kit.mjs pc|m [idioma] toques|pelicula`, `inspector.mjs W H idioma '' app`, `roto.mjs W H idioma app`.
+- ⚠️ «Menos de 1 € al día, IVA incluido» = (300 + 21 %) / 365 = 0,99 €: si cambia el precio, rehacer la cuenta.
+- ⚠️ Un texto con `meLin` que deja de tocar se apaga con `meLin(e,0,0)`: si no, sus renglones quedan visibles dentro de un padre oculto.
 
 ## Le Petit Comité (sección 5): la película de la invitación
 
@@ -330,3 +324,14 @@ Siete escenas, unos dos minutos, en es/ca/en. La historia: **recibes una invitac
 ## Créditos que hay que citar
 
 - `caras/burger.webp` (la hamburguesa que se monta sola): **Noto Emoji animado de Google, licencia CC BY 4.0**, recortada a hoja de fotogramas. Al publicar la web en el dominio, poner la cita en el aviso legal.
+
+## Le Petit Comité, GUION DEL DUEÑO del 26/12 (en construcción, va detrás de la App)
+
+Palabra por palabra, ordenado:
+1. «Cuando entra se queda un momento en la foto de la portada: eso QUÍTALO, debe ir primero al sobre.»
+2. Al abrirse el sobre, **máquina de escribir**: dice lo que es Le Petit Comité, «para que nada más empezar entendamos qué es».
+3. Los **tres servicios, uno por pantalla**: 1 · Eventos, 2 · Catas y maridajes, 3 · Chef privado.
+4. Paso con **efecto de transición** → «**Cómo funciona**», explicado para cualquier formato («ya sea cumpleaños, boda, evento… funciona así y así»). «Que se entienda bien y tenga un formato de p. madre.»
+5. «Ahora que sabes lo que es Le Petit Comité, **te enseño propuestas realizadas**»: las propuestas que había en la web, tipo **carta guapa**.
+6. **CTA final** potente y guapo.
+«Haz algo inolvidable visualmente y que el mensaje capte y llegue bien.»
