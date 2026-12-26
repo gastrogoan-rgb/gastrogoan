@@ -53,3 +53,8 @@ Estado: PLAN. No publicado. Se trabaja en la rama de trabajo y se prueba con el 
 - La app liga la cuenta con esa URL sin pendiente local, y solo si la clave existe en `ownerAuth` (una cuenta que ya cambió de PIN no se liga).
 - Límite: si el cliente cambió el PIN dentro de la app, el panel no conoce la clave nueva; el enlace antiguo avisa de que ya no sirve y la app pide el email una vez (`ggOfrecerVincularEmail`).
 - Prueba: `test/emulador/acceso-email.mjs` casos 4 y 5.
+
+## Estado 25/12: sin código maestro, el email es LA vía
+- El dueño mandó quitar `GGGG`. Al hacerlo se encontraron, contra Firebase de verdad, tres callejones sin salida que `GGGG` tapaba, y se arreglaron: (1) cambiar el PIN dejaba el email apuntando a una cuenta que ya no existe; (2) «Reenviar enlace» del generador mandaba enlaces muertos si el cliente había cambiado el PIN; (3) «Nuevo PIN» creaba una cuenta VACÍA, dejaba vivo el PIN anterior y ni siquiera tenía botón en el panel.
+- Prueba: `test/emulador/recuperacion-acceso.mjs` (con las reglas de hoy y con la propuesta) y el caso del empleado en `test/emulador/aparato-nuevo.mjs`.
+- **Tope de correos:** el plan gratuito (Spark) de Firebase permite 5 «enlaces por email» al día para todo el proyecto; en el de pago (Blaze) son 25.000. Fuente: https://firebase.google.com/docs/auth/limits (consultado el 25/12/2026).

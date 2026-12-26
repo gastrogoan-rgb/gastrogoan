@@ -36,7 +36,9 @@ async function medir(ON){
     window.__subidas = [];
     lastSyncedSnapshot = {}; Object.keys(DB).forEach(k => { if(!(ON && k === 'sales')) lastSyncedSnapshot[k] = canonicalStringify(DB[k]); });
     socketConnected = true;
-    cloudRef = {update: u => { window.__subidas.push({bytes: JSON.stringify(u).length, claves: Object.keys(u)}); return new Promise(r => setTimeout(r, 50)); }, set: () => Promise.resolve()};
+    cloudRef = {update: u => { window.__subidas.push({bytes: JSON.stringify(u).length, claves: Object.keys(u)}); return new Promise(r => setTimeout(r, 50)); }, set: () => Promise.resolve(),
+      // Desde el 25/12 los bloques suben comprobando que nadie los haya cambiado (subirBloqueComprobando): sin esto la prueba no medía ni una subida.
+      child: k => ({transaction: async f => { const v = f(null); if(v === undefined) return {committed: false, snapshot: {val: () => null}}; window.__subidas.push({bytes: JSON.stringify({[k]: v}).length, claves: [k]}); await new Promise(r => setTimeout(r, 50)); return {committed: true, snapshot: {val: () => v}}; }})};
     if(ON){
       DB.business.ventasPorMes = true;
       vnRef = {update: u => { window.__subidas.push({bytes: JSON.stringify(u).length, claves: ['ventas'], n: Object.keys(u).length}); return new Promise(r => setTimeout(r, 50)); }};

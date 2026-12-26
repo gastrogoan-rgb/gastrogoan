@@ -1,8 +1,103 @@
 # Pendiente maestro de GastroGoan
 
-**Un solo sitio para todo lo que queda por hacer.** Actualizado el **18/12/2026** (viernes). Meta: app terminada según `docs/PLAN-DE-TRABAJO-APP.md` y empezar a vender.
+**Un solo sitio para todo lo que queda por hacer.** Actualizado el **25/12/2026** (viernes). Meta: app terminada según `docs/PLAN-DE-TRABAJO-APP.md` y empezar a vender.
 Quién: **Yo** = Claude · **Juntos** = hacen falta tus cuentas · **Tú** = solo tú puedes. Marca `[x]` al terminar y ponle la fecha.
 Los demás pendientes antiguos siguen en `docs/PENDIENTES.md`, `docs/PENDIENTE.md` y `reports/`; este manda cuando haya duda.
+
+## ▶ EMPEZAR AQUÍ (26/12/2026). Manda sobre todo lo de abajo
+App publicada con sello **26/12/2026 01:41**. Auditoría terminada: no queda ningún fallo conocido que impida vender. Primeros clientes: enero de 2027.
+
+**Tú, antes del primer cliente**
+- [ ] Abogado: condiciones, privacidad, Plan 360, mantenimiento, RGPD y publicidad a clientes antiguos.
+  Añadido el 26/12: contrato de licencia 1.1 (precio y renovación automática), garantía de El Pase (`/garantia-el-pase` y acuerdo del Plan 360), y dos cosas que no casan entre papeles: la cláusula 7 del contrato dice que GastroGoan NO es encargado del tratamiento y las condiciones de la web dicen que sí para una parte; y el Plan 360 habla de 28 días en la app y de 30 en la web.
+- [x] Firebase de la plataforma: reglas nuevas puestas y probadas por el dueño el 26/12 (sincronización, entrada de propietario, panel y recuperar el PIN por email: todo bien, según el dueño). Vuelta atrás: `reglas/NOTAS.md`.
+- [x] Repuesto de las reservas: instalado, probado y terminado el 26/12 (`docs/REPUESTO-RESERVAS.md`).
+- [ ] Probar iPhone, iPad, impresora y cajón; enlace de compra de Stripe; devolver los 0,55 €.
+- [ ] Soporte (WhatsApp y horario), DNI en «Mis datos de coach», segunda persona con acceso.
+- [ ] Decir cómo acabó lo de Mikarma (GG-002: 4 de 15 empleados llegaron a la nube).
+- [ ] Comprobar que llegan a tu correo los avisos de fallo de GitHub Actions.
+
+- [ ] Recrear el servidor de Hetzner con el `servidor/fase1/cloud-init.yaml` corregido (juntos, sin partido; el repuesto cubre mientras). Motivo: «Primera avería real» en `docs/REPUESTO-RESERVAS.md`.
+
+**Juntos:** alta completa de un cliente de prueba · borrar la basura de la plataforma (unas 43.600 fichas públicas el 10/12) con la copia de la noche hecha.
+
+**Web nueva** (`web-cero/`, rama `claude/beautiful-dijkstra-58bru6`, vista previa en gastrogoan-nueva.pages.dev). Es lo primero por orden del dueño (26/12). Terminada en es/ca/en y sin publicar en gastrogoan.com: espera su sí. Cómo se sube: `web-cero/LEEME.md`, «Repaso general y paso al dominio».
+- [ ] **Precio corregido (26/12), por publicar**: el contrato que enlaza Stripe decía 100 € sin renovación y el mensaje de renovación del panel, 100 €/año. Ya dicen lo que se cobra (300 € + IVA el primer año, 240 € + IVA después).
+- [ ] **Garantía de El Pase en el acuerdo del Plan 360** (cláusula 5): escrita y probada en la rama; se publica con la siguiente versión de la app, cuando el dueño haya leído las condiciones.
+
+**Claude, después**
+- [ ] Llave por empleado (fase 2 de la puerta de acceso). **El dueño decidió el 26/12 dejarla PENDIENTE**: hacerla cuando el primer cliente lleve un mes bien y siempre antes de llegar a 10. Eliminar o desactivar a un empleado ya le impide entrar en la app; esto cubre a quien se la salte por fuera.
+- [ ] Tablas de 2027 que faltan (BOE, enero y febrero): `docs/TABLAS-OFICIALES.md`.
+- [ ] Repasar uno a uno los estados de `ingenieria/datos/estado.json`: hay arreglados que siguen «en validación» y hechos que figuran abiertos (GG-004, GG-007, GG-019, GG-046, GG-117…).
+
+- [x] «Pruebas» en GitHub del 26/12 (51877036585): todo en verde, 399. La pasada anterior, la de la versión publicada (51872466558) dio 400 en verde y 2 en rojo, `manual` y `plan360-app-qa`: la app se comprobó y va bien, se ajustaron las dos pruebas.
+
+**Ya funciona solo:** copia diaria cifrada de la plataforma con restauración probada (comprobado el 25/12) · vigilancia diaria de app, reservas, panel, web, pagos y copias (`vigilancia.yml`, ampliada y en verde el 26/12).
+
+## AUDITORÍA COMPLETA 25/12/2026, primera vuelta
+
+Recorrida entera (acceso, selector, portada, Cocina, Sala, Gestión, página pública) y probada con varios aparatos y cortes de red de verdad. Lo que no se puede volver a romper está en `CLAUDE.md`, apartado «Auditoría completa (25/12)».
+
+**Arreglado, de más a menos grave:**
+- [x] La tablet que volvía de un corte de wifi **pisaba lo que habían hecho las demás** (comandas, reservas, notas, turnos y stock). En la prueba de caña se descontaban 33 de 76 unidades vendidas; ahora, 76 de 76.
+- [x] Al volver internet la app podía seguir **desconectada hasta 5 minutos** (cocina sin recibir comandas). Ahora vuelve en segundos.
+- [x] Cierre de caja de madrugada: faltaban descuentos y anulaciones de la noche, lo de Glovo/Uber caía en el día siguiente y, con un día de descanso por medio, un cierre olvidado dejaba ventas fuera para siempre.
+- [x] Editar y recargar al instante perdía el cambio; con el disco del aparato lleno dejaba de guardar **sin avisar**.
+- [x] IVA del ticket descuadrado 1 céntimo en algunas cuentas partidas.
+- [x] Panel: comparaba la semana a medias con la semana entera (−51 % cuando era −9,9 %) y el food cost pesaba por unidades, no por euros.
+- [x] 1/1/2027: índice de módulos corregido y aviso donde se usen tablas oficiales de 2026.
+- [x] Tesorería, Beneficio y Cuenta de Resultados: 10 veces más rápidas.
+- [x] Página pública: nombres cortados en el móvil, «13,50 € desde», rótulo tapado, casilla descolocada.
+- [x] Demo: «Reimprimir», «Factura» y «Anular» no hacían nada.
+- [x] Selector de negocio en el móvil, con varios locales: al primero le desaparecían la flecha y la papelera, y cada sucursal ocupaba el doble de alto.
+- [x] **Los lunes desaparecía lo que quedó sin hacer el domingo** en Distribución del trabajo y en «Mi puesto»: ahora avisa y «Verla» abre ese día (la prueba de «Mi puesto» fallaba todos los lunes por esto).
+- [x] La batería daba por buenas pruebas con casos en rojo, y dos pruebas compartían archivo de resultados.
+
+**Los tres encargos del dueño (25/12):**
+- [x] **`GGGG` quitado del todo.** Escribirlo es un PIN incorrecto más. El propietario recupera el PIN **solo por email**; el del empleado lo restablece el propietario (Personal → su ficha → «Restablecer PIN a 1234»). Al quitarlo salieron tres callejones sin salida que `GGGG` tapaba, y están cubiertos:
+  - Dueño **sin email vinculado**: la app avisa sin bloquear (campana, selector de negocios y Mi Negocio → PIN del negocio → «Tu acceso de propietario») y, si ya olvidó el PIN, le dice que escriba a GastroGoan. Tú le das uno nuevo en el panel: ficha del cliente → **«Nuevo PIN»** (el botón no existía). Conserva sus negocios.
+  - Dueño que **cambió el PIN después** de vincular el email: el email apuntaba a la cuenta vieja y el enlace no servía. La app lo sabe y le pide confirmarlo otra vez. Con la regla opcional de abajo pasa solo.
+  - **Móvil lento al volver del correo**: la pantalla de entrada se pintaba tarde y cerraba la ventana del PIN nuevo, con el enlace ya gastado.
+- [ ] **Tú, LO PRIMERO** · Firebase de la plataforma → Authentication → Método de acceso: comprobar que **«Vínculo del correo electrónico»** está activado y que `app.gastrogoan.com` está en Dominios autorizados. Sin eso, un dueño que olvide el PIN solo podrá entrar con el que le des tú desde el panel. **Y hacer una prueba real de punta a punta** (pedir el enlace, abrirlo en el móvil, poner un PIN nuevo): a primeros de diciembre quedó apuntado que en la app publicada fallaba con un error que nunca se llegó a leer (`docs/PLAN-MIERCOLES.md`), y no consta que se haya vuelto a probar. En el emulador funciona; en el Firebase de verdad no lo he podido comprobar.
+- [ ] **Tú, saberlo** · El plan gratuito de Firebase manda **5 enlaces de acceso al día para todos los clientes juntos**. Pasado el tope, la app dice que escriban a GastroGoan. Con el plan de pago por uso el tope es de 25.000.
+- [x] La regla del email va dentro del archivo único de reglas (ver «Segunda vuelta», abajo).
+
+- [x] **Freno a los intentos de PIN.** Tras 5 fallos seguidos hay que esperar 30 s, y cada fallo más dobla la espera (tope 5 minutos), con la cuenta atrás a la vista. Vale en los nueve sitios donde se teclea un PIN (empleado, propietario y negocio). Cuenta por persona y por aparato, aguanta recargar y los cambios de hora, y no para el servicio: los demás entran y una sesión abierta sigue cobrando. Límite: frena a quien prueba en la pantalla, no a quien sepa usar las herramientas del navegador en ese aparato.
+
+**Decisiones del dueño:**
+- [~] **Tablas oficiales de 2027.** Cargado todo lo publicado a 25/12/2026: salario mínimo, MEI, solidaridad, retención de las nóminas, módulos y modelo 130 al 19 %. Cada mes usa las tablas de su año, las nóminas guardadas pasan solas al año nuevo y la pantalla nombra lo que sigue siendo de 2026. Procedimiento y fuentes: `docs/TABLAS-OFICIALES.md`. **Falta, porque no está publicado o no se ha podido leer:**
+  - [ ] Base máxima, bases mínimas por grupo y recargo de contratos de menos de 30 días → **Orden de cotización de 2027**, en el BOE (mirar en enero y febrero).
+  - [ ] Escala autonómica del IRPF de la **C. Valenciana** para 2027 → Ley 5/2026, BOE-A-2026-19331 (ya publicada; faltan por leer sus tramos). **Madrid y Andalucía** la tenían en proyecto; del resto, mirar en el boletín de cada una.
+  - [ ] Límite de retención con 2 o más hijos → algoritmo de retenciones 2027, web de la AEAT. No mueve ninguna retención (comprobado).
+  - [ ] **Tú o tu gestor** · Abrir los enlaces del BOE de la tabla y confirmar las cifras: desde el taller solo se han podido leer a través del buscador.
+- [x] **Cálculos de 2026 que la app publicada hace mal desde el 25/11** (RDL 43/2026): difícil justificación al 10 % con tope de 3.000 € (la app usaba 5 % y 2.000 €) y reducción de módulos al 10 % (usaba el 5 %). Afecta al IRPF anual de 2026 y al 130/131 del 4.º trimestre, que se presenta en enero: arreglado con esta tanda.
+- [ ] **Dos pestañas a la vez y sin internet**: hoy avisa y pregunta antes de cerrar; quitar el riesgo del todo es un cambio mayor.
+
+**Límites conocidos:** hasta que un aparato se actualice sigue pisando como antes; si dos aparatos cambian LO MISMO a la vez gana la nube y se avisa (decisión C2/T6).
+
+## SEGUNDA VUELTA DE LA AUDITORÍA (25/12/2026)
+
+**En producción: sello 26/12/2026 01:41** (tanda del 26/12). Antes: 25/12/2026 23:41 (primera y segunda vuelta de la auditoría, recuperación solo por email, freno al PIN, tablas oficiales 2027 y entradas/salidas de caja). Vuelta atrás: revertir en `main` el commit «Publicación 25/12», o Cloudflare Pages → Deployments → Rollback.
+
+Código leído módulo a módulo; cada fallo se reprodujo antes de tocarlo y dejó una prueba. Reglas para no volver a romperlo: `CLAUDE.md`, «Segunda vuelta».
+
+**Tuyo, por orden de importancia:**
+- [x] (El dueño dice que ya está, 26/12; falta que confirme la prueba real de punta a punta.) **Recuperar el acceso por email, comprobado en la app publicada.** Desde esta versión es la única puerta de un propietario que olvida su PIN. En la Firebase de la plataforma → Authentication: «Vínculo del correo electrónico» activado y `app.gastrogoan.com` en los dominios autorizados; después, una prueba real de punta a punta. El plan gratuito manda pocos enlaces al día para todos los clientes: mirar el tope. Mientras tanto, la salida es «Nuevo PIN» en el panel de licencias.
+- [ ] **VeriFactu: consulta con un asesor** las obligaciones del FABRICANTE del programa, que tienen su propia fecha, distinta de la de los clientes. Estado: `docs/VERIFACTU_PENDIENTE.md`.
+- [ ] **Reglas de Firebase, un solo archivo** (el dueño las pega ya, sin esperar los 7 días: aún no hay clientes; solo tiene que abrir antes sus propios aparatos en la versión nueva): `reglas/propuesta-plataforma-completa.json`. Pasos y vuelta atrás en `reglas/NOTAS.md`.
+- [ ] **Clientes antiguos y publicidad**: las fichas nuevas nacen sin permiso; las de antes siguen contando como si lo hubieran dado. Decídelo con el abogado (lo prudente: pedirlo otra vez).
+- [x] (El dueño dice que hecho el 26/12; falta que confirme que `/version` dice 26/12/2026.) Worker de pagos: pegar en Cloudflare la versión del repositorio (pasos en `worker/README.md`, «Publicarlo») y comprobar que `/version` dice 26/12/2026. El límite de peticiones ya va dentro del código. El puente de pedidos externos no hace falta hasta que haya un cliente con Glovo o Uber conectado.
+- [ ] Probar con aparatos de verdad: iPhone, iPad, impresora, cajón y un pago real de Stripe.
+
+**Comprobado en directo el 26/12 (00:05):** `app`, `reservas` y `admin` sirven lo probado, byte a byte, y la app abre también sin conexión. Única diferencia: Cloudflare («Email Address Obfuscation», ajuste del dominio) reescribe el correo de contacto de Ayuda y añade su propio guion para descifrarlo; el cliente lo ve bien, pero depende de un fichero que no es nuestro. En la próxima tanda: envolverlo en `<!--email_off-->…<!--/email_off-->` o apagar ese ajuste.
+
+**Tanda del 26/12 (hecha, con prueba cada una):**
+- [x] Señal sin pagar: suelta la mesa a los 30 min; si paga tarde, la recupera o avisa de devolverla (`test/senal-caduca.mjs`). La app tiene que estar abierta en algún aparato.
+- [x] «Ver mañana» en el pedido web de noche, casilla opcional de novedades y alérgenos en los extras (`test/extras-novedades.mjs`).
+- [x] Producir una elaboración gasta sus ingredientes; mermas de platos ya hechos (`test/stock-produccion-mermas.mjs`).
+- [x] Puente de pedidos externos: una clave por negocio (`test/puente-clave.mjs`). El puente no está desplegado; al desplegarlo, leer `worker/README.md`.
+- [x] La puerta del negocio, DORMIDA, en las reglas que pega cada cliente (`bash test/emulador/run-puerta-negocio.sh`, 13 casos). No cambia nada hasta que la app la use.
+- [ ] **Puerta de acceso, tres fases.** Fase 1 (reglas dormidas): hecha. Fase 3 (encenderla, negocio a negocio, tras probar con aparatos de verdad): pendiente, es la última. **Fase 2, sin empezar, pendiente de que el dueño diga que sí:** que la app cree una clave por empleado al ponerle el PIN, la presente en cada aparato y la borre al darlo de baja. Encenderla solo tras probarla con aparatos de verdad: un fallo aquí deja a un local sin sincronizar. Los negocios que ya tienen nube necesitan pegar antes las reglas nuevas.
 
 ## ESTADO 18/12/2026 (lo primero que hay que leer; manda sobre todo lo de abajo)
 
@@ -14,11 +109,12 @@ Los demás pendientes antiguos siguen en `docs/PENDIENTES.md`, `docs/PENDIENTE.m
 - [x] **Publicado el 18/12 noche (sello 21:14)**: revisión independiente de cobros/reservas (4 fallos), producción que suma al stock, repaso de copias viejas (5 arreglos + aviso de «nube distinta»), gitleaks/Semgrep. Batería: sin fallos nuevos; emulador: solo el caso conocido de Plan 360. **Tuyo**: comprobar la web de pedidos con una demo.
 - [x] **Producción en Distribución del trabajo** (18/12, en la rama y en batería): botón «Producción» junto a «Añadir» (plato, elaboración o menú, cantidad, día o cada semana), receta a un toque y «Hoja de producción» imprimible. Pendiente a futuro: que al marcarla hecha sume al stock de la elaboración.
 - [~] **Web nueva** (25/12): hecha desde cero en `web-cero/` (ver su `LEEME.md`), en la vista previa gastrogoan-nueva.pages.dev, NO en gastrogoan.com. Las seis secciones están montadas en es/ca/en: Trayectoria, Mentalidad, El libro, El Pase, App y Le Petit Comité. **Falta**: que el dueño vea App y Le Petit Comité en un móvil de verdad, sus «cositas» de El Pase, los años por confirmar de la trayectoria, textos legales y Google, y pasarla a gastrogoan.com cuando él lo diga.
-- [ ] **Panel de Control, dos fallos** (vistos el 25/12 al montar la app dentro de la web, sin arreglar): la cifra «Resultado de hoy» sale diminuta, y en pantallas de unos 1000 px «Semana | Mes» se monta sobre el selector de fechas.
+- [x] **Panel de Control, dos fallos** (vistos el 25/12 al montar la app dentro de la web; arreglados en la rama de la auditoría): la cifra «Resultado de hoy» sale diminuta, y en pantallas de unos 1000 px «Semana | Mes» se monta sobre el selector de fechas.
 - [x] Control Center: tandas registradas el 18/12.
 - [x] `plan360.mjs` (Mantenimiento): no depende de la hora (pasa con el reloj en 00:20, 12:00 y 23:50); falló solo con la máquina cargada por la batería. Si vuelve a fallar bajo carga, subir su espera.
 - [x] Firma mensual del fichaje por el empleado (hecha 18/12, en batería; geolocalización DESCARTADA: LOPDGDD art. 90). Combos con 2×1 en el mismo plato: hoy no se combinan.
-- [ ] **Pruebas independientes del año, ANTES del 1/1/2027** (≈25 pruebas con fechas fijas de 2026 fallarían ese día y pondrían rojo el CI de GitHub; no son fallos de la app). Lista en `docs/PLAN-DE-TRABAJO-APP.md` (registro del 18/12 noche).
+- [x] **Comprobado el 25/12 con el reloj en 4/1/2027 (lunes)**: ninguna prueba fallará por el cambio de año; las que quedaban en rojo eran por el reloj falso (datos de ejemplo de diciembre, código que corre dentro de Node) y pasan con los dos relojes a la vez. De paso salió el fallo de los lunes. Lo de abajo queda como historia.
+- [x] **Pruebas independientes del año, ANTES del 1/1/2027** (≈25 pruebas con fechas fijas de 2026 fallarían ese día y pondrían rojo el CI de GitHub; no son fallos de la app). Lista en `docs/PLAN-DE-TRABAJO-APP.md` (registro del 18/12 noche).
 - [x] Producción → stock (18/12): suma solo si la unidad de la tarea coincide con la de la elaboración; si no, no toca nada.
 - [x] Repaso con ojos nuevos (18/12 noche, sello 23:49): Cobros, Take away, Reservas, Sala (6 arreglos) y Gestión Económica (3 arreglos; 4 decisiones de criterio apuntadas arriba para ti).
 - [~] Herramientas automáticas de seguridad (18/12): **hecho** búsqueda de claves en todo lo versionado (solo sale la `apiKey` pública de Firebase de la plataforma, que no es un secreto; ninguna clave privada, de Stripe, de GitHub ni de AWS), cabeceras de los 4 dominios correctas (HSTS, CSP, nosniff; `app` y `admin` con X-Frame-Options; `reservas` embebible a propósito) y `npm audit`: 5 avisos altos, TODOS en herramientas de pruebas (puppeteer, ws, zod), que no viajan al cliente. **Hecho el 18/12 (noche)**: `.github/workflows/seguridad.yml` + `.gitleaks.toml` (gitleaks sobre todo el historial, rojo si hay algo; Semgrep solo informa; en cada subida a main y cada lunes; aún sin ver su primera ejecución en GitHub). **Falta** el repasado global de fallos de copias viejas (sección 3).

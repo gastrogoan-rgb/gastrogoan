@@ -27,12 +27,18 @@
    cada POST debe llevar la cabecera `x-puente-clave` con ese valor. Antes era opcional y SIN ella cualquiera con el publicId
    (va impreso en el QR del local) podía inyectar pedidos falsos con el nombre de una plataforma, mezclados con los reales de
    Glovo/Uber. Sin la variable el Worker NO funciona (responde 503): un despliegue olvidado falla a la vista en vez de quedar abierto.
+
+   UNA CLAVE POR NEGOCIO (26/12): PUENTE_CLAVE es la clave MAESTRA, solo tuya, y ya NO sirve para mandar pedidos. A cada restaurante (o a su Make/Zapier) se le
+   da la SUYA, que solo abre su buzón: con una clave compartida, un restaurante podía meter pedidos en el de otro. La clave de un negocio no se guarda en ningún
+   sitio: se calcula (HMAC de su publicId con la maestra). Para verla:  GET /clave?publicId=abc12de  con la cabecera `x-puente-clave: <maestra>`.
+   Si se filtra la de un negocio, se le cambia SOLO a él: variable PUENTE_VERSIONES = {"abc12de": 2} (y 3, 4… las siguientes veces) y se le da la nueva.
    ─────────────────────────────────────────────────────────────────────────────────────────────── */
 
 const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-headers': 'content-type, x-puente-clave',
   'access-control-allow-methods': 'POST, OPTIONS',
+  'cache-control': 'no-store',
 };
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json', ...CORS } });
 const idValido = (s, min, max) => typeof s === 'string' && s.length >= min && s.length <= max && /^[A-Za-z0-9_-]+$/.test(s);
@@ -67,6 +73,15 @@ function clavesIguales(a, b) {
   let d = 0;
   for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return d === 0;
+}
+
+// La clave de UN negocio: HMAC-SHA256(maestra, publicId + versión). Quien tiene la suya no puede deducir la maestra ni la de otro.
+export async function claveDeNegocio(env, publicId) {
+  let v = 1;
+  if (env.PUENTE_VERSIONES) v = Math.max(1, parseInt(JSON.parse(env.PUENTE_VERSIONES)[publicId], 10) || 1);   // un JSON roto es un error a la vista, no «versión 1»: volvería a valer la clave filtrada
+  const cod = new TextEncoder(), k = await crypto.subtle.importKey('raw', cod.encode(String(env.PUENTE_CLAVE)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const f = await crypto.subtle.sign('HMAC', k, cod.encode('puente:' + publicId + ':' + v));
+  return [...new Uint8Array(f)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 40);
 }
 
 /* Cómo se identifica el Worker ante Firebase. Lo normal ahora es una CUENTA DE SERVICIO (FIREBASE_SERVICE_ACCOUNT, el JSON
@@ -120,19 +135,32 @@ async function fbPlataforma(env, path) {
   return r.json();
 }
 
+/* La sesión anónima se guarda 50 minutos por negocio (dura una hora) en vez de crear una por pedido: Firebase limita las cuentas nuevas por hora y por IP,
+   y en una noche fuerte los pedidos habrían empezado a rechazarse («sin-sesion»). 25/12 */
+const _sesiones = new Map();
+async function sesionAnonima(publicId, apiKey) {
+  const s = _sesiones.get(publicId);
+  if (s && s.apiKey === apiKey && s.hasta > Date.now()) return s.idToken;
+  const alta = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${encodeURIComponent(apiKey)}`, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ returnSecureToken: true }),
+  });
+  const j = await alta.json().catch(() => ({}));
+  if (!alta.ok || !j.idToken) return '';
+  if (_sesiones.size > 500) _sesiones.clear();
+  _sesiones.set(publicId, { idToken: j.idToken, apiKey, hasta: Date.now() + 50 * 60000 });
+  return j.idToken;
+}
+
 // Entra en la nube del restaurante como sesión anónima (la misma que usa su web pública) y deja el pedido en el buzón.
 async function depositar(env, publicId, pedido) {
   const dest = await fbPlataforma(env, `gastrogoan/publicLookup/${publicId}`);
   if (!dest || !dest.apiKey || !dest.databaseURL) return { ok: false, motivo: 'negocio-desconocido' };
-  const alta = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${encodeURIComponent(dest.apiKey)}`, {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ returnSecureToken: true }),
-  });
-  const sesion = await alta.json();
-  if (!alta.ok || !sesion.idToken) return { ok: false, motivo: 'sin-sesion' };
-  const res = await fetch(`${dest.databaseURL}/gastrogoan/public/${publicId}/requests.json?auth=${sesion.idToken}`, {
+  const idToken = await sesionAnonima(publicId, dest.apiKey);
+  if (!idToken) return { ok: false, motivo: 'sin-sesion' };
+  const res = await fetch(`${dest.databaseURL}/gastrogoan/public/${publicId}/requests.json?auth=${idToken}`, {
     method: 'POST', body: JSON.stringify(pedido),
   });
-  if (!res.ok) return { ok: false, motivo: 'rechazado-' + res.status };
+  if (!res.ok) { if (res.status === 401) _sesiones.delete(publicId); return { ok: false, motivo: 'rechazado-' + res.status }; }
   return { ok: true };
 }
 
@@ -140,13 +168,24 @@ export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     const url = new URL(req.url);
-    if (url.pathname !== '/pedido' || req.method !== 'POST') return json({ error: 'No existe' }, 404);
+    const pideClave = url.pathname === '/clave' && req.method === 'GET';
+    if (!pideClave && (url.pathname !== '/pedido' || req.method !== 'POST')) return json({ error: 'No existe' }, 404);
     // Cerrado por defecto: sin PUENTE_CLAVE configurada no se acepta NADA (ni siquiera con cabecera vacía).
     if (!env.PUENTE_CLAVE || String(env.PUENTE_CLAVE).length < 16) return json({ error: 'Puente sin configurar: falta PUENTE_CLAVE (mínimo 16 caracteres)' }, 503);
-    if (!clavesIguales(req.headers.get('x-puente-clave') || '', String(env.PUENTE_CLAVE))) return json({ error: 'Clave incorrecta' }, 401);
+    const dada = req.headers.get('x-puente-clave') || '';
+    if (pideClave) {
+      if (!clavesIguales(dada, String(env.PUENTE_CLAVE))) return json({ error: 'Clave incorrecta' }, 401);
+      const id = url.searchParams.get('publicId');
+      if (!idValido(id, 4, 60)) return json({ error: 'Falta el publicId' }, 400);
+      try { return json({ publicId: id, clave: await claveDeNegocio(env, id) }); } catch (e) { return json({ error: 'PUENTE_VERSIONES no es un JSON válido' }, 503); }
+    }
+    if (!dada) return json({ error: 'Clave incorrecta' }, 401);
     let cuerpo;
     try { cuerpo = await req.json(); } catch (e) { return json({ error: 'JSON no válido' }, 400); }
-    if (!idValido(cuerpo.publicId, 4, 60)) return json({ error: 'Falta el publicId' }, 400);
+    if (!cuerpo || !idValido(cuerpo.publicId, 4, 60)) return json({ error: 'Falta el publicId' }, 400);
+    let suya;
+    try { suya = await claveDeNegocio(env, cuerpo.publicId); } catch (e) { return json({ error: 'PUENTE_VERSIONES no es un JSON válido' }, 503); }
+    if (!clavesIguales(dada, suya)) return json({ error: 'Clave incorrecta' }, 401);
     const pedido = normalizar(cuerpo);
     if (!pedido.items.length) return json({ error: 'El pedido no tiene líneas' }, 400);
     try {

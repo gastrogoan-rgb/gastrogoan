@@ -74,7 +74,7 @@ async function main(){
 
   // 1) Estado actual del registro en Cloudflare.
   let reg;
-  try{ reg = await registro(); }catch(e){ console.log('[vigilante] No puedo leer el DNS: ' + e.message); return; }
+  try{ reg = await registro(); }catch(e){ console.log('::error::[vigilante] No puedo leer el DNS (¿clave caducada?): ' + e.message); process.exitCode = 1; return; }
   const apuntaACloudflare = reg && reg.type === 'CNAME';
   console.log(`[vigilante] registro actual: ${reg ? reg.type + ' ' + reg.content : 'ninguno'}`);
 
@@ -89,6 +89,18 @@ async function main(){
     if(i < FALLOS_SEGUIDOS - 1) await sleep(ESPERA_MS);
   }
   const servidorCaido = fallos >= FALLOS_SEGUIDOS;
+  // En rojo = GitHub manda un correo al dueño (26/12). Antes acababa siempre en verde y nadie se enteraba de una caída.
+  const conRepuesto = !!(reg && reg.type === 'A' && reg.proxied);   // lo pone worker/repuesto-reservas-worker.js
+  if(reg) console.log(`[vigilante] nube naranja: ${reg.proxied ? 'sí' : 'no'} · ttl ${reg.ttl} · último cambio ${reg.modified_on}`);
+  // Con el repuesto puesto el dominio responde siempre: se mira el servidor por su IP y por la dirección de prueba, que es la que usa el repuesto para volver.
+  if(conRepuesto){
+    const prueba = await fetch(`https://${IP_HETZNER.replace(/\./g, '-')}.sslip.io/`, {signal: AbortSignal.timeout(20000)}).then(async r => `${r.status}, ${(await r.text()).length} letras`).catch(e => 'fallo: ' + ((e.cause && (e.cause.code || e.cause.message)) || e.message));
+    console.log(`[vigilante] servidor por su IP: ${await vivoPorIP() ? 'responde bien' : 'NO responde bien'} · dirección de prueba: ${prueba}`);
+  }
+  if(servidorCaido || apuntaACloudflare || conRepuesto){
+    process.exitCode = 1;
+    console.log(`::error::Web de reservas: ${servidorCaido ? 'NO responde' : 'funciona con el REPUESTO, el servidor principal ha fallado'}. Qué hacer: docs/REPUESTO-RESERVAS.md`);
+  }
 
   if(servidorCaido && !apuntaACloudflare){
     console.log(`[vigilante] DECISIÓN: el servidor no responde → apuntar a Cloudflare (${DESTINO_CLOUDFLARE})`);
@@ -114,4 +126,4 @@ async function main(){
   console.log(servidorCaido ? '[vigilante] servidor caído y ya apuntando a Cloudflare: no hay nada que cambiar' : '[vigilante] servidor sano: no hago nada');
 }
 
-main().catch(e => { console.log('[vigilante] error: ' + e.message); process.exit(0); });
+main().catch(e => { console.log('::error::[vigilante] error: ' + e.message); process.exit(1); });

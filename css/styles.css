@@ -386,7 +386,7 @@ input[type="checkbox"],input[type="radio"]{
    fábrica del navegador, sin borde redondeado ni relleno, muy distinto al
    resto de la app. Los campos dentro de .field siguen mandando con su
    propia regla (misma especificidad, pero definida después: gana ella). */
-input[type="text"],input[type="number"],input[type="search"],input[type="tel"],input[type="email"],input[type="date"],select,textarea{
+input[type="text"],input[type="number"],input[type="search"],input[type="tel"],input[type="email"],input[type="date"],input[type="time"],input[type="url"],select,textarea{
   font-family:inherit;border:1px solid var(--border);border-radius:8px;
   padding:6px 9px;font-size:13px;background:#fff;color:var(--text);
   /* No había ningún alto mínimo: un campo con poco relleno acababa en
@@ -395,7 +395,7 @@ input[type="text"],input[type="number"],input[type="search"],input[type="tel"],i
   min-height:36px;
 }
 @media (max-width:1024px){
-  input[type="text"],input[type="number"],input[type="search"],input[type="tel"],input[type="email"],input[type="date"],select{
+  input[type="text"],input[type="number"],input[type="search"],input[type="tel"],input[type="email"],input[type="date"],input[type="time"],input[type="url"],select{
     min-height:44px;
   }
 }
@@ -982,7 +982,7 @@ td.wrap{white-space:normal}
 @media (min-width:900px){.mn-grid{column-count:2}}
 @media (min-width:1440px){.mn-grid{column-count:3}}
 .mn-grid .card{max-width:none;margin:0 0 16px;min-width:0;break-inside:avoid;-webkit-column-break-inside:avoid}
-.mn-grid .mn-grid-full{column-span:all}
+.mn-grid .mn-grid-full{column-span:all;margin-top:16px}   /* el margen de abajo de las columnas no cuenta ante una tarjeta a todo el ancho: se pegaban */
 
 /* Manual: ver el bloque «MANUAL (1/11)» más abajo. */
 
@@ -1340,7 +1340,7 @@ td.wrap{white-space:normal}
      min-height a secas eso seguía ganando y el cuadro se quedaba en 44px
      de todas formas. */
   input[type="text"],input[type="number"],input[type="search"],input[type="tel"],
-  input[type="email"],input[type="date"],input[type="time"],select{
+  input[type="email"],input[type="date"],input[type="time"],input[type="url"],select{
     height:36px !important;min-height:36px !important;padding:6px 9px !important;
   }
   textarea{min-height:36px !important;padding:6px 9px !important}
@@ -1357,7 +1357,7 @@ td.wrap{white-space:normal}
      agent (frágil y fácil de falsear). */
   @supports not (-webkit-touch-callout: none){
     input[type="text"],input[type="number"],input[type="search"],input[type="tel"],
-    input[type="email"],input[type="date"],input[type="time"],select,textarea{
+    input[type="email"],input[type="date"],input[type="time"],input[type="url"],select,textarea{
       font-size:13px !important;
     }
   }
@@ -2604,8 +2604,7 @@ button.kt-cn.recoge:hover{background:#E3EDE6;border-color:var(--olive)}
 .kt-act{display:flex;gap:8px;padding:2px 12px 8px}
 .kt-wait,.kt-ok{flex:1;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px dashed var(--hair);border-radius:3px;font-family:var(--mono);font-size:12px;letter-spacing:.04em;color:var(--muted)}
 .kt-ok{color:var(--olive);border-color:#B9CABD;background:#EEF3EF;border-style:solid}
-.kt-undo{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;margin-left:auto;background:#fff;border:1px solid var(--hair);border-radius:3px;cursor:pointer;font:500 12px var(--mono);letter-spacing:.04em;color:var(--muted)}
-.kt-undo:hover{border-color:var(--olive);color:var(--olive)}
+.kt-undo{margin-left:auto}   /* mismo botón fino que «Incidencia»: antes uno medía 28 px y el otro 44 en la misma fila */
 .kt-ev{padding:4px 12px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--hair);margin-top:4px;padding-top:10px}
 /* Lo MARCHADO (nuevo) y lo que se está PREPARANDO (rehecho el 7/11, pedido del dueño: «demasiado estilo, cuesta
    seguir las comandas»). Antes cada curso se teñía, tenía anillos que se expandían, una franja corriendo y
@@ -3297,7 +3296,7 @@ button.kt-cn.recoge:hover{background:#E3EDE6;border-color:var(--olive)}
 .st-cel-et{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .st-cel-v{font-family:var(--mono);font-size:22px;font-weight:600;letter-spacing:-.02em;overflow-wrap:break-word}
 .st-cel-s{font-size:12px;color:var(--muted)}
-.st-cel-btn{cursor:pointer;min-height:44px}
+.st-cel-btn{cursor:pointer;min-height:44px;line-height:inherit}   /* un botón no hereda el interlineado: su cifra salía 5 px más arriba que las de al lado */
 .st-cel-btn:hover{background:var(--brand-cream)}
 .st-cel-btn:focus-visible{outline:2px solid var(--olive);outline-offset:-2px}
 .st-cel-btn[aria-pressed="true"]{background:#F7E9E6}
@@ -4699,11 +4698,15 @@ button.tp-ped:focus-visible{outline:2px solid var(--olive);outline-offset:2px}
 #minegocio-content .card[style*="2px solid var(--ink)"]{border-left:6px solid var(--olive) !important}
 #minegocio-content .card > h3{display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid var(--hair);font-size:18px;font-weight:700;letter-spacing:-.015em;color:var(--ink) !important}
 #minegocio-content .card > h3 .ti{color:var(--olive);font-size:22px}
+#minegocio-content .card > h3 .badge .ti{color:inherit;font-size:12px}   /* el reloj de «Próximamente» salía verde sobre gris: no se veía */
 #minegocio-content .card h4{display:flex;align-items:center;gap:8px;margin:26px 0 10px !important;padding-top:16px;border-top:1px solid var(--hair);font-size:12px}
-#minegocio-content .card h4:first-of-type{border-top:0;padding-top:0}
+#minegocio-content .card h4:first-of-type,#minegocio-content .card hr + h4{border-top:0;padding-top:0}   /* tras una raya, otra no: salían dos separadas por un hueco */
 #minegocio-content .card h4 .ti{color:var(--olive);font-size:16px}
 #minegocio-content .card hr{border:0 !important;border-top:1px solid var(--hair) !important;margin:22px 0 !important}
 #minegocio-content .field label{font-size:12px}
+/* Casilla con su frase (NIF en el aviso legal): es texto para leer, no una etiqueta en mayúsculas, y la casilla va a su altura. */
+#minegocio-content .field label:has(> input[type=checkbox]){align-items:center !important;font-family:inherit;text-transform:none;letter-spacing:0;color:var(--ink)}
+#minegocio-content .field label > input[type=checkbox]{flex:none;margin:0 !important}
 #minegocio-content .manual-warning{margin:10px 0}
 @media (max-width:720px){#minegocio-content .card{padding:16px 14px 18px}}
 /* ── PANEL DE CONTROL con el diseño nuevo (2/11) ── */
@@ -4742,12 +4745,14 @@ span.dt-punto{position:absolute;border-radius:50%}
 .dt-tag.neg{background:#B4432F}.dt-tag.abajo{transform:translate(-50%,12px)}
 .dt-tag.izq{transform:translate(-20%,calc(-100% - 12px))}.dt-tag.der{transform:translate(-80%,calc(-100% - 12px))}
 .dt-tag.abajo.izq{transform:translate(-20%,12px)}.dt-tag.abajo.der{transform:translate(-80%,12px)}
-.dt-ejes{display:flex;justify-content:space-between;margin:6px 0 0}
-.dt-ejes span{flex:1 1 0;text-align:center;font-family:var(--mono);font-size:11px;color:var(--muted);min-width:0}
+/* Cada etiqueta va centrada bajo SU punto (25/12): repartidas a partes iguales caían hasta 70 px a un lado en el ordenador, y el «vie» quedaba bajo el jueves. */
+.dt-ejes{display:grid;margin:6px 16px 0}
+.dt-ejes span.izq{transform:translateX(max(-50%,-16px))}.dt-ejes span.der{transform:translateX(min(-50%,calc(-100% + 16px)))}
+.dt-ejes span{grid-area:1/1;justify-self:start;position:relative;transform:translateX(-50%);white-space:nowrap;font-family:var(--mono);font-size:11px;color:var(--muted);min-width:0}
 .dt-ejes span.oculto{visibility:hidden}.dt-ejes span.parcial{color:var(--ink);font-weight:600}
 .dt-pico{display:inline-flex;align-items:center;gap:6px;margin:0 0 8px;font-size:13px}
 .dt-pico .ti{color:#C79A2E}
-@media (max-width:720px){.dt-plot{height:190px;margin:0 12px}.dt-titular b{font-size:24px}.dt-corto .dt-plot{height:110px}}
+@media (max-width:720px){.dt-plot{height:190px;margin:0 12px}.dt-ejes{margin:6px 12px 0}.dt-ejes span{white-space:normal;width:min-content;text-align:center;line-height:1.25}.dt-ejes span.izq{transform:translateX(max(-50%,-12px))}.dt-ejes span.der{transform:translateX(min(-50%,calc(-100% + 12px)))}.dt-titular b{font-size:24px}.dt-corto .dt-plot{height:110px}}
 /* ── GESTIÓN ECONÓMICA con el diseño nuevo (2/11) ── */
 #view-economia .ge-tab-row{display:flex;flex-wrap:wrap;gap:6px;border:0;margin:0 0 20px;padding:0;overflow:visible}
 #view-economia .ge-tab{flex:0 0 auto;min-height:44px;padding:0 14px;margin:0;background:#fff;border:1px solid var(--hair);border-radius:3px;font-family:var(--mono);font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink);display:inline-flex;align-items:center;gap:7px}
@@ -4818,6 +4823,9 @@ span.dt-punto{position:absolute;border-radius:50%}
 .gf-prox-tag{font-family:var(--mono);font-size:11.5px;color:var(--olive)}
 .gf-vacio{display:flex;flex-direction:column;align-items:center;gap:8px;padding:26px 16px;color:var(--muted)}
 .gf-vacio .ti{font-size:26px}
+.gf-aldia{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 18px;border-top:1px solid var(--hair);background:#FAF8F4;font-size:13px;line-height:1.45}
+.gf-aldia>span{flex:1 1 220px;min-width:0}
+.gf-aldia .btn{min-height:36px}
 .gf-sug{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:14px 18px;border-top:1px solid var(--hair);background:#FAF8F4}
 .gf-sug-t{font-size:12.5px;color:var(--muted)}
 .gf-sug-b{display:flex;flex-wrap:wrap;gap:8px}
@@ -5438,13 +5446,13 @@ code,pre,kbd,samp{font-family:var(--mono)}
 .view-header .view-sub{font-size:14px;line-height:1.5;color:var(--muted);margin:0;max-width:64ch}
 
 /* --- Campos: un solo aspecto --- */
-input[type="text"],input[type="number"],input[type="search"],input[type="tel"],input[type="email"],input[type="date"],input[type="password"],select,textarea,.field input,.field select,.field textarea{border-color:#D5CFC4;border-radius:var(--r-s)}
+input[type="text"],input[type="number"],input[type="search"],input[type="tel"],input[type="email"],input[type="date"],input[type="time"],input[type="url"],input[type="password"],select,textarea,.field input,.field select,.field textarea{border-color:#D5CFC4;border-radius:var(--r-s)}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--olive);outline-offset:0;border-color:var(--ink)}
 .search-input{font-size:14px}
 /* Con ratón, letra de trabajo (14 px). En táctil se queda en 16: por debajo iOS hace zoom al enfocar. */
 @media (min-width:1025px){.field input,.field select,.field textarea{font-size:14px}
 .field input,.field select{padding:9px 12px;min-height:44px}}
-@media (min-width:1025px){input[type="text"],input[type="number"],input[type="search"],input[type="tel"],input[type="email"],input[type="date"],input[type="password"],select{min-height:40px}}
+@media (min-width:1025px){input[type="text"],input[type="number"],input[type="search"],input[type="tel"],input[type="email"],input[type="date"],input[type="time"],input[type="url"],input[type="password"],select,.field select{min-height:40px}}
 
 /* ═══ MOVIMIENTO discreto (solo transform/opacity; apagado con prefers-reduced-motion) ═══
    Cada pantalla entra por capas, lo pulsable se hunde un poco al tocarlo y las ventanas
@@ -5582,6 +5590,16 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--olive);outline-o
   -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 14px,#000 calc(100% - 18px),transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 14px,#000 calc(100% - 18px),transparent 100%)}
 .bs-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;padding-top:14px;border-top:1px solid var(--border)}
 .bs-foot-solo{grid-template-columns:1fr}
+/* Falta el email para recuperar el PIN: tira discreta sobre el pie del selector (25/12). */
+/* Freno a los intentos de PIN: cuenta atrás (o intentos que quedan) debajo del campo */
+.pin-freno:empty{display:none}
+.pin-freno{display:flex;align-items:flex-start;gap:8px;margin-top:8px;padding:9px 11px;background:#FBF3DF;border:1px solid #E3CC8E;border-radius:var(--r-s);font-size:13px;line-height:1.4;font-weight:500;color:#5E3D00;text-align:left}
+.pin-freno .ti{font-size:17px;color:#8A5A00;flex:none;margin-top:1px}
+.pin-freno b{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+.bs-aviso-email{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin-top:4px;padding:10px 12px;background:#FBF3DF;border:1px solid #E3CC8E;border-radius:var(--r-s);font-family:inherit;font-size:13px;line-height:1.4;font-weight:500;color:var(--ink);text-align:left;cursor:pointer}
+.bs-aviso-email .ti{font-size:19px;color:#8A5A00;flex:none}
+.bs-aviso-email:hover{border-color:var(--ink)}
+.bs-aviso-email:focus-visible{outline:2px solid var(--olive);outline-offset:2px}
 .bs-footbtn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:8px 12px;background:var(--brand-cream);border:1px solid transparent;border-radius:var(--r-s);font-family:inherit;font-size:13.5px;font-weight:600;color:var(--ink);cursor:pointer;text-align:left;
   transition:background-color .18s,border-color .18s,transform .18s cubic-bezier(.2,.7,.2,1)}
 .bs-footbtn .ti{font-size:17px;color:var(--olive);flex:none}
@@ -6795,7 +6813,7 @@ body.ent-alarma .tp-togo-tit i,body.ent-alarma .tp-togo-tabs .btn:first-child i{
   .tp-mesa.is-libre{min-height:76px;gap:2px}
   .tp-mesas-herr{flex-wrap:nowrap}
   .tp-mesas-herr .tp-buscar{flex:1 1 auto;width:auto;min-width:0}
-  #avisos-fab .chat-badge,#chat-fab .chat-badge{top:-7px;right:-7px}
+  #avisos-fab .chat-badge,#chat-fab .chat-badge{top:-11px;right:-2px;min-width:16px;height:16px}   /* sobre SU botón y sin tapar el icono: a −7 px el de la campana caía encima del chat */
   /* Cocina: dos filas de botones de UNA línea (icono fuera: el rótulo ya lo dice todo) */
   .kds-toolbar .btn.btn-fino{flex-direction:row;min-height:44px;padding:4px 4px;white-space:nowrap;font-size:12px}
   .kds-toolbar .btn.btn-fino .ti{display:none}
@@ -7011,6 +7029,7 @@ body.ent-alarma .tp-togo-tit i,body.ent-alarma .tp-togo-tabs .btn:first-child i{
 @media (max-width:760px){
   /* Pestañas: rejilla de dos columnas del mismo ancho, siempre en el mismo orden (la activa no cambia de forma ni de sitio) */
   #view-economia .ge-tab-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #view-economia .ge-tab-row > .ge-tab{height:100%;text-align:left}   /* «Cuenta de resultados» ocupa dos líneas: ni centrada entre las demás ni una caja más alta que su pareja */
   #view-economia .ge-tab{flex:none;width:100%;min-width:0;justify-content:flex-start;padding:0 10px;white-space:normal;line-height:1.15;font-size:11.5px;letter-spacing:.02em}
   #view-economia .ge-tab-row > .ge-tab:last-child:nth-child(odd){grid-column:1 / -1}   /* con «Módulos» visible son 9: la impar ocupa la fila */
   /* Tesorería: Objetivo, Real y Diferencia cada una en su renglón con su rótulo (en tres columnas de 100 px se pisaban) */
@@ -7046,6 +7065,9 @@ body.ent-alarma .tp-togo-tit i,body.ent-alarma .tp-togo-tabs .btn:first-child i{
   /* Cabeceras plegables: título de una o dos líneas, «AUTO» a la derecha junto al chevron */
   .gg-plegable > .gg-acc-h > h3,.gg-plegable > .gg-acc-h > h4{display:flex;align-items:center;gap:6px;letter-spacing:.02em}
   .gg-plegable > .gg-acc-h > h4 .ge-auto{flex:none;margin-left:auto}
+  /* Cabecera con botones (Pagos a Hacienda): van en su propia fila, y solo con la sección abierta. Al lado dejaban el título en cuatro renglones, con la flecha encima. */
+  .gg-plegable > .gg-acc-h > .gf-acciones{order:3;flex:1 1 100%;margin:0}
+  .gg-plegable:not(.gg-abierto) > .gg-acc-h > .gf-acciones{display:none}
   .gg-plegable > .gg-acc-h > h4 > span:not(.ge-auto){min-width:0;overflow-wrap:break-word}
   /* Tablas: nada cortado por el borde derecho */
   #ventas-dia-table th,#ventas-dia-table td{padding:7px 4px;font-size:12px;white-space:normal;line-height:1.2}
@@ -7486,7 +7508,7 @@ input:focus,select:focus,textarea:focus,.field input:focus,.field select:focus,.
 
 /* PENDIENTES · AGENTE B · vídeo móvil 16/11 */
 /* Código de licencia oculto en la ventana «Nube» (botón Mostrar/Ocultar). */
-.nb-lic-cod{font-family:var(--mono);letter-spacing:.06em;overflow-wrap:anywhere}
+.nb-lic-cod{font-family:var(--mono);letter-spacing:.06em;overflow-wrap:break-word}
 .nb-lic-ver{min-height:44px;margin-left:6px;vertical-align:middle}
 /* Manual: avisos y consejos largos plegados en móvil. En PC no se pliega nada. */
 .mnl-av-mas{display:none}
@@ -7607,6 +7629,7 @@ input:focus,select:focus,textarea:focus,.field input:focus,.field select:focus,.
 /* Ack de cocina (✓ / reloj): pegado a la esquina izquierda de la cabecera, no suelto en la fila de botones */
 .tp-or-ack{position:absolute;left:10px;top:50%;transform:translateY(-50%)}
 .tp-or-ack .tp-ack-t{display:none}
+@media (min-width:761px){.tp-or-ack .tp-ack-t{display:inline}}   /* con sitio, el icono suelto dice lo que es: «En cocina» / «Enviando…» */
 @media (max-width:520px){.tp-or-pest{flex-wrap:wrap}.tp-or-pest .tp-or-pestana.tp-or-pest-reparto{flex:1 1 100%;justify-content:center}.tp-or-pest-reparto .badge{white-space:normal}}
 /* Tomar nota estilo PDA (18/11): cartas en un desplegable, carpetas y platos compactos, «Tu selección» pegada abajo */
 .tp-or-selcarta{position:relative;display:flex;align-items:center;margin:0 0 8px;width:100%}
@@ -7733,7 +7756,7 @@ input:focus,select:focus,textarea:focus,.field input:focus,.field select:focus,.
 .tp-com-total{font-size:20px !important}
 .tp-com-seccion{margin:10px 0 2px !important}
 .tp-linea-txt .badge{margin-left:4px}
-.tp-linea.marchada{opacity:.8}
+.tp-linea.marchada{opacity:1}   /* ya va en gris: con transparencia encima quedaba en 3:1 y no se leía en sala (25/12) */
 /* Oferta · lista de menús (18/11): el «⋯» arriba a la derecha, el nombre entero, y «Disponible» / «Sin límite» debajo, pequeños */
 @media (max-width:1100px){
   .oc-item-menu{position:relative;grid-template-columns:minmax(0,1fr) !important}
@@ -8087,9 +8110,9 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
 /* Proveedores (17/12): nombre y los CUATRO botones (info · artículos · historial · ⋯) en UNA fila, también en PC. */
 .pv-grid{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
 .pv-card{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:12px 14px}
-.pv-card .pv-nombre{flex:1 1 120px;min-width:0}
+.pv-card .pv-nombre{flex:1 1 120px;min-width:min-content;max-width:100%}   /* si la palabra más larga no cabe al lado, bajan los botones: salía «Distribucion / s Camp» */
 .pv-card .pv-acc{border-top:0;padding-top:0;margin-top:0;flex:none;flex-wrap:nowrap;gap:4px}
-@media (max-width:400px){.pv-grid{grid-template-columns:1fr}}
+@media (max-width:400px){.pv-grid{grid-template-columns:1fr}.pv-card .pv-nombre > .ti{display:none}}
 
 /* Aviso con texto de la alarma de pendientes (17/12): estés donde estés, dice QUÉ suena. */
 #gg-alarma-pend{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--vvt,0px) + 62px);z-index:9000;display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:min(680px,calc(100vw - 24px));padding:10px 14px;background:var(--red-l);border:1px solid var(--red);color:var(--red);border-radius:3px;font-size:14px;box-shadow:0 6px 18px rgba(28,26,23,.14)}
@@ -8150,6 +8173,8 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
 .merma-cant select{flex:0 0 84px}
 
 /* Nota para el siguiente turno: leída / hecha (17/12) */
+.dp-nota-ant{background:var(--brand-cream);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.dp-nota-ant p{margin:4px 0 0;font-size:14px;white-space:pre-line;overflow-wrap:break-word}
 .dp-nota-estado{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:8px;font-size:12px}
 .dp-nota-et{display:inline-flex;align-items:center;gap:5px;color:var(--muted)}
 .dp-nota-et.is-leida,.dp-nota-et.is-hecha{color:var(--olive);font-weight:600}
@@ -8222,3 +8247,41 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
 .fj-chip-firma{font:500 11px/1 var(--mono);letter-spacing:.04em;padding:4px 7px;border:1px solid var(--line,#E7E2D9);margin-left:8px;white-space:nowrap;vertical-align:middle;color:var(--muted)}
 .fj-chip-firma.firmada{color:var(--olive);border-color:var(--olive)}
 .fj-chip-firma.cambiada{color:#8A3B2B;border-color:#8A3B2B}
+
+/* SELECTOR DE NEGOCIO CON VARIOS LOCALES EN MÓVIL (25/12, test/remates-auditoria.mjs). Es la excepción a «el nombre se lleva toda la primera línea» de .gg-fila:
+   aquí a la derecha solo hay una flecha y una papelera, y mandarlas siempre a una segunda línea doblaba el alto de cada sucursal. El nombre parte de lo que mide su
+   palabra más larga (`width:min-content`): si cabe al lado, van juntos y baja de renglón entre palabras; si no cabe («PruebasGastroGoanApp»), se lleva la línea
+   entera y la flecha y la papelera bajan; lo mismo con los de más de 36 letras (`.bs-largo`). Además la lista tiene tope de alto y aplastaba las filas: al primer negocio le desaparecían la flecha y la papelera. */
+#business-select-screen .bs-list > *{flex-shrink:0}
+@media (max-width:520px){
+  #business-select-screen .bs-item.gg-fila:not(.bs-largo) > .gg-fila-nombre,#business-select-screen .bs-sub-item.gg-fila:not(.bs-largo) > .gg-fila-nombre{flex:1 1 auto;width:min-content;min-width:0}
+  #business-select-screen .bs-item.gg-fila > .gg-fila-extra,#business-select-screen .bs-sub-item.gg-fila > .gg-fila-extra{flex:0 0 auto;flex-wrap:nowrap}
+}
+@media (max-width:360px){
+  #business-select-screen .bs-sub-item.gg-fila .gg-fila-nombre > .ti,#business-select-screen .bs-group-header > .ti-building{display:none}
+  #business-select-screen .bs-sub-item.gg-fila{padding-left:16px;padding-right:8px}
+  #business-select-screen .bs-group-header{padding-left:12px;padding-right:10px;gap:6px}
+  #business-select-screen .bs-group-header .bs-item-name{min-width:0}
+}
+
+/* Entradas y salidas de efectivo en la ventana de Caja (25/12) */
+.cj-movs{margin:16px 0;padding:12px 0;border-top:1px solid var(--line,#E7E2D9);border-bottom:1px solid var(--line,#E7E2D9)}
+.cj-tit{font-size:14px;margin:0 0 8px}
+.cj-lista{list-style:none;margin:0 0 8px;padding:0}
+.cj-lista li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line,#E7E2D9)}
+.cj-que{flex:1 1 auto;min-width:0;overflow-wrap:break-word}
+.cj-que b{display:block;font-weight:600;font-size:14px}
+.cj-que small{font-size:12px;color:var(--muted)}
+.cj-imp{font-family:var(--mono);font-size:14px;white-space:nowrap}
+.cj-suma{font-size:13px;margin:0 0 8px;text-align:right}
+.cj-bot{display:flex;flex-wrap:wrap;gap:8px}
+.cj-movs .btn{min-height:36px;min-width:36px}
+.cj-form{display:grid;grid-template-columns:minmax(90px,130px) 1fr auto;gap:10px;align-items:end;margin-top:10px}
+.cj-form .field{margin:0;min-width:0}
+.cj-form .pr-ayuda{grid-column:1/-1;margin:0}
+@media (max-width:520px){.cj-form{grid-template-columns:1fr}}
+
+/* Alérgenos de los extras (26/12) */
+.mod-algs{display:flex;flex-wrap:wrap;gap:6px}
+.mod-alg-res{display:block;font-size:12px;font-weight:400;color:var(--muted);line-height:1.35}
+.mod-alg-res.is-si{color:var(--red)}

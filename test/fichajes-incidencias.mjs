@@ -156,10 +156,10 @@ await caso('Mes CERRADO en Tesorería: corregir o añadir un fichaje se rechaza 
   const r = await page.evaluate(() => {
     const n0 = DB.fichajes.length;
     if(!DB.ge) DB.ge = {}; DB.ge.cierres = ['2026-11'];
-    const a = fichAplicar(1, '2026-11-03', '09:00', '17:00', 'olvido-ambos', '', null);
+    const a = fichAplicar(1, '2026-11-12', '09:00', '17:00', 'olvido-ambos', '', null);
     const cerrado = {ok: a.ok, n: DB.fichajes.length - n0, msg: a.error || ''};
     DB.ge.cierres = [];
-    const b = fichAplicar(1, '2026-11-03', '09:00', '17:00', 'olvido-ambos', '', null);
+    const b = fichAplicar(1, '2026-11-12', '09:00', '17:00', 'olvido-ambos', '', null);
     return {cerrado, abierto: b.ok};
   });
   assert.ok(!r.cerrado.ok && r.cerrado.n === 0 && /cerrado/i.test(r.cerrado.msg) && r.abierto, JSON.stringify(r));

@@ -51,11 +51,13 @@ await caso('Las mermas del mes (200 €) se anualizan: 2.400 €', async () => a
 await caso('La subida de un proveedor sale como hallazgo sin euros inventados', async () => {
   const h = r.d.hallazgos.find(x => x.id === 'subida'); assert.ok(h && h.euros === null);
 });
-await caso('Ordenado de más a menos dinero y con el total de lo medible (8.400 €)', async () => {
-  assert.equal(r.d.hallazgos[0].id, 'foodcost'); assert.equal(r.d.total, 8400);
+// 25/12: el food cost sale de lo comprado, así que las mermas ya van dentro. Se sumaban las dos (8.400 €): dinero que no existe enseñado al cliente.
+await caso('Ordenado de más a menos dinero; el total no cuenta dos veces lo tirado, que ya va en el food cost (6.000 €, no 8.400 €)', async () => {
+  assert.equal(r.d.hallazgos[0].id, 'foodcost'); assert.equal(r.d.total, 6000);
+  assert.match(r.d.hallazgos.find(x => x.id === 'mermas').detalle.es, /no se suma dos veces/);
 });
 await caso('El documento muestra las cifras, la estimación y se abre en la ventana de impresión', async () => {
-  assert.ok(/6[.]?000/.test(r.html) && /8[.]?400/.test(r.html), 'faltan cifras'); assert.ok(/estimación/i.test(r.html)); assert.ok(r.abierto);
+  assert.ok(/6[.]?000/.test(r.html) && /2[.]?400/.test(r.html), 'faltan cifras'); assert.ok(!/8[.]?400/.test(r.html), 'suma las mermas dos veces'); assert.ok(/estimación/i.test(r.html)); assert.ok(r.abierto);
 });
 await caso('Con el food cost por debajo de SU objetivo no se le dice nada de food cost', async () => assert.ok(!r.bien.hallazgos.some(x => x.id === 'foodcost')));
 await caso('Con 3 áreas medibles sale un radar (SVG con un polígono); con 2 queda la lista, sin radar', async () => {

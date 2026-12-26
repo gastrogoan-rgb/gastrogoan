@@ -149,6 +149,31 @@ await caso('Un negocio que la tablet da de alta aparece en los otros aparatos, y
     assert.ok(!l.includes(CODE3) && !l.includes(CODE2), d.nombre + ' sigue viendo un negocio borrado: ' + JSON.stringify(l));
   }
 });
+// ───────────── 25/12: sin código maestro, quien olvida su PIN depende de que el propietario lo restablezca, y tiene que valer en CUALQUIER aparato ─────────────
+const entraEmpleado = (d, nombre, pin) => d.page.evaluate(async ([n, p, c]) => {
+  exitToAccessScreen(); setAccessScreenMode('employee');
+  document.getElementById('acc-emp-name').value = n; document.getElementById('acc-emp-pin').value = p; document.getElementById('acc-emp-code').value = c;
+  await confirmEmployeeAccess();
+  const s = getAccessSession() || {}; return {tipo: s.type || '', id: s.employeeId, error: (document.getElementById('acc-emp-error') || {}).textContent || ''};
+}, [nombre, pin, CODE1]);
+await caso('El empleado olvida su PIN: el propietario lo restablece en la tablet y entra con 1234 en OTRO aparato (y el olvidado deja de valer)', async () => {
+  await tablet.page.evaluate(async () => { const e = DB.employees.find(x => x.id === 7001); e.pin = hashPin('7391', codigoNegocioParaPin()); e.pinChanged = true; saveDB(); });
+  let r = null;
+  for(let i = 0; i < 15 && !(r && r.tipo === 'employee'); i++){ await w(1000); r = await entraEmpleado(globalThis.movil, 'ANA', '7391'); }
+  assert.equal(r.tipo, 'employee', 'con su PIN no entra: ' + JSON.stringify(r));
+  for(const malo of ['1234', '9999', 'GGGG']){
+    r = await entraEmpleado(globalThis.movil, 'ANA', malo);
+    assert.notEqual(r.tipo, 'employee', malo + ' no puede entrar'); assert.ok(/propietario/i.test(r.error) && /Restablecer PIN/i.test(r.error), 'el error no dice qué hacer: ' + r.error);
+    await globalThis.movil.page.evaluate(() => { try{ localStorage.removeItem('gastrogoan_pin_freno'); }catch(e){} });
+  }
+  const reset = await tablet.page.evaluate(async () => { applyOwnerSessionEditRights(); const p = resetEmployeePin(7001); await new Promise(r => setTimeout(r, 400)); acceptConfirmModal(); await p; return DB.employees.find(x => x.id === 7001).pinChanged; });
+  assert.equal(reset, false, 'no se restableció');
+  r = null;
+  for(let i = 0; i < 20 && !(r && r.tipo === 'employee'); i++){ await w(1000); r = await entraEmpleado(globalThis.movil, 'ANA', '1234'); await globalThis.movil.page.evaluate(() => { try{ localStorage.removeItem('gastrogoan_pin_freno'); }catch(e){} }); }
+  assert.equal(r.tipo, 'employee', 'con 1234 no entra en el otro aparato: ' + JSON.stringify(r)); assert.equal(r.id, 7001);
+  r = await entraEmpleado(globalThis.movil, 'ANA', '7391');
+  assert.notEqual(r.tipo, 'employee', 'el PIN olvidado sigue valiendo');
+});
 await caso('Sin errores de JavaScript en ningún aparato', async () => {
   const todos = [tablet, globalThis.movil, globalThis.otro].flatMap(d => d.errs);
   assert.deepEqual(todos, []);

@@ -123,22 +123,23 @@ await caso('Hoja de producción: totales del día y por persona; el empleado no 
 await caso('Producción de una elaboración base hecha → suma al stock SOLO si la unidad coincide; desmarcar lo resta; con otra unidad no toca nada', async () => {
   const page = await abrir(1280);
   const r = await page.evaluate(async () => {
-    const hoy = todayStr(), d = DB.workDistribution[1];
+    const hoy = todayStr(), d = DB.workDistribution[1];   // ids NUMÉRICOS, como los de genId(): al tocar la casilla llegan como texto (con ids de texto la prueba tapaba el fallo, 25/12)
     DB.elaboraciones = [{id: 'e1', name: 'Bechamel base', category: 'Salsas', unit: 'kg', qty: 2, min: 1, area: 'cocina'}];
-    d.tareasUnicas[hoy].push({id: 'q1', text: 'Producir: Bechamel base × 5 kg', bySelf: false, prod: {tipo: 'elab', nombre: 'Bechamel base', cant: 5, unidad: 'kg'}});
-    d.tareasUnicas[hoy].push({id: 'q2', text: 'Producir: Bechamel base × 3 bandejas', bySelf: false, prod: {tipo: 'elab', nombre: 'Bechamel base', cant: 3, unidad: 'bandejas'}});
-    d.tareasUnicas[hoy].push({id: 'q3', text: 'Producir: Croquetas × 10 raciones', bySelf: false, prod: {tipo: 'plato', nombre: 'Croquetas de jamón', cant: 10, unidad: 'raciones'}});
+    d.tareasUnicas[hoy].push({id: 1700000001, text: 'Producir: Bechamel base × 5 kg', bySelf: false, prod: {tipo: 'elab', nombre: 'Bechamel base', cant: 5, unidad: 'kg'}});
+    d.tareasUnicas[hoy].push({id: 1700000002, text: 'Producir: Bechamel base × 3 bandejas', bySelf: false, prod: {tipo: 'elab', nombre: 'Bechamel base', cant: 3, unidad: 'bandejas'}});
+    d.tareasUnicas[hoy].push({id: 1700000003, text: 'Producir: Croquetas × 10 raciones', bySelf: false, prod: {tipo: 'plato', nombre: 'Croquetas de jamón', cant: 10, unidad: 'raciones'}});
     distCurrentEmployeeId = 1;
     const out = [];
-    await toggleDistTareaDone(hoy, 'q1', true); out.push(DB.elaboraciones[0].qty);
-    await toggleDistTareaDone(hoy, 'q1', true); out.push(DB.elaboraciones[0].qty);   // doble toque: no suma dos veces
-    await toggleDistTareaDone(hoy, 'q2', true); out.push(DB.elaboraciones[0].qty);   // otra unidad: nada
-    await toggleDistTareaDone(hoy, 'q3', true); out.push(DB.elaboraciones[0].qty);   // un plato: nada
+    await toggleDistTareaDone(hoy, '1700000001', true); out.push(DB.elaboraciones[0].qty);
+    await toggleDistTareaDone(hoy, '1700000001', true); out.push(DB.elaboraciones[0].qty);   // doble toque: no suma dos veces
+    await toggleDistTareaDone(hoy, '1700000002', true); out.push(DB.elaboraciones[0].qty);   // otra unidad: nada
+    await toggleDistTareaDone(hoy, '1700000003', true); out.push(DB.elaboraciones[0].qty);   // un plato: nada
     window.confirmModal = async () => true;
-    await toggleDistTareaDone(hoy, 'q1', false); out.push(DB.elaboraciones[0].qty);
+    await toggleDistTareaDone(hoy, '1700000001', false); out.push(DB.elaboraciones[0].qty);
     return out;
   });
   assert.deepEqual(r, [7, 7, 7, 7, 2], JSON.stringify(r));
+  assert.deepEqual(await page.evaluate(() => DB.stockLog.filter(x => x.source === 'produccion').map(x => x.delta)), [5, -5], 'lo producido no sale en el historial de Stock');
   assert.deepEqual(page.erroresJs, []); await page.close();
 });
 

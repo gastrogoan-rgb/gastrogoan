@@ -13,7 +13,7 @@ h1{margin:0;font-weight:400;font-size:clamp(38px,6.6vw,104px);line-height:.98;le
 .act{margin:18px 0 0;color:#716c65}
 .ot{display:flex;flex-wrap:wrap;gap:6px 28px;margin:clamp(28px,5vh,52px) 0 clamp(28px,5vh,56px)}.ot a{display:inline-flex;align-items:center;min-height:44px;color:#716c65;text-decoration:none;border-bottom:2px solid transparent}.ot a:hover{color:#4a6352}.ot a[aria-current]{color:#111;font-weight:700;border-color:#b3e2bf}
 section{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px clamp(24px,5vw,80px);padding:clamp(22px,3.4vh,34px) 0;border-top:1px solid #ddd}
-h2{margin:0;font-size:clamp(19px,1.5vw,23px);line-height:1.2;letter-spacing:-.03em;text-wrap:balance}section>div{max-width:68ch}p{margin:0 0 .8em;text-wrap:pretty}p:last-child{margin:0}
+h2{margin:0;font-size:clamp(19px,1.5vw,23px);line-height:1.2;letter-spacing:-.03em;text-wrap:balance}section>div{max-width:68ch}p{margin:0 0 .8em;text-wrap:pretty}p:last-child{margin:0}section ul{margin:0;padding:0 0 0 1.15em}section li{margin:0 0 .45em;text-wrap:pretty}section li:last-child{margin:0}section li::marker{color:#4a6352}
 @media (max-width:760px){section{grid-template-columns:1fr}}@media print{header .id,.ot{display:none}main{padding:0}}`;
 const marca=l=>`<a class="lo" href="${l==='es'?'./':IN[l]}#inicio" aria-label="gastrogoan"><span>gastro</span><b>goan</b><i>.</i></a>`;
 /* la última palabra o dos del título, en negrita, como en el resto de la web */

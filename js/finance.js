@@ -60,9 +60,9 @@ function geTotalRetencionMensual(modelo){
 // baja de un gasto fijo. Guarda tanto el total neto como el total con IVA,
 // para poder reconstruir después también el IVA soportado histórico (no
 // solo el resultado neto) — importante de cara a la liquidación trimestral.
-function snapshotGeFijosNeto(){
+function snapshotGeFijosNeto(fecha){
   if(!DB.ge.fijosLog) DB.ge.fijosLog = [];
-  const today = todayStr();
+  const today = fecha || todayStr();
   const totalNeto = geTotalFijosNeto();
   const totalGross = geTotalFijos();
   const personalNeto = geTotalPersonalNeto();
@@ -357,8 +357,14 @@ function geExtrasItemMes(g, year, month){
   if(fiscalPerfil().personaFisica && gfEsRetribucionTitular(g)) return null;
   const ex = g.extrasMes[`${year}-${String(month+1).padStart(2,'0')}`];
   if(!ex) return null;
-  const pagas = parseInt(g.pagas)||12;
-  return GE.nominaExtrasMes(ex, {brutoMes: (parseFloat(g.sueldoBruto)||0)*pagas/12, ssPct: g.ssPct, ssTrabPct: g.ssTrabPct, irpfPct: g.irpfPct, grupo: g.grupo, jornada: g.jornada});
+  const n = gfNominaDelAnio(g, year), pagas = parseInt(n.pagas)||12;
+  return GE.nominaExtrasMes(ex, {brutoMes: (parseFloat(n.sueldoBruto)||0)*pagas/12, ssPct: n.ssPct, ssTrabPct: n.ssTrabPct, irpfPct: n.irpfPct, grupo: n.grupo, jornada: n.jornada, año: year});
+}
+// Los porcentajes y el bruto con los que se calculó la nómina en ese año: al pasar a las tablas de un año nuevo (GE.nominasAlDia) se guarda cómo estaba, para que
+// las horas extra de un mes del año anterior no cambien de cifra.
+function gfNominaDelAnio(g, year){
+  const k = Object.keys(g.porAnio || {}).map(Number).filter(y => y >= year).sort((a, b) => a - b)[0];
+  return k && k < (parseInt(g.tablas) || 0) ? {...g, ...g.porAnio[k]} : g;
 }
 // Coste para la empresa de las horas extra y pluses de ese mes (bruto + SS de la empresa).
 function geExtrasPersonalMes(year, month){
@@ -471,17 +477,36 @@ function activeSales(){
   const c = ventasActivasCache;
   if(c && c.src === v && c.n === v.length) return c.arr;
   const arr = v.filter(s => s.status !== 'anulada');
-  if(c){ c.src = v; c.n = v.length; c.arr = arr; }
+  if(c){ c.src = v; c.n = v.length; c.arr = arr; c.meses = null; c.iva = {}; }
   return arr;
+}
+/* Las ventas válidas de un mes ('2026-12'). Tesorería, Beneficio y Caja y la Cuenta de Resultados preguntan por cada mes decenas de veces, y cada pregunta
+   volvía a mirar TODAS las ventas (25/12): dentro de un repintado se reparten por mes una sola vez. */
+function ventasActivasDelMes(mesStr){
+  const todas = activeSales(), c = ventasActivasCache;
+  if(!c) return todas.filter(v => (v.date||'').startsWith(mesStr));
+  if(!c.meses){ c.meses = {}; todas.forEach(v => { const k = (v.date||'').slice(0, 7); (c.meses[k] = c.meses[k] || []).push(v); }); }
+  return c.meses[mesStr] || [];
 }
 function conVentasEnCache(fn){
   if(ventasActivasCache) return fn();   // ya dentro de un repintado
-  ventasActivasCache = {src: null, n: -1, arr: null};
+  ventasActivasCache = {src: null, n: -1, arr: null, meses: null, iva: {}};
   try{ return fn(); }finally{ ventasActivasCache = null; }
+}
+// Lo facturado por una venta: el total SIN la propina (decisión del dueño, 18/12). Úsese en vez de `s.total` en cualquier cifra de ventas (25/12: la franja
+// del TPV, el análisis del Panel, la clientela y las ventas por camarero sumaban la propina y no cuadraban con el resto).
+function ventaFacturada(s){ return (parseFloat(s.total) || 0) - (parseFloat(s.propina) || 0); }
+// La misma venta SIN IVA, línea a línea y con su descuento: es lo que se compara con el coste para hablar de margen.
+function ventaSinIva(s){
+  const quita = 1 - (parseFloat(s.descuentoPct) || 0) / 100;
+  return (s.items || []).reduce((n, l) => {
+    const iva = l.ivaPct != null ? parseFloat(l.ivaPct) : parseFloat(ivaPorDefectoDe(l));
+    return n + (parseFloat(l.price) || 0) * (parseFloat(l.qty) || 0) * quita / (1 + (isFinite(iva) ? iva : 0) / 100);
+  }, 0);
 }
 function salesTotalForRange(startDate, endDate){
   // Sin la propina (no es facturación del negocio): igual que la pestaña Ventas y los KPIs del coach (decisión del dueño, 18/12).
-  return activeSales().filter(s=>s.date>=startDate && s.date<=endDate).reduce((sum,s)=>sum+s.total-(parseFloat(s.propina)||0),0);
+  return activeSales().filter(s=>s.date>=startDate && s.date<=endDate).reduce((sum,s)=>sum+ventaFacturada(s),0);
 }
 function salesTotalForMonth(year, month){
   const start = `${year}-${String(month+1).padStart(2,'0')}-01`;
@@ -541,7 +566,7 @@ function geVentasIvaGroupsMes(year, month){
   const mesStr = `${year}-${String(month+1).padStart(2,'0')}`;
   const fallbackRate = (DB.business.ticket && DB.business.ticket.ivaPct!=null) ? parseFloat(DB.business.ticket.ivaPct) : 10;
   const groups = {};
-  activeSales().filter(v=>(v.date||'').startsWith(mesStr)).forEach(sale => {
+  ventasActivasDelMes(mesStr).forEach(sale => {
     const porTipo = ivaDeTicketPorTipo(sale);   // por ticket y tipo, redondeado (GG-025): igual que el 303 y los libros
     Object.keys(porTipo).forEach(r => {
       if(porTipo[r].gross <= 0) return;
@@ -592,7 +617,7 @@ function geAjustarSenalesIva(groups, mesStr){
     const f = r.depositPagoFecha ? diaLocalDe(r.depositPagoFecha) : '';
     if(r.depositConfirmed && !r.depositNeedsRefund && f >= SENAL_IVA_DESDE && f.startsWith(mesStr)) add(parseFloat(r.depositPagoImporte)||0, 1);
   });
-  activeSales().filter(v => (v.date||'').startsWith(mesStr) && v.senal > 0 && v.senalPagoFecha && diaLocalDe(v.senalPagoFecha) >= SENAL_IVA_DESDE)
+  ventasActivasDelMes(mesStr).filter(v => v.senal > 0 && v.senalPagoFecha && diaLocalDe(v.senalPagoFecha) >= SENAL_IVA_DESDE)
     .forEach(v => add(parseFloat(v.senal)||0, -1));
 }
 function geFacturacionNetaMes(year, month){
@@ -903,7 +928,8 @@ function existenciasFotoPeriodica(){
     if(typeof vgLeyendoOtroNegocio !== 'undefined' && vgLeyendoOtroNegocio) return;
     const ses = (typeof getAccessSession === 'function') ? getAccessSession() : null;
     if(!ses || ses.type !== 'owner') return;
-    if(fotoExistenciasAuto()) saveDB();
+    const nominas = GE.nominasAlDia(), fotos = fotoExistenciasAuto();   // las dos, siempre: que una guarde no impide la otra
+    if(nominas || fotos) saveDB();
   }catch(e){}
 }
 // Positivo = el almacén bajó (se consumió más de lo comprado): más gasto.
@@ -963,7 +989,7 @@ const IRPF_MINIMO_PERSONAL = 5550;
 function cuotaIrpfEscala(base, año){ return motorIrpfCuotaEscala(base, territorioFiscal(), año); }
 // IRPF de una persona por el rendimiento de la actividad. Estimación
 // directa simplificada: 5% de gastos de difícil justificación, como mucho
-// 2.000 € al año (art. 30.2.4ª LIRPF). El mínimo personal se descuenta
+// 2.000 € al año (art. 30.2.4ª LIRPF; en 2026, 10 % y 3.000 €: js/tablas-oficiales.js). El mínimo personal se descuenta
 // como cuota, que es como lo hace la ley (art. 63 y 74 LIRPF).
 // · El 5% de difícil justificación es SOLO de la estimación directa
 //   SIMPLIFICADA (la de casi todo autónomo de hostelería). En la normal no.
@@ -993,17 +1019,15 @@ function irpfActividad(rendimiento, opts={}){ return irpfActividadDetalle(rendim
 // tope de 2.000 € es anual (no por trimestre). Antes el 130 aplicaba el 20 % al rendimiento entero y pagaba de más (el exceso
 // se recuperaba en la renta anual: el dinero estaba prestado a Hacienda). Solo en estimación directa SIMPLIFICADA.
 // Límite: el tope de 2.000 € no sabe de otras actividades del titular; con varias, el exceso se reparte (lo ajusta el gestor).
-// ⚠️ Porcentaje: 7 % SOLO en el ejercicio 2023 (Manual práctico de Renta 2023, «Modalidad simplificada», verificado el 18/11/2026);
-// 5 % en los demás. El tope de 2.000 € es el mismo.
-function irpfDificilPct(año){ return año === 2023 ? 0.07 : 0.05; }
-function pfDificilJustificacion(acumulado, año){
+// ⚠️ Porcentaje y tope por ejercicio (y, en 2026, distinto en el 4.º trimestre): `irpfDificil(año, trimestre)`, js/tablas-oficiales.js.
+function pfDificilJustificacion(acumulado, año, trimestre){
   const b = DB.business || {};
   if(b.modalidadDirecta === 'normal' || !(acumulado > 0)) return 0;
-  const pct = irpfDificilPct(año);
+  const {pct, tope} = irpfDificil(año, trimestre);
   const com = fiscalPerfil().forma === 'cb' && Array.isArray(b.comuneros) ? b.comuneros : [];
   const suma = com.reduce((s, c) => s + (parseFloat(c.pct) || 0), 0);
-  if(suma > 0) return com.reduce((s, c) => s + Math.min(2000, acumulado * (parseFloat(c.pct) || 0) / suma * pct), 0);
-  return Math.min(2000, acumulado * pct);
+  if(suma > 0) return com.reduce((s, c) => s + Math.min(tope, acumulado * (parseFloat(c.pct) || 0) / suma * pct), 0);
+  return Math.min(tope, acumulado * pct);
 }
 // Lo mismo, pero explicando cada paso (trazabilidad: js/motor-fiscal.js → fiscalTrazaAnual). Una sola implementación:
 // irpfActividad() solo se queda con la cuota.
@@ -1016,9 +1040,8 @@ function irpfActividadDetalle(rendimiento, opts={}){
   let neto = rendimiento;
   paso(gl({es:'Rendimiento neto previo de la actividad', ca:'Rendiment net previ de l\'activitat', en:'Net activity income before reductions'}), rendimiento);
   if(simplificada){
-    const dif = Math.min(2000, rendimiento*irpfDificilPct(año)); neto = rendimiento - dif;
-    if(año === 2023) paso(gl({es:'Gastos de difícil justificación (7 % en 2023, máx. 2.000 €)', ca:'Despeses de difícil justificació (7 % el 2023, màx. 2.000 €)', en:'Hard-to-document expenses (7 % in 2023, max 2,000 €)'}), -dif, 'IRPF-DIFICIL-7');
-    else paso(gl({es:'Gastos de difícil justificación (5 %, máx. 2.000 €)', ca:'Despeses de difícil justificació (5 %, màx. 2.000 €)', en:'Hard-to-document expenses (5 %, max 2,000 €)'}), -dif, 'IRPF-DIFICIL-5');
+    const D = irpfDificil(año), dif = Math.min(D.tope, rendimiento*D.pct), p = Math.round(D.pct*100), tp = fmtDecimales(D.tope, 0, 0); neto = rendimiento - dif;
+    paso(gl({es:`Gastos de difícil justificación (${p} %, máx. ${tp} €)`, ca:`Despeses de difícil justificació (${p} %, màx. ${tp} €)`, en:`Hard-to-document expenses (${p} %, max ${tp} €)`}), -dif, 'IRPF-DIFICIL-' + p);
   }
   // ⚠️ Las reducciones de 6.498 € y de 1.620 € son ALTERNATIVAS (AEAT, Manual práctico de Renta 2025, «Reducción para
   // contribuyentes con rentas no exentas inferiores a 12.000 euros»: solo se aplica si NO se cumplen los requisitos de la de
@@ -1224,7 +1247,7 @@ function plan360KpisMes(year, month){
   const canal = {mesa:0, takeaway:0, delivery:0};
   ventas.forEach(v => { const k = v.tipo === 'delivery' ? 'delivery' : v.tipo === 'takeaway' ? 'takeaway' : 'mesa'; canal[k] += (parseFloat(v.total)||0) - (parseFloat(v.propina)||0); });
   const mermas = (DB.mermas||[]).filter(x => (x.fecha||'').startsWith(mesStr) && x.motivo !== 'consumoPropio' && x.motivo !== 'comidaPersonal').reduce((s,x)=>s+(parseFloat(x.coste)||0), 0);
-  const nps = (DB.npsScores||[]).filter(x => (x.createdAt||'').startsWith(mesStr) && x.score != null);
+  const nps = (DB.npsScores||[]).filter(x => x.score != null && x.createdAt && diaLocalDe(x.createdAt).startsWith(mesStr));
   // Día más flojo: media de ventas de cada día de la semana en el mes.
   const porDia = {};
   ventas.forEach(v => { const d = new Date(v.date+'T12:00:00').getDay(); (porDia[d] = porDia[d] || {s:0, dias:new Set()}); porDia[d].s += (parseFloat(v.total)||0); porDia[d].dias.add(v.date); });
@@ -1241,7 +1264,7 @@ function plan360KpisMes(year, month){
     const coste = (typeof costoUnitarioDeLinea === 'function' && l.recipeId) ? costoUnitarioDeLinea(l) : null;
     if(coste == null || !(l.price > 0)) return;
     const p = platos[l.name] = platos[l.name] || {u:0, ingreso:0, coste:0};
-    const neto = (parseFloat(l.price)||0) / (1 + (parseFloat(l.ivaPct)||10)/100);
+    const pctIva = parseFloat(l.ivaPct), neto = (parseFloat(l.price)||0) / (1 + (isNaN(pctIva) ? 10 : pctIva)/100);   // 0 % es 0 %, no «sin dato»
     p.u += parseFloat(l.qty)||0; p.ingreso += neto*(parseFloat(l.qty)||0); p.coste += coste*(parseFloat(l.qty)||0);
   }));
   let peorPlato = null;
@@ -1363,13 +1386,15 @@ function plan360KpisRango(desde, hasta){
     personal += geTotalPersonalNetoForMonth(d.getFullYear(), d.getMonth()) / nm;
   }
   const mermas = (DB.mermas || []).filter(x => x.fecha >= desde && x.fecha <= hasta && x.motivo !== 'consumoPropio' && x.motivo !== 'comidaPersonal').reduce((s, x) => s + (parseFloat(x.coste) || 0), 0);
-  const nps = (DB.npsScores || []).filter(x => x.score != null && (x.createdAt || '').slice(0, 10) >= desde && (x.createdAt || '').slice(0, 10) <= hasta);
+  const nps = (DB.npsScores || []).filter(x => { const dia = x.score != null && x.createdAt ? diaLocalDe(x.createdAt) : ''; return dia && dia >= desde && dia <= hasta; });
   const ok = dias.size >= PLAN360_RANGO_MIN_DIAS && netas > 0;
   // Las mermas solo cuentan si el negocio las ANOTA (alguna en los últimos 90 días): sin eso un 0 % sería «no lo apunto», no «no tiro nada».
   const usaMermas = (DB.mermas || []).some(x => x.fecha >= addDaysStr(hasta, -90));
+  // Una entrada de plataforma del cierre son muchos pedidos: contada como un tique, el ticket medio de la semana salía inflado frente al Día 1, que sí los cuenta uno a uno. (25/12)
+  const tickets = ventas.reduce((s,v) => s + ventaNTickets(v), 0);
   return {
-    desde, hasta, dias: dias.size, valido: ok, tickets: ventas.reduce((s,v) => s + ventaNTickets(v), 0), netas: r2(netas),
-    ticketMedio: ok && ventas.length ? r2(brutas / ventas.length) : null,
+    desde, hasta, dias: dias.size, valido: ok, tickets, netas: r2(netas),
+    ticketMedio: ok && tickets ? r2(brutas / tickets) : null,
     foodCostPct: ok && compras > 0 ? r1(compras / netas * 100) : null,
     personalPct: ok && personal > 0 ? r1(personal / netas * 100) : null,
     mermas: r2(mermas), mermasPct: ok && compras > 0 && usaMermas ? r1(mermas / compras * 100) : null,
@@ -1531,7 +1556,7 @@ function dashSerieHtml(serie, o){
           : `<button type="button" class="dt-punto${p.value < 0 ? ' neg' : p.value === 0 ? ' cero' : ''}${p.parcial ? ' parcial' : ''}${i === iUlt ? ' ult' : ''}" style="left:${pts[i][0].toFixed(2)}%;top:${pts[i][1].toFixed(2)}%" data-i="${i}"${o.tooltip ? ` data-v="${escapeHtml((p.nombre || p.label) + ': ' + (p.txt || fmtMoney(p.value)))}"` : ''} aria-label="${escapeHtml(p.nombre || p.label)}: ${escapeHtml(p.txt || fmtMoney(p.value))}" onmouseenter="dashSerieVer('${id}',${i})" onfocus="dashSerieVer('${id}',${i})" onclick="dashSerieVer('${id}',${i})"></button>`).join('')}
         ${[...conTag].map(i => `<span class="dt-tag${vals[i] < 0 ? ' neg' : ''}${pts[i][1] < 21 ? ' abajo' : ''}${i === 0 ? ' izq' : ''}${i === n - 1 ? ' der' : ''}" style="left:${pts[i][0].toFixed(2)}%;top:${pts[i][1].toFixed(2)}%">${escapeHtml(o.fmtTag ? o.fmtTag(vals[i]) : dashCompacto(vals[i]))}</span>`).join('')}
       </div>
-      <div class="dt-ejes">${serie.map((p, i) => `<span class="${i % cada ? 'oculto' : ''}${p.parcial ? ' parcial' : ''}">${escapeHtml(p.label)}</span>`).join('')}</div>
+      <div class="dt-ejes">${serie.map((p, i) => `<span class="${i % cada ? 'oculto' : ''}${p.parcial ? ' parcial' : ''}${n > 1 && i === 0 ? ' izq' : ''}${n > 1 && i === n - 1 ? ' der' : ''}" style="left:${X(i).toFixed(2)}%">${escapeHtml(p.label)}</span>`).join('')}</div>
     </div>`;
 }
 // Guarda los datos de una serie para que dashSerieVer pueda poner su cifra en el titular.
@@ -1678,6 +1703,13 @@ function avisoPinCorto(){
     return [{count: 1, icon:'ti-lock-exclamation', id:'pinCorto', campana:true, soloDueno:true, ocultable:true,
       label: gl({es:'Tu PIN es corto: cámbialo a 6-12 caracteres (letras o números)', ca:'El teu PIN és curt: canvia\'l a 6-12 caràcters (lletres o números)', en:'Your PIN is short: change it to 6-12 characters (letters or numbers)'}),
       onclick: `promptChangeOwnerPassword()`}];
+  }catch(e){ return []; }
+}
+// 25/12: sin email vinculado, un dueño que olvide su PIN depende de que GastroGoan le dé uno nuevo. Insiste (sin «Visto») hasta que lo ponga; no bloquea nada.
+function avisoSinEmail(){
+  try{
+    if(typeof isOwnerSession !== 'function' || !isOwnerSession() || typeof ownerEmailFalta !== 'function' || !ownerEmailFalta()) return [];
+    return [{count: 1, icon:'ti-mail-exclamation', id:'sinEmail', campana:true, soloDueno:true, warn: ownerEmailEstado() === 'reconfirmar', label: ownerEmailAvisoTexto(), onclick: `ggVincularEmail()`}];
   }catch(e){ return []; }
 }
 // GG-024: ventas de un mes YA cerrado que se crearon DESPUÉS del cierre (un aparato que estaba sin conexión, un cobro tardío). El cierre no puede
@@ -1867,7 +1899,7 @@ function objProgreso(clave, hoy){
 function objEtiquetaPeriodo(clave){
   const p = objPeriodo(clave); if(!p) return clave;
   if(p.gran === 'a') return String(p.year);
-  if(p.gran === 't') return gl({es: `${p.m0 / 3 + 1}.º trimestre ${p.year}`, ca: `${p.m0 / 3 + 1}r trimestre ${p.year}`, en: `Q${p.m0 / 3 + 1} ${p.year}`});
+  if(p.gran === 't') return gl({es: `${p.m0 / 3 + 1}.º trimestre ${p.year}`, ca: `${['1r', '2n', '3r', '4t'][p.m0 / 3]} trimestre ${p.year}`, en: `Q${p.m0 / 3 + 1} ${p.year}`});
   return `${monthFull(p.m0)} ${p.year}`;
 }
 const OBJ_ROTULOS = () => ({
@@ -1915,7 +1947,7 @@ function avisosDeLaApp(){
   const openOrders = DB.tpvOrders.filter(o => o.status==='abierta').length;
   const clockedIn = DB.employees.filter(e => getOpenFichaje(e.id)).length;
   const pendingReservations = DB.reservations.filter(r => r.date===todayDate && !r.llegada && (r.status==='confirmada'||r.status==='pendiente')).length;
-  const tomorrowDate = dateStr(new Date(today.getTime() + 86400000));
+  const tomorrowDate = tomorrowStr();
   const tomorrowReservations = DB.reservations.filter(r => r.date===tomorrowDate && !r.llegada && (r.status==='confirmada'||r.status==='pendiente')).length;
   // Incluye tanto ingredientes (sin contar los descatalogados, que ya no se
   // reponen y no deberían generar aviso) como elaboraciones (fondos, salsas,
@@ -1986,6 +2018,7 @@ function avisosDeLaApp(){
     // solo el propietario, solo en un aparato donde acaba de teclear un PIN corto, y «Visto» lo apaga en ese aparato (el PIN no se guarda, así que
     // la longitud solo se sabe al teclearlo: `ownerPinEsCorto`). Cambiar la contraseña a una larga lo borra solo.
     ...(avisoPinCorto()),
+    ...(avisoSinEmail()),
     ...(avisoListasGrandes()),
     ...(avisoCopiaNubeOmitida()),
     ...(avisoVentasTrasCierre()),
@@ -2766,7 +2799,7 @@ function openIngredientModal(id, overrideState){
       <div class="field-row">
         <div class="field">
           <label>${t('common.unit')}</label>
-          <select id="ing-unit" onchange="updateIngPackPrice()">
+          <select id="ing-unit" data-antes="${escapeHtml(ing.unit||'')}" onchange="ingUnidadCambia(this)">
             ${UNITS.map(u=>`<option value="${u}" ${ing.unit===u?'selected':''}>${u}</option>`).join('')}
           </select>
         </div>
@@ -2823,6 +2856,13 @@ function ingPackQtyHint(unit){
   if(unit === 'ml') return t('megalista.hintL');
   if(unit === 'cl') return t('megalista.hintCl');
   return '';
+}
+// Al cambiar la unidad, el envase se pasa a la nueva (1 kg → 1000 g): si no, «1 kg a 3 €» se convertía en «1 g a 3 €».
+function ingUnidadCambia(sel){
+  const f = sel.dataset.antes ? unidadFactor(sel.dataset.antes, sel.value) : null, q = document.getElementById('ing-pack-qty');
+  if(f && q && parseFloat(q.value) > 0) q.value = redondeaCant(parseFloat(q.value) * f);
+  sel.dataset.antes = sel.value;
+  updateIngPackPrice();
 }
 function updateIngPackPrice(){
   const unit = document.getElementById('ing-unit').value;
@@ -2989,6 +3029,36 @@ function confirmNewIngredientCategory(id){
   openIngredientModal(id, state);
 }
 
+/* CAMBIAR LA UNIDAD de un producto o de una elaboración (25/12). Pasar el tomate de kg a g dejaba 0,2 en el escandallo —ahora 0,2 g— y 5 en el stock —5 g—: el
+   coste del plato caía mil veces y nadie lo veía. Entre unidades de la misma familia (kg↔g, L↔cl↔ml) la app lo convierte todo; entre familias distintas (kg → ud)
+   no hay conversión posible, así que se dice qué hay que repasar antes de guardar. */
+function unidadFactor(de, a){
+  if(de === a || !lfUnidadesConvertibles(de, a)) return de === a ? 1 : null;
+  return IDR_A_BASE[idrNormalizaUnidad(de)] / IDR_A_BASE[idrNormalizaUnidad(a)];
+}
+const redondeaCant = v => Math.round((Number(v) || 0) * 1e6) / 1e6;
+function convertirUnidadIngrediente(ing, a){
+  const f = unidadFactor(ing.unit, a);
+  if(f == null || f === 1) return;
+  const por = (o, k) => { if(o[k] != null && o[k] !== '') o[k] = redondeaCant(o[k] * f); }, entre = (o, k) => { if(o[k] != null && o[k] !== '') o[k] = Math.round(o[k] / f * 1e8) / 1e8; };
+  const s = DB.stock[ing.id]; if(s){ por(s, 'qty'); por(s, 'min'); }
+  const lineas = arr => (arr || []).forEach(l => { if(l.type !== 'base' && l.ingredientId === ing.id) por(l, 'qty'); });
+  (DB.recipes || []).forEach(r => lineas(r.ingredients));
+  if(typeof recipeModalLines !== 'undefined') lineas(recipeModalLines);   // la hoja de un plato que se dejó abierta
+  (DB.purchaseOrders || []).forEach(o => { (o.items || []).forEach(l => { if(l.ingredientId !== ing.id) return; ['cantidad', 'cantidadRecibida', 'recibidoQty'].forEach(k => por(l, k)); ['precioCompra', 'precioAlbaran'].forEach(k => entre(l, k)); });
+    ((o.factura && o.factura.lineas) || []).forEach(l => { if(l.ingredientId === ing.id) por(l, 'qtyIng'); }); });
+  if(typeof orderModalLines !== 'undefined') orderModalLines.forEach(l => { if(l.ingredientId === ing.id) por(l, 'cantidad'); });
+  (DB.preciosHistorial || []).forEach(h => { if(h.ingredientId === ing.id){ entre(h, 'antes'); entre(h, 'despues'); h.unidad = a; } });
+  ((DB.ge && DB.ge.variables) || []).forEach(v => (Array.isArray(v.compras) ? v.compras : []).forEach(c => { if(c && c.ingredientId === ing.id) por(c, 'qty'); }));
+  ing.price = (Number(ing.price) || 0) / f;   // para que el historial compare el precio de antes y el de ahora en la MISMA unidad
+}
+// Mensaje de aviso cuando no se puede convertir (null = no hace falta preguntar nada).
+function avisoUnidadNoConvertible(nombre, de, a, platos){
+  const lista = platos.slice(0, 6).map(r => r.name).join(', ') + (platos.length > 6 ? '…' : '');
+  return gl({es:`Pasas «${nombre}» de ${de} a ${a}: la app no puede convertir entre esas unidades. Repasa la cantidad en Stock${platos.length ? ` y en ${platos.length} escandallo(s): ${lista}` : ''}. ¿Guardar el cambio?`,
+    ca:`Passes «${nombre}» de ${de} a ${a}: l'app no pot convertir entre aquestes unitats. Repassa la quantitat a l'Estoc${platos.length ? ` i a ${platos.length} escandall(s): ${lista}` : ''}. Desar el canvi?`,
+    en:`You are changing “${nombre}” from ${de} to ${a}: the app cannot convert between those units. Check the quantity in Stock${platos.length ? ` and in ${platos.length} recipe(s): ${lista}` : ''}. Save the change?`});
+}
 async function saveIngredient(id){
   if(!isOwnerSession() && !editUnlocked) return;
   const name = document.getElementById('ing-name').value.trim();
@@ -3014,6 +3084,12 @@ async function saveIngredient(id){
   if(id){
     const ing = getIngredient(id);
     if(!ing) return;
+    if(ing.unit && unit !== ing.unit){
+      const usos = recipesUsingIngredient(id), st = DB.stock[id];
+      if(unidadFactor(ing.unit, unit) != null) convertirUnidadIngrediente(ing, unit);
+      else if((usos.length || (st && (st.qty || st.min))) && !(await confirmModal(avisoUnidadNoConvertible(name, ing.unit, unit, usos)))) return;
+      else ing.price = 0;   // €/kg contra €/ud no es una subida ni una bajada: no se anota en el historial
+    }
     registrarCambioPrecio(ing, price, 'megalista', supplier);
     Object.assign(ing, {name, category, unit, supplier, price, packQty, packPrice, allergens});
     if(ivaElegido !== '') ing.iva = parseFloat(ivaElegido);
@@ -3039,7 +3115,9 @@ function updateIngredientIva(id, val, selectEl){
   if(!isOwnerSession() && !editUnlocked) return;
   const ing = DB.ingredients.find(i=>i.id===id);
   if(!ing) return;
-  ing.iva = parseFloat(val);
+  const pct = parseFloat(val);
+  if(isNaN(pct)) return;   // «Elige» no es un tipo: guardaba NaN y el coste con IVA salía roto
+  ing.iva = pct;
   saveDB();
   // Sin repintar la lista (se perdería el foco y la fila saltaría de sitio si se ordena por IVA):
   // solo se quita el rojo del desplegable y se ponen al día los contadores de «por revisar».
@@ -3111,7 +3189,7 @@ function reallyDeleteIngredient(id, pin){
   // llamándola directamente desde la consola.
   if(!accionSensibleAutorizada(pin)) return;
   const ing0 = DB.ingredients.find(i => i.id === id);
-  if(ing0){ moveToTrash('ingredient', ing0); logAudit('delete', t('audit.deletedIngredient').replace('${name}', ing0.name), 'critical'); }
+  if(ing0){ moveToTrash('ingredient', {...ing0, _uso: usosParaPapelera('ingredient', id)}); logAudit('delete', t('audit.deletedIngredient').replace('${name}', ing0.name), 'critical'); }
   DB.ingredients = DB.ingredients.filter(i => i.id !== id);
   delete DB.stock[id];
   DB.recipes.forEach(r => {
@@ -3552,7 +3630,7 @@ function openUnmatchedPaymentsModal(){
         <thead><tr><th>${t('common.date')}</th><th>${t('label.amount')}</th><th>${t('label.reference')}</th><th></th></tr></thead>
         <tbody>${list.map(p => `
           <tr>
-            <td>${escapeHtml((p.createdAt||p.detectedAt||'').slice(0,16).replace('T',' '))}</td>
+            <td>${escapeHtml((iso => { const d = new Date(iso); return isNaN(d) ? '' : diaLocalDe(iso) + ' ' + d.toTimeString().slice(0, 5); })(p.createdAt || p.detectedAt || ''))}</td>
             <td style="font-weight:700">${fmtMoney(p.amount||0)}</td>
             <td style="font-family:monospace;font-size:11px">${escapeHtml(p.orderRef||'—')}${p.motivo === 'linea-anulada' ? `<br><span style="font-family:inherit">${escapeHtml(gl({es:'Línea anulada ya pagada', ca:'Línia anul·lada ja pagada', en:'Voided line already paid'}))}: ${escapeHtml(p.plato||'')}${p.mesa ? ' · ' + escapeHtml(p.mesa) : ''}</span>` : ''}</td>
             <td><button class="btn btn-sm" onclick="dismissUnmatchedPayment(${p.id})"><i class="ti ti-check"></i> ${t('unmatchedPay.markResolved')}</button></td>
@@ -3640,6 +3718,33 @@ function logStockAdjustment(type, refId, name, before, after, source){
   }
 }
 
+/* GASTAR UNA RECETA DEL ALMACÉN (26/12): lo que se lleva hacer `veces` veces una receta. Lo usan la producción de una elaboración y la merma de un plato ya
+   hecho; las ventas tienen su propio camino (discountStockForOrder, js/tpv.js) con la misma cuenta: cantidad BRUTA, con su merma, y las elaboraciones base salen
+   de su propio stock. Devuelve lo que se descontó DE VERDAD (nunca por debajo de cero), para poder deshacerlo exacto. */
+function gastarRecetaDeStock(r, veces, origen){
+  const gastado = [];
+  if(!r || !(veces > 0)) return gastado;
+  (r.ingredients || []).forEach(l => {
+    const base = l.type === 'base', item = base ? (DB.elaboraciones || []).find(e => e.recipeId === l.baseRecipeId) : getIngredient(l.ingredientId);
+    const cant = mermaBruto(l) * veces;
+    if(!item || !(cant > 0)) return;
+    const s = base ? item : getStockEntry(item.id), antes = Number(s.qty) || 0, tras = Math.max(0, Math.round((antes - cant) * 1e5) / 1e5);
+    if(tras === antes) return;
+    s.qty = tras;
+    logStockAdjustment(base ? 'elab' : 'ing', item.id, item.name, antes, tras, origen);
+    gastado.push({t: base ? 'elab' : 'ing', id: item.id, u: item.unit || '', c: Math.round((antes - tras) * 1e5) / 1e5});
+  });
+  return gastado;
+}
+function devolverRecetaAStock(gastado, origen){
+  (gastado || []).forEach(g => {
+    const item = g.t === 'elab' ? getElaboracion(g.id) : getIngredient(g.id); if(!item) return;
+    const f = unidadFactor(g.u || item.unit, item.unit); if(f == null) return;
+    const s = g.t === 'elab' ? item : getStockEntry(g.id), antes = Number(s.qty) || 0;
+    s.qty = Math.round((antes + g.c * f) * 1e5) / 1e5;
+    logStockAdjustment(g.t, g.id, item.name, antes, s.qty, origen);
+  });
+}
 function openStockLogModal(tipo, id){
   // Desde la fila de un producto solo enseña los ajustes de ESE producto.
   const log = [...(DB.stockLog||[])].filter(e => (e.area||'cocina')===currentArea() && (!tipo || (e.type === tipo && e.refId === id))).sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || ''))).reverse().slice(0, 100);   // por hora real: tras fusionar dos aparatos el orden de la lista ya no es el cronológico
@@ -3691,10 +3796,13 @@ function mermaProductos(){
     .sort((a,b) => a.name.localeCompare(b.name));
   const elabs = (DB.elaboraciones||[]).filter(e => (e.area||'cocina') === area)
     .sort((a,b) => a.name.localeCompare(b.name));
-  return {ings, elabs};
+  // Platos ya hechos que se tiran (26/12): con su escandallo, que es de donde salen el coste y los ingredientes gastados.
+  const platos = (DB.recipes || []).filter(r => !r.isBase && (r.area || 'cocina') === area && (r.ingredients || []).length).sort((a,b) => a.name.localeCompare(b.name));
+  return {ings, elabs, platos};
 }
 function mermaCosteUnidad(tipo, id){
   if(tipo === 'ing'){ const ing = getIngredient(id); return ing ? (parseFloat(ing.price)||0) : 0; }
+  if(tipo === 'plato'){ const r = getRecipe(id); return r ? (recipeCost(r) || 0) : 0; }
   const e = getElaboracion(id);
   const r = e && e.recipeId ? getRecipe(e.recipeId) : null;
   return r ? (recipeBaseCostPerUnit(r) || 0) : 0;
@@ -3710,13 +3818,23 @@ function mermaUnidadesDe(unit){
   const claveProd = Object.keys(fam).find(k => k.toLowerCase() === norm.toLowerCase());
   return Object.keys(fam).map(k => ({u: k, f: fam[k] / fam[claveProd]}));
 }
+// Lo que se tira: un producto, una elaboración o un plato ya hecho (en raciones).
+function mermaItem(tipo, id){
+  if(!id) return null;
+  if(tipo === 'plato'){ const r = getRecipe(id); return r ? {name: r.name, unit: gl({es:'raciones', ca:'racions', en:'portions'})} : null; }
+  return tipo === 'ing' ? getIngredient(id) : getElaboracion(id);
+}
+function mermaNota(tipo){
+  return tipo === 'plato' ? gl({es:'Se descuentan del stock los ingredientes de su escandallo.', ca:'Es descompten de l\'estoc els ingredients del seu escandall.', en:'The ingredients in its costing are taken out of stock.'}) : t('merma.stockNote');
+}
 function openMermaModal(sel){
-  const {ings, elabs} = mermaProductos();
+  const {ings, elabs, platos} = mermaProductos();
   const byCat = {};
   ings.forEach(i => { const c = i.category || t('label.noCategory'); (byCat[c] = byCat[c] || []).push(i); });
   const opts = Object.keys(byCat).sort((a,b) => a.localeCompare(b)).map(c =>
     `<optgroup label="${escapeHtml(ingredientCategoryLabel(c))}">${byCat[c].map(i => `<option value="ing:${i.id}">${escapeHtml(i.name)}</option>`).join('')}</optgroup>`).join('')
-    + (elabs.length ? `<optgroup label="${escapeHtml(tA('label.elaborations'))}">${elabs.map(e => `<option value="elab:${e.id}">${escapeHtml(e.name)}</option>`).join('')}</optgroup>` : '');
+    + (elabs.length ? `<optgroup label="${escapeHtml(tA('label.elaborations'))}">${elabs.map(e => `<option value="elab:${e.id}">${escapeHtml(e.name)}</option>`).join('')}</optgroup>` : '')
+    + (platos.length ? `<optgroup label="${escapeHtml(currentArea() === 'sala' ? gl({es:'Bebidas ya servidas', ca:'Begudes ja servides', en:'Drinks already made'}) : gl({es:'Platos ya hechos', ca:'Plats ja fets', en:'Dishes already made'}))}">${platos.map(r => `<option value="plato:${r.id}">${escapeHtml(r.name)}</option>`).join('')}</optgroup>` : '');
   openModal(`
     <div class="modal-header">
       <h3><i class="ti ti-trash-x"></i> ${t('merma.title')}</h3>
@@ -3754,14 +3872,14 @@ function mermaLeer(){
   const id = idStr ? Number(idStr) : null;
   const qtyEntrada = parseFloat((document.getElementById('merma-qty')||{}).value);
   const uSel = (document.getElementById('merma-unit')||{}).value || '';
-  const item0 = !id ? null : (tipo === 'ing' ? getIngredient(id) : getElaboracion(id));
+  const item0 = mermaItem(tipo, id);
   const un = item0 ? mermaUnidadesDe(item0.unit).find(x => x.u === uSel) : null;
   const factor = un ? un.f : 1;
   const qty = qtyEntrada * factor;   // en la unidad del producto
   const r = document.querySelector('input[name="merma-motivo"]:checked');
   const motivo = r ? r.value : '';
   const otro = ((document.getElementById('merma-otro')||{}).value || '').trim();
-  const item = !id ? null : (tipo === 'ing' ? getIngredient(id) : getElaboracion(id));
+  const item = mermaItem(tipo, id);
   return {tipo, id, qty, motivo, otro, item, qtyEntrada, unidadEntrada: un ? un.u : (item ? item.unit : '')};
 }
 function mermaActualizar(){
@@ -3786,9 +3904,9 @@ function mermaActualizar(){
   if(!box) return;
   if(d.item && d.qty > 0){
     const cu = mermaCosteUnidad(d.tipo, d.id);
-    box.innerHTML = `<strong style="color:var(--text)">${escapeHtml(t('merma.cost').replace('${v}', cu ? fmtMoney(cu * d.qty) : t('merma.noPrice')))}</strong> · ${escapeHtml(t('merma.stockNote'))}`;
+    box.innerHTML = `<strong style="color:var(--text)">${escapeHtml(t('merma.cost').replace('${v}', cu ? fmtMoney(cu * d.qty) : t('merma.noPrice')))}</strong> · ${escapeHtml(mermaNota(d.tipo))}`;
   } else {
-    box.textContent = t('merma.stockNote');
+    box.textContent = mermaNota(d.tipo);
   }
 }
 function guardarMerma(){
@@ -3800,11 +3918,15 @@ function guardarMerma(){
   const cu = mermaCosteUnidad(d.tipo, d.id);
   const coste = Math.round(cu * d.qty * 100) / 100;
   if(!DB.mermas) DB.mermas = [];
+  const enStock = (d.tipo === 'ing' ? getStockEntry(d.id).qty : d.item.qty) || 0;
+  // Un plato hecho no tiene stock propio: salen los ingredientes de su escandallo, y se guarda cuáles para poder anularlo exacto.
+  const gastado = d.tipo === 'plato' ? gastarRecetaDeStock(getRecipe(d.id), d.qty, 'merma') : null;
   DB.mermas.push({
-    id: genId(), fecha: todayStr(), hora: new Date().toTimeString().slice(0,5), createdAt: new Date().toISOString(),
+    id: genId(), descontado: Math.min(Math.max(0, enStock), Math.round(d.qty * 100000) / 100000), fecha: todayStr(), hora: new Date().toTimeString().slice(0,5), createdAt: new Date().toISOString(),
     area: currentArea(), tipo: d.tipo, refId: d.id, name: d.item.name, unit: d.item.unit || '',
     qty: Math.round(d.qty * 100000) / 100000, motivo: d.motivo, motivoOtro: d.motivo === 'otro' ? d.otro : '', coste,
     ...(d.unidadEntrada && d.unidadEntrada !== d.item.unit ? {qtyEntrada: d.qtyEntrada, unidadEntrada: d.unidadEntrada} : {}),
+    ...(gastado && gastado.length ? {gastado} : {}),
     actor: (typeof currentActorName === 'function') ? currentActorName() : ''
   });
   // Lo tirado sale del stock. Nunca por debajo de cero: si el stock ya
@@ -3813,7 +3935,7 @@ function guardarMerma(){
     const s = getStockEntry(d.id);
     const before = s.qty || 0, after = Math.max(0, Math.round((before - d.qty) * 1000) / 1000);
     if(after !== before){ s.qty = after; logStockAdjustment('ing', d.id, d.item.name, before, after, 'merma'); }
-  } else {
+  } else if(d.tipo === 'elab'){
     const before = d.item.qty || 0, after = Math.max(0, Math.round((before - d.qty) * 1000) / 1000);
     if(after !== before){ d.item.qty = after; logStockAdjustment('elab', d.id, d.item.name, before, after, 'merma'); }
   }
@@ -3822,13 +3944,45 @@ function guardarMerma(){
   showToast(t('merma.saved').replace('${v}', coste ? fmtMoney(coste) : d.item.name));
   if(typeof renderStock === 'function') withScrollPreserved(() => renderStock());
 }
+/* ANULAR una merma mal apuntada (25/12): «15 kg» en vez de «1,5» se quedaba para siempre en el informe, en el % de mermas del coach, en el autoconsumo de la
+   Cuenta de Resultados y en el stock. Devuelve al stock lo que se descontó DE VERDAD (si solo quedaban 2 kg se descontaron 2, no 15), pasado a la unidad que
+   el producto tenga hoy. Las de antes no guardaban ese dato: se devuelve la cantidad apuntada. */
+async function anularMerma(id){
+  if(!isOwnerSession() && !editUnlocked) return;
+  const m = (DB.mermas || []).find(x => x.id === id);
+  if(!m) return;
+  if(geIsDateClosed(m.fecha)){ showToast(gl({es:'Ese mes ya está cerrado: la merma no se puede anular.', ca:'Aquest mes ja està tancat: la merma no es pot anul·lar.', en:'That month is already closed: the waste entry cannot be cancelled.'})); return; }
+  const plato = m.tipo === 'plato', item = plato ? null : m.tipo === 'ing' ? getIngredient(m.refId) : getElaboracion(m.refId);
+  const f = item ? unidadFactor(m.unit || item.unit, item.unit) : null;
+  const vuelve = f == null ? 0 : Math.round((m.descontado != null ? m.descontado : m.qty) * f * 1000) / 1000;
+  const que = `${m.name} · ${fmtNum(m.qty)} ${m.unit || ''}`;
+  const ok = await confirmModal(plato && (m.gastado || []).length
+    ? gl({es:`Se anula la merma «${que}» y sus ingredientes vuelven al stock.`, ca:`S'anul·la la merma «${que}» i els seus ingredients tornen a l'estoc.`, en:`The waste entry “${que}” is cancelled and its ingredients go back to stock.`})
+    : vuelve > 0
+    ? gl({es:`Se anula la merma «${que}» y vuelven al stock ${fmtNum(vuelve)} ${item.unit || ''}.`, ca:`S'anul·la la merma «${que}» i tornen a l'estoc ${fmtNum(vuelve)} ${item.unit || ''}.`, en:`The waste entry “${que}” is cancelled and ${fmtNum(vuelve)} ${item.unit || ''} go back to stock.`})
+    : gl({es:`Se anula la merma «${que}». El stock no cambia.`, ca:`S'anul·la la merma «${que}». L'estoc no canvia.`, en:`The waste entry “${que}” is cancelled. Stock does not change.`}), {icon:'ti-arrow-back-up', danger:true});
+  if(!ok || !(DB.mermas || []).some(x => x.id === id)) return;
+  DB.mermas = DB.mermas.filter(x => x.id !== id);
+  if(plato) devolverRecetaAStock(m.gastado, 'merma-anulada');
+  if(vuelve > 0){
+    const s = m.tipo === 'ing' ? getStockEntry(m.refId) : item;
+    const before = s.qty || 0;
+    s.qty = Math.round((before + vuelve) * 1000) / 1000;
+    logStockAdjustment(m.tipo, m.refId, item.name, before, s.qty, 'merma-anulada');
+  }
+  logAudit('delete', gl({es:'Merma anulada: ', ca:'Merma anul·lada: ', en:'Waste entry cancelled: '}) + que, 'normal');
+  saveDB();
+  if(typeof renderStock === 'function') withScrollPreserved(() => renderStock());
+  openMermasInformeModal();
+  showToast(gl({es:'Merma anulada', ca:'Merma anul·lada', en:'Waste entry cancelled'}));
+}
 function mermaLunes(fecha){
   const d = new Date(fecha + 'T12:00:00');
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
   return dateStr(d);
 }
 function openMermasInformeModal(){
-  const area = currentArea();
+  const area = currentArea(), puedeAnular = isOwnerSession() || editUnlocked;
   const lista = (DB.mermas||[]).filter(m => (m.area||'cocina') === area);
   const hoy = todayStr();
   const lunes = mermaLunes(hoy);
@@ -3869,8 +4023,8 @@ function openMermasInformeModal(){
     <div class="table-wrap"><table class="table-cards"><thead><tr><th>${t('merma.reason')}</th><th>${t('merma.times')}</th><th>${t('label.total')}</th></tr></thead>
       <tbody>${porMotivo.map(g => `<tr><td data-label="${t('merma.reason')}">${escapeHtml(g.n)}</td><td data-label="${t('merma.times')}">${g.veces}</td><td data-label="${t('label.total')}" style="font-weight:700">${fmtMoney(g.coste)}</td></tr>`).join('')}</tbody></table></div>` : ''}
     <div class="es-tit es-tit-2">${t('merma.recent')}</div>
-    <div class="table-wrap"><table class="table-cards"><thead><tr><th>${t('common.date')}</th><th>${t('merma.product')}</th><th>${t('merma.qtyShort')}</th><th>${t('merma.reason')}</th><th>${t('label.total')}</th><th>${t('common.responsible')}</th></tr></thead>
-      <tbody>${ultimas.map(m => `<tr><td data-label="${t('common.date')}">${escapeHtml(m.fecha)} ${escapeHtml(m.hora||'')}</td><td data-label="${t('merma.product')}">${escapeHtml(m.name)}</td><td data-label="${t('merma.qtyShort')}">${fmtNum(m.qty)} ${escapeHtml(m.unit||'')}</td><td data-label="${t('merma.reason')}">${escapeHtml(mermaMotivoLabel(m))}</td><td data-label="${t('label.total')}">${m.coste ? fmtMoney(m.coste) : '—'}</td><td data-label="${t('common.responsible')}">${escapeHtml(m.actor||'—')}</td></tr>`).join('')}</tbody></table></div>
+    <div class="table-wrap"><table class="table-cards"><thead><tr><th>${t('common.date')}</th><th>${t('merma.product')}</th><th>${t('merma.qtyShort')}</th><th>${t('merma.reason')}</th><th>${t('label.total')}</th><th>${t('common.responsible')}</th>${puedeAnular ? '<th></th>' : ''}</tr></thead>
+      <tbody>${ultimas.map(m => `<tr><td data-label="${t('common.date')}">${escapeHtml(m.fecha)} ${escapeHtml(m.hora||'')}</td><td data-label="${t('merma.product')}">${escapeHtml(m.name)}</td><td data-label="${t('merma.qtyShort')}">${fmtNum(m.qty)} ${escapeHtml(m.unit||'')}</td><td data-label="${t('merma.reason')}">${escapeHtml(mermaMotivoLabel(m))}</td><td data-label="${t('label.total')}">${m.coste ? fmtMoney(m.coste) : '—'}</td><td data-label="${t('common.responsible')}">${escapeHtml(m.actor||'—')}</td>${puedeAnular ? `<td><button type="button" class="btn btn-sm btn-fino" onclick="anularMerma(${m.id})" aria-label="${escapeHtml(gl({es:'Anular', ca:'Anul·lar', en:'Cancel entry'}) + ': ' + m.name)}"><i class="ti ti-arrow-back-up"></i> ${gl({es:'Anular', ca:'Anul·lar', en:'Cancel entry'})}</button></td>` : ''}</tr>`).join('')}</tbody></table></div>
     ` : `<div class="empty"><i class="ti ti-trash-x"></i>${t('merma.none')}</div>`}
     <div class="modal-footer">
       <button class="btn" onclick="closeModal()">${t('common.close')}</button>
@@ -3960,7 +4114,10 @@ async function saveElaboracion(id){
   const dupe = (DB.elaboraciones||[]).find(x => x.id !== id && (x.area||'cocina')===currentArea() && x.name.trim().toLowerCase() === name.toLowerCase());
   if(dupe && !(await confirmModal(t('msg.confirmDuplicateElaboration').replace('${name}', dupe.name)))) return;
   if(id){
-    Object.assign(getElaboracion(id), {name, category, unit, qty, min});
+    const e = getElaboracion(id); if(!e) return;
+    const antes = e.qty || 0, mismaUnidad = e.unit === unit;
+    Object.assign(e, {name, category, unit, qty, min});
+    if(mismaUnidad && antes !== qty) logStockAdjustment('elab', id, name, antes, qty);
   } else {
     if(!DB.elaboraciones) DB.elaboraciones = [];
     DB.elaboraciones.push({id: genId(), name, category, unit, qty, min, area: currentArea()});

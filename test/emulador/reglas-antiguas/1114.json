@@ -1,0 +1,92 @@
+{
+ "rules": {
+  "gastrogoan": {
+   ".read": false,
+   ".write": false,
+   "tenants": {
+    "$tenantId": {
+     ".read": "auth != null && $tenantId.length >= 4 && $tenantId.length <= 60",
+     ".write": "auth != null && $tenantId.length >= 4 && $tenantId.length <= 60"
+    }
+   },
+   "public": {
+    "$publicId": {
+     "info": {
+      ".read": "auth != null",
+      ".write": "auth != null && $publicId.length >= 4 && $publicId.length <= 30"
+     },
+     "requests": {
+      ".read": "auth != null && $publicId.length >= 4 && $publicId.length <= 30",
+      "$requestId": {
+       ".write": "auth != null && $publicId.length >= 4 && $publicId.length <= 30 && (!data.exists() || (!newData.exists() && data.child('_claimedAt').exists()))",
+       ".validate": "newData.hasChildren(['type', 'createdAt']) && newData.child('type').isString() && (newData.child('type').val() === 'reserva' || newData.child('type').val() === 'pedido' || newData.child('type').val() === 'nps_response' || newData.child('type').val() === 'reserva_cancelar' || newData.child('type').val() === 'reserva_modificar' || newData.child('type').val() === 'pedido_mesa' || newData.child('type').val() === 'pago_mesa' || newData.child('type').val() === 'pedido_aviso')",
+       "_claimedAt": {
+        ".write": "auth != null && $publicId.length >= 4 && $publicId.length <= 30 && data.parent().exists() && !data.exists()",
+        ".validate": "newData.isNumber()"
+       }
+      }
+     },
+     "aforoHold": {
+      ".read": "auth != null && $publicId.length >= 4 && $publicId.length <= 30",
+      "$dateStr": {
+       "$turnoIdx": {
+        ".write": "auth != null && $publicId.length >= 4 && $publicId.length <= 30",
+        ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 500 && ((!data.exists() && newData.val() <= 40) || (data.exists() && newData.val() <= data.val() + 40))"
+       }
+      }
+     },
+     "pedidosHold": {
+      ".read": "auth != null && $publicId.length >= 4 && $publicId.length <= 30",
+      "$dateStr": {
+       "$slot": {
+        ".write": "auth != null && $publicId.length >= 4 && $publicId.length <= 30",
+        ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 500 && ((!data.exists() && newData.val() <= 40) || (data.exists() && newData.val() <= data.val() + 40))"
+       }
+      }
+     },
+     "mesaHold": {
+      ".read": "auth != null && $publicId.length >= 4 && $publicId.length <= 30",
+      "$dateStr": {
+       "$tableId": {
+        ".write": "auth != null && $publicId.length >= 4 && $publicId.length <= 30",
+        "$slot": {
+         ".validate": "newData.isBoolean() && newData.val() === true"
+        }
+       }
+      }
+     },
+     "orderStatus": {
+      ".read": "auth != null && $publicId.length >= 4 && $publicId.length <= 30",
+      "$token": {
+       ".write": "auth != null && $publicId.length >= 4 && $publicId.length <= 30 && $token.length >= 12",
+       ".validate": "newData.hasChildren(['status', 'updatedAt']) && newData.child('status').isString() && newData.child('status').val().length <= 20"
+      }
+     },
+     "reservationStatus": {
+      ".read": "auth != null && $publicId.length >= 4 && $publicId.length <= 30",
+      "$token": {
+       ".write": "auth != null && $publicId.length >= 4 && $publicId.length <= 30 && $token.length >= 12",
+       ".validate": "newData.hasChildren(['status', 'updatedAt']) && newData.child('status').isString() && newData.child('status').val().length <= 20"
+      }
+     },
+     "mesaQr": {
+      "$token": {
+       ".read": "auth != null && $publicId.length >= 4 && $publicId.length <= 30 && $token.length >= 16 && $token.length <= 64",
+       ".write": "auth != null && $publicId.length >= 4 && $publicId.length <= 30 && $token.length >= 16 && $token.length <= 64",
+       ".validate": "newData.hasChildren(['mesa', 'updatedAt']) && newData.child('mesa').isString() && newData.child('mesa').val().length <= 60"
+      }
+     },
+     "reservationLookup": {
+      "$lookupKey": {
+       ".read": "auth != null && $publicId.length >= 4 && $publicId.length <= 30",
+       "$token": {
+        ".write": "auth != null && $publicId.length >= 4 && $publicId.length <= 30 && $token.length >= 12",
+        ".validate": "newData.isBoolean() && newData.val() === true"
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

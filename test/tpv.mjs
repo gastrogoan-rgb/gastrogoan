@@ -173,7 +173,7 @@ await caso('Tomar nota: tocar un plato lo añade, la ficha dice cuántos lleva (
     out.comandaSola = !!document.querySelector('.tp-or-comanda')?.offsetParent && !document.querySelector('.tp-or-carta')?.offsetParent;
     return out;
   });
-  assert.equal(r.sinPlatos, 1, JSON.stringify(r)); assert.equal(r.n, '×2', JSON.stringify(r)); assert.equal(r.cant, '2,1,1', 'las 2 croquetas ya pedidas y el plato nuevo en dos líneas (la primera sale sola a cocina): ' + JSON.stringify(r));
+  assert.equal(r.sinPlatos, 1, JSON.stringify(r)); assert.equal(r.n, '×2', JSON.stringify(r)); assert.equal(r.cant, '2,2', 'las 2 croquetas ya pedidas y el plato nuevo en UNA línea ×2 (hasta el 25/12 salían dos de ×1: recipeId null frente a undefined, y esta prueba lo daba por bueno): ' + JSON.stringify(r));
   assert.ok(r.abreEnPedido && r.cartaSola && r.comandaSola, 'dos pestañas, una cosa a la vez, también en PC: ' + JSON.stringify(r));
   assert.equal(r.tras, '×1', 'el − de la ficha quita uno: ' + JSON.stringify(r)); assert.match(r.total, /41,00/, '19 de croquetas + 22 del principal: ' + JSON.stringify(r));
   await page.close();

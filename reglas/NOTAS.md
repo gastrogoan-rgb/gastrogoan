@@ -52,7 +52,7 @@ Las tres copias de reglas ya traen `public/$publicId/ownerKeys/$k`, `owners/$uid
 Solo cambia `ownerAuth/$authKey/.write` y `ownerAuth/$authKey/businesses/$tenantId/.write`:
 1. Un nodo NUEVO de un no-administrador solo vale si lleva `movedFrom` (texto de 16-64 caracteres) y `ownerAuth/{movedFrom}/user` es el MISMO `user`. Para forjarlo hay que conocer el authKey vigente (sale del PIN).
 2. Colgar un negocio exige que la cuenta ya exista con su `user`.
-La app ya escribe `movedFrom` en `changeOwnerAccessPin` (js/core.js), que es la única función cliente que crea cuentas (cambio de PIN, GGGG y recuperación por email pasan por ella); el generador es administrador y no lo necesita.
+La app ya escribe `movedFrom` en `changeOwnerAccessPin` (js/core.js), que es la única función cliente que crea cuentas (cambio de PIN y recuperación por email pasan por ella); el generador es administrador y no lo necesita.
 ⚠️ **Consecuencia que hay que conocer:** una app ANTIGUA (sin `movedFrom`) que cambie el PIN después de pegar la regla recibirá «permiso denegado». Por eso el orden es obligatorio.
 Límites honestos: no impide adivinar un PIN de 4 dígitos antiguo (GG-079; el PIN de propietario nuevo es de 6-12); las cuentas forjadas ANTES de pegar la regla seguirán existiendo (no se pueden distinguir por su forma), aunque sin el código real del negocio y con `codeClaims` el Worker no les da nada; y un código sin reserva en `codeClaims` (negocio anterior a las reservas) sigue dependiendo de que el atacante conozca el código.
 
@@ -66,7 +66,7 @@ Límites honestos: no impide adivinar un PIN de 4 dígitos antiguo (GG-079; el P
 1. **Publicar la app** (merge a `main` + `bash deploy/actualizar.sh`, como siempre) y apuntar el sello de versión. No cambia ninguna regla.
 2. **Esperar unos 7 días** a que los aparatos activos tengan la versión nueva (el service worker la baja solo).
 3. **Firebase `plataforma-gastrogoan` → Realtime Database → Reglas**: borrar el contenido y pegar ENTERO `reglas/propuesta-plataforma-b1.json` → Publicar. Es el único proyecto que cambia; **las reglas de cada negocio no se tocan** en esta tanda (las de `owners/ownerKeys/cifrado` siguen siendo las de `GUIA_PEGAR_REGLAS.md`).
-4. **Comprobar a mano**: en un aparato con la versión nueva, Mi Negocio → cambiar la contraseña y volver a entrar con la nueva en otro aparato; y recuperar con GGGG. Si algo falla, volver a pegar `reglas/reglas-de-la-plataforma.json` (la actual): deshace el cambio al instante.
+4. **Comprobar a mano**: en un aparato con la versión nueva, Mi Negocio → cambiar la contraseña y volver a entrar con la nueva en otro aparato; y recuperar con «¿Olvidaste tu PIN?». Si algo falla, volver a pegar `reglas/reglas-de-la-plataforma.json` (la actual): deshace el cambio al instante.
 5. Avisarme para **promover la propuesta a las copias vigentes** (tanda aparte, para que `test/reglas.mjs` siga viendo las tres idénticas).
 6. En cada negocio: tras actualizar, abrir Mi Negocio, copiar el enlace/QR nuevo (lleva `k`) y reimprimir el QR. Los negocios con reglas antiguas deben además pegar las suyas (`GUIA_PEGAR_REGLAS.md`) para tener el candado de propietario.
 
@@ -83,3 +83,25 @@ Verificado en el código: sin `PUENTE_CLAVE` (≥16 caracteres) el Worker contes
 - **Qué corta:** a un negocio con reglas ANTIGUAS en su propia nube que aún publica su primer espejo en la plataforma (aún no tiene guía). El 19/12 el dueño confirma que hoy no hay ninguno. Antes de pegarla en otro momento, comprobarlo (`comprobarEspejoEnNubePropia` lo sabe por negocio).
 - **Cómo aplicarla (lo hace el dueño):** Firebase → `plataforma-gastrogoan` → Realtime Database → Reglas → pegar ENTERO el contenido del fichero → Publicar. Después, probar una reserva desde la web pública. Marcha atrás: pegar de nuevo `reglas/reglas-de-la-plataforma.json`.
 - **Orden recomendado:** primero limpiar `public/` (Plataforma → «Limpiar espejos de prueba» del generador) y luego pegar la candada.
+
+## Propuesta «email» (25/12): que el email de recuperación siga a la cuenta al cambiar el PIN
+- **Qué pasa hoy:** el email apunta a una ruta (`ownerByUid/{uid}`) y cambiar el PIN muda la cuenta a otra. Solo puede mover el puntero quien abrió el correo, así que tras cada cambio de PIN hay que volver a confirmar el email, y eso gasta uno de los 5 correos diarios del plan gratuito. La app lo sabe, lo avisa y lo pide; no se rompe nada, pero es un paso de más que mucha gente dejará para luego.
+- **Qué cambia:** una sola línea, `ownerByUid/$uid/.write`. También puede moverlo quien demuestre que la cuenta nueva viene de la apuntada (`ownerAuth/{nueva}/movedFrom` = valor actual). Para fabricarlo hay que conocer la clave vigente, que sale del PIN: quien la tiene ya puede cambiar el PIN hoy, así que no abre nada nuevo.
+- **Cómo:** Firebase `plataforma-gastrogoan` → Realtime Database → Reglas. Si no has pegado ninguna otra propuesta, pega entero `reglas/propuesta-plataforma-email.json`. Si ya pegaste la B1 o la «candada», cambia solo esa línea por esta (o genera el fichero junto: `node tools/generar-propuesta-email.mjs <las reglas que tengas pegadas>.json`):
+```
+"auth != null && newData.isString() && newData.val().length >= 16 && newData.val().length <= 40 && (auth.uid === $uid || (data.exists() && root.child('gastrogoan/ownerAuth').child(newData.val()).child('movedFrom').val() === data.val()))"
+```
+- **Prueba:** `REGLAS_PLATAFORMA=$PWD/reglas/propuesta-plataforma-email.json SOLO=recuperacion-acceso.mjs bash test/emulador/run.sh` (y sin la variable, con las de hoy: también en verde). **Vuelta atrás:** pegar `reglas/reglas-de-la-plataforma.json`.
+
+## Las tres propuestas en un solo archivo (25/12): `reglas/propuesta-plataforma-completa.json`
+- **Qué es:** las reglas de hoy + B1 (nadie se fabrica la cuenta de otro propietario) + «candada» (nadie crea fichas nuevas en la plataforma) + email. Cuatro reglas cambiadas; la genera `node tools/generar-propuesta-completa.mjs` y la vigila `test/reglas-propuesta.mjs`.
+- **Cuándo:** unos 7 días después de publicar la versión del 25/12. Antes no: un aparato con la app vieja que cambie el PIN recibiría «permiso denegado».
+- **Cómo:** Firebase → `plataforma-gastrogoan` → Realtime Database → Reglas → borrar todo, pegar ENTERO el archivo → Publicar. Después: cambiar tu contraseña en Mi Negocio, entrar con la nueva en otro aparato y hacer una reserva desde la web pública.
+- **Vuelta atrás:** pegar entero `reglas/reglas-de-la-plataforma.json`. Es inmediata.
+
+## La puerta del negocio (26/12), dormida: `accesos/{tenantId}` en las reglas de cada negocio
+- **Qué hace hoy:** nada. Mientras `accesos/{id}/activo` no sea `true`, `tenants/{id}` funciona como siempre, y la app aún no lo activa.
+- **Por qué va ya:** cada cliente pega las reglas una sola vez, en su alta. Así no habrá que pedírselas otra vez cuando la app la use.
+- **Cómo funciona:** una clave por persona, que nadie puede leer; cada aparato presenta la suya; al borrarla, sus aparatos se quedan fuera en el acto. Solo un propietario crea claves y activa la puerta.
+- **Vuelta atrás:** borrar el nodo `accesos` en la consola de la Firebase del negocio.
+- **Se aplica con** `node tools/aplicar-reglas-accesos.mjs`; se prueba con `bash test/emulador/run-puerta-negocio.sh`. No va en la nube de la plataforma, que no guarda datos de negocios.

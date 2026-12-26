@@ -199,11 +199,13 @@ caso('Un pedido online que reserva franja y luego se rechaza (zona fuera de cobe
   assert.ok(publica.includes('function releasePedidoSlot('), 'no se encontró releasePedidoSlot');
   const m = publica.match(/if\(zoneRestricted\)\{[\s\S]*?\n  \}/);
   assert.ok(m, 'no se encontró el bloque de comprobación de zona');
-  assert.ok(m[0].includes('releasePedidoSlot(pedidoSlotReservado.date, pedidoSlotReservado.slot)'),
+  // 25/12: lo apartado (franja, mesa, aforo) se apunta en `apartadoAhora` y se suelta todo junto; que la franja se apunta ahí es lo que lo hace valer.
+  assert.ok(/apartadoAhora = \[\(\) => releasePedidoSlot\(date, slot\)\]/.test(publica) && /function soltarLoApartado\(\)\{[^\n]*l\.forEach\(f => \{ try\{ const p = f\(\)/.test(publica), 'la franja no se apunta para soltarla');
+  assert.ok(m[0].includes('soltarLoApartado()'),
     'el fallo de zona de reparto no libera la franja ya reservada');
   const m2 = publica.match(/if\(isNaN\(pagaCon\) \|\| pagaCon < total\)\{[\s\S]*?\n\s*\}/);
   assert.ok(m2, 'no se encontró la validación de "paga con"');
-  assert.ok(m2[0].includes('releasePedidoSlot(pedidoSlotReservado.date, pedidoSlotReservado.slot)'),
+  assert.ok(m2[0].includes('soltarLoApartado()'),
     'el fallo de cambio insuficiente no libera la franja ya reservada');
 });
 
@@ -343,7 +345,7 @@ caso('El cuaderno de I+D se fusiona igual en la carga inicial completa que en la
   assert.ok(m, 'no se encontró mergeRemoteIntoLocal');
   assert.ok(m[0].includes("if(key === 'idr' && DB[key] && typeof value === 'object')"),
     'a la carga inicial completa le sigue faltando el tratamiento especial de idr');
-  assert.ok(m[0].includes("mergeNestedArraysByKey(DB[key], value, ['creaciones','carpetas'])") && m[0].includes('fusionarCreacionIdr(local, c)'),
+  assert.ok(m[0].includes('mergeBloqueConListas(key, DB[key], value,') && /idr: \['creaciones', 'carpetas'\]/.test(core) && m[0].includes('fusionarCreacionIdr(local, c)'),
     'falta fusionar las creaciones de IDR por id y por conversación, no solo por documento completo');
 });
 

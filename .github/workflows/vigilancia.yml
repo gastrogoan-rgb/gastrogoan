@@ -22,11 +22,20 @@ on:
     - cron: '15 7 * * *'
   workflow_dispatch:
 
+permissions:
+  contents: read
+  actions: read   # para mirar si la copia de anoche salió bien
+
 jobs:
   comprobar:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Cada paso lleva `if: always()`: que falle uno no tapa los demás, y el correo de aviso enseña TODO lo que está mal.
     steps:
+      - uses: actions/checkout@v4
+
       - name: La app de gestión (app.gastrogoan.com)
+        if: always()
         run: |
           echo "→ https://app.gastrogoan.com/"
           codigo=$(curl -sS -o /tmp/app.html -w '%{http_code}' \
@@ -43,6 +52,7 @@ jobs:
           echo "   ✅ en pie"
 
       - name: El aviso de versión (version.json)
+        if: always()
         run: |
           echo "→ https://app.gastrogoan.com/version.json"
           curl -fsS --max-time 30 --retry 3 --retry-delay 10 \
@@ -53,6 +63,7 @@ jobs:
           echo "   ✅ en pie"
 
       - name: La web pública de reservas (reservas.gastrogoan.com)
+        if: always()
         run: |
           echo "→ https://reservas.gastrogoan.com/"
           codigo=$(curl -sS -o /tmp/res.html -w '%{http_code}' \
@@ -65,6 +76,7 @@ jobs:
           echo "   ✅ en pie"
 
       - name: La plataforma responde (cuentas y licencias)
+        if: always()
         run: |
           # Por qué esto importa más de lo que parece: si la Firebase compartida
           # de la plataforma se cae o agota su cuota gratuita, NINGÚN cliente
@@ -98,9 +110,66 @@ jobs:
           [ "$codigo" = "200" ] || { echo "❌ La plataforma no responde 200 (HTTP $codigo). Nadie puede entrar con su cuenta ni canjear licencias."; exit 1; }
           echo "   ✅ en pie"
 
-      - name: El certificado no caduca esta semana
+      - name: Se sirve la versión publicada (app y reservas)
+        if: always()
         run: |
-          for d in app.gastrogoan.com reservas.gastrogoan.com; do
+          # «En pie» no basta: una publicación que no llega deja a los clientes con la versión vieja sin que nadie lo note. Las reservas las sirve un
+          # servidor aparte que copia la rama main cada 5 minutos, así que se le da margen antes de avisar.
+          for i in 1 2 3 4 5; do
+            mal=""
+            curl -fsS --max-time 30 "https://app.gastrogoan.com/version.json?v=$RANDOM" -o /tmp/v2.json && cmp -s /tmp/v2.json deploy/app/public/version.json || mal="$mal app"
+            curl -fsS --max-time 45 "https://reservas.gastrogoan.com/?v=$RANDOM" -o /tmp/r2.html && cmp -s /tmp/r2.html deploy/reservas/public/index.html || mal="$mal reservas"
+            [ -z "$mal" ] && { echo "✅ las dos sirven lo publicado: $(cat deploy/app/public/version.json)"; exit 0; }
+            [ $i -lt 5 ] && sleep 120
+          done
+          echo "❌ Versión distinta de la publicada en:$mal"; exit 1
+
+      - name: El panel de licencias (admin.gastrogoan.com)
+        if: always()
+        run: |
+          curl -fsSL --max-time 45 --retry 3 --retry-delay 10 https://admin.gastrogoan.com/app.html -o /tmp/admin.html \
+            || { echo "❌ El panel no responde: no puedes emitir licencias ni dar un PIN nuevo a un cliente"; exit 1; }
+          grep -qi 'gastrogoan' /tmp/admin.html || { echo "❌ Responde, pero no es el panel"; exit 1; }
+          echo "✅ en pie"
+
+      - name: La web comercial (gastrogoan.com)
+        if: always()
+        run: |
+          curl -fsSL --max-time 45 --retry 3 --retry-delay 10 https://gastrogoan.com/ -o /tmp/web.html || { echo "❌ La web comercial no responde"; exit 1; }
+          grep -qi 'gastrogoan' /tmp/web.html || { echo "❌ Responde, pero no es la web"; exit 1; }
+          echo "✅ en pie"
+
+      - name: Los pagos con tarjeta (Worker «gastro»)
+        if: always()
+        run: |
+          # No crea ningún pago: /version dice qué código está puesto, y /stripe/estado de un negocio inventado obliga al Worker a entrar en la base de datos
+          # de la plataforma. Si le caducan o le faltan las claves, contesta error. Límite: no comprueba la clave de Stripe.
+          W=https://gastro.gastrogoan.workers.dev
+          c=$(curl -sS -o /tmp/e.json -w '%{http_code}' --max-time 45 --retry 3 --retry-delay 10 "$W/stripe/estado?publicId=vigilancia0")
+          echo "estado: HTTP $c $(head -c 200 /tmp/e.json)"
+          [ "$c" = "200" ] && grep -q '"activo"' /tmp/e.json || { echo "❌ El Worker de pagos no funciona: nadie puede pagar con tarjeta en la web"; exit 1; }
+          v=$(curl -sS --max-time 45 --retry 3 "$W/version" | grep -o '[0-9]*/[0-9]*/[0-9]*'); r=$(grep -o "VERSION_WORKER = '[^']*'" worker/pagos-worker.js | grep -o '[0-9]*/[0-9]*/[0-9]*')
+          echo "puesto en Cloudflare: ${v:-versión antigua} · en el repositorio: $r"
+          [ "$v" = "$r" ] || { echo "❌ Falta pegar en Cloudflare worker/pagos-worker.js (pasos en worker/README.md)"; exit 1; }
+          echo "✅ en pie y al día"
+
+      - name: La copia de seguridad de la plataforma sigue saliendo
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # GitHub apaga solas las tareas programadas de un repositorio sin actividad, y a la copia le puede caducar la clave. Se mira que haya un FICHERO de copia
+          # reciente, no solo una tarea en verde: sin claves la tarea también acaba en verde, pero no copia nada.
+          f=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --jq '[.artifacts[]|select(.name|startswith("copia-plataforma-"))|select(.expired|not)|.created_at]|max // ""')
+          [ -n "$f" ] || { echo "❌ No hay ninguna copia de seguridad guardada"; exit 1; }
+          h=$(( ( $(date +%s) - $(date -d "$f" +%s) ) / 3600 )); echo "última copia: hace $h horas ($f)"
+          [ "$h" -lt 50 ] || { echo "❌ La última copia tiene más de dos días"; exit 1; }
+          echo "✅ copia reciente"
+
+      - name: El certificado no caduca esta semana
+        if: always()
+        run: |
+          for d in app.gastrogoan.com reservas.gastrogoan.com admin.gastrogoan.com gastrogoan.com; do
             fin=$(echo | openssl s_client -servername "$d" -connect "$d":443 2>/dev/null \
                   | openssl x509 -noout -enddate | cut -d= -f2)
             dias=$(( ( $(date -d "$fin" +%s) - $(date +%s) ) / 86400 ))
@@ -109,4 +178,4 @@ jobs:
           done
 
       - name: Todo correcto
-        run: echo "✅ app.gastrogoan.com y reservas.gastrogoan.com, en pie y servidos por HTTPS."
+        run: echo "✅ App, reservas, panel, web, pagos, plataforma y copias, en pie y al día."

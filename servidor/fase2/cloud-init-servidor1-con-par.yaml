@@ -117,7 +117,10 @@ write_files:
       ln -sfn "versiones/$HASH" "$BASE/sitios/reservas.nuevo"
       mv -T "$BASE/sitios/reservas.nuevo" "$BASE/sitios/reservas"
       # Se guardan las 3 últimas versiones (para volver atrás) y se borra el resto.
-      ls -1dt "$BASE"/sitios/versiones/*/ 2>/dev/null | tail -n +4 | xargs -r rm -rf
+      # OJO: «cp -a» copia también la FECHA de la carpeta. Si la web no había cambiado, todas las versiones empataban, «ls -t» las ordenaba por
+      # nombre y se borraba la que estaba EN USO (404 del 30/11 y del 26/12). Por eso se le pone la fecha de hoy y la que está en uso no se borra nunca.
+      touch "$DEST"
+      ls -1dt "$BASE"/sitios/versiones/*/ 2>/dev/null | { grep -vF "/$HASH/" || true; } | tail -n +3 | xargs -r rm -rf
       echo "gg-actualizar: publicado $HASH $(date -Is)"
   - path: /usr/local/bin/gg-arranque
     permissions: '0755'

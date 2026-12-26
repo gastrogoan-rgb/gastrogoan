@@ -347,6 +347,7 @@ function renderAccessScreen(){
       ${accessScreenMode === 'choice' ? accesoFraseYFechaHtml() : ''}
     </div>`;
   screen.classList.remove('hide');
+  pinFrenoVigilar(PIN_CAMPO_PROPIETARIO); pinFrenoVigilar(PIN_CAMPO_EMPLEADO);   // si estaba en espera, la cuenta atrás ya sale puesta
 }
 // «Tu sesión se cerró por…»: sin esto, un acceso que aparece solo se lee como un fallo de la app.
 function accesoAvisoCierreHtml(){
@@ -419,6 +420,7 @@ function accEmpElegirCodigo(code){
 function accEmpCodigoCambia(){
   const v = ((document.getElementById('acc-emp-code') || {}).value || '').trim().toUpperCase();
   document.querySelectorAll('#acc-biz-chips .acc-biz-chip[data-code]').forEach(b => { const on = b.dataset.code === v; b.classList.toggle('is-sel', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  pinFrenoVigilar(PIN_CAMPO_EMPLEADO);   // otro negocio u otra persona: su cuenta atrás, no la del anterior
 }
 function renderEmployeeAccessFormHtml(){
   const recientes = getRecentBusinessCodes(), nombres = getRecentBusinessNames();
@@ -429,11 +431,11 @@ function renderEmployeeAccessFormHtml(){
       <p class="access-card-lead">${t('access.employeeDesc')}</p>
       <div class="field">
         <label>${t('common.name')}</label>
-        <input type="text" id="acc-emp-name" placeholder="${t('ph.employeeName')}">
+        <input type="text" id="acc-emp-name" placeholder="${t('ph.employeeName')}" oninput="pinFrenoVigilar(PIN_CAMPO_EMPLEADO)">
       </div>
       <div class="field">
         <label>${t('label.accessPin')}</label>
-        <input type="password" id="acc-emp-pin" maxlength="4" placeholder="••••" style="letter-spacing:8px;font-size:20px;text-align:center;text-transform:uppercase" oninput="this.value=this.value.replace(/[^0-9A-Za-z]/g,'')">
+        <input type="password" id="acc-emp-pin" maxlength="4" inputmode="numeric" placeholder="••••" style="letter-spacing:8px;font-size:20px;text-align:center" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
       </div>
       <div class="field">
         <label>${t('access.businessCode')}</label>
@@ -444,7 +446,8 @@ function renderEmployeeAccessFormHtml(){
           <button type="button" class="acc-biz-chip acc-biz-otro" onclick="accEmpElegirCodigo('')"><i class="ti ti-plus" aria-hidden="true"></i><span class="acc-biz-n">${escapeHtml(gl({es:'Otro negocio', ca:'Un altre negoci', en:'Another business'}))}</span></button>
         </div>` : ''}
       </div>
-      <button class="btn btn-primary" style="width:100%;margin-top:6px" onclick="confirmEmployeeAccess()">${t('common.unlock')}</button>
+      <div id="acc-emp-error" role="alert" style="display:none;font-size:13px;line-height:1.45;color:var(--red);margin-top:2px"></div>
+      <button class="btn btn-primary" id="acc-emp-btn" style="width:100%;margin-top:6px" onclick="confirmEmployeeAccess()">${t('common.unlock')}</button>
     </div>
   `;
 }
@@ -462,26 +465,23 @@ function renderOwnerAccessFormHtml(){
       <p class="access-card-lead">${login ? t('access.ownerDesc') : t('access.ownerSetupDesc')}</p>
       <div class="field">
         <label>${t('access.ownerUser')}</label>
-        <input type="text" id="acc-owner-user" autocomplete="username" placeholder="${t('ph.ownerUser')}" style="font-size:18px;text-align:center" value="${escapeHtml(login?.user || '')}">
+        <input type="text" id="acc-owner-user" autocomplete="username" placeholder="${t('ph.ownerUser')}" style="font-size:18px;text-align:center" value="${escapeHtml(login?.user || '')}" oninput="pinFrenoVigilar(PIN_CAMPO_PROPIETARIO)">
       </div>
       <div class="field">
         <label>${t('access.ownerPin')}</label>
         <input type="password" id="acc-owner-pin" autocomplete="current-password" style="letter-spacing:4px;font-size:18px;text-align:center;text-transform:uppercase" onkeydown="if(event.key==='Enter')confirmOwnerAccess()">
       </div>
-      <div id="acc-owner-error" style="display:none;font-size:13px;color:var(--red);margin-top:2px"></div>
+      <div id="acc-owner-error" role="alert" style="display:none;font-size:13px;line-height:1.45;color:var(--red);margin-top:2px"></div>
       <button class="btn btn-primary" id="acc-owner-btn" style="width:100%;margin-top:6px" onclick="confirmOwnerAccess()">${t('common.unlock')}</button>
       <button type="button" class="btn btn-light" style="width:100%;margin-top:8px" onclick="ownerOlvidePin()">${t('access.forgotPinBtn')}</button>
     </div>
   `;
 }
 
-// Código maestro oculto de recuperación: si alguien olvida su PIN
-// (propietario o empleado), escribiéndolo en el campo del PIN se le pide
-// fijar uno nuevo en el momento, sin tener que contactar con soporte. Solo
-// vale para el PIN LOCAL de un dispositivo donde la cuenta ya entró alguna
-// vez — no sirve para colarse en una cuenta ajena. No se comunica a los
-// clientes.
-const MASTER_RESET_CODE = 'GGGG';
+/* 25/12 (decisión del dueño): NO hay código maestro. Un PIN olvidado se recupera así, y solo así:
+   · Propietario: «¿Olvidaste tu PIN?» → enlace a su email (ownerOlvidePin). Sin email vinculado: GastroGoan le da un PIN nuevo desde el generador
+     («Nuevo PIN»: conserva sus negocios) y la app se lo dice con todas las letras (ownerSinSalidaAyuda).
+   · Empleado: lo restablece el propietario (Horarios → Personal → su ficha → «Restablecer PIN a 1234», resetEmployeePin). */
 
 // Entra de verdad como propietario, una vez la cuenta ya está validada
 // (online la primera vez en este dispositivo, o contra el PIN guardado las
@@ -525,53 +525,61 @@ async function marcarPinYaCambiadoSiLaCuentaLoDice(authKey){
     if(snap && snap.val() === true) localStorage.setItem(OWNER_PASS_PROMPTED_LS, '1');
   }catch(e){ /* sin conexión: se ofrecerá como siempre */ }
 }
-/* 16/12: un doble Enter (o dos toques) lanzaba DOS comprobaciones a la vez: dos ventanas de «nueva contraseña» con GGGG, dos entradas seguidas. */
+/* 16/12: un doble Enter (o dos toques) lanzaba DOS comprobaciones a la vez: dos ventanas seguidas, dos entradas. */
 let ownerAccessEnCurso = false;
 async function confirmOwnerAccess(){
   if(ownerAccessEnCurso) return;
   ownerAccessEnCurso = true;
   try{ return await confirmOwnerAccessInterno(); } finally { ownerAccessEnCurso = false; }
 }
-async function confirmOwnerAccessInterno(){
-  const user = (document.getElementById('acc-owner-user')?.value || '').trim();
-  const pin = (document.getElementById('acc-owner-pin')?.value || '').trim();
-  const errEl = document.getElementById('acc-owner-error');
-  const showErr = key => { if(errEl){ errEl.textContent = t(key); errEl.style.display = 'block'; } else showToast(t(key)); };
-  if(!user || !pin){ showErr('access.badCredentials'); return; }
-
-  if(pin.toUpperCase() === MASTER_RESET_CODE){
-    // GGGG solo puede mudar una cuenta que este aparato ya conoce (necesita su clave guardada). Antes, sin ella, salía el mensaje genérico de
-    // «nombre o PIN incorrectos» y parecía que la app ignoraba el código (30/11, el dueño: «pongo GGGG y no se cambia nada»).
-    const login = getOwnerLogin();
-    if(!login){ showErr('access.masterNeedsDevice'); return; }
-    if(login.user !== ggOwnerUser(user)){ showErr('access.badCredentials'); return; }
-    const newPin = await promptText(t('access.newPasswordPrompt'), '', {title: t('access.newPasswordPrompt'), icon: 'ti-lock'});
-    if(!newPin || !newPin.trim()) return;
-    // Un PIN que no cumple la norma se dice en la propia caja de acceso y se queda ahí: con un aviso flotante el dueño creía que no había hecho nada.
-    if(!/^[0-9A-Za-z]{6,12}$/.test(newPin.trim())){ showErr('msg.ownerPinFormat'); return; }
-    // Muda la cuenta igual que un cambio normal: quien olvidó su PIN lo
-    // recupera desde cualquier aparato donde ya hubiera entrado, y el nuevo
-    // le vale también en el resto.
-    const res = await changeOwnerAccessPin(newPin.trim());
-    if(!res.ok){ if(res.reason === 'moved'){ try{ localStorage.removeItem(OWNER_LOGIN_LS); }catch(e){} } showErr(res.reason === 'offline' ? 'access.pinChangeOffline' : res.reason === 'taken' ? 'access.pinTaken' : res.reason === 'moved' ? 'access.pinChangedElsewhere' : 'access.badCredentials'); return; }
-    showToast(t('access.passwordReset'));
-    enterAsOwner();
-    return;
-  }
-
+// ¿Vale este PIN? Devuelve {local:true} | {authKey} (cuenta comprobada en la nube), false, o {neutro} si no se ha podido saber.
+async function ownerComprobarPin(user, pin){
   // Camino rápido y sin internet: esta cuenta ya entró en este dispositivo.
   // ⚠️ Pero el PIN guardado aquí puede ser el ANTIGUO (25/11, el dueño: «al cambiar la contraseña sigue valiendo la antigua»): al cambiarlo en otro
   // aparato, este conserva su copia y la daba por buena para siempre. Con internet se comprueba que la cuenta sigue en la ruta de ese PIN; si ya no
   // está, el PIN cambió y se pide el nuevo. Sin internet (o si la nube tarda) NO se bloquea a nadie: un restaurante sin wifi tiene que poder abrir.
   if(await verifyOwnerLoginAsync(user, pin)){
-    ownerPinCortoAnotar(pin);
     const vigente = await ownerLoginSigueVigente(3000);
-    if(vigente === false){
-      try{ localStorage.removeItem(OWNER_LOGIN_LS); }catch(e){}
-      showErr('access.pinChangedElsewhere');
-      return;
-    }
-    if(vigente === null){
+    return vigente === false ? {neutro: 'cambiado'} : {local: true, vigente};
+  }
+  // Primera vez aquí (o PIN de la compra en un dispositivo donde ya se
+  // cambió por otro): hay que comprobar la cuenta contra la plataforma.
+  const btn = document.getElementById('acc-owner-btn');
+  if(btn){ btn.disabled = true; btn.textContent = t('gate.newLicenseChecking'); }
+  const authKey = ggOwnerAuthKey(user, pin);
+  let ok = null;
+  try{ ok = await verifyOwnerAccountOnPlatform(authKey); }
+  finally{ if(btn){ btn.disabled = false; btn.textContent = t('common.unlock'); } }
+  return ok === null ? {neutro: 'offline'} : ok ? {authKey} : false;
+}
+const PIN_CAMPO_PROPIETARIO = {campo: 'acc-owner-pin', boton: 'acc-owner-btn', persona: () => { const u = ggOwnerUser((document.getElementById('acc-owner-user') || {}).value); return u ? pinFrenoIdPropietario(u) : ''; }};
+async function confirmOwnerAccessInterno(){
+  const user = (document.getElementById('acc-owner-user')?.value || '').trim();
+  const pin = (document.getElementById('acc-owner-pin')?.value || '').trim();
+  const errEl = document.getElementById('acc-owner-error');
+  const showErr = key => { if(errEl){ errEl.textContent = t(key); errEl.style.display = 'block'; } else showToast(t(key)); };
+  if(!ggOwnerUser(user) || !pin){ showErr('access.ownerBadCredentials'); return; }
+  const r = await pinProbar({...PIN_CAMPO_PROPIETARIO, comprobar: p => ownerComprobarPin(user, p)});
+  if(r.frenado){ if(errEl) errEl.style.display = 'none'; return; }   // la cuenta atrás ya está debajo del PIN
+  if(r.neutro === 'cambiado'){
+    try{ localStorage.removeItem(OWNER_LOGIN_LS); }catch(e){}
+    showErr('access.pinChangedElsewhere');
+    return;
+  }
+  if(r.neutro){
+    showErr('access.licenseOffline');
+    // Línea de diagnóstico (30/11): sin ella, «falta de conexión» no dice si falló el SDK de Firebase, el service worker o la red.
+    try{
+      const diag = ' [sdk:' + (typeof firebase === 'undefined' ? 'NO' : 'sí') + ' · sw:' + ((navigator.serviceWorker && navigator.serviceWorker.controller) ? 'sí' : 'no') + ' · red:' + (navigator.onLine ? 'sí' : 'NO') + ' · v:' + (typeof GG_BUILD !== 'undefined' ? GG_BUILD : '?') + (window.__ggPlatErr ? ' · err:' + String(window.__ggPlatErr).slice(0, 70) : '') + ']';
+      if(errEl) errEl.textContent += diag;
+    }catch(e){}
+    return;
+  }
+  if(!r.ok){ if(!r.ocupado) showErr('access.ownerBadCredentials'); return; }
+
+  if(r.dato.local){
+    ownerPinCortoAnotar(pin);
+    if(r.dato.vigente === null){
       // No se pudo comprobar la cuenta (sin internet): pasados 7 días sin comprobarla no se entra salvo emergencia de 24 h; desde el día 5 se avisa.
       const est = ownerConexionEstado(), tx = ownerConexionTextos();
       if(est.estado === 'caducado'){
@@ -584,24 +592,10 @@ async function confirmOwnerAccessInterno(){
     return;
   }
 
-  // Primera vez aquí (o PIN de la compra en un dispositivo donde ya se
-  // cambió por otro): hay que comprobar la cuenta contra la plataforma.
-  const btn = document.getElementById('acc-owner-btn');
-  if(btn){ btn.disabled = true; btn.textContent = t('gate.newLicenseChecking'); }
-  const authKey = ggOwnerAuthKey(user, pin);
-  const ok = await verifyOwnerAccountOnPlatform(authKey);
-  if(btn){ btn.disabled = false; btn.textContent = t('common.unlock'); }
-  if(ok === null){
-    showErr('access.licenseOffline');
-    // Línea de diagnóstico (30/11): sin ella, «falta de conexión» no dice si falló el SDK de Firebase, el service worker o la red.
-    try{
-      const diag = ' [sdk:' + (typeof firebase === 'undefined' ? 'NO' : 'sí') + ' · sw:' + ((navigator.serviceWorker && navigator.serviceWorker.controller) ? 'sí' : 'no') + ' · red:' + (navigator.onLine ? 'sí' : 'NO') + ' · v:' + (typeof GG_BUILD !== 'undefined' ? GG_BUILD : '?') + (window.__ggPlatErr ? ' · err:' + String(window.__ggPlatErr).slice(0, 70) : '') + ']';
-      if(errEl) errEl.textContent += diag;
-    }catch(e){}
-    return;
-  }
-  if(!ok){ showErr('access.badCredentials'); return; }
+  const authKey = r.dato.authKey, previo = getOwnerLogin();
   setOwnerLogin(user, authKey, pin);
+  // Este aparato conocía la MISMA cuenta con otro PIN (GastroGoan le acaba de dar uno nuevo): lo que solo tuviera la anterior pasa a esta y la anterior se cierra.
+  if(previo && previo.authKey && previo.authKey !== authKey && previo.user === ggOwnerUser(user)) ownerAbsorberCuentaAnterior(previo.authKey, authKey).catch(e => console.error('cuenta anterior', e));
   ownerMarcarVerificado();   // la cuenta se acaba de validar contra la plataforma
   await marcarPinYaCambiadoSiLaCuentaLoDice(authKey);   // antes de decidir si se ofrece cambiar el PIN
   initCloud();
@@ -622,10 +616,13 @@ async function ggPlataforma(){
   return app || null;
 }
 // Manda el enlace. `pendiente` dice qué hay que completar al volver: {accion:'recuperar'|'vincular', authKey?, user?}.
+// ⚠️ El plan gratuito de Firebase deja mandar MUY pocos enlaces al día para todos los clientes juntos: aquí no se manda ninguno «por si acaso».
 async function ggEnviarEnlaceEmail(email, pendiente){
   const app = await ggPlataforma();
   if(!app) return {ok: false, reason: 'offline'};
-  const url = location.origin + location.pathname + '?acceso=email';
+  // Al VINCULAR, la dirección lleva la cuenta y el email (igual que la del generador): el correo se suele abrir en el móvil y el aviso nació en la tablet.
+  const vinc = pendiente && pendiente.accion === 'vincular' && pendiente.authKey;
+  const url = location.origin + location.pathname + '?acceso=email' + (vinc ? '&vincular=' + encodeURIComponent(pendiente.authKey) + '&email=' + encodeURIComponent(email) : '');
   try{
     await app.auth().sendSignInLinkToEmail(email, {url: url, handleCodeInApp: true});
     ggEmailPendienteSet(Object.assign({email: email}, pendiente));
@@ -635,18 +632,152 @@ async function ggEnviarEnlaceEmail(email, pendiente){
     return {ok: false, reason: (e && e.code) || 'error'};
   }
 }
+// Qué decir cuando el enlace no ha salido. Los dos casos que no dependen del cliente (cupo del día agotado, acceso por email apagado) le dan la salida, no un «inténtalo otra vez».
+function ggEnlaceNoEnviado(reason){
+  if(/quota|too-many-requests/.test(reason)){ ownerSinSalidaAyuda('cupo'); return; }
+  if(/operation-not-allowed|unauthorized-continue-uri|admin-restricted/.test(reason)){ ownerSinSalidaAyuda('apagado'); return; }
+  showToast(reason === 'offline' ? t('access.linkOffline') : /invalid-email|missing-email/.test(reason) ? t('access.emailBad') : t('access.linkBad'), 5000);
+}
+
+/* ===== ¿Tiene email esta cuenta? (25/12) =====
+   Sin código maestro, el email es la única forma de recuperar el PIN sin ayuda. La app lo comprueba en la nube (`ownerLinked/{authKey}`), lo recuerda en el
+   aparato y, mientras falte, lo dice en la campana, en el selector de negocio y en Mi Negocio. Nunca bloquea.
+   Estados: 'vinculado' · 'sin' · 'reconfirmar' (lo tenía, pero se cambió el PIN y la nube no dejó que el email siguiera a la cuenta). null = no se sabe. */
+const OWNER_EMAIL_LS = 'gastrogoan_owner_email_estado';
+function ownerEmailEstado(){
+  try{ const l = getOwnerLogin(), e = JSON.parse(localStorage.getItem(OWNER_EMAIL_LS) || 'null'); return (l && e && e.authKey === l.authKey) ? e.estado : null; }catch(e){ return null; }
+}
+function ownerEmailFalta(){ const e = ownerEmailEstado(); return e === 'sin' || e === 'reconfirmar'; }
+function ownerEmailAnotar(authKey, estado){
+  const antes = ownerEmailEstado();
+  try{ localStorage.setItem(OWNER_EMAIL_LS, JSON.stringify({authKey, estado, ts: Date.now()})); }catch(e){}
+  if(antes !== estado){
+    try{ if(typeof avisosPintar === 'function') avisosPintar(); }catch(e){}
+    try{ const f = document.getElementById('mn-email-fila'); if(f) f.innerHTML = ownerEmailFilaHtml(); }catch(e){}
+    try{ const bs = document.getElementById('business-select-screen'), m = document.getElementById('modal-overlay'); if(bs && !bs.classList.contains('hide') && bs.innerHTML && !(m && m.classList.contains('active'))) showBusinessSelectScreen(); }catch(e){}
+  }
+}
+async function ownerEmailComprobar(authKey){
+  try{
+    const app = await ggPlataforma(); if(!app) return null;
+    const l = await withTimeout(app.database().ref('gastrogoan/ownerLinked/' + authKey).once('value'), 8000);
+    if(!l) return null;
+    const login = getOwnerLogin(); if(!login || login.authKey !== authKey) return null;
+    if(snapExiste(l)) ownerEmailAnotar(authKey, 'vinculado');
+    else if(ownerEmailEstado() !== 'reconfirmar') ownerEmailAnotar(authKey, 'sin');
+    return ownerEmailEstado();
+  }catch(e){ return null; }
+}
+function ownerEmailAvisoTexto(){
+  return ownerEmailEstado() === 'reconfirmar'
+    ? gl({es:'Cambiaste el PIN: confirma otra vez tu email para poder recuperarlo', ca:'Has canviat el PIN: torna a confirmar el teu email per poder recuperar-lo', en:'You changed your PIN: confirm your email again so you can recover it'})
+    : gl({es:'Tu cuenta no tiene email: si olvidas el PIN no podrás recuperarlo tú solo. Añádelo', ca:'El teu compte no té email: si oblides el PIN no el podràs recuperar tu sol. Afegeix-lo', en:'Your account has no email: if you forget your PIN you will not be able to recover it yourself. Add it'});
+}
+// Fila de Mi Negocio: siempre a la vista, puesto o no.
+function ownerEmailFilaHtml(){
+  const e = ownerEmailEstado(), falta = ownerEmailFalta();
+  const txt = e === 'vinculado' ? gl({es:'Email de recuperación puesto. Si olvidas tu PIN de propietario, toca «¿Olvidaste tu PIN?» en la entrada.', ca:'Email de recuperació posat. Si oblides el teu PIN de propietari, toca «Has oblidat el teu PIN?» a l\'entrada.', en:'Recovery email set. If you forget your owner PIN, tap “Forgot your PIN?” on the sign-in screen.'})
+    : falta ? ownerEmailAvisoTexto() + '.'
+    : gl({es:'No se ha podido comprobar si tu cuenta tiene email de recuperación (hace falta internet).', ca:'No s\'ha pogut comprovar si el teu compte té email de recuperació (cal internet).', en:'Could not check whether your account has a recovery email (internet needed).'});
+  return `<p style="font-size:13px;line-height:1.5;margin:0 0 ${falta ? 10 : 0}px;color:${falta ? 'var(--amber-d, #8A5A00)' : 'var(--muted)'}"><i class="ti ${e === 'vinculado' ? 'ti-mail-check' : 'ti-mail-exclamation'}" aria-hidden="true"></i> ${escapeHtml(txt)}</p>${falta ? `<button type="button" class="btn btn-sm" onclick="ggVincularEmail()"><i class="ti ti-mail-plus"></i> ${escapeHtml(gl({es:'Añadir mi email', ca:'Afegir el meu email', en:'Add my email'}))}</button>` : ''}`;
+}
+/* Al cambiar el PIN la cuenta se muda de ruta y el email seguía apuntando a la vieja: recuperar por email llevaba a un callejón sin salida (25/12, visto en el
+   emulador). El puntero `ownerByUid/{uid}` solo lo puede mover quien abrió el correo… o, con la regla propuesta (reglas/propuesta-plataforma-email.json), quien
+   demuestra que la cuenta nueva viene de esa. Si la nube no deja, se apunta 'reconfirmar' y se le vuelve a pedir el email. Nunca hace fallar el cambio de PIN. */
+async function ggEmailSeguirMudanza(app, deKey, aKey){
+  try{
+    const db = app.database();
+    const l = await withTimeout(db.ref('gastrogoan/ownerLinked/' + deKey).once('value'), 8000);
+    if(!l) return;                                        // no se sabe: se comprobará al entrar
+    if(!snapExiste(l)){ ownerEmailAnotar(aKey, 'sin'); return; }
+    const uid = l.val();
+    let movido = false;
+    try{ movido = (await withTimeout(db.ref('gastrogoan/ownerByUid/' + uid).set(aKey).then(() => true), 8000)) === true; }catch(e){ movido = false; }
+    if(movido){ try{ await withTimeout(db.ref('gastrogoan/ownerLinked/' + aKey).set(uid), 8000); }catch(e){} }
+    ownerEmailAnotar(aKey, movido ? 'vinculado' : 'reconfirmar');
+  }catch(e){ console.error('El email no pudo seguir a la cuenta', e); }
+}
+/* Dos rutas de la MISMA cuenta (GastroGoan dio un PIN nuevo porque el dueño olvidó el suyo): los negocios que solo estén en la anterior pasan a la nueva y la
+   anterior se borra, así el PIN olvidado deja de valer en todas partes. Solo si las dos existen y son del mismo usuario; si algo falla, no se borra nada. */
+async function ownerAbsorberCuentaAnterior(deKey, aKey){
+  if(!deKey || !aKey || deKey === aKey) return false;
+  const app = await ggPlataforma(); if(!app) return false;
+  const db = app.database(), ruta = k => 'gastrogoan/ownerAuth/' + k;
+  const vieja = await withTimeout(db.ref(ruta(deKey)).once('value'), 10000), nueva = await withTimeout(db.ref(ruta(aKey)).once('value'), 10000);
+  if(!vieja || !nueva || !snapExiste(vieja) || !snapExiste(nueva)) return false;
+  const v = vieja.val(), n = nueva.val();
+  if(!v.user || v.user !== n.user) return false;
+  const ya = n.businesses || {};   // lo que la nueva ya sepa (también sus lápidas) manda
+  for(const [tId, info] of Object.entries(v.businesses || {})){
+    if(!info || !info.code || ya[tId]) continue;
+    if((await withTimeout(db.ref(ruta(aKey) + '/businesses/' + tId).set(info).then(() => true), 10000)) !== true) return false;
+  }
+  ownerListOutboxMudar(deKey, aKey);
+  let borrada = false;
+  try{ borrada = (await withTimeout(db.ref(ruta(deKey)).remove().then(() => true), 10000)) === true; }catch(e){}
+  if(!borrada){ try{ const l = JSON.parse(localStorage.getItem(OWNER_OLD_AUTHKEYS_LS) || '[]'); if(Array.isArray(l) && !l.includes(deKey)){ l.push(deKey); localStorage.setItem(OWNER_OLD_AUTHKEYS_LS, JSON.stringify(l)); } }catch(e){} }
+  syncOwnerBusinessList();
+  return true;
+}
+/* No hay forma de recuperar el PIN por email: se dice por qué y qué hacer. GastroGoan emite un PIN nuevo desde su panel con los mismos negocios. */
+function ownerSinSalidaAyuda(motivo){
+  const user = ggOwnerUser((document.getElementById('acc-owner-user') || {}).value || '') || (getOwnerLogin() || {}).user || '';
+  const porque = {
+    sinEmail: gl({es:'Tu cuenta no tiene ningún email vinculado, así que no hay a dónde mandarte el enlace.', ca:'El teu compte no té cap email vinculat, així que no hi ha on enviar-te l\'enllaç.', en:'Your account has no linked email, so there is nowhere to send you the link.'}),
+    noVinculado: gl({es:'Ese email no está vinculado a ninguna cuenta. Si tienes otro, prueba con él desde «¿Olvidaste tu PIN?».', ca:'Aquest email no està vinculat a cap compte. Si en tens un altre, prova-ho amb ell des de «Has oblidat el teu PIN?».', en:'That email is not linked to any account. If you have another one, try it from “Forgot your PIN?”.'}),
+    mudada: gl({es:'Cambiaste el PIN después de vincular este email y no lo volviste a confirmar, así que ya no lleva a tu cuenta. Pedir otro enlace no lo arregla.', ca:'Vas canviar el PIN després de vincular aquest email i no el vas tornar a confirmar, així que ja no porta al teu compte. Demanar un altre enllaç no ho arregla.', en:'You changed your PIN after linking this email and did not confirm it again, so it no longer leads to your account. Asking for another link will not fix it.'}),
+    cupo: gl({es:'Hoy ya no se pueden enviar más correos desde GastroGoan (hay un tope diario). Puedes volver a intentarlo mañana, o pedirnos el PIN ahora.', ca:'Avui ja no es poden enviar més correus des de GastroGoan (hi ha un límit diari). Pots tornar-ho a provar demà, o demanar-nos el PIN ara.', en:'No more emails can be sent from GastroGoan today (there is a daily limit). You can try again tomorrow, or ask us for the PIN now.'}),
+    apagado: gl({es:'Ahora mismo no podemos enviar el correo de recuperación.', ca:'Ara mateix no podem enviar el correu de recuperació.', en:'We cannot send the recovery email right now.'})
+  }[motivo] || '';
+  const asunto = encodeURIComponent(gl({es:'He olvidado mi PIN de propietario', ca:'He oblidat el meu PIN de propietari', en:'I forgot my owner PIN'}));
+  const cuerpo = encodeURIComponent(gl({es:'Hola,\n\nNo recuerdo mi PIN de GastroGoan y necesito uno nuevo.\nMi usuario: ', ca:'Hola,\n\nNo recordo el meu PIN de GastroGoan i en necessito un de nou.\nEl meu usuari: ', en:'Hello,\n\nI cannot remember my GastroGoan PIN and I need a new one.\nMy username: '}) + user);
+  openModal(`
+    <div class="modal-header">
+      <h3><i class="ti ti-lifebuoy"></i> ${escapeHtml(gl({es:'Te damos un PIN nuevo', ca:'Et donem un PIN nou', en:'We will give you a new PIN'}))}</h3>
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+    </div>
+    <p style="font-size:14px;line-height:1.55;margin-bottom:10px">${escapeHtml(porque)}</p>
+    <p style="font-size:14px;line-height:1.55;margin-bottom:10px">${escapeHtml(gl({es:'Escríbenos desde el email o el teléfono con el que compraste y dinos tu usuario. Comprobamos que eres tú y GastroGoan te da un PIN nuevo: tus negocios y tus datos siguen igual.', ca:'Escriu-nos des de l\'email o el telèfon amb què vas comprar i digue\'ns el teu usuari. Comprovem que ets tu i GastroGoan et dona un PIN nou: els teus negocis i les teves dades continuen igual.', en:'Write to us from the email or phone you bought with and tell us your username. We check it is you and GastroGoan gives you a new PIN: your businesses and data stay the same.'}))}</p>
+    <p style="font-size:13px;line-height:1.5;color:var(--muted);margin-bottom:6px">${escapeHtml(gl({es:'Si algún aparato tuyo sigue con la sesión abierta, no la cierres: puedes seguir trabajando con él.', ca:'Si algun aparell teu continua amb la sessió oberta, no la tanquis: hi pots continuar treballant.', en:'If one of your devices is still signed in, do not sign out: you can keep working on it.'}))}</p>
+    <p style="font-size:14px;margin:10px 0 0;user-select:all"><strong>gastrogoan@gmail.com</strong></p>
+    <div class="modal-footer">
+      <button type="button" class="btn" onclick="closeModal()">${t('common.close')}</button>
+      <a class="btn btn-primary" id="acc-pedir-pin" href="mailto:gastrogoan@gmail.com?subject=${asunto}&body=${cuerpo}"><i class="ti ti-mail"></i> ${escapeHtml(gl({es:'Escribir a GastroGoan', ca:'Escriure a GastroGoan', en:'Write to GastroGoan'}))}</a>
+    </div>`);
+}
 // Botón «¿Olvidaste tu PIN?»: pide el email de la cuenta y manda el enlace.
 async function ownerOlvidePin(){
   const user = ggOwnerUser((document.getElementById('acc-owner-user') || {}).value || '');
   if(!user){ showToast(t('access.forgotPinNeedUser')); return; }
+  // En un aparato que conoce la cuenta se sabe ANTES si hay email: si no lo hay, se dice ya, sin gastar un correo ni hacerle esperar uno que no sirve.
+  const login = getOwnerLogin();
+  if(login && login.user === user && login.authKey){
+    const e = await ownerEmailComprobar(login.authKey);
+    if(e === 'sin'){ ownerSinSalidaAyuda('sinEmail'); return; }
+    if(e === 'reconfirmar'){ ownerSinSalidaAyuda('mudada'); return; }
+  }
   const email = await promptText(t('access.forgotPinAsk'), '', {title: t('access.forgotPinTitle'), icon: 'ti-mail'});
   if(!email || !email.trim()) return;
   const r = await ggEnviarEnlaceEmail(email.trim(), {accion: 'recuperar', user: user});
-  showToast(r.ok ? t('access.linkSent') : (r.reason === 'offline' ? t('access.linkOffline') : t('access.linkBad')));
+  if(r.ok) showToast(t('access.linkSent'), 5000); else ggEnlaceNoEnviado(r.reason);
 }
 // Al volver del enlace: completa lo que quedó pendiente (recuperar el PIN o vincular el email a una cuenta antigua).
+// ⚠️ La llama el arranque (js/app.js) DESPUÉS de pintar la pantalla de entrada. Con un temporizador suyo, en un móvil lento la entrada se pintaba más tarde
+// y cerraba la ventana del PIN nuevo: el enlace ya estaba gastado y no quedaba nada en pantalla (25/12).
 async function ggEmailAlVolver(){
   if(typeof location === 'undefined' || location.search.indexOf('acceso=email') < 0) return;
+  try{ await ggEmailAlVolverInterno(); }
+  catch(e){ console.error('Acceso por email', e); showToast(e && e.message === 'sin-respuesta' ? t('access.linkOffline') : t('access.linkBad') + ' (' + ((e && e.code) || 'sin código') + ')', 5000); }
+}
+// Lectura de la plataforma con límite. Entre una pregunta y otra pueden pasar minutos y la conexión se suelta a los 30 s (soltarPlataforma): se vuelve a pedir en cada
+// lectura; sin esto la respuesta no llegaba nunca y la pantalla se quedaba en blanco.
+async function ggPlataformaLeer(ruta){
+  const app = await ggPlataforma();
+  const snap = app ? await withTimeout(app.database().ref('gastrogoan/' + ruta).once('value'), 15000) : null;
+  if(!snap) throw new Error('sin-respuesta');
+  return snap;
+}
+async function ggEmailAlVolverInterno(){
   // Se guarda el enlace y se limpia la barra YA: si no, cada recarga volvía a preguntar por el email con la dirección del enlace puesta.
   const href = location.href;
   // El enlace que manda el panel de GastroGoan trae la clave de la cuenta en la URL (`vincular`) y el email (`email`).
@@ -657,7 +788,7 @@ async function ggEmailAlVolver(){
   if(urlVincular && !/^[A-Za-z0-9]{16,40}$/.test(urlVincular)) urlVincular = '';
   try{ history.replaceState(null, '', location.pathname); }catch(e){}
   const app = await ggPlataforma();
-  if(!app) { showToast(t('access.linkOffline')); return; }
+  if(!app) { showToast(t('access.linkOffline'), 5000); return; }
   const auth = app.auth();
   if(!auth.isSignInWithEmailLink(href)) return;
   const pend = urlVincular ? {accion: 'vincular', authKey: urlVincular, email: urlEmail} : (ggEmailPendiente() || {});
@@ -673,66 +804,128 @@ async function ggEmailAlVolver(){
     catch(e){
       console.error('Enlace no válido', e);
       const c = (e && e.code) || '';
-      if(c === 'auth/invalid-action-code' || c === 'auth/expired-action-code'){ showToast(t('access.linkExpired')); ggEmailPendienteSet(null); return; }
-      if(c === 'auth/invalid-email' || c === 'auth/missing-email'){ showToast(t('access.linkEmailMismatch')); email = ''; continue; }
+      if(c === 'auth/invalid-action-code' || c === 'auth/expired-action-code'){ showToast(t('access.linkExpired'), 5000); ggEmailPendienteSet(null); return; }
+      if(c === 'auth/invalid-email' || c === 'auth/missing-email'){ showToast(t('access.linkEmailMismatch'), 4000); email = ''; continue; }
       // Diagnóstico: el código de Firebase se muestra junto al aviso para poder leerlo en una tablet, sin consola.
-      showToast(t('access.linkBad') + ' (' + (c || 'sin código') + ')'); ggEmailPendienteSet(null); return;
+      showToast(t('access.linkBad') + ' (' + (c || 'sin código') + ')', 5000); ggEmailPendienteSet(null); return;
     }
     if(intento === 2) return;
   }
   if(!auth.currentUser) return;
   ggEmailPendienteSet(null);
   const uid = auth.currentUser.uid;
-  if(pend.accion === 'vincular' && pend.authKey){
-    // Cuenta antigua: se liga este email a ella (una sola vez; si ya estaba ligada a otro email, no se pisa).
-    try{
-      // Una clave que ya no existe (la cuenta se mudó al cambiar el PIN en otro aparato) no se liga:
-      // quedaría huérfana y la recuperación por email nunca la encontraría. Se pide un enlace nuevo.
-      const cuenta = await app.database().ref('gastrogoan/ownerAuth/' + pend.authKey).once('value');
-      if(!cuenta.exists()){ showToast(t('access.linkStale')); return; }
-      const link = await app.database().ref('gastrogoan/ownerLinked/' + pend.authKey).once('value');
-      if(link.exists() && link.val() !== uid){ showToast(t('access.linkAlreadyLinked')); return; }
-      // Si ya estaba ligada a ESTE email (abrió el enlace dos veces), no se reescribe: solo se confirma.
-      if(!link.exists()) await app.database().ref('gastrogoan/ownerLinked/' + pend.authKey).set(uid);
-      await app.database().ref('gastrogoan/ownerByUid/' + uid).set(pend.authKey);
-      showToast(t('access.linkDone'));
-    }catch(e){ console.error(e); showToast(t('access.linkBad') + ' (' + ((e && (e.code || e.message)) || 'sin código') + ')'); }
-    return;
-  }
+  if(pend.accion === 'vincular' && pend.authKey){ await ggVincularConUid(app, uid, pend.authKey); return; }
   // Recuperar: el email tiene que estar ligado a una cuenta.
   let oldKey = null;
-  try{ const v = await app.database().ref('gastrogoan/ownerByUid/' + uid).once('value'); oldKey = v.val(); }catch(e){}
-  if(!oldKey){ showToast(t('access.linkNotLinked')); return; }
-  const pin = await promptText(t('access.newPinPrompt'), '', {title: t('access.newPinPrompt'), icon: 'ti-lock'});
-  if(!pin || !pin.trim()) return;
-  if(!/^[0-9A-Za-z]{6,12}$/.test(pin.trim())){ showToast(t('msg.ownerPinFormat')); return; }
-  // Mismo cambio que «Cambiar contraseña»: muda la cuenta a la ruta del PIN nuevo (con sus negocios) y borra la antigua.
-  const oldNode = await app.database().ref('gastrogoan/ownerAuth/' + oldKey).once('value');
-  const user = oldNode.exists() && oldNode.val().user ? oldNode.val().user : (pend.user || '');
-  if(!user){ showToast(t('access.linkBad')); return; }
-  // 16/12: se muda la cuenta indicando de dónde viene, sin pisar antes la entrada guardada en este aparato (si fallaba, se quedaba un PIN vacío).
-  const res = await changeOwnerAccessPin(pin.trim(), {user: user, authKey: oldKey});
-  if(!res.ok){ showToast(res.reason === 'taken' ? t('access.pinTaken') : res.reason === 'moved' ? t('access.linkStale') : t('access.pinChangeOffline')); return; }
+  try{ oldKey = (await ggPlataformaLeer('ownerByUid/' + uid)).val(); }catch(e){ if(e && e.message === 'sin-respuesta') throw e; }
+  if(!oldKey){ ownerSinSalidaAyuda('noVinculado'); return; }
+  // Se comprueba que la cuenta sigue ahí ANTES de pedir un PIN nuevo: antes se pedía, se tecleaba, y luego «este enlace ya no sirve» (25/12).
+  const oldNode = await ggPlataformaLeer('ownerAuth/' + oldKey);
+  if(!oldNode.exists()){ ownerSinSalidaAyuda('mudada'); return; }
+  const user = oldNode.val().user || pend.user || '';
+  if(!user){ showToast(t('access.linkBad'), 5000); return; }
+  // Un PIN que no vale se vuelve a preguntar aquí mismo: el enlace ya está gastado, y salir obligaba a pedir otro correo.
+  let res = null, aviso = '';
+  while(!res){
+    const pin = await promptText((aviso ? aviso + ' ' : '') + t('access.newPinForAccount').replace('${user}', user), '', {title: t('access.newPinTitle'), icon: 'ti-lock'});
+    if(!pin || !pin.trim()) return;
+    if(!/^[0-9A-Za-z]{6,12}$/.test(pin.trim())){ aviso = t('msg.ownerPinFormat') + '.'; continue; }
+    // Mismo cambio que «Cambiar contraseña»: muda la cuenta a la ruta del PIN nuevo (con sus negocios) y borra la antigua.
+    // 16/12: se muda la cuenta indicando de dónde viene, sin pisar antes la entrada guardada en este aparato (si fallaba, se quedaba un PIN vacío).
+    const r = await changeOwnerAccessPin(pin.trim(), {user: user, authKey: oldKey});
+    if(r.ok) res = r;
+    else if(r.reason === 'taken') aviso = t('access.pinTaken');
+    else if(r.reason === 'moved'){ ownerSinSalidaAyuda('mudada'); return; }
+    else aviso = t('access.pinChangeOffline');
+  }
   try{
     const nuevaKey = getOwnerLogin().authKey;
     await app.database().ref('gastrogoan/ownerByUid/' + uid).set(nuevaKey);
-    await app.database().ref('gastrogoan/ownerLinked/' + nuevaKey).set(uid);
+    // Con «el mismo PIN de siempre» la cuenta no se muda y ya está ligada: reescribirlo lo rechazarían las reglas.
+    if(nuevaKey !== oldKey) await app.database().ref('gastrogoan/ownerLinked/' + nuevaKey).set(uid);
+    ownerEmailAnotar(nuevaKey, 'vinculado');
   }catch(e){ console.error(e); }
+  try{ pinFrenoOlvidar('owner:' + ggOwnerUser(user)); }catch(e){}
   showToast(t('access.passwordReset'));
   enterAsOwner();
 }
-// Cuenta antigua sin email: se pide una vez, sin bloquear la entrada.
+// Liga un email (ya comprobado: abrió el enlace) a una cuenta. Una sola vez por cuenta; si ya estaba ligada a otro email, no se pisa.
+async function ggVincularConUid(app, uid, authKey){
+  const db = app.database();
+  try{
+    // Una clave que ya no existe (la cuenta se mudó al cambiar el PIN en otro aparato) no se liga:
+    // quedaría huérfana y la recuperación por email nunca la encontraría. Se pide un enlace nuevo.
+    const cuenta = await ggPlataformaLeer('ownerAuth/' + authKey);
+    if(!cuenta.exists()){ showToast(t('access.linkStale'), 5000); return; }
+    const link = await ggPlataformaLeer('ownerLinked/' + authKey);
+    if(link.exists() && link.val() !== uid){ showToast(t('access.linkAlreadyLinked'), 5000); return; }
+    // Un email lleva a UNA cuenta. Si ya es el de otra que sigue viva, ligarlo aquí dejaría a esa otra sin recuperación, sin avisar.
+    const antes = (await db.ref('gastrogoan/ownerByUid/' + uid).once('value')).val();
+    let anterior = null;
+    if(antes && antes !== authKey){
+      const a = await db.ref('gastrogoan/ownerAuth/' + antes).once('value');
+      if(a.exists() && a.val().user !== cuenta.val().user){ await alertModal(t('access.linkOtherAccount').replace('${user}', a.val().user || '?'), {title: t('access.linkOfferTitle'), icon: 'ti-mail-exclamation'}); return; }
+      if(a.exists()) anterior = antes;
+    }
+    // Si ya estaba ligada a ESTE email (abrió el enlace dos veces), no se reescribe: solo se confirma.
+    if(!link.exists()) await db.ref('gastrogoan/ownerLinked/' + authKey).set(uid);
+    await db.ref('gastrogoan/ownerByUid/' + uid).set(authKey);
+    // El mismo dueño, con un PIN nuevo de GastroGoan: la ruta de antes se cierra (acaba de demostrar que las dos son suyas).
+    if(anterior) ownerAbsorberCuentaAnterior(anterior, authKey).catch(e => console.error('cuenta anterior', e));
+    if((getOwnerLogin() || {}).authKey === authKey) ownerEmailAnotar(authKey, 'vinculado');
+    showToast(t('access.linkDone'), 5000);
+  }catch(e){ console.error(e); showToast(e && e.message === 'sin-respuesta' ? t('access.linkOffline') : t('access.linkBad') + ' (' + ((e && (e.code || e.message)) || 'sin código') + ')', 5000); }
+}
+// Al entrar con el PIN recién tecleado: si la cuenta no tiene email se pide una vez por sesión, sin bloquear. Si hay otra ventana abierta no se pisa: queda la campana.
 async function ggOfrecerVincularEmail(authKey){
-  try{ if(sessionStorage.getItem('gg_email_preguntado') === authKey) return; sessionStorage.setItem('gg_email_preguntado', authKey); }catch(e){}
-  const app = await ggPlataforma();
-  if(!app) return;
-  try{ const l = await app.database().ref('gastrogoan/ownerLinked/' + authKey).once('value'); if(l.exists()) return; }catch(e){ return; }
-  const email = await promptText(t('access.linkOfferEmail'), '', {title: t('access.linkOfferTitle'), icon: 'ti-mail'});
+  const estado = await ownerEmailComprobar(authKey);
+  if(estado !== 'sin' && estado !== 'reconfirmar') return;
+  try{ if(sessionStorage.getItem('gg_email_preguntado') === authKey) return; }catch(e){}
+  const m = document.getElementById('modal-overlay'); if(m && m.classList.contains('active')) return;
+  try{ sessionStorage.setItem('gg_email_preguntado', authKey); }catch(e){}
+  const email = await promptText(estado === 'reconfirmar' ? t('access.linkReofferEmail') : t('access.linkOfferEmail'), '', {title: t('access.linkOfferTitle'), icon: 'ti-mail'});
   if(!email || !email.trim()) return;
   const r = await ggEnviarEnlaceEmail(email.trim(), {accion: 'vincular', authKey: authKey});
-  showToast(r.ok ? t('access.linkSent') : t('access.linkBad'));
+  if(r.ok) showToast(t('access.linkSent'), 5000); else ggEnlaceNoEnviado(r.reason);
 }
-if(typeof location !== 'undefined' && location.search.indexOf('acceso=email') >= 0){ setTimeout(() => { try{ ggEmailAlVolver(); }catch(e){ console.error(e); } }, 2500); }
+/* Desde la campana, el selector o Mi Negocio. Pide el PIN de propietario: quien vincula un email puede recuperar la cuenta con él, y la tablet con la sesión
+   abierta la toca todo el equipo. */
+async function ggVincularEmail(){
+  const login = getOwnerLogin();
+  if(!login || !login.authKey || !isOwnerSession()){ showToast(gl({es:'Para vincular tu email, entra con tu usuario y tu PIN de propietario.', ca:'Per vincular el teu email, entra amb el teu usuari i el teu PIN de propietari.', en:'To link your email, sign in with your owner username and PIN.'}), 5000); return; }
+  showToast(gl({es:'Comprobando tu cuenta…', ca:'Comprovant el teu compte…', en:'Checking your account…'}), 2500);   // la nube puede tardar: el toque no se queda mudo
+  const estado = await ownerEmailComprobar(login.authKey);
+  if(estado === 'vinculado'){ showToast(gl({es:'Tu cuenta ya tiene un email de recuperación.', ca:'El teu compte ja té un email de recuperació.', en:'Your account already has a recovery email.'}), 4000); return; }
+  if(!estado){ showToast(t('access.linkOffline'), 5000); return; }
+  openModal(`
+    <div class="modal-header">
+      <h3><i class="ti ti-mail-plus"></i> ${escapeHtml(t('access.linkOfferTitle'))}</h3>
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+    </div>
+    <p style="font-size:13px;line-height:1.5;color:var(--muted);margin-bottom:12px">${escapeHtml(estado === 'reconfirmar' ? t('access.linkReofferEmail') : t('access.linkOfferEmail'))}</p>
+    <div class="field"><label for="vinc-email">${escapeHtml(gl({es:'Tu email', ca:'El teu email', en:'Your email'}))}</label><input type="email" id="vinc-email" autocomplete="email" inputmode="email"></div>
+    <div class="field"><label for="vinc-pin">${escapeHtml(gl({es:'Tu PIN de propietario', ca:'El teu PIN de propietari', en:'Your owner PIN'}))}</label><input type="password" id="vinc-pin" autocomplete="current-password" style="letter-spacing:4px;font-size:18px;text-align:center" onkeydown="if(event.key==='Enter')ggVincularEmailEnviar()"></div>
+    <div class="modal-footer">
+      <button type="button" class="btn" onclick="closeModal()">${t('common.cancel')}</button>
+      <button type="button" class="btn btn-primary" id="vinc-btn" onclick="ggVincularEmailEnviar()">${escapeHtml(gl({es:'Enviarme el enlace', ca:'Envia\'m l\'enllaç', en:'Send me the link'}))}</button>
+    </div>`);
+  pinFrenoVigilar(pinCampoCuentaAbierta('vinc-pin', 'vinc-btn'));
+  setTimeout(() => document.getElementById('vinc-email')?.focus(), 50);
+}
+async function ggVincularEmailEnviar(){
+  const email = (document.getElementById('vinc-email')?.value || '').trim(), pin = (document.getElementById('vinc-pin')?.value || '').trim();
+  const btn = document.getElementById('vinc-btn'), login = getOwnerLogin();
+  if(!login || (btn && btn.disabled)) return;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ showToast(t('access.emailBad'), 4000); return; }
+  if(btn) btn.disabled = true;
+  try{
+    const p = await pinProbar({...pinCampoCuentaAbierta('vinc-pin', ''), comprobar: x => verifyOwnerLoginAsync(login.user, x)});
+    if(!p.ok){ if(!p.frenado && !p.ocupado) showToast(gl({es:'El PIN no es correcto.', ca:'El PIN no és correcte.', en:'The PIN is not correct.'}), 4000); return; }
+    const r = await ggEnviarEnlaceEmail(email, {accion: 'vincular', authKey: login.authKey});
+    if(!r.ok){ ggEnlaceNoEnviado(r.reason); return; }
+    closeModal(); showToast(t('access.linkSent'), 5000);
+  }finally{ if(btn) btn.disabled = false; const c = pinCampoCuentaAbierta('vinc-pin', 'vinc-btn'); if(pinFrenoEspera(c.persona())) pinFrenoVigilar(c); }
+}
 
 const OWNER_OLD_AUTHKEYS_LS = 'gastrogoan_owner_old_authkeys';   // rutas de cuenta antiguas que aún hay que borrar de la nube
 async function limpiarCuentasAntiguasPendientes(){
@@ -772,7 +965,7 @@ async function ownerLoginSigueVigente(ms){
 /* Al abrir la app con la sesión de propietario ya iniciada: si la contraseña se cambió en otro aparato, esta sesión deja de valer y se vuelve a la
    pantalla de acceso (con el aviso). Sin internet no hace nada. */
 async function comprobarVigenciaDelAcceso(){
-  try{ const l0 = getOwnerLogin(); if(l0 && l0.authKey && getAccessSession() && getAccessSession().type === 'owner') setTimeout(() => ggOfrecerVincularEmail(l0.authKey), 4000); }catch(e){}
+  try{ const l0 = getOwnerLogin(); if(l0 && l0.authKey && getAccessSession() && getAccessSession().type === 'owner') setTimeout(() => ownerEmailComprobar(l0.authKey), 4000); }catch(e){}   // solo comprobar: el aviso va en la campana y pide el PIN (quien tiene la tablet puede no ser el dueño)
   const s = getAccessSession();
   if(!s || s.type !== 'owner' || !getOwnerLogin()) return;
   const vigente = await ownerLoginSigueVigente(6000);
@@ -853,6 +1046,7 @@ async function changeOwnerAccessPin(newPin, desde){
     setOwnerLogin(login.user, newAuthKey, newPin);
     ownerMarcarVerificado();
     ownerListOutboxMudar(login.authKey, newAuthKey);
+    if(!desde) await ggEmailSeguirMudanza(app, login.authKey, newAuthKey);   // la recuperación por email lo escribe ella misma (es la dueña del email)
     try{ const borrado = await withTimeout(oldRef.remove().then(() => true), 12000); if(borrado !== true) throw new Error('sin respuesta al borrar la ruta antigua'); }
     catch(e){
       // Si no se borra, el PIN ANTIGUO sigue valiendo en cualquier aparato nuevo. Se apunta y se reintenta al abrir la app.
@@ -933,6 +1127,115 @@ function pinDeNegocioCoincide(pin, storedPin){
   const bp = (storedPin === undefined) ? (DB.business && DB.business.pin) : storedPin;
   return pinDeEmpleadoCoincide(pin, bp, codigoNegocioParaPin());
 }
+/* ===== FRENO A LOS INTENTOS DE PIN (25/12, encargo del dueño) =====
+   El PIN de un empleado son 10.000 combinaciones y se podían probar sin parar. Tras 5 fallos seguidos hay que esperar 30 s, y cada fallo más dobla la espera
+   (tope 5 min). Acertar lo pone a cero. TODOS los campos donde se teclea un PIN pasan por pinProbar(): ninguno compara por su cuenta.
+   · Cuenta por PERSONA y por APARATO: el que está en espera no le cierra el paso a otro, y una sesión abierta sigue cobrando como siempre.
+   · Aguanta una recarga (localStorage). No viaja a la nube: bloquear a alguien en todas las tablets por lo que pasa en una sí pararía el servicio.
+   · Hora del aparato: se guarda lo que QUEDA por esperar, no la hora a la que acaba. Atrasar el reloj no alarga la espera ni la congela (con la app abierta
+     manda performance.now, que no sigue al reloj); como mucho se espera lo que quedaba. Adelantarlo la acorta, pero el contador de fallos no baja.
+   · Límite conocido: frena a quien prueba en la pantalla, no a quien sepa abrir las herramientas del navegador en ese aparato. */
+const PIN_FRENO_LS = 'gastrogoan_pin_freno';
+const PIN_FRENO_FALLOS = 5, PIN_FRENO_BASE = 30000, PIN_FRENO_TOPE = 300000, PIN_FRENO_OLVIDO = 12 * 3600000;
+let pinFrenoMem = null;          // aparato sin localStorage: al menos mientras la app siga abierta
+const pinFrenoAnclas = {};       // clave → {visto, mono}: desde cuándo cuenta el reloj interno
+function pinFrenoLeer(){
+  if(pinFrenoMem) return pinFrenoMem;
+  try{ const o = JSON.parse(localStorage.getItem(PIN_FRENO_LS) || '{}'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; }catch(e){ return {}; }
+}
+function pinFrenoGuardar(o){
+  const ks = Object.keys(o);
+  if(ks.length > 60) ks.sort((a, b) => ((o[a] || {}).ts || 0) - ((o[b] || {}).ts || 0)).slice(0, ks.length - 60).forEach(k => { delete o[k]; });
+  try{ localStorage.setItem(PIN_FRENO_LS, JSON.stringify(o)); pinFrenoMem = null; }catch(e){ pinFrenoMem = o; }
+}
+function pinFrenoAnclar(id, e, resta){
+  e.resta = Math.max(0, Math.min(PIN_FRENO_TOPE, Math.round(resta))); e.visto = Date.now();
+  pinFrenoAnclas[id] = {visto: e.visto, mono: performance.now()};
+}
+// Milisegundos que le quedan por esperar (0 = puede probar).
+function pinFrenoEspera(id){
+  const o = pinFrenoLeer(), e = o[id];
+  if(!e || !(e.resta > 0)) return 0;
+  const a = pinFrenoAnclas[id], porHora = Math.max(0, Date.now() - (Number(e.visto) || 0));
+  const pasado = (a && a.visto === e.visto) ? Math.max(porHora, performance.now() - a.mono) : porHora;
+  pinFrenoAnclar(id, e, e.resta - pasado);
+  pinFrenoGuardar(o);
+  return e.resta;
+}
+// Anota un fallo. Devuelve {espera, quedan}: la espera que toca y, si aún no toca, cuántos intentos quedan antes.
+function pinFrenoFallo(id){
+  const o = pinFrenoLeer(), ahora = Date.now();
+  let e = o[id]; if(!e || !(e.n > 0) || (e.ts && ahora - e.ts > PIN_FRENO_OLVIDO)) e = {n: 0};
+  e.n++; e.ts = ahora;
+  if(e.n >= PIN_FRENO_FALLOS) pinFrenoAnclar(id, e, PIN_FRENO_BASE * Math.pow(2, Math.min(8, e.n - PIN_FRENO_FALLOS)));
+  o[id] = e; pinFrenoGuardar(o);
+  return {espera: e.resta || 0, quedan: Math.max(0, PIN_FRENO_FALLOS - e.n)};
+}
+function pinFrenoOlvidar(id){ const o = pinFrenoLeer(); if(o[id]){ delete o[id]; pinFrenoGuardar(o); } delete pinFrenoAnclas[id]; }
+// Las claves: el propietario por su usuario; el empleado por negocio y nombre (igual en la entrada, que solo sabe eso, que dentro de la app); el PIN del
+// negocio por quien lo está probando (la sesión abierta), para que los fallos de uno no frenen a otro.
+function pinFrenoIdPropietario(user){ return 'owner:' + ggOwnerUser(user); }
+function pinFrenoIdEmpleado(nombre, codigo){ return 'emp:' + String((codigo === undefined ? codigoNegocioParaPin() : codigo) || '').trim().toUpperCase() + ':' + String(nombre || '').trim().toLowerCase(); }
+function pinFrenoIdArea(area){ let s = null; try{ s = getAccessSession(); }catch(e){} return 'area:' + (codigoNegocioParaPin() || '') + ':' + area + ':' + ((s && s.employeeId) || ''); }   // el PIN de un área no dice de quién es
+function pinFrenoIdNegocio(){
+  let s = null; try{ s = getAccessSession(); }catch(e){}
+  return 'neg:' + (codigoNegocioParaPin() || '') + ':' + (s && s.type === 'employee' ? s.employeeId : s && s.type === 'owner' ? 'dueno' : '');
+}
+// Campos que piden el PIN del propietario con la sesión ya abierta (cambiar el PIN, vincular el email).
+function pinCampoCuentaAbierta(campo, boton){ return {campo, boton, persona: () => { const l = getOwnerLogin(); return l ? pinFrenoIdPropietario(l.user) : ''; }}; }
+/* El ÚNICO sitio donde se comprueba un PIN tecleado.
+   o = {campo: id del input, persona: () => clave ('' = no hay nadie que contar), comprobar: async pin => …, negocio: true si ese campo admite también el PIN del negocio, boton: id del botón}
+   `comprobar` devuelve algo cierto (vale), false (no vale) o {neutro: …} (NO se ha podido saber, p. ej. sin internet: ni cuenta como fallo ni lo perdona).
+   Devuelve {ok, propio, dato} o {ok:false, frenado | vacio | ocupado | neutro | espera}. */
+const pinProbando = {};
+async function pinProbar(o){
+  const el = document.getElementById(o.campo), pin = String((el && el.value) || '').trim();
+  if(!pin) return {ok: false, vacio: true};
+  if(pinProbando[o.campo]) return {ok: false, ocupado: true};   // doble toque o doble Enter: contaría dos fallos
+  pinProbando[o.campo] = true;
+  try{
+    const yo = (o.persona && o.persona()) || '', neg = o.negocio ? pinFrenoIdNegocio() : '';
+    const frenoYo = yo ? pinFrenoEspera(yo) : 0, frenoNeg = neg ? pinFrenoEspera(neg) : 0;
+    if(yo ? frenoYo : frenoNeg){ pinFrenoVigilar(o); return {ok: false, frenado: true}; }
+    let r = false;
+    if(yo && o.comprobar){
+      r = await o.comprobar(pin);
+      if(r && r.neutro){ return {ok: false, neutro: r.neutro, dato: r}; }
+      if(r){ pinFrenoOlvidar(yo); pinFrenoVigilar(o); return {ok: true, propio: true, dato: r}; }
+    }
+    if(neg && !frenoNeg && await pinDeNegocioCoincideAsync(pin)){ pinFrenoOlvidar(neg); if(yo) pinFrenoOlvidar(yo); pinFrenoVigilar(o); return {ok: true, propio: false}; }
+    // Un valor que no es ninguno de los dos cuenta contra los dos: si no, acertar el propio PIN de vez en cuando dejaría probar sin límite el del negocio.
+    const f = yo ? pinFrenoFallo(yo) : {espera: 0, quedan: PIN_FRENO_FALLOS}, g = (neg && !frenoNeg) ? pinFrenoFallo(neg) : f;
+    const peor = yo ? f : g;
+    if(el){ try{ el.focus(); el.select(); }catch(e){} }
+    pinFrenoVigilar(o, peor.quedan);
+    return {ok: false, espera: peor.espera, quedan: peor.quedan, negocioEnEspera: frenoNeg > 0};
+  } finally { delete pinProbando[o.campo]; }
+}
+function pinFrenoReloj(ms){ const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+// Pinta debajo del campo la cuenta atrás (o los intentos que quedan) y apaga el botón mientras dure. Se llama al abrir la ventana, al fallar y al cambiar de persona.
+const pinFrenoTimers = {};
+function pinFrenoVigilar(o, quedan){
+  clearTimeout(pinFrenoTimers[o.campo]); delete pinFrenoTimers[o.campo];
+  const el = document.getElementById(o.campo); if(!el) return;
+  const yo = (o.persona && o.persona()) || '', neg = o.negocio ? pinFrenoIdNegocio() : '';
+  const eYo = yo ? pinFrenoEspera(yo) : 0, eNeg = neg ? pinFrenoEspera(neg) : 0, para = yo ? eYo : eNeg;
+  let nota = document.getElementById(o.campo + '-freno');
+  if(!nota){ nota = document.createElement('div'); nota.id = o.campo + '-freno'; nota.className = 'pin-freno'; nota.setAttribute('role', 'status'); el.insertAdjacentElement('afterend', nota); }
+  let modo = '', texto = '', resta = 0;
+  if(para){ modo = 'espera'; resta = para; texto = gl({es:'Demasiados PIN incorrectos seguidos. Podrás volver a probar en', ca:'Massa PIN incorrectes seguits. Podràs tornar a provar d\'aquí a', en:'Too many wrong PINs in a row. You can try again in'}); }
+  else if(eNeg){ modo = 'negocio'; resta = eNeg; texto = gl({es:'El PIN personal sí vale. El del negocio se podrá volver a probar en', ca:'El PIN personal sí que val. El del negoci es podrà tornar a provar d\'aquí a', en:'The personal PIN still works. The business one can be tried again in'}); }
+  else if(quedan > 0 && quedan <= 2){ modo = 'quedan' + quedan; texto = quedan === 1 ? gl({es:'Te queda 1 intento antes de tener que esperar.', ca:'Et queda 1 intent abans d\'haver d\'esperar.', en:'1 try left before you have to wait.'}) : gl({es:'Te quedan 2 intentos antes de tener que esperar.', ca:'Et queden 2 intents abans d\'haver d\'esperar.', en:'2 tries left before you have to wait.'}); }
+  // El texto se reescribe solo al cambiar de situación: los segundos van aparte para que un lector de pantalla no los cante uno a uno.
+  if(nota.dataset.modo !== modo){ nota.dataset.modo = modo; nota.innerHTML = modo ? `<i class="ti ${resta ? 'ti-hourglass' : 'ti-alert-triangle'}" aria-hidden="true"></i><span>${escapeHtml(texto)}${resta ? ' <b aria-live="off"></b>' : ''}</span>` : ''; }
+  const b = nota.querySelector('b'); if(b) b.textContent = pinFrenoReloj(resta);
+  const btn = o.boton ? document.getElementById(o.boton) : null;
+  if(btn){
+    if(para && !btn.disabled){ btn.disabled = true; btn.dataset.freno = '1'; }
+    else if(!para && btn.dataset.freno === '1'){ btn.disabled = false; delete btn.dataset.freno; }
+  }
+  if(resta) pinFrenoTimers[o.campo] = setTimeout(() => pinFrenoVigilar(o), Math.min(1000, (resta % 1000) || 1000) + 20);
+}
 // Los códigos de negocio (8 caracteres al azar) no hay quien se los
 // aprenda de memoria, y el empleado tiene que teclearlo cada vez que entra
 // en un dispositivo que no guardó su sesión. Se recuerdan aquí, en ESTE
@@ -1006,58 +1309,56 @@ async function registerRemoteBusinessLocally(tenantId, code, remoteData){
 // la nube compartida por su código y se trae una copia — así un empleado
 // puede entrar con nombre+PIN+código SIN que el propietario tenga que
 // "presentar" antes ese dispositivo.
-async function confirmEmployeeAccess(){
-  const name = document.getElementById('acc-emp-name').value.trim();
-  const pin = document.getElementById('acc-emp-pin').value;
-  const code = document.getElementById('acc-emp-code').value.trim().toUpperCase();
-  if(!name || !pin || !code){ showToast(t('msg.completeAllFields')); return; }
-
+// El error se queda escrito en la propia tarjeta (un aviso flotante desaparecía sin decir qué hacer con un PIN olvidado).
+function accEmpError(msg){
+  const el = document.getElementById('acc-emp-error');
+  if(!el){ showToast(msg, 5000); return; }
+  el.textContent = msg; el.style.display = msg ? 'block' : 'none';
+}
+const PIN_CAMPO_EMPLEADO = {campo: 'acc-emp-pin', boton: 'acc-emp-btn', persona: () => {
+  const v = id => ((document.getElementById(id) || {}).value || '').trim(), n = v('acc-emp-name'), c = v('acc-emp-code');
+  return n && c ? pinFrenoIdEmpleado(n, c) : '';
+}};
+// Busca al empleado con ese nombre, PIN y código. Devuelve lo que hace falta para entrar, false (no coincide) o {neutro} (no se ha podido mirar).
+async function empleadoComprobarPin(name, pin, code){
   const localSlot = slotDeNegocio(getBusinessSlots(), code, null);
   if(localSlot){
     let slotData;
-    try{ slotData = await readSlotDB(localSlot.id); }catch(e){ showToast(t('access.badCredentials')); return; }
-    if(pin.toUpperCase() === MASTER_RESET_CODE){
-      const owner = (slotData.employees||[]).find(e => e.active !== false && e.name && e.name.trim().toLowerCase() === name.toLowerCase());
-      if(!owner){ showToast(t('access.badCredentials')); return; }
-      // GGGG resetea el PIN LOCAL del propietario sin más comprobación
-      // porque exige que ESTE dispositivo ya tenga guardado el login de ESE
-      // propietario (ver confirmOwnerAccess) — pero aquí, para un empleado,
-      // solo hacía falta conocer el código del negocio (que ve cualquier
-      // empleado a diario en la tablet) y el NOMBRE de un compañero, sin
-      // demostrar ser el propietario ni el propio empleado. Cualquiera
-      // podía así fijarle un PIN nuevo a otro empleado y suplantarlo. Se
-      // exige aquí el PIN del negocio (el mismo que protege anular una
-      // venta o borrar un empleado) antes de permitirlo.
-      // Reseteo en un negocio que NO es el abierto: solo se escribiría en la copia de este aparato y, al abrirlo, la nube (con el PIN viejo) ganaría la
-      // fusión: «PIN restablecido» y luego «credenciales incorrectas». Con internet se pide abrir antes ese negocio, para que el cambio suba.
-      if(localSlot.id !== ACTIVE_SLOT && navigator.onLine){ showToast(gl({es:'Abre primero este negocio desde el selector (Negocios) y restablece el PIN desde dentro, para que el cambio llegue a todos los aparatos.', ca:'Obre primer aquest negoci des del selector (Negocis) i restableix el PIN des de dins, perquè el canvi arribi a tots els aparells.', en:'Open this business first from the selector (Businesses) and reset the PIN from inside, so the change reaches every device.'}), 7000); return; }
-      const bizPin = await promptText(t('access.ownerPinRequiredForReset'), '', {title: t('title.enterBusinessPin'), icon: 'ti-lock'});
-      if(bizPin === null) return;
-      const bizSlot = slotData.business || {};
-      if(!(await pinCoincideAsync(bizPin.trim(), bizSlot, 'pin', localSlot.code, p => pinDeEmpleadoCoincide(p, bizSlot.pin, localSlot.code)))){ showToast(t('access.badCredentials')); return; }
-      const newPin = await promptText(t('access.newPinPrompt'), '', {title: t('access.newPinPrompt'), icon: 'ti-lock'});
-      if(!newPin || !newPin.trim()){ return; }
-      if(!/^\d{4}$/.test(newPin.trim())){ showToast(t('msg.pin4digits')); return; }
-      owner.pin = hashPin(newPin.trim(), localSlot.code);
-      owner.pinChanged = true;
-      // Se escriben los dos hashes (H2 para versiones viejas, H3 para esta); se espera al H3 porque se guarda ahora mismo.
-      pinH3Borrar(owner, 'pin');
-      await pinH3Mejorar(newPin.trim(), owner, 'pin', localSlot.code);
-      // Deja rastro en el registro de actividad del propio negocio (no del
-      // dispositivo que hace el reseteo, que puede no tener sesión ninguna
-      // todavía) — antes esto no dejaba ninguna constancia.
-      if(!slotData.auditLog) slotData.auditLog = [];
-      slotData.auditLog.unshift({id: genId(), ts: new Date().toISOString(), actor: t('label.owner'), action: 'edit', summary: t('audit.employeePinResetByMaster').replace('${name}', owner.name), severity: 'critical'});
-      try{ await writeSlotDB(localSlot.id, slotData); }catch(e){ showToast(t('access.connectFailed')); return; }
-      showToast(t('access.pinReset'));
-      return;
-    }
+    try{ slotData = await readSlotDB(localSlot.id); }catch(e){ return {neutro: 'sinDatos'}; }
     // ⚠️ La copia de este aparato puede estar ANTICUADA (25/11): si el PIN del empleado se cambió o se reseteó en otro aparato, aquí seguía valiendo el
     // antiguo y el nuevo daba «incorrecto» (y en un negocio que no es el abierto, para siempre: su copia solo se actualiza al abrirlo). Con internet
     // manda la nube (solo la lista de empleados, no todo el negocio); sin internet o si tarda, se usa la copia local para no dejar a nadie fuera.
     const frescos = await empleadosFrescosDeLaNube(localSlot, slotData);
     const match = await findEmployeeMatchAsync(frescos || slotData.employees, name, pin, localSlot.code);
-    if(!match){ showToast(t('access.badCredentials')); return; }
+    return match ? {match, localSlot, slotData} : false;
+  }
+  // No es ningún negocio conocido en este dispositivo: probamos a
+  // encontrarlo en la nube por su código antes de rendirnos.
+  if(typeof firebase === 'undefined') return {neutro: 'sinDatos'};
+  showToast(t('access.connectingFirstTime'));
+  const tenantId = ggBizTenantId(code);
+  const fbConfig = await lookupTenantFirebaseConfig(tenantId);
+  if(!fbConfig || !fbConfig.apiKey) return {neutro: 'sinDatos'};
+  let remoteData;
+  try{ remoteData = await fetchRemoteTenantDB(tenantId, fbConfig); }
+  catch(e){ console.error('Error conectando con el negocio remoto', e); return {neutro: 'conexion'}; }
+  if(!remoteData) return {neutro: 'sinDatos'};
+  const match = await findEmployeeMatchAsync(remoteData.employees, name, pin, code);
+  return match ? {match, tenantId, remoteData} : false;
+}
+async function confirmEmployeeAccess(){
+  const name = document.getElementById('acc-emp-name').value.trim();
+  const pin = document.getElementById('acc-emp-pin').value;
+  const code = document.getElementById('acc-emp-code').value.trim().toUpperCase();
+  accEmpError('');
+  if(!name || !pin || !code){ showToast(t('msg.completeAllFields')); return; }
+
+  const r = await pinProbar({...PIN_CAMPO_EMPLEADO, comprobar: p => empleadoComprobarPin(name, p, code)});
+  if(r.frenado || r.ocupado) return;   // la cuenta atrás ya está debajo del PIN
+  if(r.neutro === 'conexion'){ showToast(t('access.connectFailed')); return; }
+  if(!r.ok){ accEmpError(t('access.empBadCredentials')); return; }
+  const {match, localSlot, slotData, tenantId, remoteData} = r.dato;
+  if(localSlot){
     // Refuerzo perezoso con H3 del PIN que acaba de servir, donde de verdad se guardará: en el negocio abierto (DB) o, si se va a cambiar de negocio
     // (recarga), en la copia local del otro antes de irnos. Con la nube conectada subirá solo.
     if(localSlot.id === ACTIVE_SLOT){
@@ -1076,20 +1377,6 @@ async function confirmEmployeeAccess(){
     resumeEmployeeSession();
     return;
   }
-
-  // No es ningún negocio conocido en este dispositivo: probamos a
-  // encontrarlo en la nube por su código antes de rendirnos.
-  if(typeof firebase === 'undefined'){ showToast(t('access.badCredentials')); return; }
-  showToast(t('access.connectingFirstTime'));
-  const tenantId = ggBizTenantId(code);
-  const fbConfig = await lookupTenantFirebaseConfig(tenantId);
-  if(!fbConfig || !fbConfig.apiKey){ showToast(t('access.badCredentials')); return; }
-  let remoteData;
-  try{ remoteData = await fetchRemoteTenantDB(tenantId, fbConfig); }
-  catch(e){ console.error('Error conectando con el negocio remoto', e); showToast(t('access.connectFailed')); return; }
-  if(!remoteData){ showToast(t('access.badCredentials')); return; }
-  const match = await findEmployeeMatchAsync(remoteData.employees, name, pin, code);
-  if(!match){ showToast(t('access.badCredentials')); return; }
   await pinMejorarEmpleadoEnCopia(remoteData.employees, match.id, pin, code);   // la copia se escribe justo debajo (registerRemoteBusinessLocally)
   rememberBusinessCode(code, remoteData.business && remoteData.business.name);
   let newSlotId;
@@ -1120,7 +1407,7 @@ function bajaExplicacionTipo(tipo){
   const m = {
     enfermedad: {es:'Días 1 a 3: nadie paga (salvo convenio). Días 4 a 15: paga la EMPRESA el 60 % de la base reguladora. Desde el día 16 paga la Seguridad Social (60 % hasta el día 20, 75 % desde el 21), y la empresa lo adelanta y se lo descuenta. La empresa sigue pagando su Seguridad Social.', ca:'Dies 1 a 3: ningú paga (tret de conveni). Dies 4 a 15: paga l\'EMPRESA el 60 % de la base reguladora. Des del dia 16 paga la Seguretat Social (60 % fins al dia 20, 75 % des del 21), i l\'empresa ho avança i ho descompta. L\'empresa continua pagant la seva Seguretat Social.', en:'Days 1-3: nobody pays (unless your collective agreement says so). Days 4-15: the EMPLOYER pays 60 % of the base salary. From day 16 Social Security pays (60 % up to day 20, 75 % from day 21), and the employer advances it and deducts it. The employer keeps paying its social security.'},
     accidente: {es:'El día del accidente la empresa paga el sueldo entero. Desde el día siguiente paga la mutua o el INSS el 75 % de la base reguladora (la empresa lo adelanta y se lo descuenta). La empresa sigue pagando su Seguridad Social.', ca:'El dia de l\'accident l\'empresa paga el sou sencer. Des del dia següent paga la mútua o l\'INSS el 75 % de la base reguladora (l\'empresa ho avança i ho descompta). L\'empresa continua pagant la seva Seguretat Social.', en:'On the day of the accident the employer pays the full wage. From the next day the mutual insurer or INSS pays 75 % of the base salary (the employer advances it and deducts it). The employer keeps paying its social security.'},
-    maternidad: {es:'Paga la Seguridad Social el 100 % de la base reguladora directamente (16 semanas por progenitor). La empresa no paga sueldo, pero sigue cotizando.', ca:'Paga la Seguretat Social el 100 % de la base reguladora directament (16 setmanes per progenitor). L\'empresa no paga sou, però continua cotitzant.', en:'Social Security pays 100 % of the base salary directly (16 weeks per parent). The employer pays no wages but keeps contributing.'},
+    maternidad: {es:'Paga la Seguridad Social el 100 % de la base reguladora directamente (20 semanas por progenitor desde el 26/11/2026; antes, 19). La empresa no paga sueldo, pero sigue cotizando.', ca:'Paga la Seguretat Social el 100 % de la base reguladora directament (20 setmanes per progenitor des del 26/11/2026; abans, 19). L\'empresa no paga sou, però continua cotitzant.', en:'Social Security pays 100 % of the base salary directly (20 weeks per parent since 26/11/2026; 19 before). The employer pays no wages but keeps contributing.'},
     excedencia: {es:'Ni sueldo ni cotización a cargo de la empresa mientras dure.', ca:'Ni sou ni cotització a càrrec de l\'empresa mentre duri.', en:'No wages and no employer contributions while it lasts.'},
     otra: {es:'La app no ajusta el coste: lo que pague la empresa lo decides tú con tu gestoría.', ca:'L\'app no ajusta el cost: el que pagui l\'empresa ho decideixes tu amb la teva gestoria.', en:'The app does not adjust the cost: what the employer pays is up to you and your accountant.'}
   };
@@ -2038,6 +2325,7 @@ function renderBusinessSelectScreenHtml(){
         <button class="btn" onclick="pickParentForSucursal()"><i class="ti ti-copy"></i> ${t('btn.openBranch')}</button>
       </div>
       <a class="bs-buy" href="https://buy.stripe.com/bJebJ0cKCfN19Bsc19dwc03" target="_blank" rel="noopener"><i class="ti ti-shopping-cart"></i> ${t('bs.buyLicense')}</a>
+      ${ownerEmailFalta() ? `<button type="button" class="bs-aviso-email" onclick="ggVincularEmail()"><i class="ti ti-mail-exclamation" aria-hidden="true"></i><span>${escapeHtml(ownerEmailAvisoTexto())}</span></button>` : ''}
       <div class="bs-foot">
         <button type="button" class="bs-footbtn" onclick="promptChangeOwnerPassword()"><i class="ti ti-key" aria-hidden="true"></i><span>${t('bs.changePassword')}</span></button>
         <button type="button" class="bs-footbtn" onclick="exitToAccessScreen()"><i class="ti ti-logout" aria-hidden="true"></i><span>${t('bs.exitAccount')}</span></button>
@@ -2096,6 +2384,7 @@ function promptChangeOwnerPassword(duringSetup, opts){
       <button class="btn btn-primary" id="owner-pin-save-btn" onclick="confirmChangeOwnerPassword()">${t('common.save')}</button>
     </div>
   `);
+  if(pideActual) pinFrenoVigilar(pinCampoCuentaAbierta('owner-cur-pass', 'owner-pin-save-btn'));
   setTimeout(()=>document.getElementById(pideActual ? 'owner-cur-pass' : 'owner-new-pass-1')?.focus(), 50);
   // Sin conexión desde el principio: se ofrece pasar ya (solo en el modo obligatorio).
   if(oblig && typeof navigator !== 'undefined' && navigator.onLine === false) setTimeout(() => { const b = document.getElementById('owner-pin-skip-btn'); if(b) b.style.display = ''; }, 100);
@@ -2111,7 +2400,8 @@ async function confirmChangeOwnerPassword(){
   const curEl = document.getElementById('owner-cur-pass');
   if(curEl){
     const lg = getOwnerLogin();
-    if(!curEl.value || !lg || !(await verifyOwnerLoginAsync(lg.user, curEl.value.trim()))){ showToast(gl({es:'El PIN actual no es correcto.', ca:'El PIN actual no és correcte.', en:'The current PIN is not correct.'})); return; }
+    const r = lg ? await pinProbar({...pinCampoCuentaAbierta('owner-cur-pass', 'owner-pin-save-btn'), comprobar: p => verifyOwnerLoginAsync(lg.user, p)}) : {ok: false};
+    if(!r.ok){ if(!r.frenado && !r.ocupado) showToast(gl({es:'El PIN actual no es correcto.', ca:'El PIN actual no és correcte.', en:'The current PIN is not correct.'})); return; }
   }
   if(!/^[0-9A-Za-z]{6,12}$/.test(p1)){ showToast(t('msg.ownerPinFormat')); return; }
   if(p1 !== p2){ showToast(t('msg.pinNoMatch')); return; }
@@ -2124,13 +2414,14 @@ async function confirmChangeOwnerPassword(){
   if(btn){ btn.disabled = false; btn.textContent = t('common.save'); }
   if(!ok){
     if(reason === 'moved'){ closeModal(); try{ localStorage.removeItem(OWNER_LOGIN_LS); }catch(e){} exitToAccessScreen(); setTimeout(() => showToast(t('access.pinChangedElsewhere')), 300); return; }   // 16/12: la cuenta ya cambió de PIN en otro aparato
-    showToast(t(reason === 'offline' ? 'access.pinChangeOffline' : reason === 'taken' ? 'access.pinTaken' : 'access.badCredentials'));
+    showToast(t(reason === 'offline' ? 'access.pinChangeOffline' : reason === 'taken' ? 'access.pinTaken' : 'access.linkBad'));
     if(oblig && reason === 'offline'){ const b = document.getElementById('owner-pin-skip-btn'); if(b) b.style.display = ''; }   // la nube no contesta: se le deja pasar esta vez
     return;
   }
   closeModal();
   showToast(t('msg.pinUpdated'));
   if(oblig){ const o = ownerPassOpts; ownerPassOpts = null; if(o && o.resolve) o.resolve(true); return; }
+  if(!ownerPassPromptDuringSetup){ const l = getOwnerLogin(); if(l && l.authKey) setTimeout(() => ggOfrecerVincularEmail(l.authKey), 1500); }   // si el email no pudo seguir a la cuenta, se vuelve a confirmar ahora, que acaba de teclear su PIN
   if(ownerPassPromptDuringSetup){ ownerPassPromptDuringSetup = false; reanudarAltaDelPropietario(); }
 }
 function closeOwnerPassPrompt(){
@@ -2161,7 +2452,7 @@ function renderBsGroups(allSlots){
       // eso confunde más de lo que aclara. Lo que identifica un negocio para
       // su dueño es el nombre que él le puso en "Mi Negocio".
       return `
-        <div class="bs-item gg-fila ${isRootActive?'active':''}" onclick="enterBusiness('${escapeHtml(root.id)}')">
+        <div class="bs-item gg-fila ${isRootActive?'active':''}${bsLargo(root.name)}" onclick="enterBusiness('${escapeHtml(root.id)}')">
           <div class="gg-fila-nombre" style="display:flex;align-items:center;gap:8px;overflow:hidden">
             <i class="ti ti-building-store" style="flex-shrink:0"></i>
             <div class="bs-item-name-wrap">
@@ -2192,7 +2483,7 @@ function renderBsGroups(allSlots){
         ${sucursales.map(s => {
           const sActive = s.id === ACTIVE_SLOT;
           return `
-          <div class="bs-sub-item gg-fila ${sActive?'active':''}" onclick="enterBusiness('${escapeHtml(s.id)}')">
+          <div class="bs-sub-item gg-fila ${sActive?'active':''}${bsLargo(s.name)}" onclick="enterBusiness('${escapeHtml(s.id)}')">
             <div class="gg-fila-nombre" style="display:flex;align-items:center;gap:6px;overflow:hidden">
               <i class="ti ti-building-store" style="color:var(--muted);flex-shrink:0"></i>
               <span style="overflow:visible;text-overflow:clip;white-space:normal">${escapeHtml(s.name||t('bs.defaultBranchName'))}</span>
@@ -2219,6 +2510,8 @@ function renderBsGroups(allSlots){
   }).join('');
 }
 
+// Nombre largo: en el móvil se queda la línea entera y la flecha y la papelera bajan; los demás van en una sola fila (css, «SELECTOR DE NEGOCIO CON VARIOS LOCALES»).
+const bsLargo = nombre => String(nombre || '').length > 36 ? ' bs-largo' : '';
 function toggleBsGroup(rootId){
   if(_bsOpenGroups.has(rootId)) _bsOpenGroups.delete(rootId);
   else _bsOpenGroups.add(rootId);
@@ -2492,7 +2785,7 @@ function renderVisionGlobal(){
   const pestanas = periodos.map(p => `<button class="btn btn-fino ${p===vgPeriodo?'is-on':''}" aria-pressed="${p===vgPeriodo}" onclick="vgSetPeriodo('${p}')">${t('bs.globalPeriod.'+p)}</button>`).join('');
   // Una cifra = rótulo en mono mayúsculas + valor en mono (mismo lenguaje que las tarjetas de Gestión Económica).
   const celda = (lab, val, st) => `<div class="vg-cifra"><div class="l">${lab}</div><div class="v" style="${st||''}">${val}</div></div>`;
-  const pie = k => `<i class="ti ti-calendar-event"></i> ${t('bs.globalBookingsToday')}: <b>${k.reservasHoy}</b>${k.paxHoy ? ` (${k.paxHoy} pax)` : ''} <span class="vg-sep">·</span> <span style="${k.stockBajo ? 'color:var(--red)' : ''}"><i class="ti ti-package"></i> ${t('bs.globalLowStock')}: <b>${k.stockBajo}</b></span>`;
+  const pie = k => `<span style="white-space:nowrap"><i class="ti ti-calendar-event"></i> ${t('bs.globalBookingsToday')}: <b>${k.reservasHoy}</b>${k.paxHoy ? ` (${k.paxHoy} pax)` : ''}</span> <span class="vg-sep">·</span> <span style="white-space:nowrap${k.stockBajo ? ';color:var(--red)' : ''}"><i class="ti ti-package"></i> ${t('bs.globalLowStock')}: <b>${k.stockBajo}</b></span>`;
   /* 16/12: un negocio que NO es el abierto se ve con lo que este aparato guardó la última vez que se abrió aquí. Si eso fue hace días, sus cifras
      están a medias y parecía que iba fatal: se dice de cuándo son. */
   const atrasado = f => !f.activo && f.k && f.k.ultimoDato && f.k.ultimoDato < todayStr()
@@ -2530,7 +2823,7 @@ function renderVisionGlobal(){
         ${celda(t('bs.globalStaff'), fmtPct(pct(tot.personal, tot.netas)))}
         ${celda(t('bs.globalResult'), fmtMoney(r2(tot.resultado)), color(tot.resultado))}
       </div>
-      <div class="vg-pie"><i class="ti ti-calendar-event"></i> ${t('bs.globalBookingsToday')}: <b>${tot.reservasHoy}</b> <span class="vg-sep">·</span> <i class="ti ti-package"></i> ${t('bs.globalLowStock')}: <b>${tot.stockBajo}</b></div>
+      <div class="vg-pie"><i class="ti ti-calendar-event"></i> ${t('bs.globalBookingsToday')}: <b>${tot.reservasHoy}</b> <span class="vg-sep">·</span> <span style="white-space:nowrap"><i class="ti ti-package"></i> ${t('bs.globalLowStock')}: <b>${tot.stockBajo}</b></span></div>
     </div>`;
   const sinHtml = sinDatos.map(f => `<div class="card vg-sin-datos" role="button" tabindex="0" onclick="closeModal();enterBusiness('${escapeHtml(f.slot.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();closeModal();enterBusiness('${escapeHtml(f.slot.id)}')}">
       <div class="vg-cab"><strong class="vg-nombre">${escapeHtml(f.nombre)}</strong><i class="ti ti-chevron-right vg-ir" aria-hidden="true"></i></div>
@@ -2595,8 +2888,12 @@ async function idbSet(key, value){
   return new Promise((resolve, reject) => {
     const tx = db.transaction(IDB_STORE, 'readwrite');
     tx.objectStore(IDB_STORE).put(value, key);
+    /* Se confirma YA, sin esperar a que el navegador lo haga solo (25/12). Sin esto, si la página se iba justo después (recargar, cerrar), Chromium
+       ABORTABA la escritura: editar y recargar al instante sin red perdía el cambio casi siempre (0 de 5; con esto, 5 de 5). Prueba: test/recarga-inmediata.mjs. */
+    if(typeof tx.commit === 'function') tx.commit();
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('escritura local abortada'));   // p. ej. disco lleno: sin esto la promesa no terminaba nunca y no se guardaba más
   });
 }
 
@@ -2613,9 +2910,10 @@ async function idbSet(key, value){
    pendiente se vuelca en el acto. */
 const IDB_JUNTAR_MS = 250;
 const idbLocal = {enCurso: false, timer: null, ultimo: 0, esperan: []};
-function volcarLocalDB(){
+function volcarLocalDB(alSalir){
   clearTimeout(idbLocal.timer); idbLocal.timer = null;
-  if(idbLocal.enCurso || !idbLocal.esperan.length) return;
+  // Al irse la página no hay «después»: lo pendiente se escribe aunque haya otra escritura en marcha (el navegador las hace en orden y la última es la buena).
+  if((idbLocal.enCurso && alSalir !== true) || !idbLocal.esperan.length) return;
   const lote = idbLocal.esperan.splice(0);
   /* GG-055: si al ARRANCAR no se pudo leer lo guardado en este aparato (cuota, corrupción, navegador que lo bloquea), la app trabaja con un negocio VACÍO. Guardar eso ahora
      SOBRESCRIBIRÍA los datos reales, que siguen intactos en IndexedDB y en la nube. Mientras dure ese estado no se escribe nada en el aparato (el aviso del arranque ya dice que se
@@ -2645,8 +2943,8 @@ function guardarLocalDB(){
   });
 }
 if(typeof window !== 'undefined' && typeof document !== 'undefined'){
-  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') volcarLocalDB(); });
-  window.addEventListener('pagehide', () => volcarLocalDB());
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') volcarLocalDB(true); });
+  window.addEventListener('pagehide', () => volcarLocalDB(true));
 }
 
 /* ============================================================
@@ -5393,6 +5691,8 @@ El cliente se compromete a proporcionar información precisa y oportuna, aplicar
 
 5. Garantías y limitación de responsabilidad
 GastroGoan garantiza la prestación profesional de sus servicios, pero no responde de resultados concretos distintos a los objetivos mutuamente acordados. La responsabilidad total no excederá el importe efectivamente abonado.
+Garantía de continuidad: si al terminar el programa no se han cumplido los objetivos acordados por escrito en el plan de acción y el cliente no está conforme, GastroGoan seguirá trabajando en los objetivos pendientes sin coste adicional, siempre que el cliente (a) haya realizado las tareas del plan en sus fechas, asistido a las sesiones acordadas y mantenido al día los datos del negocio en la app; (b) haya facilitado el acceso necesario al local, al equipo y a la información; (c) esté al corriente de pago; y (d) lo solicite por escrito en los siete (7) días siguientes a la reunión de cierre, indicando qué objetivo falta.
+La garantía termina cuando se cumplen esos objetivos, si el cliente deja de cumplir lo anterior o por acuerdo de las partes. No cubre las medidas que el cliente decidiera no aplicar, las causas ajenas a ambas partes (obras, licencias, averías, bajas de personal o cierres obligados), el cierre, traspaso o cambio de concepto del negocio, ni objetivos que no figuraran en el plan. No asegura una cifra de ventas o de beneficio ni da derecho a la devolución del importe abonado.
 
 6. Propiedad intelectual
 Todos los entregables, metodologías, plantillas y materiales desarrollados permanecen como propiedad de GastroGoan. El cliente recibe una copia exclusiva para uso interno y no comercial.
@@ -6045,8 +6345,8 @@ const FIREBASE_RULES_JSON = `{
       ".write": false,
       "tenants": {
         "$tenantId": {
-          ".read": "auth != null && $tenantId.length >= 4 && $tenantId.length <= 60",
-          ".write": "auth != null && $tenantId.length >= 4 && $tenantId.length <= 60"
+          ".read": "auth != null && $tenantId.length >= 4 && $tenantId.length <= 60 && (root.child('gastrogoan/accesos/'+$tenantId+'/activo').val() !== true || (root.child('gastrogoan/accesos/'+$tenantId+'/aparatos/'+auth.uid).exists() && root.child('gastrogoan/accesos/'+$tenantId+'/claves/'+root.child('gastrogoan/accesos/'+$tenantId+'/aparatos/'+auth.uid+'/k').val()).exists()))",
+          ".write": "auth != null && $tenantId.length >= 4 && $tenantId.length <= 60 && (root.child('gastrogoan/accesos/'+$tenantId+'/activo').val() !== true || (root.child('gastrogoan/accesos/'+$tenantId+'/aparatos/'+auth.uid).exists() && root.child('gastrogoan/accesos/'+$tenantId+'/claves/'+root.child('gastrogoan/accesos/'+$tenantId+'/aparatos/'+auth.uid+'/k').val()).exists()))"
         }
       },
       "public": {
@@ -6167,6 +6467,30 @@ const FIREBASE_RULES_JSON = `{
             ".read": "auth != null",
             ".write": "auth != null && $publicId.length >= 4 && $publicId.length <= 30 && (!root.child('gastrogoan/public/'+$publicId+'/owners').exists() || root.child('gastrogoan/public/'+$publicId+'/owners/'+auth.uid).exists())",
             ".validate": "newData.hasChild('reqPub')"
+          }
+        }
+      },
+      "accesos": {
+        "$tenantId": {
+          "claves": {
+            "$k": {
+              ".write": "auth != null && $tenantId.length >= 4 && $tenantId.length <= 60 && $k.length >= 32 && $k.length <= 128 && ((!root.child('gastrogoan/accesos/'+$tenantId+'/claves').exists() && newData.val() === 'propietario') || (root.child('gastrogoan/accesos/'+$tenantId+'/aparatos/'+auth.uid).exists() && root.child('gastrogoan/accesos/'+$tenantId+'/claves/'+root.child('gastrogoan/accesos/'+$tenantId+'/aparatos/'+auth.uid+'/k').val()).val() === 'propietario'))",
+              ".validate": "newData.val() === 'propietario' || newData.val() === 'empleado'"
+            }
+          },
+          "aparatos": {
+            "$uid": {
+              ".write": "auth != null && $tenantId.length >= 4 && $tenantId.length <= 60 && ((auth.uid === $uid && newData.child('k').isString() && newData.child('k').val().length >= 32 && root.child('gastrogoan/accesos/'+$tenantId+'/claves/'+newData.child('k').val()).exists()) || (!newData.exists() && root.child('gastrogoan/accesos/'+$tenantId+'/aparatos/'+auth.uid).exists() && root.child('gastrogoan/accesos/'+$tenantId+'/claves/'+root.child('gastrogoan/accesos/'+$tenantId+'/aparatos/'+auth.uid+'/k').val()).val() === 'propietario'))",
+              ".validate": "newData.hasChild('k')",
+              "$otro": {
+                ".validate": "$otro === 'k'"
+              }
+            }
+          },
+          "activo": {
+            ".read": "auth != null",
+            ".write": "auth != null && $tenantId.length >= 4 && $tenantId.length <= 60 && root.child('gastrogoan/accesos/'+$tenantId+'/aparatos/'+auth.uid).exists() && root.child('gastrogoan/accesos/'+$tenantId+'/claves/'+root.child('gastrogoan/accesos/'+$tenantId+'/aparatos/'+auth.uid+'/k').val()).val() === 'propietario'",
+            ".validate": "newData.isBoolean()"
           }
         }
       }
@@ -7019,6 +7343,14 @@ function withDefaults(def, data){
   return data;
 }
 
+/* Firebase devuelve como LISTA un mapa cuyas claves son números seguidos ({"1":…,"2":…} → [null, …, …]): le pasa a `stock` en cuanto los ingredientes
+   tienen ids correlativos. El texto de una lista y el de un mapa no coinciden nunca, así que cada cambio que llegaba parecía traer algo sin subir y
+   este aparato volvía a mandar el stock ENTERO, a ciegas, encima de lo que el otro acabara de vender. Se deja como mapa antes de comparar. */
+function mapaDeNube(def, valor){
+  if(!Array.isArray(valor) || !def || typeof def !== 'object' || Array.isArray(def)) return valor;
+  const o = {}; valor.forEach((x, i) => { if(x != null) o[String(i)] = x; }); return o;
+}
+
 function mergeArraysById(local, remote){
   if(!Array.isArray(local) || !Array.isArray(remote)) return remote;
   /* ⚠️ Fuera los huecos ANTES de nada. Firebase devuelve `null` donde una
@@ -7217,6 +7549,26 @@ function mergeListaTresBandas(local, remote, lastSyncedJson, key){
   return out;
 }
 
+/* El stock de los ingredientes (25/12, auditoría). Hasta ahora usaba mergeStockField a secas: si dos aparatos gastaban el MISMO ingrediente a la vez,
+   se quedaba el valor de uno y lo del otro se perdía. Dos tablets cobrando la misma hamburguesa (2 y 3 unidades) descontaban 2 en vez de 5, y una
+   que había pasado una hora sin wifi borraba, al volver, todo lo que las demás habían gastado de los ingredientes que ella también tocó. El
+   inventario se quedaba siempre por ENCIMA de lo real, que es justo el lado malo. Se suman los dos movimientos desde el último punto en común,
+   igual que ya se hacía con las raciones de los platos (mergeCartaStock). El mínimo y el resto de datos, como siempre: si se tocó aquí, lo de aquí. */
+function mergeStockIngredientes(localStock, remoteStock, lastSyncedStockJson){
+  const merged = mergeStockField(localStock, remoteStock, lastSyncedStockJson);
+  if(!merged || typeof merged !== 'object' || !localStock || !remoteStock || !lastSyncedStockJson) return merged;
+  let base = null; try{ base = JSON.parse(lastSyncedStockJson); }catch(e){}
+  if(!base || typeof base !== 'object') return merged;
+  const num = x => (x && typeof x === 'object' && Number.isFinite(parseFloat(x.qty))) ? parseFloat(x.qty) : null;
+  Object.keys(merged).forEach(id => {
+    const b = num(base[id]), l = num(localStock[id]), n = num(remoteStock[id]);
+    if(b === null || l === null || n === null || l === b || n === b) return;   // solo se movió en un lado: ya está bien
+    const qty = Math.max(0, Math.round((l + n - b) * 1e6) / 1e6);
+    if(merged[id].qty !== qty) merged[id] = Object.assign({}, merged[id], {qty});
+  });
+  return merged;
+}
+
 // DB.stock no es un array (es un mapa {ingredientId: {qty, min}}), así que
 // no lo cubre mergeArraysById/MERGEABLE_ARRAYS: sin esto, dos dispositivos
 // offline ajustando stock de DOS ingredientes distintos a la vez (uno
@@ -7237,6 +7589,8 @@ function mergeStockField(localStock, remoteStock, lastSyncedStockJson){
     const lastJson = canonicalStringify(lastSynced[id]);
     const localChanged = localStock[id] !== undefined && localJson !== lastJson;
     const valor = localChanged ? localStock[id] : remoteStock[id];
+    // Quitado AQUÍ (estaba en la última foto) y la nube sigue teniendo la misma versión de entonces: es un borrado, no algo que falte (25/12).
+    if(localStock[id] === undefined && lastSynced[id] !== undefined && canonicalStringify(remoteStock[id]) === lastJson) return;
     // Si la nube ya no tiene esa entrada y aquí tampoco se ha tocado desde
     // la última sincronización, es que se borró de verdad: la clave se
     // QUITA, no se deja puesta valiendo undefined.
@@ -7254,6 +7608,11 @@ function mergeStockField(localStock, remoteStock, lastSyncedStockJson){
   return merged;
 }
 
+/* ⚠️ contadorYaEsElDeAqui (25/12, auditoría): las cinco fusiones de contadores de abajo (raciones de platos y menús, elaboraciones, cupo de las
+   promos, puntos del cliente) suman lo gastado aquí y lo gastado allí desde el último punto en común. Pero corren DESPUÉS de
+   preferLocalWhenRemoteStale, que cuando la nube no ha tocado esa fila deja puesta la de AQUÍ, el mismo objeto. Entonces «lo de allí» era otra vez
+   lo de aquí y se descontaba DOS veces: se vendía una ración (10 → 9), llegaba de otro aparato un cambio de OTRO plato y se quedaba en 8; los
+   puntos del cliente subían de dos en dos y el cupo de la promo se gastaba al doble. Si la fila que ganó es la de aquí, ya lleva lo suyo. */
 // mergeArraysById fusiona `cartas` por el id del documento ENTERO: si dos
 // dispositivos venden del mismo plato con raciones limitadas casi a la vez
 // (el sábado con 5 camareros), el que sincroniza segundo pisa la carta
@@ -7278,7 +7637,7 @@ function mergeCartaStock(localCartas, mergedCartas, lastSyncedCartasJson){
   mergedCartas.forEach(c => (c && c.secciones || []).forEach(sec => (sec && sec.platos || []).forEach(p => {
     if(!p || p.id == null || p.stock == null) return;
     const local = localPlatos.get(p.id);
-    if(!local || local.stock == null) return;
+    if(!local || local === p || local.stock == null) return;   // la fila que ganó ES la de aquí (contadorYaEsElDeAqui)
     const base = baselinePlatos.get(p.id);
     const baseStock = base && base.stock != null ? base.stock : local.stock;
     // Suma de las DOS rebajas desde el último punto en común, no "gana el
@@ -7367,12 +7726,16 @@ function preferLocalWhenRemoteStale(local, merged, baselineJson){
     const loc = localMap.get(item.id);
     if(!loc) return item;
     if(loc === item || sonIgualesRapido(loc, item)) return item; // ya coinciden, no hay nada que decidir
-    const remoteStr = canonicalStringify(item);
-    const localStr = canonicalStringify(loc);
+    /* Las tres versiones se comparan COMO LAS GUARDA FIREBASE (huellaDeNube), no como las tiene la app (25/12, auditoría). Firebase no guarda listas
+       ni campos vacíos: toda comanda lleva `tandas: []`, así que la foto y la nube no coincidían nunca, se tomaba por «la ha cambiado otro» y
+       ganaba la nube. Resultado: cambiar los comensales, poner un descuento o COBRAR una mesa se deshacía si en ese segundo otra tablet tocaba
+       otra mesa cualquiera. */
+    const remoteStr = huellaDeNube(item);
+    const localStr = huellaDeNube(loc);
     if(localStr === remoteStr) return item;
     const base = baseDe(item.id);
-    const baseStr = base ? canonicalStringify(base) : null;
-    if(baseStr !== null && remoteStr === baseStr && localStr !== baseStr) return loc;
+    const baseStr = base ? huellaDeNube(base) : null;
+    if(baseStr !== null && remoteStr === baseStr) return loc;
     return item;
   });
 }
@@ -7401,7 +7764,7 @@ function mergeMenuStock(localMenus, mergedMenus, lastSyncedMenusJson){
   // común, exactamente igual que mergeCartaStock — mismo razonamiento, se
   // reutiliza en vez de duplicarlo para el menú y para cada opción.
   const fusionarContador = (obj, local, base) => {
-    if(!obj || obj.stock == null || !local || local.stock == null) return;
+    if(!obj || obj.stock == null || !local || local === obj || local.stock == null) return;   // contadorYaEsElDeAqui
     const baseStock = base && base.stock != null ? base.stock : local.stock;
     const deltaLocal = baseStock - local.stock;
     const deltaRemote = baseStock - obj.stock;
@@ -7441,7 +7804,7 @@ function mergeElaboracionesStock(localElabs, mergedElabs, lastSyncedElabsJson){
   mergedElabs.forEach(e => {
     if(!e || e.id == null || e.qty == null) return;
     const local = localMap.get(e.id);
-    if(!local || local.qty == null) return;
+    if(!local || local === e || local.qty == null) return;   // contadorYaEsElDeAqui
     const base = baselineMap.get(e.id);
     const baseQty = base && base.qty != null ? base.qty : local.qty;
     const deltaLocal = baseQty - local.qty;
@@ -7467,7 +7830,7 @@ function mergePromosUsedDates(localPromos, mergedPromos, lastSyncedPromosJson){
   mergedPromos.forEach(p => {
     if(!p || p.id == null) return;
     const local = localMap.get(p.id);
-    if(!local) return;
+    if(!local || local === p) return;   // contadorYaEsElDeAqui
     const base = baselineMap.get(p.id);
     const baseUD = (base && base.usedDates) || {};
     const localUD = local.usedDates || {};
@@ -7505,7 +7868,7 @@ function mergeClientCounters(localClients, mergedClients, lastSyncedClientsJson)
     mergedClients.forEach(c => {
       if(!c || c.id == null || c[campo] == null) return;
       const local = localMap.get(c.id);
-      if(!local || local[campo] == null) return;
+      if(!local || local === c || local[campo] == null) return;   // contadorYaEsElDeAqui
       const base = baselineMap.get(c.id);
       const baseVal = (base && base[campo] != null) ? base[campo] : local[campo];
       const deltaLocal = local[campo] - baseVal;
@@ -7554,6 +7917,29 @@ function mergeNestedArraysByKey(localObj, remoteObj, arrayKeys){
     }
   });
   return merged;
+}
+
+/* Gestión Económica, Limpieza e I+D son UN bloque cada uno en la nube, con listas (NESTED_ARRAYS_CON_LAPIDA) y además mapas sueltos: casillas de
+   limpieza marcadas, impuestos presentados, objetivos, saldo del banco, valor del almacén, ADN de la marca… (25/12, auditoría). Las listas se fundían por id,
+   pero (1) editar una fila se deshacía si otra tablet tocaba cualquier otra cosa del bloque, y (2) todo lo que no era lista se sustituía por lo de la
+   nube: lo marcado o apuntado aquí sin wifi desaparecía sin aviso. Ahora: listas, por id y con la fila de aquí si la nube no la ha tocado; lo demás, a tres
+   bandas (fusion3). Los cierres de mes y su historial tienen su propia fusión y se quedan fuera. */
+const FUSION_APARTE = {ge: ['cierres', 'cierresTs', 'bajasCierre', 'fijosLog']};
+function mergeBloqueConListas(key, local, remote, baseJson){
+  if(!local || typeof local !== 'object' || !remote || typeof remote !== 'object') return remote;
+  const listas = NESTED_ARRAYS_CON_LAPIDA[key] || [], aparte = new Set([...listas, ...(FUSION_APARTE[key] || [])]);
+  let base = null; if(baseJson){ try{ base = JSON.parse(baseJson); }catch(e){} }
+  const out = mergeNestedArraysByKey(local, remote, listas);
+  listas.forEach(k => {
+    if(!Array.isArray(remote[k]) && Array.isArray(local[k])) out[k] = local[k];   // Firebase no guarda listas vacías: que no la traiga no es que la haya vaciado (lo borrado lo dicen las lápidas)
+    if(base && base[k]) out[k] = preferLocalWhenRemoteStale(local[k], out[k], JSON.stringify(base[k]));
+  });
+  new Set([...Object.keys(local), ...Object.keys(remote)]).forEach(k => {
+    if(aparte.has(k)) return;
+    const v = fusion3(base ? base[k] : undefined, local[k], remote[k]);
+    if(v === undefined) delete out[k]; else out[k] = v;
+  });
+  return out;
 }
 
 // DB.ge.cierres (meses cerrados en Gestión Económica) y DB.ge.fijosLog (histórico
@@ -7623,8 +8009,9 @@ const LISTAS_DE_NOMBRES = new Set(['ingredientCategories', 'recipeCategories']);
    · Solo en los bloques donde una resurrección se VE y molesta (el catálogo,
      las fichas, el equipo). Las ventas y las comandas no se borran, se anulan,
      y ponerles lápida solo llenaría el mapa.
-   · Al volver a crear algo con la misma clave, su lápida desaparece — si no,
-     no se podría reutilizar el nombre de una carpeta borrada nunca más.
+   · Al volver a crear algo con la misma clave, su lápida deja de valer (se
+     apunta que ha vuelto, ver lapidaVigente) — si no, no se podría reutilizar
+     el nombre de una carpeta borrada nunca más.
    · Caducan a los 60 días. Un aparato que lleva dos meses sin encenderse
      tiene problemas mayores, y sin caducidad el mapa crece para siempre. */
 const ARRAYS_CON_LAPIDA = new Set([
@@ -7675,6 +8062,8 @@ const ARRAYS_CON_LAPIDA = new Set([
      un dispositivo que aún la tenía, y una segunda restauración duplicaba
      el empleado/cliente/receta/ingrediente/reserva/pedido restaurado. */
   'trash',
+  'mermas',   // 25/12: una merma anulada (anularMerma) volvía desde la otra tablet y el gasto con ella
+  'cashMoves',   // 25/12: una salida de caja apuntada por error y quitada no puede volver y descuadrar el arqueo
 ]);
 // Mismo fallo que ARRAYS_CON_LAPIDA, pero para arrays que no cuelgan
 // directamente de DB sino de un objeto anidado (DB.ge.fijos/variables/capex):
@@ -7690,7 +8079,10 @@ const ARRAYS_CON_LAPIDA = new Set([
 // se fusiona aparte con mergeGeCierres (mismo mecanismo que
 // mergeListaDeNombres: detecta el borrado con la foto de lo último
 // sincronizado, en vez de perder el cierre entero como antes).
-const NESTED_ARRAYS_CON_LAPIDA = {ge: ['fijos', 'variables', 'capex']};
+/* 25/12 (auditoría): también Limpieza (tareas, mantenimiento, plagas…), I+D y el resto de listas de Gestión Económica. Sin lápida, una tarea de limpieza,
+   una receta de pruebas o una carpeta borradas aquí volvían desde la otra tablet a los pocos segundos. */
+const NESTED_ARRAYS_CON_LAPIDA = {ge: ['fijos', 'variables', 'capex', 'otrosIngresos', 'vales', 'dividendos'],
+  limpieza: ['tareas', 'temperaturas', 'alergenos', 'plagas', 'mantenimiento'], idr: ['creaciones', 'carpetas']};
 const LAPIDA_DIAS = 60;
 
 // La clave con la que se reconoce un elemento: su id si lo tiene, su nombre
@@ -7714,17 +8106,29 @@ function claveDeElemento(x){
 function lapidasLeer(){
   return (DB.borrados && typeof DB.borrados === 'object') ? DB.borrados : null;
 }
+/* 25/12, LO RECUPERADO VOLVÍA A DESAPARECER. Al recuperar algo borrado (papelera, copia de seguridad, o volver a crear una carpeta con el mismo nombre) este aparato
+   quitaba su lápida, pero los demás conservaban la suya y las lápidas se SUMAN: el otro volvía a borrarlo a los pocos segundos, y como la entrada de la papelera ya se
+   había gastado, se perdía para siempre. Con dos tablets, la papelera no servía. Quitar una anotación no viaja; anotar sí: ahora se apunta que ha VUELTO, en el mismo
+   mapa y con el mismo formato ({"+clients:7": cuándo}). Vale lo último que pasó: si se borra otra vez, la lápida nueva es posterior y vuelve a mandar.
+   Va dentro de `borrados` a propósito: un aparato sin actualizar no lo entiende, pero lo guarda y lo reenvía. Prueba: test/emulador/recuperar-borrado.mjs. */
+/* Tal como la guarda Firebase, que no admite puntos en una clave: «ge.variables:7» viajaba como «ge_variables:7» y ningún otro aparato la reconocía, así que un gasto,
+   un fijo o una inversión borrados volvían en cuanto conectaba una tablet que aún los tenía. */
+function lapidaClave(key, clave){ return claveSeguraFirebase(key + ':' + clave); }
+function lapidaVigente(mapa, k){ const t = Number(mapa[k]) || 0; return t > 0 && !((Number(mapa['+' + k]) || 0) >= t); }
 function hayLapida(key, clave){
   if(clave == null) return false;
   const mapa = lapidasLeer();
   if(!mapa) return false;
-  const t = mapa[key + ':' + clave];
-  return !!t && (Date.now() - t) < LAPIDA_DIAS * 86400000;
+  const k = lapidaClave(key, clave);
+  return lapidaVigente(mapa, k) && (Date.now() - mapa[k]) < LAPIDA_DIAS * 86400000;
 }
+// «Ha vuelto» y «se ha borrado», siempre un poco después de lo anterior aunque los relojes de los aparatos no vayan iguales.
+function lapidaAnotarVuelta(mapa, k){ mapa['+' + k] = Math.max(Date.now(), (Number(mapa[k]) || 0) + 1); }
+function lapidaAnotarBorrado(mapa, k){ mapa[k] = Math.max(Date.now(), (Number(mapa['+' + k]) || 0) + 1); }
 
 /* Se llama justo ANTES de subir. Compara bloque a bloque lo que se va a
    enviar con lo último enviado: lo que estaba y ya no está, se borró aquí.
-   Y lo que está presente pierde su lápida, que es lo que permite volver a
+   Y lo que está presente anula su lápida, que es lo que permite volver a
    crear una carpeta con un nombre que se borró hace meses. */
 /* Las claves de lo que había en la última foto subida. Se calcula UNA vez por foto: antes se hacía JSON.parse de cada lista en
    cada subida (con fichas que llevan fotos de varios MB, ~0,1 s en un PC y varias veces eso en un móvil, justo al cobrar). */
@@ -7744,10 +8148,11 @@ function anotarLapidas(){
   if(!lastSyncedSnapshot) return false;
   const mapa = lapidasLeer() || {};
   let cambio = false;
+  Object.keys(mapa).forEach(k => { const s = claveSeguraFirebase(k); if(s !== k){ mapa[s] = Math.max(Number(mapa[s]) || 0, Number(mapa[k]) || 0); delete mapa[k]; cambio = true; } });   // las anotadas antes con punto
   ARRAYS_CON_LAPIDA.forEach(key => {
     if(!Array.isArray(DB[key])) return;
     const ahora = new Set(DB[key].map(claveDeElemento).filter(c => c != null));
-    ahora.forEach(c => { if(mapa[key + ':' + c] != null){ delete mapa[key + ':' + c]; cambio = true; } });
+    ahora.forEach(c => { if(lapidaVigente(mapa, lapidaClave(key, c))){ lapidaAnotarVuelta(mapa, lapidaClave(key, c)); cambio = true; } });
     let antes;
     if(key === 'sales' && typeof vnActivo === 'function' && vnActivo()){
       antes = vnIdsParaLapidas();        // con las ventas una a una, «lo que había» es lo que la nube de ventas tiene
@@ -7757,8 +8162,8 @@ function anotarLapidas(){
     }
     if(!antes) return;
     antes.forEach(c => {
-      if(!ahora.has(c) && mapa[key + ':' + c] == null){
-        mapa[key + ':' + c] = Date.now();
+      if(!ahora.has(c) && !lapidaVigente(mapa, lapidaClave(key, c))){
+        lapidaAnotarBorrado(mapa, lapidaClave(key, c));
         cambio = true;
       }
     });
@@ -7772,13 +8177,13 @@ function anotarLapidas(){
       const key = parent + '.' + nestedKey;
       if(!Array.isArray(DB[parent][nestedKey])) return;
       const ahora = new Set(DB[parent][nestedKey].map(claveDeElemento).filter(c => c != null));
-      ahora.forEach(c => { if(mapa[key + ':' + c] != null){ delete mapa[key + ':' + c]; cambio = true; } });
+      ahora.forEach(c => { if(lapidaVigente(mapa, lapidaClave(key, c))){ lapidaAnotarVuelta(mapa, lapidaClave(key, c)); cambio = true; } });
       if(!lastSyncedSnapshot[parent]) return;
       const antesN = clavesPreviasLapida(key, lastSyncedSnapshot[parent], p => p && p[nestedKey]);
       if(!antesN) return;
       antesN.forEach(c => {
-        if(!ahora.has(c) && mapa[key + ':' + c] == null){
-          mapa[key + ':' + c] = Date.now();
+        if(!ahora.has(c) && !lapidaVigente(mapa, lapidaClave(key, c))){
+          lapidaAnotarBorrado(mapa, lapidaClave(key, c));
           cambio = true;
         }
       });
@@ -7851,6 +8256,8 @@ const MERGEABLE_ARRAYS = new Set([
   'giftVouchers',
   // GG-053: los historiales de ajustes de Stock y de Personal los alimenta cualquier tablet; sin fusión por id (sus entradas llevan `id`) el del último aparato en subir borraba las entradas del otro.
   'stockLog', 'personalLog',
+  // 25/12: entradas y salidas de efectivo del cajón; las apunta cualquier tablet de sala.
+  'cashMoves',
   // GG-033/GG-068: dinero cobrado a gestionar a mano (pagos sin pedido, líneas pagadas anuladas): cada aparato añade los suyos y, sin fusión por id, uno pisaba al otro.
   'unmatchedOnlinePayments'
 ]);
@@ -8131,7 +8538,7 @@ function nubeProblemaActual(){
   // solo se para cuando la nube vuelve a estar bien.
   if(!nubeProblemaInicio) nubeProblemaInicio = (tipo === 'sinSdk') ? NUBE_CARGADA_EN : ahora;
   const ms = ahora - nubeProblemaInicio;
-  if(ms < NUBE_AVISO_UMBRAL[tipo]) return null;
+  if(ms < (tipo === 'offline' && pestanasAbiertas > 1 ? 20000 : NUBE_AVISO_UMBRAL[tipo])) return null;   // con varias pestañas sí hay algo que perder: se avisa antes
   return {tipo, rojo: tipo !== 'offline', minutos: Math.max(1, Math.round(ms / 60000))};
 }
 function actualizarAvisoNube(){
@@ -8144,11 +8551,11 @@ function actualizarAvisoNube(){
     cab.insertAdjacentElement('afterend', el);
   }
   el.className = 'gg-aviso-nube ' + (p.rojo ? 'is-rojo' : 'is-ambar');
-  el.innerHTML = `<i class="ti ti-cloud-off" aria-hidden="true"></i><span class="gg-an-txt">${escapeHtml(t('nube.aviso.' + p.tipo).replace('{n}', p.minutos))}</span>` +
+  el.innerHTML = `<i class="ti ti-cloud-off" aria-hidden="true"></i><span class="gg-an-txt">${escapeHtml(t('nube.aviso.' + p.tipo).replace('{n}', p.minutos) + (p.tipo === 'offline' && pestanasAbiertas > 1 ? ' ' + t('nube.aviso.pestanas').replace('{p}', pestanasAbiertas) : ''))}</span>` +
     `<span class="gg-an-acc"><button type="button" class="btn btn-sm" onclick="reintentarNubeAhora()">${escapeHtml(t('nube.aviso.reintentar'))}</button>` +
     `<button type="button" class="btn btn-sm" onclick="ggCopiarDiagnostico()">${escapeHtml(t('nube.aviso.diagnostico'))}</button></span>`;
 }
-if(typeof setInterval === 'function') setInterval(actualizarAvisoNube, 15000);   // (las pruebas que cargan core.js sin navegador no lo tienen)
+if(typeof setInterval === 'function') setInterval(() => { contarPestanas().then(actualizarAvisoNube); }, 15000);   // (las pruebas que cargan core.js sin navegador no lo tienen)
 /* El diagnóstico va SIN datos personales: lo técnico del aparato (versión, componente de conexión, service worker, red, errores). */
 /* GG-068 (DT-019): MEDIR el tamaño de las listas del negocio y avisar si alguna se dispara. Nunca borra ni recorta nada. Umbrales generosos: una carta o una plantilla
    normales están muy por debajo; lo que sí puede crecer sin freno son ventas, comandas, fichajes, registros y lápidas. */
@@ -8240,7 +8647,19 @@ function refreshAfterRemoteChange(origen){
     _refreshTimer = null; _refreshUltimo = Date.now(); repintarTrasCambioRemoto();
   }, Math.max(50, ventana - desdeElUltimo));
 }
+let _repintadoEnEspera = null;
 function repintarTrasCambioRemoto(){
+  /* Algo a medias que no se sabría reponer (una fila nueva sin guardar) o el dedo puesto en un botón: se vuelve a mirar enseguida. La cabecera y los avisos sí se
+     ponen al día ya: son de otra zona y no molestan a quien escribe. */
+  if(typeof ggEscHayQueEsperar === 'function' && ggEscHayQueEsperar()){
+    renderHeader(); renderModuleBadges();
+    if(!_repintadoEnEspera) _repintadoEnEspera = setTimeout(() => { _repintadoEnEspera = null; repintarTrasCambioRemoto(); }, ggEscPulsado ? 120 : 1000);
+    return;
+  }
+  if(_repintadoEnEspera){ clearTimeout(_repintadoEnEspera); _repintadoEnEspera = null; }
+  if(typeof ggConLoEscrito === 'function') ggConLoEscrito(repintarTrasCambioRemotoYa); else repintarTrasCambioRemotoYa();
+}
+function repintarTrasCambioRemotoYa(){
   // Hasta que pasen dos fotogramas (cuando polish.js lanza sus animaciones) no se anima nada.
   window.__ggSinAnimar = true;
   clearTimeout(window.__ggSinAnimarT);
@@ -8263,7 +8682,10 @@ function repintarTrasCambioRemoto(){
     return;
   }
   const active = document.querySelector('.view.active');
-  if(active) renderView(active.id.replace('view-',''));
+  if(!active) return;
+  // El Plan 360 tiene muchas pantallas dentro (contrato, cuestionario, un día…): se repinta la que se está mirando, no la portada del plan.
+  if(active.id === 'view-plan360' && typeof plan360RepintarDonde === 'function' && plan360RepintarDonde()) return;
+  renderView(active.id.replace('view-',''));
 }
 
 // Botón "Actualizar" de la cabecera: vuelve a leer los datos guardados
@@ -8644,6 +9066,7 @@ async function comprobarEspejoEnNubePropia(){
   try{ app = firebase.app(); }catch(e){ return false; }
   if(!app) return false;
   if(!(await ggEsperarSesionNegocio(app, 20000))) return false;   // sin sesión aún: no se sabe nada, se vuelve a intentar
+  let paso = '';   // fuera del try: declarado dentro, el catch de abajo no lo veía y el diagnóstico decía siempre «conexión», nunca qué regla faltaba
   try{
     // Se prueban los nodos que las reglas VIEJAS no contemplaban: si estos
     // pasan, el resto también.
@@ -8661,7 +9084,7 @@ async function comprobarEspejoEnNubePropia(){
     // de pisar la sonda del otro (que hacía fallar la comprobación de uno de
     // los dos esa vez, sin motivo real — el negocio sí tenía las reglas bien).
     const sondaId = '_prueba_' + getOrCreateDeviceId();
-    let paso = 'aforoHold (aforo de la web)';
+    paso = 'aforoHold (aforo de la web)';
     await base.child('aforoHold/' + sondaId + '/_prueba').set(0);
     await base.child('aforoHold/' + sondaId + '/_prueba').remove();
     // Y con los campos que el `.validate` de orderStatus espera, no un {ts}
@@ -8752,7 +9175,7 @@ async function comprobarEspejoEnNubePropia(){
     console.warn('La nube del negocio todavía no acepta el espejo público completo; se sigue usando la compartida', e && e.message);
     if(!ggEsPermisoDenegado(e)) return false;   // red, tiempo agotado…: no es un veredicto sobre las reglas
     espejoEnNubePropia = false;
-    reglasAntiguas = true; reglasFallo = {paso: (typeof paso === 'string' ? paso : 'conexión'), msg: String((e && e.message) || e)};
+    reglasAntiguas = true; reglasFallo = {paso: paso || 'conexión', msg: String((e && e.message) || e)};
     return false;
   }
 }
@@ -8896,7 +9319,7 @@ function buscarPlatoEnCartas(platoId, nombre){
 // Una promo solo rebaja el precio aceptado si está vigente AHORA (día, franja y cupo), igual que en la caja (getActivePromoForDish).
 // Antes cualquier promo del plato, aunque fuera de otro día o agotada, fijaba el mínimo que se aceptaba.
 function promoVigenteAhora(p){
-  try{ return promoOccursOn(p, todayStr()) && promoTimeActiveNow(p) && !(p.maxUses && promoUsesToday(p) >= p.maxUses); }
+  try{ return promoValeAhora(p) && !(p.maxUses && promoUsesToday(p) >= p.maxUses); }
   catch(e){ return true; }
 }
 function promoPublicaDelPlato(platoId){
@@ -8927,7 +9350,7 @@ function revisarPreciosPedidoPublico(reqItems, tipo){
     const modsPlato = Array.isArray(plato.modificadores) ? plato.modificadores : [];
     const mods = modsEnviados.map(m => {
       const propio = modsPlato.find(x => (m.id != null && x.id === m.id) || (x.nombre && x.nombre === m.nombre));
-      return {nombre: propio ? propio.nombre : m.nombre, precio: propio ? (Number(propio.precio) || 0) : 0};
+      return modCopia({nombre: propio ? propio.nombre : m.nombre, precio: propio ? (Number(propio.precio) || 0) : 0, allergens: propio && propio.allergens});
     });
     const extras = mods.reduce((s, m) => s + m.precio, 0);
     let base = Number(plato.precio) || 0;
@@ -8976,8 +9399,7 @@ function comboCalcular(lineas, combos){
 }
 // Combos que valen AHORA en la caja (día, franja horaria y cupo diario, como cualquier promo).
 function combosActivosAhora(){
-  const hoy = todayStr();
-  return (DB.promos || []).filter(p => p && p.descTipo === 'combo' && typeof promoTieneDescuento === 'function' && promoTieneDescuento(p) && promoOccursOn(p, hoy) && promoTimeActiveNow(p) && !(p.maxUses && promoUsesToday(p) >= p.maxUses));
+  return (DB.promos || []).filter(p => p && p.descTipo === 'combo' && typeof promoTieneDescuento === 'function' && promoTieneDescuento(p) && promoValeAhora(p) && !(p.maxUses && promoUsesToday(p) >= p.maxUses));
 }
 // Pedido de la web: las unidades que forman un combo pasan a líneas de 1 unidad al precio repartido (la app decide; la web solo enseñó el total).
 function aplicarComboPedidoPublico(lineas){
@@ -9088,17 +9510,69 @@ function programarComprobacionPagos(){
   // Un poco de azar: con dos tablets abiertas, que no pregunten a la vez.
   pagosTarjetaTimer = setTimeout(() => { pagosTarjetaTimer = null; comprobarPagosTarjeta(); }, PAGOS_TARJETA_CADA_MS + Math.floor(Math.random() * 5000));
 }
+/* A quién toca preguntar en esta vuelta (26/12). Antes se preguntaba SIEMPRE por los 15 primeros de la lista: con 15 pagos abandonados en dos días, los
+   nuevos no se confirmaban nunca. Ahora: los de la última hora en cada vuelta (el banco confirma en segundos) y los viejos, cada 10 minutos; si aun así son
+   más de 15, primero los que llevan más tiempo sin preguntarse. */
+const PAGOS_TARJETA_RECIENTE_MS = 60 * 60000, PAGOS_TARJETA_VIEJOS_CADA_MS = 10 * 60000;
+const pagosPreguntadoEn = new Map();
+function pagosTarjetaQueTocan(lista, ahora){
+  return lista.filter(p => {
+    const edad = ahora - new Date(p.desde).getTime();
+    return !(edad > PAGOS_TARJETA_RECIENTE_MS) || ahora - (pagosPreguntadoEn.get(p.id) || 0) >= PAGOS_TARJETA_VIEJOS_CADA_MS;
+  }).sort((a, b) => (pagosPreguntadoEn.get(a.id) || 0) - (pagosPreguntadoEn.get(b.id) || 0)).slice(0, 15);
+}
+/* SEÑAL SIN PAGAR (decisión del dueño, 26/12). Una reserva de la web que exige señal se quedaba «pendiente» ocupando la mesa hasta que alguien la tocara,
+   aunque el cliente hubiera cerrado la página del banco. A los 30 minutos se suelta sola: pero SOLO después de preguntar por ese pago y que la respuesta sea
+   «no hay» (sin red no se suelta nada). Si paga tarde y sigue habiendo sitio, la recupera; si no, se avisa al local para que devuelva el dinero. */
+const SENAL_PLAZO_MIN = 30;
+function reservaDeSenalSinPagar(ref, ahora){
+  const r = (DB.reservations || []).find(x => x && x.publicToken && x.publicToken === ref);
+  if(!r || r.status !== 'pendiente' || !r.depositRequired || r.depositConfirmed || r.depositPagoInsuficiente || r.origen !== 'publico') return null;
+  const creada = new Date(r.createdAt).getTime();
+  return creada && ahora - creada >= SENAL_PLAZO_MIN * 60000 ? r : null;
+}
+function soltarReservaSinSenal(r){
+  r.status = 'cancelada';
+  r.senalCaducada = true;
+  syncReservationStatusForPublic(r);
+  const cuando = fechaLegibleCorta(r.date) + ' ' + (r.time || '');
+  logAudit('edit', gl({es:'Mesa liberada: la reserva de ', ca:'Taula alliberada: la reserva de ', en:'Table released: the booking for '}) + (r.clientName || '?') + ' (' + cuando + ') ' + gl({es:'no pagó la señal en 30 minutos', ca:'no va pagar el senyal en 30 minuts', en:'did not pay the deposit within 30 minutes'}));
+  if(typeof notifyDesktop === 'function') notifyDesktop(gl({es:'Mesa liberada', ca:'Taula alliberada', en:'Table released'}), (r.clientName || '?') + ' · ' + cuando + ' · ' + gl({es:'señal sin pagar', ca:'senyal sense pagar', en:'deposit not paid'}));
+}
+// El pago llegó tarde: ¿sigue habiendo sitio a esa hora? Con las mismas reglas que una reserva nueva; si su mesa sigue libre, la misma.
+function recuperarReservaSinSenal(r){
+  const gente = parseInt(r.people) || 1;
+  if(r.date < todayStr() || (r.date === todayStr() && r.time < new Date().toTimeString().slice(0, 5))) return false;
+  const turno = getTurnoIndexForTime(r.date, r.time), aforo = parseInt(DB.business.aforo) || 0;
+  if(turno !== null && aforo && getReservedPeopleForTurno(r.date, turno, r.id) + gente > aforo) return false;
+  if((DB.tables || []).some(tb => tb.plazas)){
+    const libres = getAvailableTablesForReservation(r.date, r.time, r.id, gente) || [];
+    const suyas = reservaMesaIds(r).filter(Boolean);
+    if(!(suyas.length && suyas.every(id => libres.some(tb => tb.id === id)))){
+      const una = mesasMasAjustadas(libres.filter(tb => mesaEncajaGrupo(tb, gente))).slice().sort((a, b) => (a.plazas || 0) - (b.plazas || 0))[0];
+      const par = !una && !hayMesaSolaDeEseTamano(gente) ? mesasJuntablesLibres(libres, gente) : null;
+      if(!una && !par) return false;
+      r.tableId = una ? una.id : par[0].id;
+      if(par) r.mesasExtra = [par[1].id]; else delete r.mesasExtra;
+    }
+  }
+  r.status = 'confirmada';
+  delete r.senalCaducada;
+  logAudit('edit', gl({es:'Señal pagada tarde, pero quedaba mesa: reserva recuperada de ', ca:'Senyal pagat tard, però quedava taula: reserva recuperada de ', en:'Deposit paid late, but a table was free: booking recovered for '}) + (r.clientName || '?'));
+  return true;
+}
 async function comprobarPagosTarjeta(){
   const lista = Array.isArray(DB && DB.pagosTarjetaEsperados) ? DB.pagosTarjetaEsperados.filter(Boolean) : [];
   if(!lista.length) return;
   const publicId = getPublicId();
   if(!publicId || (typeof navigator !== 'undefined' && navigator.onLine === false)){ programarComprobacionPagos(); return; }
   let cambios = false;
-  for(const p of lista.slice(0, 15)){
-    let pago = null;
+  for(const p of pagosTarjetaQueTocan(lista, Date.now())){
+    let pago = null, contestado = false;
+    pagosPreguntadoEn.set(p.id, Date.now());
     try{
       const res = await fetch(`${PLATFORM_FIREBASE_CONFIG.databaseURL}/gastrogoan/pagos/${encodeURIComponent(publicId)}/${encodeURIComponent(claveRefPago(p.ref))}.json`);
-      if(res.ok) pago = await res.json();
+      if(res.ok){ pago = await res.json(); contestado = true; }
     }catch(e){ /* sin red: se vuelve a preguntar en el siguiente ciclo */ }
     // Puede que otra tablet ya lo haya aplicado mientras se preguntaba.
     const sigue = (DB.pagosTarjetaEsperados || []).some(x => x && x.id === p.id);
@@ -9109,6 +9583,10 @@ async function comprobarPagosTarjeta(){
       // El banco confirma en segundos: a las 48 h es un pago abandonado.
       dejarDeEsperarPago(p.id);
       cambios = true;
+    }
+    if(!pago && contestado){
+      const r = reservaDeSenalSinPagar(p.ref, Date.now());
+      if(r){ soltarReservaSinSenal(r); cambios = true; }
     }
   }
   if(cambios){
@@ -9164,6 +9642,24 @@ function marcarSenalParaDevolver(r){
   try{ showToast(t('msg.reservationDepositNeedsRefund').replace('${amount}', fmtMoney(r.depositPagoImporte||0))); }catch(e){}
   return true;
 }
+/* El cliente marcó en la web «quiero recibir novedades» (casilla opcional, sin marcar): se apunta en SU ficha, con cuándo y por dónde. Si aún no tenía ficha
+   se crea con lo que acaba de escribir. Sin la casilla no se toca nada: ni se da permiso ni se quita. */
+function aplicarPermisoDeNovedades(req, cliente, nombre, telefono, email){
+  if(!req || req.novedades !== true || !String(telefono || '').trim()) return cliente || null;
+  let c = cliente;
+  if(!c){
+    const base = String(nombre || '').trim().slice(0, 80); if(!base) return null;
+    // Dos clientes no pueden llamarse igual (misma regla que la ficha): el teléfono los distingue.
+    const repetido = (DB.clients || []).some(x => String(x.name || '').trim().toLowerCase() === base.toLowerCase());
+    c = {id: genId(), name: repetido ? base + ' · ' + String(telefono).replace(/\D/g, '').slice(-4) : base, phone: String(telefono).trim().slice(0, 30), email: String(email || '').trim().slice(0, 120), cp: '', cumpleanos: '', ultimoContacto: todayStr(), points: 0, allergies: '', notes: ''};
+    if(!Array.isArray(DB.clients)) DB.clients = [];
+    DB.clients.push(c);
+  }
+  if(!c.email && email) c.email = String(email).trim().slice(0, 120);
+  c.marketingConsent = true;
+  c.consentimiento = {fecha: new Date().toISOString(), origen: 'web'};
+  return c;
+}
 function aplicarPagoConfirmado(req){
   dejarDeEsperarPago(req.orderRef);
   const importeConfirmado = parseFloat(req.amount) || 0;
@@ -9217,8 +9713,12 @@ function aplicarPagoConfirmado(req){
       // js/hr.js).
       reservationPaid.depositSalePending = req.amount;
       // Reserva ya cancelada cuando llega el pago: ese dinero no es una venta, hay que devolverlo (si no, contaba como ingreso y sin aviso).
-      if(reservationPaid.status === 'cancelada'){ reservationPaid.depositSalePending = 0; marcarSenalParaDevolver(reservationPaid); }
-      const pasaAConfirmada = reservationPaid.status === 'pendiente' && reservationPaid.tableId;
+      if(reservationPaid.status === 'cancelada' && !(reservationPaid.senalCaducada && recuperarReservaSinSenal(reservationPaid))){
+        reservationPaid.depositSalePending = 0;
+        if(marcarSenalParaDevolver(reservationPaid) && typeof notifyDesktop === 'function') notifyDesktop(gl({es:'Hay que devolver una señal', ca:'Cal tornar un senyal', en:'A deposit must be refunded'}), (reservationPaid.clientName || '?') + ' · ' + fmtMoney(importeConfirmado));
+      }
+      // Un local que no ha configurado mesas tampoco tiene ninguna que asignar: con la señal pagada, confirmada (se quedaba «pendiente» para siempre).
+      const pasaAConfirmada = reservationPaid.status === 'pendiente' && (reservationPaid.tableId || !(DB.tables || []).some(tb => tb.plazas));
       if(pasaAConfirmada) reservationPaid.status = 'confirmada';
       syncReservationStatusForPublic(reservationPaid);
       logAudit('edit', t('audit.depositConfirmed').replace('${name}', reservationPaid.clientName||'?'));
@@ -9476,7 +9976,7 @@ function recibirPedidoMesaQr(req){
   if(!items.length) return null;
   if(!Array.isArray(DB.pedidosMesaQr)) DB.pedidosMesaQr = [];
   purgarPedidosMesaQr();
-  const p = {id: genId(), tableId: tbl.id, mesaNombre: tbl.name || '', items,
+  const p = {id: genId(), tableId: tbl.id, mesaNombre: mesaNombreClaro(tbl), items,
     notas: String(req.notas || '').slice(0, 300), clienteNombre: String(req.clienteNombre || '').slice(0, 60),
     preciosCorregidos: revisado.correcciones.length ? revisado.correcciones : undefined,
     estado: 'pendiente', createdAt: new Date().toISOString()};
@@ -9573,7 +10073,7 @@ function aceptarPedidoMesaQr(id, auto){
     if(p.notas && !fired.length) l.notas = p.notas;
     order.items.push(l);
     fired.push({qty: l.qty, name: l.name, notas: l.notas, bebida: l.bebida, platoId: l.platoId, recipeId: l.recipeId});
-    if(!l.bebida && typeof decrementDishStock === 'function') decrementDishStock(l.platoId, l.qty);
+    if(typeof decrementDishStock === 'function') decrementDishStock(l.platoId, l.qty);
     if(typeof decrementMenuStock === 'function') decrementMenuStock(order, l, l.qty);
     if(typeof decrementMenuOptionStock === 'function') decrementMenuOptionStock(l, l.qty);
   });
@@ -9841,7 +10341,7 @@ function initPublicRequestsListener(){
         // canal con más volumen), así que ni el aviso de alergias al sentar
         // la mesa ni los puntos de fidelidad se disparaban para un cliente
         // recurrente que reservaba por la web en vez de llamar o venir en persona.
-        const matchedClient = req.clientPhone ? findClientByPhone(req.clientPhone) : null;
+        const matchedClient = aplicarPermisoDeNovedades(req, req.clientPhone ? findClientByPhone(req.clientPhone) : null, req.clientName, req.clientPhone, req.clientEmail);
         // La web pública ya emparejó y reservó una mesa concreta de forma
         // atómica (reserveTableAtomic) antes de mandar la solicitud — aquí
         // solo se revalida que siga libre (p.ej. por si alguien la ocupó
@@ -9913,7 +10413,9 @@ function initPublicRequestsListener(){
         // y la reserva llega sin ella, no se confirma sola.
         const senalPropia = senalReservaPropia(req.people);
         const senalSaltada = senalPropia > 0 && !req.depositRequired && !!DB.business.pagoOnlineActivo;
-        const exigeConfirmacionManual = senalSaltada ||
+        // Ese día está cerrado o la hora cae fuera de los turnos (web vieja en caché, horario cambiado hace un momento, consola): que la vea una persona.
+        const fueraDeHorario = !horaDentroDeHorario(req.date, req.time);
+        const exigeConfirmacionManual = senalSaltada || fueraDeHorario ||
           (confirmManualDesde > 0 && (req.people || 0) >= confirmManualDesde);
         const newReservation = {
           id: genId(), clientId: matchedClient ? matchedClient.id : null,
@@ -9998,7 +10500,8 @@ function initPublicRequestsListener(){
           // Igual que al crearla (1/10): si cabe en una mesa libre, confirmada.
           void AUTO_CONFIRM_MARGIN;
           const confirmManualDesde = parseInt(DB.business.reservaConfirmManualDesde) || 0;
-          const exigeConfirmacionManual = (confirmManualDesde > 0 && newPeople >= confirmManualDesde);
+          // «Modificar mi reserva» no miraba el horario: un cliente podía cambiarse al lunes cerrado o a las 5 de la mañana y quedaba CONFIRMADA (25/12).
+          const exigeConfirmacionManual = !horaDentroDeHorario(newDate, newTime) || (confirmManualDesde > 0 && newPeople >= confirmManualDesde);
           // Si al cambiar de personas la señal que toca es mayor que la ya fijada/pagada, no se autoconfirma: queda pendiente para que el personal la reclame.
           const senalNueva = senalReservaPropia(newPeople);
           const senalVigente = (target.depositRequired || target.depositConfirmed) ? (parseFloat(target.depositAmount) || 0) : 0;
@@ -10079,7 +10582,7 @@ function initPublicRequestsListener(){
         // Código promocional: lo valida y lo calcula la APP con las reglas del negocio (no el navegador).
         const promo = typeof entAplicarCodigo === 'function' ? entAplicarCodigo(req.codigo, subtotalRevisado, costeEnvioRevisado) : null;
         const newOrderId = genId();
-        const matchedClientPedido = req.clienteTelefono ? findClientByPhone(req.clienteTelefono) : null;
+        const matchedClientPedido = aplicarPermisoDeNovedades(req, req.clienteTelefono ? findClientByPhone(req.clienteTelefono) : null, req.clienteNombre, req.clienteTelefono, req.clienteEmail);
         DB.tpvOrders.push({
           id: newOrderId, tableId: null, tipo: req.tipo === 'delivery' ? 'delivery' : 'takeaway',
           clienteNombre: req.clienteNombre || '', clienteTelefono: req.clienteTelefono || '', clienteEmail: req.clienteEmail || '',
@@ -10356,6 +10859,7 @@ function syncReservationStatusForPublic(reservation){
     if(!app) return;
     app.database().ref('gastrogoan/public/' + publicId + '/reservationStatus/' + reservation.publicToken).set({
       status: reservation.status, date: reservation.date, time: reservation.time, people: reservation.people,
+      ...(reservation.status === 'cancelada' && reservation.senalCaducada ? {motivo: reservation.depositNeedsRefund ? 'senal-devolver' : 'senal'} : {}),
       updatedAt: new Date().toISOString()
     }).catch(()=>{});
     // Índice de "accede a tu reserva": se reescribe en cada sync (no solo al
@@ -10399,12 +10903,27 @@ function allergensForRecipe(recipe){
 // a mano en openPlatoAllergensModal, js/menu.js).
 function lineAllergens(line){
   if(!line) return [];
+  const extras = modsAllergens(line.modificadores), base = lineAllergensBase(line);
+  return extras.length ? [...new Set([...base, ...extras])] : base;
+}
+// Los de los extras elegidos («extra de queso» → lácteos): viajan dentro de cada extra de la línea (ver modCopia).
+function modsAllergens(mods){ return Array.isArray(mods) ? mods.flatMap(m => (m && Array.isArray(m.allergens)) ? m.allergens : []) : []; }
+// Lo que se guarda de un extra en la comanda.
+function modCopia(m){ const c = {nombre: m.nombre, precio: m.precio}; if(Array.isArray(m.allergens) && m.allergens.length) c.allergens = m.allergens.slice(); return c; }
+function lineAllergensBase(line){
   if(line.recipeId){ const r = getRecipe(line.recipeId); if(r) return allergensForRecipe(r); }
   if(line.platoId != null && typeof findCartaPlatoById === 'function'){
     const p = findCartaPlatoById(line.platoId);
-    if(p && !p.recipeId) return p.allergensManual || [];
+    if(p) return platoAllergens(p);
   }
+  // Un menú sin desglosar lleva los platos elegidos en `menuSelections`: sin mirarlos, la comanda de cocina salía sin ningún aviso (25/12).
+  if(Array.isArray(line.menuSelections)) return [...new Set(line.menuSelections.flatMap(sel => lineAllergens({recipeId: sel.recipeId, platoId: sel.platoId, modificadores: sel.modificadores})))];
   return [];
+}
+// Alérgenos de un plato de Carta: los de su escandallo y su ficha, o los marcados a mano si no tiene.
+function platoAllergens(p){
+  const r = p && p.recipeId ? getRecipe(p.recipeId) : null;
+  return r ? allergensForRecipe(r) : ((p && p.allergensManual) || []);
 }
 function getPublicAllergensForSync(){
   const out = {};
@@ -10432,10 +10951,7 @@ function getPublicAllergensForSync(){
   // pública. Se clave por el id de la OPCIÓN, igual que un plato de carta.
   (DB.menus||[]).forEach(m => {
     (m.grupos||[]).forEach(g => (g.opciones||[]).forEach(o => {
-      if(!o.recipeId) return;
-      const recipe = getRecipe(o.recipeId);
-      if(!recipe) return;
-      const allergens = allergensForRecipe(recipe);
+      const allergens = lineAllergens({recipeId: o.recipeId, platoId: o.platoId});   // también las opciones que son un plato de Carta (una bebida)
       if(allergens.length) out[o.id] = allergens;
     }));
   });
@@ -10447,11 +10963,18 @@ function getPublicAllergensForSync(){
 // %, franja) — nunca quién la creó ni la descripción interna de marketing.
 // Antes ninguna promo se publicaba, así que un cliente que miraba la carta
 // online veía el precio normal aunque hubiera descuento activo en sala.
+// `vale` = los días en que EMPIEZA (hoy y, si cruza la medianoche y sigue viva, anoche): con él la web sabe que lo publicado ayer hoy ya no vale aunque
+// nadie haya abierto la app (seguía enseñando el descuento de ayer y al recibir el pedido el precio cambiaba, 25/12).
+function promoDiasPublicos(p){
+  const hoy = todayStr(), ayer = diaAnteriorStr(hoy), agotada = !!(p.maxUses && promoUsesToday(p) >= p.maxUses), d = new Date();
+  if(agotada) return [];
+  const viva = promoCruzaMedianoche(p) && d.getHours() * 60 + d.getMinutes() < promoTimeToMin(p.horaFin) && promoOccursOn(p, ayer);
+  return [...(viva ? [ayer] : []), ...(promoOccursOn(p, hoy) ? [hoy] : [])];
+}
 function getActivePromosForSync(){
-  const today = todayStr();
   return (DB.promos||[])
-    .filter(p => promoTieneDescuento(p) && (p.menuItemPlatoId || p.descTipo === 'combo') && promoOccursOn(p, today) && !(p.maxUses && promoUsesToday(p) >= p.maxUses))
-    .map(p => ({menuItemPlatoId: p.menuItemPlatoId, discountPct: p.discountPct || 0, descTipo: p.descTipo || 'pct', nxmN: p.nxmN || null, nxmM: p.nxmM || null, comboPlatos: p.descTipo === 'combo' ? (p.comboPlatos || []).map(x => ({id: x.id, nombre: x.nombre})) : null, comboPrecio: p.descTipo === 'combo' ? p.comboPrecio : null, id: p.id, titulo: p.descTipo === 'combo' ? p.titulo : null, descImporte: p.descImporte || null, precioEspecial: p.precioEspecial != null ? p.precioEspecial : null, horaInicio: p.horaInicio||null, horaFin: p.horaFin||null}));
+    .filter(p => promoTieneDescuento(p) && (p.menuItemPlatoId || p.descTipo === 'combo') && promoDiasPublicos(p).length)
+    .map(p => ({vale: promoDiasPublicos(p), menuItemPlatoId: p.menuItemPlatoId, discountPct: p.discountPct || 0, descTipo: p.descTipo || 'pct', nxmN: p.nxmN || null, nxmM: p.nxmM || null, comboPlatos: p.descTipo === 'combo' ? (p.comboPlatos || []).map(x => ({id: x.id, nombre: x.nombre})) : null, comboPrecio: p.descTipo === 'combo' ? p.comboPrecio : null, id: p.id, titulo: p.descTipo === 'combo' ? p.titulo : null, descImporte: p.descImporte || null, precioEspecial: p.precioEspecial != null ? p.precioEspecial : null, horaInicio: p.horaInicio||null, horaFin: p.horaFin||null}));
 }
 
 /* ⚠️ LO QUE SE PUBLICA DEL NEGOCIO ES UNA LISTA BLANCA, NUNCA `DB.business`.
@@ -10502,7 +11025,7 @@ function reservaMesaIds(r){
 }
 // «Mesa 3 + Mesa 4» si la reserva tiene mesas juntadas; el nombre de la única si no; '' si no hay ninguna.
 function reservaMesaNombre(r){
-  return reservaMesaIds(r).map(id => { const tb = (DB.tables || []).find(x => x.id === id); return tb ? (tb.name || '') : ''; }).filter(Boolean).join(' + ');
+  return reservaMesaIds(r).map(id => { const tb = (DB.tables || []).find(x => x.id === id); return tb ? mesaNombreClaro(tb) : ''; }).filter(Boolean).join(' + ');
 }
 function hayMesaSolaDeEseTamano(people){
   return (DB.tables || []).some(tb => mesaEncajaGrupo(tb, people));
@@ -11503,9 +12026,10 @@ function warnIfConcurrentEditLost(key, localArr, remoteArr){
     let lastSynced;
     try{ lastSynced = JSON.parse(lastSyncedSnapshot[key]); }catch(e){ return; }
     if(!Array.isArray(lastSynced)) return;
-    const lastById = new Map(lastSynced.filter(x=>x&&x.id!=null).map(x=>[x.id, canonicalStringify(x)]));
-    const localById = new Map((localArr||[]).filter(x=>x&&x.id!=null).map(x=>[x.id, canonicalStringify(x)]));
-    const remoteById = new Map((remoteArr||[]).filter(x=>x&&x.id!=null).map(x=>[x.id, canonicalStringify(x)]));
+    // Con huellaDeNube y no con el texto tal cual: si no, una fila con un campo vacío (Firebase no los guarda) parecía cambiada por otro y se anotaba un conflicto que no existía.
+    const lastById = new Map(lastSynced.filter(x=>x&&x.id!=null).map(x=>[x.id, huellaDeNube(x)]));
+    const localById = new Map((localArr||[]).filter(x=>x&&x.id!=null).map(x=>[x.id, huellaDeNube(x)]));
+    const remoteById = new Map((remoteArr||[]).filter(x=>x&&x.id!=null).map(x=>[x.id, huellaDeNube(x)]));
     const collided = [];
     localById.forEach((localJson, id) => {
       if(!remoteById.has(id)) return;
@@ -11594,7 +12118,7 @@ function descartesNombre(key, it, id){
 function descartesCampos(base, loc, rem){
   const out = [];
   const sinBase = base === DESCARTES_SIN_BASE;
-  const eq = (a, b) => a === b || sonIgualesRapido(a, b) || canonicalStringify(a) === canonicalStringify(b);
+  const eq = (a, b) => a === b || sonIgualesRapido(a, b) || huellaDeNube(a) === huellaDeNube(b);
   const esObj = x => x && typeof x === 'object' && !Array.isArray(x);
   const conId = a => a.length > 0 && a.every(x => x && typeof x === 'object' && !Array.isArray(x) && x.id != null);
   const rec = (b, l, r, ruta, prof) => {
@@ -11678,7 +12202,7 @@ function descartesDeListas(key, local, remote, getBase){
       if(key === 'sales' && typeof ventasSonCobrosDistintos === 'function' && ventasSonCobrosDistintos(l, r)) continue;   // dos cobros: se conservan los dos
       const b = baseDe(id);
       if(!b) continue;                                    // sin foto anterior no se distingue «mi cambio» de «su cambio»
-      if(sonIgualesRapido(r, b) || canonicalStringify(r) === canonicalStringify(b)) continue;   // la nube no cambió este registro: manda lo local (preferLocalWhenRemoteStale)
+      if(sonIgualesRapido(r, b) || huellaDeNube(r) === huellaDeNube(b)) continue;   // la nube no cambió este registro: manda lo local (preferLocalWhenRemoteStale)
       const campos = descartesCampos(b, l, r);
       if(campos.length) nuevos.push({bloque: key, ref: id, nombre: descartesNombre(key, l, id), motivo: 'edicion', campos});
     }
@@ -12046,7 +12570,7 @@ function fusionarLinea(local, remota){
 function fusion3(b, l, r, ctx, ruta){
   /* T6 (GG-080): `ctx` (opcional) recoge los datos donde los DOS lados cambiaron y gana la nube, para poder avisar de lo descartado. No cambia el resultado. */
   ruta = ruta || '';
-  const igual = (x, y) => canonicalStringify(x) === canonicalStringify(y);
+  const igual = (x, y) => huellaDeNube(x) === huellaDeNube(y);   // como lo guarda Firebase: un campo vacío no es «lo cambió otro» (ver preferLocalWhenRemoteStale)
   if(igual(l, b)) return r;
   if(igual(r, b)) return l;
   if(igual(l, r)) return r;
@@ -12138,12 +12662,24 @@ function applyRemoteBlock(key, remoteValue){
   const vnBanderaAntes = (key === 'business' && DB.business) ? !!DB.business.ventasPorMes : false;
   if(key === 'plan360Pruebas') remoteValue = plan360PruebasNormalizar(remoteValue);
   const def = defaultData();
+  const crudo = remoteValue;
+  remoteValue = mapaDeNube(def[key], remoteValue);
   let merged = def.hasOwnProperty(key) ? withDefaults(def[key], remoteValue) : remoteValue;
   // Lo que la nube tiene de verdad ahora mismo, ANTES de fusionar con nada
   // local — se necesita para saber, después, si el resultado fusionado
   // lleva algo que la nube todavía no tiene (ver mergedFromLocal más abajo).
   const remoteOnlyJson = canonicalStringify(merged);
   if(subidaEnVuelo[key] && subidaEnVuelo[key] === remoteOnlyJson) return;   // el eco de lo que acabamos de subir: no es de otro aparato
+  if(!SUBIDA_SIN_COMPROBAR.has(key)){
+    const huella = huellaDeNube(crudo);
+    if(eraNuestraSubidaCortada(key, huella)){ if(canonicalStringify(DB[key]) !== lastSyncedSnapshot[key]) scheduleCloudSync(); return; }
+    if(subidaDudosa[key] && cloudRef && cloudRef.parent){ aclararSubidaCortada(key, crudo); return; }   // vuelve por aquí en cuanto se sepa
+    /* El mismo eco, dicho como lo guarda Firebase (sin campos vacíos): si no se reconocía, los contadores sumaban lo de AQUÍ otra vez
+       (elaboración puesta de 3 a 10 → 17). */
+    if(huellaEnVuelo[key] !== undefined && huellaEnVuelo[key] === huella) return;
+    if(huellaNube[key] !== huella) deOtroAparato.add(key);
+    huellaNube[key] = huella;   // desde aquí este aparato ya cuenta con lo que tiene la nube (ver subirBloqueComprobando)
+  }
   const remotaBase = merged;   // para reconocer, al final, que la fusión no cambió ni una fila de la nube (ver más abajo)
   if(LISTAS_DE_NOMBRES.has(key) && Array.isArray(DB[key]) && Array.isArray(merged)){
     merged = mergeListaDeNombres(DB[key], merged, lastSyncedSnapshot && lastSyncedSnapshot[key]);
@@ -12198,9 +12734,10 @@ function applyRemoteBlock(key, remoteValue){
         DB[k] = limpio;
       }
     });
+    Object.keys(NESTED_ARRAYS_CON_LAPIDA).forEach(p => { if(DB[p]) quitarResucitadosNested(p, DB[p]); });
   }
   if(key === 'stock' && DB[key] && typeof merged === 'object'){
-    merged = mergeStockField(DB[key], merged, lastSyncedSnapshot && lastSyncedSnapshot[key]);
+    merged = mergeStockIngredientes(DB[key], merged, lastSyncedSnapshot && lastSyncedSnapshot[key]);
   }
   if(key === 'ge' && DB[key] && typeof merged === 'object'){
     ['fijos', 'variables', 'capex'].forEach(k => {
@@ -12208,7 +12745,7 @@ function applyRemoteBlock(key, remoteValue){
       let baseGe; const getBase = () => { if(baseGe === undefined){ try{ baseGe = lastSyncedSnapshot && lastSyncedSnapshot.ge ? JSON.parse(lastSyncedSnapshot.ge) : null; }catch(e){ baseGe = null; } } return baseGe && baseGe[k]; };
       descartesDeListas('ge.' + k, DB[key][k], merged[k], getBase);
     });
-    merged = mergeNestedArraysByKey(DB[key], merged, ['fijos','variables','capex']);
+    merged = mergeBloqueConListas(key, DB[key], merged, lastSyncedSnapshot && lastSyncedSnapshot[key]);
     if(Array.isArray(DB[key].cierres) && Array.isArray(merged.cierres)){
       merged.cierres = mergeGeCierres(DB[key].cierres, merged.cierres, lastSyncedSnapshot && lastSyncedSnapshot.ge);
       merged.cierresTs = mergeGeCierresTs(DB[key].cierresTs, merged.cierresTs);
@@ -12220,7 +12757,7 @@ function applyRemoteBlock(key, remoteValue){
     merged = quitarResucitadosNested('ge', merged);
   }
   if(key === 'limpieza' && DB[key] && typeof merged === 'object'){
-    merged = mergeNestedArraysByKey(DB[key], merged, ['tareas','temperaturas','alergenos','plagas','mantenimiento']);
+    merged = quitarResucitadosNested(key, mergeBloqueConListas(key, DB[key], merged, lastSyncedSnapshot && lastSyncedSnapshot[key]));
   }
   // El cuaderno de I+D tiene el MISMO problema que ge y limpieza: sus
   // arrays (creaciones y carpetas) cuelgan de un objeto, así que
@@ -12242,7 +12779,7 @@ function applyRemoteBlock(key, remoteValue){
     if(typeof plan360MigrarPruebas === 'function') plan360MigrarPruebas(merged);
   }
   if(key === 'idr' && DB[key] && typeof merged === 'object'){
-    merged = mergeNestedArraysByKey(DB[key], merged, ['creaciones','carpetas']);
+    merged = quitarResucitadosNested(key, mergeBloqueConListas(key, DB[key], merged, lastSyncedSnapshot && lastSyncedSnapshot[key]));
     /* Y una vuelta más: fusionar las creaciones POR ID no basta, porque para
        una creación que existe en los dos lados gana entera la de la nube —
        con su conversación. Si la nube contesta mientras el cocinero está
@@ -12497,7 +13034,13 @@ function aplicarBloqueRemotoSeguro(clave, valor){
 // también en el caso "nube vacía" cuando otro dispositivo gana la carrera de
 // activación (ver startCloudSync).
 function mergeRemoteIntoLocal(val){
-  const merged = withDefaults(defaultData(), val);
+  const defArranque = defaultData();
+  huellaNube = {};
+  Object.keys(val || {}).forEach(k => { if(!SUBIDA_SIN_COMPROBAR.has(k)) { huellaNube[k] = huellaDeNube(val[k]); deOtroAparato.add(k); } });   // antes de fusionar: es lo que hay AHORA en la nube
+  Object.keys(subidaDudosa).forEach(k => { delete subidaDudosa[k]; });
+  const valMapas = Object.assign({}, val);
+  Object.keys(valMapas).forEach(k => { valMapas[k] = mapaDeNube(defArranque[k], valMapas[k]); });
+  const merged = withDefaults(defArranque, valMapas);
   if(merged.plan360Pruebas !== undefined) merged.plan360Pruebas = plan360PruebasNormalizar(merged.plan360Pruebas);
   let changedLocally = false;
   let needsReupload = false;
@@ -12529,6 +13072,10 @@ function mergeRemoteIntoLocal(val){
     // silencio comandas/ventas/stock hechos offline en esta misma carga.
     const remoteOnlyJson = canonicalStringify(merged[key]);
     let value = merged[key];
+    /* La foto de lo último subido se guarda en disco un momento DESPUÉS de subir. Si se cerró la pestaña justo entonces (vender y recargar), la foto dice 10
+       y aquí y en la nube hay 9: los contadores tomaban ese 1 como gastado en los dos sitios y dejaban 8. Si lo de aquí es exactamente lo de la nube, no
+       hay nada pendiente: esa es la foto buena. */
+    if(BLOQUES_CON_CONTADORES.has(key) && lastSyncedSnapshot && huellaNube[key] !== undefined && huellaDeNube(DB[key]) === huellaNube[key]) lastSyncedSnapshot[key] = canonicalStringify(DB[key]);
     if(MERGEABLE_ARRAYS.has(key) && Array.isArray(DB[key]) && Array.isArray(value)){
       value = key === 'sales' ? mergeVentas(DB[key], value) : key === 'giftVouchers' ? mergeValesRegalo(DB[key], value) : mergeArraysById(DB[key], value);
       if(PREFER_LOCAL_ARRAYS.has(key)){
@@ -12571,10 +13118,10 @@ function mergeRemoteIntoLocal(val){
     // atrás del arranque, que es justo cuando llega la nube entera de golpe.
     value = quitarResucitados(key, value);
     if(key === 'stock' && DB[key] && typeof value === 'object'){
-      value = mergeStockField(DB[key], value, lastSyncedSnapshot && lastSyncedSnapshot[key]);
+      value = mergeStockIngredientes(DB[key], value, lastSyncedSnapshot && lastSyncedSnapshot[key]);
     }
     if(key === 'ge' && DB[key] && typeof value === 'object'){
-      value = mergeNestedArraysByKey(DB[key], value, ['fijos','variables','capex']);
+      value = mergeBloqueConListas(key, DB[key], value, lastSyncedSnapshot && lastSyncedSnapshot[key]);
       if(Array.isArray(DB[key].cierres) && Array.isArray(value.cierres)){
         value.cierres = mergeGeCierres(DB[key].cierres, value.cierres, lastSyncedSnapshot && lastSyncedSnapshot.ge);
         value.cierresTs = mergeGeCierresTs(DB[key].cierresTs, value.cierresTs);
@@ -12586,7 +13133,7 @@ function mergeRemoteIntoLocal(val){
       value = quitarResucitadosNested('ge', value);
     }
     if(key === 'limpieza' && DB[key] && typeof value === 'object'){
-      value = mergeNestedArraysByKey(DB[key], value, ['tareas','temperaturas','alergenos','plagas','mantenimiento']);
+      value = quitarResucitadosNested(key, mergeBloqueConListas(key, DB[key], value, lastSyncedSnapshot && lastSyncedSnapshot[key]));
     }
     // Mismo tratamiento que en applyRemoteBlock: sin esto, la carga inicial
     // completa (al abrir la app) sustituía el cuaderno de I+D entero por el
@@ -12595,7 +13142,7 @@ function mergeRemoteIntoLocal(val){
     // seguía hablando con el asistente desaparecía del hilo. Hallazgo de una
     // auditoría externa: faltaba solo aquí, en el arranque.
     if(key === 'idr' && DB[key] && typeof value === 'object'){
-      value = mergeNestedArraysByKey(DB[key], value, ['creaciones','carpetas']);
+      value = quitarResucitadosNested(key, mergeBloqueConListas(key, DB[key], value, lastSyncedSnapshot && lastSyncedSnapshot[key]));
       if(Array.isArray(value.creaciones) && Array.isArray(DB[key].creaciones)){
         const locales = new Map(DB[key].creaciones.map(c => [c && c.id, c]));
         value.creaciones = value.creaciones.map(c => {
@@ -12698,6 +13245,15 @@ function waitForWinnerAfterLostRace(attempt){
    abrir la app por primera vez. */
 let reintentoNubeTimer = null;
 let reintentoNubeIntento = 0;
+/* Que vuelva en cuanto vuelva internet (25/12). Firebase espacia solo sus intentos hasta 5 MINUTOS, y con la app detrás de otra pestaña empieza ya por los
+   5: el router recuperaba la línea y la cocina seguía minutos sin recibir comandas (el navegador solo avisa si se apaga la wifi, no si se cae la fibra).
+   goOnline() no abre una segunda conexión: adelanta el intento que estaba esperando, y si ya hay uno en marcha no hace nada. Un intento no gasta datos. */
+let insistirTimer = null;
+function insistirSinRed(sinRed){
+  if(!sinRed){ clearInterval(insistirTimer); insistirTimer = null; return; }
+  if(insistirTimer) return;
+  insistirTimer = setInterval(() => { try{ firebase.database().goOnline(); }catch(e){} }, 10000);
+}
 function reintentarConexionNube(tenantId){
   if(reintentoNubeTimer) return;
   reintentoNubeIntento++;
@@ -12869,7 +13425,10 @@ function startCloudSync(tenantId){
     if(!infoConnectedListenerAttached){
     infoConnectedListenerAttached = true;
     firebase.database().ref('.info/connected').on('value', s => {
+      const vuelve = !socketConnected && !!s.val();
       socketConnected = !!s.val();
+      insistirSinRed(!socketConnected);
+      if(vuelve) setTimeout(flushCloudSync, 400);   // lo que se quedó a medias en el corte (subirBloqueComprobando) o se hizo sin red
       /* ⚠️ Esto NO puede borrar un error real. El socket se establece ANTES de
          que Firebase evalúe las reglas, así que con las reglas mal puestas
          `.info/connected` vale true igualmente y esta línea pintaba "Nube
@@ -14345,7 +14904,8 @@ function defaultData(){
     tables: [],
     tpvOrders: [],
     sales: [],
-    cashClosures: [], // {id, fecha, desde, hasta, totales:{Efectivo,Tarjeta,Otro}, total, ticketCount, fondoInicial, efectivoEsperado, efectivoContado, diferencia, notas, createdAt}
+    cashClosures: [], // {id, fecha, desde, hasta, totales:{Efectivo,Tarjeta,Otro}, total, ticketCount, fondoInicial, efectivoEsperado, efectivoContado, diferencia, notas, movimientos, createdAt}
+    cashMoves: [],       // {id, tipo:'salida'|'entrada', importe, motivo, fecha, createdAt, responsableId, responsableNombre, cierreId} — efectivo que entra o sale del cajón sin ser una venta
     employees: [],       // {id, name, rol, color, pin, pinChanged}
     shifts: {},          // { employeeId: ['','','','','','',''] }
     turnos: [],          // {id, employeeId, fecha, tipo:'M'|'T'|'P'|'D'|'C', entrada, salida, notas, origen:'fijo'|undefined}
@@ -14837,6 +15397,7 @@ function saveDB(){
     setTimeout(() => { if(typeof dbLoadFailedFlag !== 'undefined' && dbLoadFailedFlag) return; idbSet(DB_KEY, DB).catch(e2 => console.error('Reintento de guardado local también falló', e2)); }, 3000);
     return false;
   });
+  if(!socketConnected) guardadoSinRedEn = Date.now();
   scheduleCloudSync();
   if(typeof avisosProgramar === 'function') avisosProgramar();   // la campana de avisos se recalcula tras cada cambio
   return guardado;
@@ -15155,6 +15716,194 @@ function marcarNubeAlDia(opciones){
    SIN token y se lo lleva por delante → el QR que se acaba de mostrar queda «no válido». Si lo que llega es exactamente lo que se
    mandó, no es de nadie más: se ignora. */
 const subidaEnVuelo = {};
+
+/* ============================================================
+   SUBIR COMPROBANDO (25/12, auditoría)
+
+   EL FALLO, REPRODUCIDO CON DOS TABLETS Y CORTES DE RED REALES (test/emulador/subida-comprobada.mjs):
+   cada bloque (comandas, clientes, reservas, stock, empleados…) se subía ENTERO y a ciegas con `update()`. Una tablet que había perdido el wifi
+   tenía ese bloque como estaba antes del corte; al volver, el SDK mandaba lo que tenía en cola ANTES de escuchar lo de los demás y lo pisaba
+   todo. Con solo cambiar una mesa sin red, la mesa que otro había COBRADO mientras tanto volvía a estar abierta, la reserva cancelada volvía a
+   estar confirmada y el stock, el cliente y el empleado volvían a su valor de antes. Los demás aparatos lo daban por bueno («la nube ha cambiado,
+   gana la nube»). Con red pasaba lo mismo si dos tablets guardaban a la vez (unos 200 ms): sobrevivía solo el último cambio.
+
+   LA SOLUCIÓN: escribir solo si la nube sigue como este aparato cree que está. Es una transacción de Firebase por bloque: el servidor rechaza la
+   escritura si el dato cambió por el camino, también la que se quedó en cola sin red. Si hay algo que no se había visto, NO se escribe: se funde
+   por el camino de siempre (applyRemoteBlock, con sus tres bandas, sus lápidas y su aviso de descartes) y se vuelve a intentar enseguida. No cambia
+   el formato guardado ni las reglas, y un aparato con la versión anterior convive igual que hasta ahora (él sí sigue pisando hasta que se actualice).
+
+   Fuera de esto (siguen con `update()`): `business` y `plan360Pruebas`, que ya suben clave a clave, y el bloque antiguo `sales`, que con miles de
+   ventas es demasiado grande para comprobarlo entero en cada cobro (para eso están las ventas una a una, js/ventas-nube.js).
+
+   `huellaNube[bloque]` = texto de lo último que se sabe que hay en la nube, ya fundido aquí. Es distinto de lastSyncedSnapshot, que guarda el bloque
+   como lo tiene la app: Firebase no guarda campos vacíos y devuelve algunos mapas como listas, y comparar una cosa con la otra daba falsos
+   «ha cambiado». Los dos lados pasan por huellaDeNube, que quita justo esas diferencias. */
+const BLOQUES_CON_CONTADORES = new Set(['stock', 'cartas', 'menus', 'elaboraciones', 'promos', 'clients']);
+const SUBIDA_SIN_COMPROBAR = new Set(['business', 'plan360Pruebas', 'sales']);
+let huellaNube = {};
+const huellaEnVuelo = {};
+const comprobandoSubida = new Map();   // bloque → la conexión por la que sube; mientras no conteste, ese bloque no se vuelve a mandar
+/* Subidas que se cortaron justo a la mitad: se mandaron, pero la conexión cayó antes del «recibido», así que pudieron llegar o no. Si al volver la nube
+   tiene exactamente eso, es lo NUESTRO y no de otro aparato: sin esto los contadores volvían a sumarlo (se vendía 1 y se descontaban 2). */
+const subidaDudosa = {};               // bloque → {huella, json, ts: cuándo salió, hueco: el de su firma}
+let repetirSubida = false, subidasRechazadas = 0;
+function eraNuestraSubidaCortada(key, huella){
+  const d = subidaDudosa[key];
+  if(!d || BLOQUES_CON_CONTADORES.has(key)) return false;   // en los contadores la duda se aclara con los acuses (aclararSubidaCortada)
+  delete subidaDudosa[key];
+  if(d.huella !== huella || !lastSyncedSnapshot) return false;
+  lastSyncedSnapshot[key] = d.json; huellaNube[key] = huella; guardarBaseSync([key]);
+  return true;
+}
+/* Y si cuando vuelve ya hay OTRA cosa encima, no se puede saber mirando la nube: ¿llegó lo nuestro y otra tablet vendió después, o no llegó? Restando a
+   ciegas, esa venta se descontaba dos veces (la prueba de caña lo sacaba 1 de cada 300 cambios). Lo dice quien escribió encima: antes de subir sobre algo
+   que escribió otro aparato, cada uno deja un ACUSE, el sello de lo que vio y la hora (`tenants/{id}/acuses/{bloque}/{aparato}/{0-19}`, unos bytes, siempre los
+   mismos huecos). Va por la misma conexión y delante de la subida: quien ve la subida ve también el acuse. Un aparato sin actualizar no los deja, y
+   entonces queda como estaba.
+   Ese sello no basta: la otra tablet pudo vender la misma ración desde el mismo punto y dejar EXACTAMENTE lo mismo (con tres tablets restando de una en
+   una pasa a menudo). Por eso cada aparato firma también lo que sube ÉL (huecos `m0`-`m59`): si otro dice que eso es suyo, no es lo nuestro. */
+const FIRMAS_POR_APARATO = 60;
+let firmaTurno = Math.floor(Math.random() * FIRMAS_POR_APARATO);
+const ACUSES_POR_APARATO = 20;
+let acuseTurno = Math.floor(Math.random() * ACUSES_POR_APARATO);
+const deOtroAparato = new Set();      // bloques cuyo contenido de la nube lo escribió otro (o no se sabe quién, al arrancar)
+const aclarando = {};                 // bloque → {valor, hecho}
+function selloDeHuella(txt){
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for(let i = 0; i < txt.length; i++){ const c = txt.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
+function dejarAcuse(key){
+  if(!BLOQUES_CON_CONTADORES.has(key) || !deOtroAparato.has(key) || !huellaNube[key] || !cloudRef || !cloudRef.parent) return;
+  deOtroAparato.delete(key);
+  acuseTurno = (acuseTurno + 1) % ACUSES_POR_APARATO;
+  try{ cloudRef.parent.child('acuses/' + key + '/' + idFirmante() + '/' + acuseTurno).set({s: selloDeHuella(huellaNube[key]), t: firebase.database.ServerValue.TIMESTAMP}).catch(() => {}); }catch(e){}
+}
+function refFirma(key, ref, hueco){ return ref.parent.child('acuses/' + key + '/' + idFirmante() + '/m' + hueco); }
+/* LA APP ABIERTA EN VARIAS PESTAÑAS DEL MISMO APARATO (25/12, test/emulador/subida-comprobada.mjs caso 8). Comparten el identificador del aparato, y cada una
+   vende por su cuenta: para saber «¿esta subida es mía o de la otra?» cada pestaña necesita su propia firma (sin ella, con cortes de red se perdían 3 de cada 8
+   descuentos de stock). El número lo da un cerrojo del navegador, que se suelta solo al cerrar la pestaña, aunque se cuelgue: 1, 2, 3… y así no se acumulan
+   identificadores en la nube. La primera firma como siempre. */
+let numeroPestana = 1, pestanasAbiertas = 1, guardadoSinRedEn = 0;
+const CERROJO_PESTANA = 'gg-pestana:' + (typeof IDB_NAME === 'string' ? IDB_NAME : '') + ':';
+const hayCerrojos = () => typeof navigator !== 'undefined' && !!navigator.locks && typeof navigator.locks.request === 'function';
+function idFirmante(){ return getOrCreateDeviceId() + (numeroPestana > 1 ? '_' + numeroPestana : ''); }
+async function numerarPestana(){
+  if(!hayCerrojos()) return;
+  for(let n = 1; n <= 12; n++){
+    const mio = await new Promise(si => { navigator.locks.request(CERROJO_PESTANA + n, {ifAvailable: true}, c => { si(!!c); return c ? new Promise(() => {}) : null; }).catch(() => si(false)); });
+    if(mio){ numeroPestana = n; break; }
+  }
+  contarPestanas();
+}
+async function contarPestanas(){
+  if(!hayCerrojos()) return;
+  try{ pestanasAbiertas = Math.max(1, (await navigator.locks.query()).held.filter(c => c.name.startsWith(CERROJO_PESTANA)).length); }catch(e){}
+}
+numerarPestana();
+/* Sin red, las pestañas no se enteran de lo que hace la otra y comparten el disco: cerrar o recargar una puede perder lo suyo. Se avisa en la franja
+   (actualizarAvisoNube) y, si se intenta cerrar con cambios sin subir, el navegador pregunta. Con UNA sola pestaña no hace falta: el disco lo guarda todo. */
+const pestanasEnRiesgo = () => pestanasAbiertas > 1 && !socketConnected && lastSyncBadgeState === 'offline';
+if(typeof window !== 'undefined' && window.addEventListener) window.addEventListener('beforeunload', e => {
+  if(pestanasEnRiesgo() && guardadoSinRedEn > (lastSyncOkAt || 0)){ e.preventDefault(); e.returnValue = ''; }
+});
+function firmarSubida(key, ref, hueco){
+  if(!BLOQUES_CON_CONTADORES.has(key) || !ref.parent) return;
+  Promise.resolve().then(() => {   // en cuanto Firebase haya mandado la subida: va justo detrás de ella
+    if(cloudRef !== ref || !huellaEnVuelo[key]) return;
+    try{ refFirma(key, ref, hueco).set({s: selloDeHuella(huellaEnVuelo[key]), t: firebase.database.ServerValue.TIMESTAMP}).catch(() => {}); }catch(e){}
+  });
+}
+function borrarFirma(key, ref, hueco){   // al final no se subió
+  if(!BLOQUES_CON_CONTADORES.has(key) || !ref.parent) return;
+  try{ refFirma(key, ref, hueco).remove().catch(() => {}); }catch(e){}
+}
+function aclararSubidaCortada(key, valor, soloEsperar){
+  if(aclarando[key]){ if(!soloEsperar) aclarando[key].valor = valor; return aclarando[key].hecho; }
+  const ref = cloudRef, d = subidaDudosa[key], yo = aclarando[key] = {valor}, igual = huellaDeNube(valor) === d.huella;
+  yo.hecho = (async () => {
+    let llego = igual;   // sin respuesta, lo de siempre: si es idéntico, es lo nuestro
+    try{
+      const s = await Promise.race([Promise.all([ref.parent.child('acuses/' + key).once('value'), ref.root.child('.info/serverTimeOffset').once('value')]), new Promise((_, no) => setTimeout(() => no(new Error('tarde')), 5000))]);
+      // La hora (la del servidor en los dos lados) es por si el bloque volvió a quedar igual que otro día: 3 raciones → 2 → repuestas → 2.
+      const sello = selloDeHuella(d.huella), dif = Number(s[1].val()) || 0, todos = Object.assign({}, s[0].val());
+      delete todos[idFirmante()];
+      const vale = x => !!x && x.s === sello && x.t >= d.ts + dif - 3000;
+      const hay = firma => Object.values(todos).some(ap => Object.keys(ap || {}).some(h => (h[0] === 'm') === firma && vale(ap[h])));
+      llego = !hay(true) && (igual || hay(false));
+    }catch(e){}
+    delete aclarando[key];
+    if(cloudRef !== ref) return;   // la conexión se ha rehecho: el arranque nuevo vuelve a comparar todo
+    if(subidaDudosa[key] === d) delete subidaDudosa[key];
+    if(!llego) borrarFirma(key, ref, d.hueco);
+    if(llego && lastSyncedSnapshot){ lastSyncedSnapshot[key] = d.json; guardarBaseSync([key]); }
+    aplicarBloqueRemotoSeguro(key, yo.valor);
+  })();
+  return yo.hecho;
+}
+function huellaDeNube(v){
+  if(v === null || v === undefined) return '';
+  if(typeof v !== 'object') return (typeof v === 'number' && !Number.isFinite(v)) ? '' : JSON.stringify(v);
+  const claves = Array.isArray(v) ? v.map((_, i) => String(i)) : Object.keys(v);
+  const partes = [];
+  claves.sort().forEach(k => { const h = huellaDeNube(v[k]); if(h !== '') partes.push(JSON.stringify(k) + ':' + h); });
+  return partes.length ? '{' + partes.join(',') + '}' : '';
+}
+/* Sube UN bloque si la nube sigue como se esperaba. Resuelve true si quedó subido, false si había algo de otro aparato (ya fundido aquí: toca repetir) y
+   null si se cayó la conexión (se repite solo al volver, ver el oyente de .info/connected). */
+function subirBloqueComprobando(key, json){
+  const ref = cloudRef;
+  let limpio = sinIndefinidos(DB[key]), enviado = json, primera = true, ajeno = null, yaEstaba = false;
+  const salio = Date.now(), hueco = firmaTurno = (firmaTurno + 1) % FIRMAS_POR_APARATO;
+  comprobandoSubida.set(key, ref);
+  subidaEnVuelo[key] = enviado; huellaEnVuelo[key] = huellaDeNube(limpio);
+  dejarAcuse(key);
+  const soltar = () => {
+    if(comprobandoSubida.get(key) !== ref) return;   // la conexión se rehízo mientras tanto: lo que hay en vuelo ya es de otra
+    comprobandoSubida.delete(key); delete subidaEnVuelo[key]; delete huellaEnVuelo[key];
+  };
+  const apuntar = huella => { if(cloudRef === ref && lastSyncedSnapshot){ lastSyncedSnapshot[key] = enviado; huellaNube[key] = huella; } };
+  return ref.child(key).transaction(actual => {
+    if(cloudRef !== ref) return;
+    ajeno = null; yaEstaba = false;
+    if(actual !== null && actual !== undefined){
+      const hay = huellaDeNube(actual);
+      if(hay !== huellaNube[key]){
+        if(!eraNuestraSubidaCortada(key, hay)){ ajeno = {valor: actual, hay}; return; }
+        primera = false;
+      }
+    }
+    if(!primera){   // se repite porque el servidor tenía otra cosa: se manda lo que hay en la app AHORA, no lo de cuando salió
+      const ahora = canonicalStringify(DB[key]);
+      if(lastSyncedSnapshot && lastSyncedSnapshot[key] === ahora){ enviado = ahora; yaEstaba = true; return; }
+      limpio = sinIndefinidos(DB[key]); enviado = ahora;
+      subidaEnVuelo[key] = enviado; huellaEnVuelo[key] = huellaDeNube(limpio);
+    }
+    primera = false;
+    firmarSubida(key, ref, hueco);
+    return limpio;
+  }, undefined, false).then(res => {
+    soltar();
+    if(cloudRef !== ref) return false;
+    if(res.committed){ apuntar(huellaDeNube(res.snapshot.val())); return true; }
+    borrarFirma(key, ref, hueco);
+    if(yaEstaba || !ajeno) return true;
+    if(subidaDudosa[key] && cloudRef.parent) return aclararSubidaCortada(key, ajeno.valor, true).then(() => false);
+    // Puede haber llegado ya por el oyente de bloques (y estar fundido); si no, se funde aquí con lo que ha dicho el servidor.
+    if(huellaNube[key] !== ajeno.hay && !aplicarBloqueRemotoSeguro(key, ajeno.valor)) throw new Error('No se pudo fundir «' + key + '»');
+    return false;
+  }, e => {
+    const cortada = {huella: huellaEnVuelo[key], json: enviado, ts: salio, hueco};
+    soltar();
+    const motivo = String((e && e.message) || '');
+    if(motivo === 'disconnect'){ if(cloudRef === ref) subidaDudosa[key] = cortada; return null; }
+    if(motivo === 'maxretry') return false;   // demasiadas tablets a la vez: se funde lo que haya llegado y se repite con un poco más de espera
+    if(e && !e.code && /permission/i.test(String(e.message))) e.code = 'PERMISSION_DENIED';
+    throw e;
+  });
+}
 /* Rutas de lo que cambió entre dos versiones de un mismo árbol: baja por objetos y por listas de IGUAL largo hasta la hoja que
    cambió; si una lista cambia de largo o un tipo cambia, esa rama se sube entera (Firebase no admite huecos en una lista). */
 function diffProfundoRutas(antes, ahora, ruta, out){
@@ -15177,9 +15926,11 @@ function flushCloudSync(){
   const pendingJson = {};
   /* Con las ventas «una a una» (js/ventas-nube.js) `sales` NO pasa por aquí: ni se convierte a texto ni se sube entera. */
   const vnOn = typeof vnActivo === 'function' && vnActivo();
+  /* Lo que todavía está subiendo no se manda otra vez: al contestar el servidor se vuelve a mirar qué falta (repetirSubida). */
   Object.keys(DB).forEach(key => {
     if(vnOn && key === 'sales') return;
     const json = canonicalStringify(DB[key]);
+    if(comprobandoSubida.get(key) === cloudRef){ if(subidaEnVuelo[key] !== json) repetirSubida = true; return; }
     if(lastSyncedSnapshot[key] !== json){
       updates[key] = DB[key];
       pendingJson[key] = json;
@@ -15220,10 +15971,17 @@ function flushCloudSync(){
       Object.assign(updates, sub);
     }catch(e){ /* si el snapshot no se puede leer, se sube entero */ }
   }
+  /* Cada bloque va por su lado, comprobando que nadie lo haya cambiado (subirBloqueComprobando). Las lápidas, las primeras: si un aparato recibe antes la
+     lista sin la fila que la lápida que la explica, la vuelve a poner. */
+  const comprobados = Object.keys(updates).filter(k => !k.includes('/') && !SUBIDA_SIN_COMPROBAR.has(k)).sort((a, b) => (b === 'borrados') - (a === 'borrados'));
+  comprobados.forEach(k => { delete updates[k]; });
   const keys = Object.keys(updates);
-  if(keys.length === 0 && !vn.hay){ marcarSlotPendiente(false); marcarNubeAlDia(); return; }
+  if(keys.length === 0 && !comprobados.length && !vn.hay){
+    if(!comprobandoSubida.size){ marcarSlotPendiente(false); marcarNubeAlDia(); }
+    return;
+  }
   const seqAlSubir = cambiosLocalesSeq;
-  const bloquesEnVuelo = Object.keys(pendingJson);
+  const bloquesEnVuelo = Object.keys(pendingJson).filter(k => SUBIDA_SIN_COMPROBAR.has(k));
   bloquesEnVuelo.forEach(k => { subidaEnVuelo[k] = pendingJson[k]; });
   const soltarEnVuelo = () => bloquesEnVuelo.forEach(k => { if(subidaEnVuelo[k] === pendingJson[k]) delete subidaEnVuelo[k]; });
   const onFail = (e) => {
@@ -15239,17 +15997,30 @@ function flushCloudSync(){
     const aSubir = {};
     Object.keys(updates).forEach(k => { aSubir[k] = sinIndefinidos(updates[k]); });
     /* Las dos subidas (bloques y ventas sueltas) se confirman juntas: el indicador solo vuelve a verde si ninguna falló. */
-    Promise.all([keys.length ? cloudRef.update(aSubir) : Promise.resolve(), vn.hay ? vn.subir() : Promise.resolve()]).then(() => {
+    Promise.all([keys.length ? cloudRef.update(aSubir) : Promise.resolve(), vn.hay ? vn.subir() : Promise.resolve(),
+      ...comprobados.map(k => subirBloqueComprobando(k, pendingJson[k]))]).then(([, , ...subidos]) => {
       soltarEnVuelo();
+      if(!lastSyncedSnapshot) return;   // la conexión se está rehaciendo: el arranque nuevo vuelve a comparar todo
       cloudSyncRetryAttempt = 0; // subida buena: la próxima vez que falle, se vuelve a empezar en 15s
       keys.forEach(key => { const bloque = key.split('/')[0]; lastSyncedSnapshot[bloque] = pendingJson[bloque]; });
-      guardarBaseSync([...new Set(keys.map(k => k.split('/')[0]))]);
+      guardarBaseSync([...new Set(keys.map(k => k.split('/')[0]).concat(comprobados))]);
       lastSyncOkAt = Date.now();
+      /* Algún bloque traía cosas de otro aparato (ya fundidas aquí) o cambió mientras subía: se manda lo que falte sin esperar a otro guardado. Con
+         varias tablets guardando sin parar se espera un pelín más en cada intento, cada una lo suyo, para que no se rechacen entre ellas. */
+      if(subidos.includes(null)) return;   // se cayó la conexión: ni verde ni rojo, se repite al volver
+      const rechazado = subidos.includes(false);
+      subidasRechazadas = rechazado ? subidasRechazadas + 1 : 0;
+      if(rechazado || repetirSubida){
+        repetirSubida = false;
+        clearTimeout(cloudSyncTimer);
+        cloudSyncTimer = setTimeout(flushCloudSync, Math.min(1500, 40 * subidasRechazadas) + Math.random() * 60);
+        return;
+      }
       // Solo se vuelve a "conectado" si ya no queda ningún bloque distinto
       // del último sincronizado — si mientras tanto se hizo otro cambio
       // local (o el reintento de otro bloque sigue en curso), se queda en
       // "pending" hasta que de verdad no falte nada por confirmar.
-      const stillPending = cambiosLocalesSeq !== seqAlSubir;
+      const stillPending = cambiosLocalesSeq !== seqAlSubir || comprobandoSubida.size > 0;
       if(!stillPending){ marcarSlotPendiente(false); marcarNubeAlDia({trasSubirBien: true}); }
     }).catch(onFail);
   }catch(e){
@@ -15788,6 +16559,39 @@ function moveToTrash(type, item){
   const cutoff = Date.now() - TRASH_RETENTION_DAYS*86400000;
   DB.trash = DB.trash.filter(x => new Date(x.deletedAt).getTime() >= cutoff);
 }
+/* DÓNDE SE USABA lo que se borra (25/12). Al borrar un ingrediente o un plato se quitan sus líneas de las demás recetas, su sitio en la carta, su stock y
+   su elaboración; «Restaurar» solo devolvía la ficha pelada: el plato volvía, pero fuera de la carta, y las recetas que llevaban ese ingrediente
+   se quedaban sin él (coste más bajo de lo real) sin que nada lo dijera. Se apunta en la entrada de la papelera y vuelve con ella. */
+function usosParaPapelera(tipo, id){
+  const esSuya = l => tipo === 'recipe' ? (l.type === 'base' && l.baseRecipeId === id) : l.ingredientId === id;
+  const recetas = [];
+  (DB.recipes || []).forEach(rc => (rc.ingredients || []).forEach((linea, i) => { if(esSuya(linea)) recetas.push({recipeId: rc.id, i, linea}); }));
+  const uso = {recetas};
+  if(tipo === 'ingredient'){ if((DB.stock || {})[id]) uso.stock = DB.stock[id]; }
+  else {
+    uso.elaboraciones = (DB.elaboraciones || []).filter(e => e.recipeId === id);
+    uso.carta = [];
+    (DB.cartas || []).forEach(c => (c.secciones || []).forEach(sec => (sec.platos || []).forEach((plato, i) => { if(plato.recipeId === id) uso.carta.push({cartaId: c.id, seccionId: sec.id, i, plato}); })));
+  }
+  return uso;
+}
+function devolverUsosDePapelera(tipo, id, uso){
+  if(!uso) return;
+  (uso.recetas || []).forEach(u => {
+    const rc = (DB.recipes || []).find(x => x.id === u.recipeId); if(!rc) return;
+    if(!Array.isArray(rc.ingredients)) rc.ingredients = [];
+    // Si mientras tanto alguien ya la volvió a poner a mano, no se duplica.
+    if(rc.ingredients.some(l => tipo === 'recipe' ? (l.type === 'base' && l.baseRecipeId === id) : l.ingredientId === id)) return;
+    rc.ingredients.splice(Math.min(u.i, rc.ingredients.length), 0, u.linea);
+  });
+  if(uso.stock){ if(!DB.stock) DB.stock = {}; if(!DB.stock[id]) DB.stock[id] = uso.stock; }
+  (uso.elaboraciones || []).forEach(e => { if(!DB.elaboraciones) DB.elaboraciones = []; if(!DB.elaboraciones.some(x => x.id === e.id || x.recipeId === id)) DB.elaboraciones.push(e); });
+  (uso.carta || []).forEach(u => {
+    const sec = (((DB.cartas || []).find(c => c.id === u.cartaId) || {}).secciones || []).find(x => x.id === u.seccionId); if(!sec) return;
+    if(!Array.isArray(sec.platos)) sec.platos = [];
+    if(!sec.platos.some(p => p.id === u.plato.id || p.recipeId === id)) sec.platos.splice(Math.min(u.i, sec.platos.length), 0, u.plato);
+  });
+}
 const TRASH_TYPE_ARRAY = {employee:'employees', client:'clients', recipe:'recipes', ingredient:'ingredients', elaboracion:'elaboraciones', reservation:'reservations', order:'tpvOrders'};
 function restoreTrashItem(trashId){
   const entry = (DB.trash||[]).find(x => x.id === trashId);
@@ -15810,7 +16614,10 @@ function restoreTrashItem(trashId){
   const unlinkedSaleIds = restoredItem._unlinkedSaleIds || [];
   delete restoredItem._unlinkedReservationIds;
   delete restoredItem._unlinkedSaleIds;
+  const uso = restoredItem._uso;
+  delete restoredItem._uso;
   DB[key].push(restoredItem);
+  devolverUsosDePapelera(entry.type, restoredItem.id, uso);
   if(trashedFicha){
     if(!DB.fichas) DB.fichas = [];
     DB.fichas.push(trashedFicha);

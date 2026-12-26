@@ -5,7 +5,7 @@ import fs from 'node:fs'; import path from 'node:path'; import {fileURLToPath} f
 const D=path.dirname(fileURLToPath(import.meta.url)),[,,S,modo]=process.argv;if(!S||!['vista','dominio'].includes(modo)){console.error('uso: node web-cero/salida.mjs <carpeta> vista|dominio');process.exit(1)}
 if(fs.existsSync(S)&&fs.readdirSync(S).length){console.error(`La carpeta ${S} no está vacía: no piso nada.`);process.exit(1)}
 fs.mkdirSync(S,{recursive:true});const falta=[];
-const LEG=['aviso-legal','privacidad','condiciones','avis-legal','privacitat','condicions','legal-notice','privacy','terms','gracias'].map(f=>f+'.html');
+const LEG=['aviso-legal','privacidad','condiciones','avis-legal','privacitat','condicions','legal-notice','privacy','terms','garantia-el-pase','garantia-del-pase','the-pass-guarantee','gracias'].map(f=>f+'.html');
 for(const f of['index.html','a','ca','en','demo','og','favicon.ico','favicon.svg','favicon.png','icono-180.png',...LEG,...(modo==='dominio'?['sitemap.xml']:[])]){const o=path.join(D,f);if(!fs.existsSync(o)){falta.push(f);continue}fs.cpSync(o,path.join(S,f),{recursive:true})}
 if(falta.length){console.error('Falta: '+falta.join(', '));process.exit(1)}
 const pon=(f,t)=>fs.writeFileSync(path.join(S,f),t);

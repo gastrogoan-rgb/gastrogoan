@@ -1,9 +1,27 @@
 /* ============== Helpers ============== */
+/* 25/12 (auditoría). Tres cosas en el mismo sitio:
+   · Un formateador hecho UNA vez por número de decimales: `toLocaleString` con opciones monta uno nuevo en cada llamada y Tesorería o la Cuenta de
+     Resultados piden miles (20.000 cifras: 535 ms así, 18 ms con el formateador guardado).
+   · Punto de miles SIEMPRE (`useGrouping:'always'`): en español no se pone con cuatro cifras y en la misma tabla salían «6700,43 €» y «13.919,57 €»
+     (ya se había corregido solo en las inversiones del Plan 360º, plan360InvEuros).
+   · Nunca «-0,00 €»: restas de céntimos dejan -0,001 y se leía como una deuda. */
+const FMT_NUM_CACHE = {};
+function fmtDecimales(v, min, max){
+  const k = min + '|' + max;
+  let f = FMT_NUM_CACHE[k];
+  if(!f){
+    try{ f = new Intl.NumberFormat('es-ES', {minimumFractionDigits: min, maximumFractionDigits: max, useGrouping: 'always'}); }
+    catch(e){ f = new Intl.NumberFormat('es-ES', {minimumFractionDigits: min, maximumFractionDigits: max}); }   // navegadores anteriores a 2022
+    FMT_NUM_CACHE[k] = f;
+  }
+  const txt = f.format(Number(v) || 0);
+  return txt.charAt(0) === '-' && !/[1-9]/.test(txt) ? txt.slice(1) : txt;
+}
 function fmtMoney(v){
-  return (Number(v)||0).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}) + '\u00A0€';
+  return fmtDecimales(v, 2, 2) + '\u00A0€';
 }
 function fmtNum(v, dec=2){
-  return (Number(v)||0).toLocaleString('es-ES',{minimumFractionDigits:0,maximumFractionDigits:dec});
+  return fmtDecimales(v, 0, dec);
 }
 // Cantidad de ingrediente para LEER: los decimales que hagan falta para que una cantidad pequeña no se muestre como «0»
 // (3 g de sal son 0,003 kg: con fmtNum, dos decimales, salía «0 kg Sal»). Redondea a 3 cifras significativas; no recorta ceros de más.
@@ -11,7 +29,13 @@ function fmtCant(v){
   v = Number(v) || 0;
   const a = Math.abs(v);
   const dec = a === 0 ? 0 : a >= 100 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : Math.min(6, Math.max(3, 2 - Math.floor(Math.log10(a))));
-  return v.toLocaleString('es-ES', {minimumFractionDigits:0, maximumFractionDigits:dec});
+  return fmtDecimales(v, 0, dec);
+}
+/* «Hace cuánto vino»: con 0 y 1 días se leía «hace 0d» y «hace 1d». */
+function haceDias(n){
+  if(n <= 0) return gl({es:'hoy', ca:'avui', en:'today'});
+  if(n === 1) return gl({es:'ayer', ca:'ahir', en:'yesterday'});
+  return t('label.daysAgo').replace('${n}', n);
 }
 function escapeHtml(str){
   return String(str==null?'':str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -332,6 +356,7 @@ const I18N = {
     'idr.variantSteps': 'Y se hace así:',
     'idr.variantAsk': '¿Qué versión quieres? Dime tú por dónde: sin gluten, sin lactosa, vegetariana, para el menú del día, para más raciones, de otra temporada… o lo que se te ocurra.',
     'idr.variantReady': 'Te he traído el plato entero a la conversación. Dime qué versión quieres.',
+    'idr.sinIva': '${x} sin IVA',
     'idr.costTalkDish': 'He hecho el escandallo con tus precios: te sale a ${coste} de coste, con un PVP de ${pvp}.',
     'idr.costTalkTarget': 'Eso es un food cost del ${pct}%, y tu objetivo es el ${obj}%.',
     'idr.costTalkBase': 'He hecho el escandallo con tus precios: la producción entera te sale a ${coste} (${unidad}).',
@@ -579,6 +604,7 @@ const I18N = {
     'prov.info': 'Ver ficha del proveedor', 'prov.ficha': 'Ficha del proveedor', 'prov.sinDatos': 'Todavía no hay datos de contacto. Pulsa Editar para añadirlos.', 'prov.articulos': 'Artículos', 'prov.nArticulos': 'artículos',
     'oferta.sucio': 'Cambios sin guardar',
     'oferta.fcObj': 'Objetivo FC',
+    'oferta.fcObjAyuda': 'Food cost objetivo (vacío = el del negocio)', 'oferta.fcObjAria': 'Objetivo de food cost', 'aria.ordenar': 'Ordenar', 'aria.avisos': 'Avisos', 'title.avisarEncargado': 'Avisar al encargado ahora mismo',
     'hdr.subtitle': 'Kit de Gestión', 'hdr.updateTitle': 'Actualizar datos',
     'hdr.businesses': 'Negocios', 'hdr.switchBusinessTitle': 'Cambiar de negocio',
     'hdr.cloud': 'Nube', 'hdr.archive': 'Archivar', 'hdr.backup': 'Copia de seguridad',
@@ -791,7 +817,7 @@ const I18N = {
     'label.thatTable': 'Esa mesa', 'msg.tableReservedNearby': 'ya está reservada cerca de esa hora (mínimo 1h30 entre reservas)',
     'status.pending': 'Pendiente', 'status.confirmed': 'Confirmada', 'status.cancelled': 'Cancelada', 'status.completed': 'Completada', 'status.arrived': 'Ha llegado',
     'label.closedThisDay': 'Cerrado este día',
-    'label.daysAgo': 'hace ${n}d',
+    'label.daysAgo': 'hace ${n} días',
     'msg.loyaltyPointsIntro': 'Los puntos se suman automáticamente cada vez que <strong>confirmas una reserva</strong> de un cliente.',
     'msg.loyaltyTierLow': 'el cliente va sumando visitas con normalidad.',
     'msg.loyaltyTierMid': 'le faltan pocas visitas para el premio: ¡está cerca!',
@@ -1045,14 +1071,9 @@ const I18N = {
     'common.later': 'Ahora no',
     'access.newPasswordPrompt': 'Nuevo PIN para entrar como propietario (te valdrá en todos tus dispositivos):',
     'access.passwordReset': 'Contraseña actualizada. Ya puedes entrar con ella.',
-    'access.newPinPrompt': 'Nuevo PIN para entrar:',
-    'access.pinReset': 'PIN actualizado. Vuelve a entrar con tu nuevo PIN.',
-    'access.ownerPinRequiredForReset': 'Para resetear el PIN de un empleado hace falta el PIN del negocio:',
-    'title.enterBusinessPin': 'PIN del negocio',
     'access.revokedTitle': 'Licencia desactivada', 'access.revokedRedeem': 'Canjear otro código', 'access.revokedBack': 'Volver al inicio de sesión', 'access.revokedRemove': 'Quitar este negocio de este dispositivo', 'access.revokedRemoveHint': 'Es lo único que quita este aviso del todo: mientras el negocio siga aquí, la app volverá a bloquearse cada vez que la abras. Sus datos siguen en su nube y se recuperan volviendo a canjear el código si se reactiva.',
     'access.revokedDesc': 'Esta clave de licencia ha sido desactivada. Si crees que es un error, ponte en contacto con quien te vendió GastroGoan.',
-    'audit.employeePinResetByMaster': 'Reseteó el PIN de ${name} con el código maestro',
-    'access.badCredentials': 'Nombre, PIN o código de negocio incorrectos.',
+    'access.ownerBadCredentials': "Usuario o PIN incorrectos. Si has olvidado tu PIN, toca «¿Olvidaste tu PIN?».",
     'access.linkConfirmTitle': "Confirma tu email",
     'access.linkEmailMismatch': "Ese email no es el del enlace. Escríbelo igual que al pedirlo.",
     'access.linkExpired': "Este enlace ya se usó o caducó. Pide uno nuevo desde «¿Olvidaste tu PIN?».",
@@ -1060,18 +1081,22 @@ const I18N = {
     'access.forgotPinTitle': "Recuperar el acceso",
     'access.forgotPinAsk': "Escribe el email de tu cuenta. Te enviaremos un enlace para poner un PIN nuevo.",
     'access.forgotPinNeedUser': "Escribe primero tu usuario.",
-    'access.linkSent': "Te hemos enviado un enlace al email. Ábrelo en este mismo aparato.",
+    'access.empBadCredentials': "Nombre, PIN o código de negocio incorrectos. ¿Has olvidado tu PIN? Pide al propietario que lo restablezca: Personal → tu ficha → «Restablecer PIN a 1234».",
+    'access.emailBad': "Ese email no parece correcto. Revísalo.",
+    'access.linkReofferEmail': "Has cambiado el PIN, así que hay que confirmar otra vez tu email para que siga sirviendo si algún día lo olvidas. Te llegará un enlace: ábrelo.",
+    'access.linkOtherAccount': "Ese email ya es el de recuperación de tu cuenta «${user}». Cada cuenta necesita el suyo: usa otro email para esta.",
+    'access.newPinTitle': "Pon tu PIN nuevo",
+    'access.newPinForAccount': "PIN nuevo para la cuenta «${user}» (6 a 12 letras o números). Te valdrá en todos tus aparatos y el anterior dejará de servir.",
+    'access.linkSent': "Te hemos enviado un enlace al email. Ábrelo para terminar. Si no lo ves en unos minutos, mira en spam.",
     'access.linkOffline': "Hace falta conexión para enviar el enlace. Inténtalo con wifi o datos.",
     'access.linkBad': "No se pudo completar. Vuelve a pedir el enlace.",
     'access.linkConfirmEmail': "Escribe el email al que te llegó el enlace",
-    'access.linkNotLinked': "Este email no está ligado a ninguna cuenta. Entra con tu usuario y PIN y añádelo.",
     'access.linkAlreadyLinked': "Esta cuenta ya tiene un email. Si no es el tuyo, avisa a GastroGoan.",
     'access.linkDone': "Email guardado. Ya puedes recuperar tu acceso con él.",
     'access.linkOfferTitle': "Tu email",
-    'access.linkOfferEmail': "Pon tu email para poder recuperar tu acceso si olvidas el PIN. Lo pedimos una sola vez.",
-    'access.linkStale': "Este enlace ya no sirve: la cuenta cambió de PIN. Pide un enlace nuevo desde la app.",
+    'access.linkOfferEmail': "Pon tu email para poder recuperar tu acceso si olvidas el PIN. Te llegará un enlace: al abrirlo queda guardado.",
+    'access.linkStale': "Este enlace es de antes de cambiar el PIN y ya no sirve. Entra con tu usuario y tu PIN y añade tu email desde la campana.",
     'access.pinTaken': 'Ese PIN ya está en uso en tu cuenta o en otra. Elige otro distinto.',
-    'access.masterNeedsDevice': 'Para cambiar el PIN con GGGG, este aparato tiene que haber entrado antes con tu cuenta. Entra desde un aparato donde ya estés dentro, o escribe a GastroGoan.',
     'access.pinChangedElsewhere': 'La contraseña de esta cuenta se cambió en otro aparato. Escribe la nueva.',
     'access.licenseOffline': 'No se pudo comprobar la licencia por falta de conexión. Necesitas internet para activarla la primera vez — inténtalo de nuevo con wifi o datos.',
     'access.connectingFirstTime': 'Conectando con tu negocio por primera vez en este dispositivo...',
@@ -1289,6 +1314,7 @@ const I18N = {
     'title.breakEven': 'Punto de equilibrio',
     'title.dishAnalysis': 'Análisis de Platos',
     'msg.pinIncorrect': 'PIN incorrecto',
+    'msg.pinIncorrectEmp': 'PIN incorrecto. Si lo has olvidado, pide al propietario que lo restablezca: Personal → tu ficha → «Restablecer PIN a 1234».',
     'msg.recordNoLongerExists': 'Esto ya no existe — puede que se haya borrado desde otro dispositivo. Se ha actualizado la vista.',
     'msg.duplicateChargeDetected': 'Se han registrado ${n} cobros del MISMO pedido (${total} en total). Suele pasar cuando dos personas cobran la misma mesa a la vez desde dispositivos distintos. Revisa y anula el que sobre: si no, la facturación y el IVA salen inflados.', 'msg.duplicateInvoiceDetected': 'El número de factura ${num} se ha emitido dos veces, para ventas distintas. Suele pasar al pedir factura casi a la vez desde dos dispositivos antes de sincronizar. Revisa las dos facturas y corrige la numeración a mano.',
     'msg.concurrentEditOverwritten': '${count} cambio(s) tuyos se han sobrescrito porque otro dispositivo editó lo mismo casi a la vez. Revisa que todo esté como esperabas.',
@@ -1344,7 +1370,6 @@ const I18N = {
     'msg.horarioNotSaved': 'Se han guardado los demás cambios, pero el horario NO se ha modificado — revísalo e inténtalo de nuevo.',
     'msg.publicSyncFailed': 'No se ha podido actualizar la página pública de reservas/pedidos. Revisa tu conexión e inténtalo de nuevo desde Mi Negocio.',
     'msg.confirmAddMoreTablesToZone': 'La zona "${zone}" ya tiene ${count} mesa(s). ¿Añadir más?',
-    'msg.pin4digits': 'El nuevo PIN debe tener 4 dígitos',
     'msg.ownerPinFormat': "El PIN de tu cuenta debe tener entre 6 y 12 letras o números",
     'msg.pinNoMatch': 'Los PIN no coinciden',
     'msg.licenseActivated': 'Licencia activada',
@@ -1713,6 +1738,7 @@ const I18N = {
     'nube.aviso.sinSdk': 'No se puede conectar con la nube (no ha cargado el componente de conexión) desde hace {n} min. Lo que hagas aquí no se verá en los demás aparatos.',
     'nube.aviso.pendiente': 'Hay cambios que no llegan a la nube desde hace {n} min. Lo que hagas aquí puede no verse en los demás aparatos.',
     'nube.aviso.offline': 'Sin conexión desde hace {n} min. Todo se guarda en este aparato y se subirá al volver internet.',
+    'nube.aviso.pestanas': 'Tienes GastroGoan abierta en {p} pestañas de este aparato: hasta que vuelva internet, trabaja solo en una y no cierres ni recargues ninguna.',
     'nube.aviso.reintentar': 'Reintentar',
     'nube.aviso.diagnostico': 'Copiar diagnóstico',
     'nube.aviso.copiado': 'Diagnóstico copiado. Pégalo en un mensaje a soporte.',
@@ -1777,7 +1803,7 @@ const I18N = {
     'mn.data.downloadBackup': 'Descargar copia de seguridad', 'mn.data.archiveTitle': 'Archivar datos antiguos',
     'mn.data.restoreBackup': 'Restaurar copia de seguridad', 'mn.data.restoreBackupOf': 'Copia del negocio', 'mn.data.restoreBackupSalesCount': 'Contiene ${n} ventas guardadas',
     'msg.restoreInvalidFile': 'El archivo no parece una copia de seguridad válida de GastroGoan.',
-    'msg.restoreWarning': 'Esto SUSTITUYE TODOS los datos de este negocio en este dispositivo por los de la copia. No se puede deshacer — si tienes cambios recientes sin respaldar, descarga antes una copia de seguridad actual.',
+    'msg.restoreWarning': 'Tus platos, ingredientes, cartas, proveedores, clientes, equipo, mesas, stock y ajustes vuelven a como estaban en la copia, en todos tus aparatos. Las ventas, cierres, gastos, reservas, fichajes y vales posteriores no se tocan, ni tu PIN ni tu nube. No se puede deshacer.',
     'msg.restoreTypeToConfirm': 'Para confirmar, escribe el nombre exacto del negocio actual: ${name}',
     'mn.data.neverBackedUp': 'Nunca has descargado una copia de seguridad', 'mn.data.lastBackup': 'Última copia: hace ${n} días',
     'mn.data.archiveDesc': 'Reduce el tamaño de tus datos archivando ventas, reservas y cierres antiguos (descarga primero una copia)',
@@ -1924,7 +1950,7 @@ const I18N = {
     'mn.pedidos.locationCalculated': 'Ubicación calculada',
     'mn.pedidos.matchExplain': 'Solo se reparte a los códigos postales de la lista: si el cliente escribe otro, la web no le deja hacer el pedido; si está dentro, el pedido entra y se confirma solo.',
     'mn.externalConn.title': 'Conexiones externas',
-    'mn.externalConn.desc': 'Servicios de fuera que la app puede usar, cada uno con su propia cuenta (gratuita, salvo que indiquemos lo contrario) que conectas tú mismo. La nube es la única obligatoria; las otras dos son opcionales y desbloquean funciones extra.',
+    'mn.externalConn.desc': 'Servicios de fuera que la app puede usar, cada uno con su propia cuenta (gratuita, salvo que indiquemos lo contrario) que conectas tú mismo. La nube es la única obligatoria; lo demás es opcional y desbloquea funciones extra.',
     'mn.externalConn.firebase': 'Nube propia (Firebase) — sincroniza todos tus dispositivos',
     'mn.externalConn.firebaseBackupNote': 'Tus datos se respaldan automáticamente en tu nube en tiempo real. Si pierdes este dispositivo, entra con tu código de negocio en cualquier otro y los recuperarás todos.',
     'mn.externalConn.pago': 'Pago online con tarjeta (Stripe) — pedidos take away/delivery y señales',
@@ -2816,7 +2842,7 @@ const I18N = {
     'hr.te.pagoCuenta.131': "Pago a cuenta IRPF módulos (131)",
     'hr.te.pagoCuenta.202': "Pago a cuenta Sociedades (202)",
     'hr.te.pagoCuenta202Meses': "abril, octubre y diciembre",
-    'hr.te.pagoCuentaHint.130': "20% del beneficio del año menos lo ya pagado",
+    'hr.te.pagoCuentaHint.130': "${pct} % del beneficio del año menos lo ya pagado",
     'hr.te.pagoCuentaHint.131': "cada trimestre, según tus módulos",
     'hr.te.pagoCuentaHint.202': "18% del último Impuesto de Sociedades, en cada pago",
     'hr.res.cbSinComuneros': 'Todavía no has puesto ningún comunero (o ninguno tiene % puesto) en Mi Negocio — hasta entonces, el resultado se enseña SIN descontar ningún impuesto, para no inventar un tipo que no es el vuestro.',
@@ -3386,6 +3412,7 @@ const I18N = {
     'idr.variantSteps': 'I es fa així:',
     'idr.variantAsk': 'Quina versió vols? Digues tu per on: sense gluten, sense lactosa, vegetariana, per al menú del dia, per a més racions, d\'una altra temporada… o el que se t\'acudeixi.',
     'idr.variantReady': 'T\'he portat el plat sencer a la conversa. Digues quina versió vols.',
+    'idr.sinIva': '${x} sense IVA',
     'idr.costTalkDish': 'He fet l\'escandall amb els teus preus: et surt a ${coste} de cost, amb un PVP de ${pvp}.',
     'idr.costTalkTarget': 'Això és un food cost del ${pct}%, i el teu objectiu és el ${obj}%.',
     'idr.costTalkBase': 'He fet l\'escandall amb els teus preus: la producció sencera et surt a ${coste} (${unidad}).',
@@ -3633,6 +3660,7 @@ const I18N = {
     'prov.info': 'Veure la fitxa del proveïdor', 'prov.ficha': 'Fitxa del proveïdor', 'prov.sinDatos': 'Encara no hi ha dades de contacte. Prem Editar per afegir-les.', 'prov.articulos': 'Articles', 'prov.nArticulos': 'articles',
     'oferta.sucio': 'Canvis sense desar',
     'oferta.fcObj': 'Objectiu FC',
+    'oferta.fcObjAyuda': 'Food cost objectiu (buit = el del negoci)', 'oferta.fcObjAria': 'Objectiu de food cost', 'aria.ordenar': 'Ordenar', 'aria.avisos': 'Avisos', 'title.avisarEncargado': 'Avisar l\'encarregat ara mateix',
     'hdr.subtitle': 'Kit de Gestió', 'hdr.updateTitle': 'Actualitzar dades',
     'hdr.businesses': 'Negocis', 'hdr.switchBusinessTitle': 'Canviar de negoci',
     'hdr.cloud': 'Núvol', 'hdr.archive': 'Arxivar', 'hdr.backup': 'Còpia de seguretat',
@@ -3845,7 +3873,7 @@ const I18N = {
     'label.thatTable': 'Aquesta taula', 'msg.tableReservedNearby': 'ja està reservada a prop d\'aquesta hora (mínim 1h30 entre reserves)',
     'status.pending': 'Pendent', 'status.confirmed': 'Confirmada', 'status.cancelled': 'Cancel·lada', 'status.completed': 'Completada', 'status.arrived': 'Ha arribat',
     'label.closedThisDay': 'Tancat aquest dia',
-    'label.daysAgo': 'fa ${n}d',
+    'label.daysAgo': 'fa ${n} dies',
     'msg.loyaltyPointsIntro': 'Els punts se sumen automàticament cada vegada que <strong>confirmes una reserva</strong> d\'un client.',
     'msg.loyaltyTierLow': 'el client va sumant visites amb normalitat.',
     'msg.loyaltyTierMid': 'li falten poques visites per al premi: està a prop!',
@@ -4099,15 +4127,10 @@ const I18N = {
     'common.later': 'Ara no',
     'access.newPasswordPrompt': 'Nou PIN per entrar com a propietari (et valdrà en tots els teus dispositius):',
     'access.passwordReset': 'Contrasenya actualitzada. Ja pots entrar-hi.',
-    'access.newPinPrompt': 'Nou PIN per entrar:',
-    'access.pinReset': 'PIN actualitzat. Torna a entrar amb el teu nou PIN.',
-    'access.ownerPinRequiredForReset': 'Per resetejar el PIN d\'un empleat cal el PIN del negoci:',
-    'title.enterBusinessPin': 'PIN del negoci',
     'access.revokedTitle': 'Llicència desactivada', 'access.revokedRedeem': 'Bescanviar un altre codi', 'access.revokedBack': 'Tornar a l\'inici de sessió', 'access.revokedRemove': 'Treure aquest negoci d\'aquest dispositiu', 'access.revokedRemoveHint': 'És l\'única cosa que treu aquest avís del tot: mentre el negoci segueixi aquí, l\'app es tornarà a bloquejar cada cop que l\'obris. Les seves dades segueixen al seu núvol i es recuperen tornant a bescanviar el codi si es reactiva.',
     'access.revokedDesc': 'Aquesta clau de llicència ha estat desactivada. Si creus que és un error, contacta amb qui et va vendre GastroGoan.',
-    'audit.employeePinResetByMaster': 'Va resetejar el PIN de ${name} amb el codi mestre',
     'access.pinTaken': 'Aquest PIN ja està en ús al teu compte o en un altre. Tria un altre.',
-    'access.badCredentials': 'Nom, PIN o codi de negoci incorrectes.',
+    'access.ownerBadCredentials': "Usuari o PIN incorrectes. Si has oblidat el teu PIN, toca «Has oblidat el teu PIN?».",
     'access.linkConfirmTitle': "Confirma el teu email",
     'access.linkEmailMismatch': "Aquest email no és el de l'enllaç. Escriu-lo igual que en demanar-lo.",
     'access.linkExpired': "Aquest enllaç ja s'ha usat o ha caducat. Demana'n un de nou des de «Has oblidat el teu PIN?».",
@@ -4115,17 +4138,21 @@ const I18N = {
     'access.forgotPinTitle': "Recuperar l'accés",
     'access.forgotPinAsk': "Escriu l'email del teu compte. T'enviarem un enllaç per posar un PIN nou.",
     'access.forgotPinNeedUser': "Escriu primer el teu usuari.",
-    'access.linkSent': "T'hem enviat un enllaç a l'email. Obre'l en aquest mateix aparell.",
+    'access.empBadCredentials': "Nom, PIN o codi de negoci incorrectes. Has oblidat el teu PIN? Demana al propietari que el restableixi: Personal → la teva fitxa → «Restablir PIN a 1234».",
+    'access.emailBad': "Aquest email no sembla correcte. Revisa'l.",
+    'access.linkReofferEmail': "Has canviat el PIN, així que cal tornar a confirmar el teu email perquè continuï servint si algun dia l'oblides. T'arribarà un enllaç: obre'l.",
+    'access.linkOtherAccount': "Aquest email ja és el de recuperació del teu compte «${user}». Cada compte necessita el seu: fes servir un altre email per a aquest.",
+    'access.newPinTitle': "Posa el teu PIN nou",
+    'access.newPinForAccount': "PIN nou per al compte «${user}» (6 a 12 lletres o números). Et valdrà a tots els teus aparells i l'anterior deixarà de servir.",
+    'access.linkSent': "T'hem enviat un enllaç a l'email. Obre'l per acabar. Si no el veus en uns minuts, mira a spam.",
     'access.linkOffline': "Cal connexió per enviar l'enllaç. Prova-ho amb wifi o dades.",
     'access.linkBad': "No s'ha pogut completar. Torna a demanar l'enllaç.",
     'access.linkConfirmEmail': "Escriu l'email al qual t'ha arribat l'enllaç",
-    'access.linkNotLinked': "Aquest email no està lligat a cap compte. Entra amb el teu usuari i PIN i afegeix-lo.",
     'access.linkAlreadyLinked': "Aquest compte ja té un email. Si no és el teu, avisa GastroGoan.",
     'access.linkDone': "Email guardat. Ja pots recuperar l'accés amb ell.",
     'access.linkOfferTitle': "El teu email",
-    'access.linkOfferEmail': "Posa el teu email per poder recuperar l'accés si oblides el PIN. Ho demanem una sola vegada.",
-    'access.linkStale': "Aquest enllaç ja no serveix: el compte ha canviat de PIN. Demana un enllaç nou des de l'app.",
-    'access.masterNeedsDevice': 'Per canviar el PIN amb GGGG, aquest aparell ha d\'haver entrat abans amb el teu compte. Entra des d\'un aparell on ja hi siguis, o escriu a GastroGoan.',
+    'access.linkOfferEmail': "Posa el teu email per poder recuperar l'accés si oblides el PIN. T'arribarà un enllaç: en obrir-lo queda desat.",
+    'access.linkStale': "Aquest enllaç és d'abans de canviar el PIN i ja no serveix. Entra amb el teu usuari i el teu PIN i afegeix el teu email des de la campana.",
     'access.pinChangedElsewhere': 'La contrasenya d\'aquest compte s\'ha canviat en un altre aparell. Escriu la nova.',
     'access.licenseOffline': 'No s\'ha pogut comprovar la llicència per falta de connexió. Cal internet per activar-la la primera vegada — torna-ho a provar amb wifi o dades.',
     'access.connectingFirstTime': 'Connectant amb el teu negoci per primera vegada en aquest dispositiu...',
@@ -4344,6 +4371,7 @@ const I18N = {
     'title.breakEven': 'Punt d\'equilibri',
     'title.dishAnalysis': 'Anàlisi de Plats',
     'msg.pinIncorrect': 'PIN incorrecte',
+    'msg.pinIncorrectEmp': 'PIN incorrecte. Si l\'has oblidat, demana al propietari que el restableixi: Personal → la teva fitxa → «Restablir PIN a 1234».',
     'msg.recordNoLongerExists': "Això ja no existeix — potser s'ha esborrat des d'un altre dispositiu. S'ha actualitzat la vista.",
     'msg.duplicateChargeDetected': 'S\'han registrat ${n} cobraments del MATEIX comanda (${total} en total). Sol passar quan dues persones cobren la mateixa taula alhora des de dispositius diferents. Revisa i anul·la el que sobri: si no, la facturació i l\'IVA surten inflats.', 'msg.duplicateInvoiceDetected': 'El número de factura ${num} s\'ha emès dues vegades, per a vendes diferents. Sol passar en demanar factura gairebé alhora des de dos dispositius abans de sincronitzar. Revisa les dues factures i corregeix la numeració a mà.',
     'msg.concurrentEditOverwritten': "${count} canvi(s) teus s'han sobreescrit perquè un altre dispositiu ha editat el mateix gairebé alhora. Revisa que tot estigui com esperaves.",
@@ -4399,7 +4427,6 @@ const I18N = {
     'msg.horarioNotSaved': 'S\'han desat la resta de canvis, però l\'horari NO s\'ha modificat — revisa\'l i torna-ho a provar.',
     'msg.publicSyncFailed': 'No s\'ha pogut actualitzar la pàgina pública de reserves/comandes. Revisa la teva connexió i torna-ho a provar des de El meu Negoci.',
     'msg.confirmAddMoreTablesToZone': 'La zona "${zone}" ja té ${count} taula/es. Vols afegir-ne més?',
-    'msg.pin4digits': 'El nou PIN ha de tenir 4 dígits',
     'msg.ownerPinFormat': "El PIN del teu compte ha de tenir entre 6 i 12 lletres o números",
     'msg.pinNoMatch': 'Els PIN no coincideixen',
     'msg.licenseActivated': 'Llicència activada',
@@ -4764,6 +4791,7 @@ const I18N = {
     'nube.aviso.sinSdk': 'No es pot connectar amb el núvol (no ha carregat el component de connexió) des de fa {n} min. El que facis aquí no es veurà en els altres aparells.',
     'nube.aviso.pendiente': 'Hi ha canvis que no arriben al núvol des de fa {n} min. El que facis aquí pot no veure\'s en els altres aparells.',
     'nube.aviso.offline': 'Sense connexió des de fa {n} min. Tot es desa en aquest aparell i es pujarà quan torni internet.',
+    'nube.aviso.pestanas': 'Tens GastroGoan oberta en {p} pestanyes d\'aquest aparell: fins que torni internet, treballa només en una i no en tanquis ni recarreguis cap.',
     'nube.aviso.reintentar': 'Reintentar',
     'nube.aviso.diagnostico': 'Copiar diagnòstic',
     'nube.aviso.copiado': 'Diagnòstic copiat. Enganxa\'l en un missatge a suport.',
@@ -4828,7 +4856,7 @@ const I18N = {
     'mn.data.downloadBackup': 'Descarregar còpia de seguretat', 'mn.data.archiveTitle': 'Arxivar dades antigues',
     'mn.data.restoreBackup': 'Restaurar còpia de seguretat', 'mn.data.restoreBackupOf': 'Còpia del negoci', 'mn.data.restoreBackupSalesCount': 'Conté ${n} vendes desades',
     'msg.restoreInvalidFile': 'L\'arxiu no sembla una còpia de seguretat vàlida de GastroGoan.',
-    'msg.restoreWarning': 'Això SUBSTITUEIX TOTES les dades d\'aquest negoci en aquest dispositiu per les de la còpia. No es pot desfer — si tens canvis recents sense fer còpia, descarrega abans una còpia de seguretat actual.',
+    'msg.restoreWarning': 'Els teus plats, ingredients, cartes, proveïdors, clients, equip, taules, estoc i ajustos tornen a com estaven a la còpia, a tots els teus aparells. Les vendes, tancaments, despeses, reserves, fitxatges i vals posteriors no es toquen, ni el teu PIN ni el teu núvol. No es pot desfer.',
     'msg.restoreTypeToConfirm': 'Per confirmar, escriu el nom exacte del negoci actual: ${name}',
     'mn.data.neverBackedUp': 'Mai has descarregat una còpia de seguretat', 'mn.data.lastBackup': 'Última còpia: fa ${n} dies',
     'mn.data.archiveDesc': 'Redueix la mida de les teves dades arxivant vendes, reserves i tancaments antics (descarrega primer una còpia)',
@@ -4975,7 +5003,7 @@ const I18N = {
     'mn.pedidos.locationCalculated': 'Ubicació calculada',
     'mn.pedidos.matchExplain': 'Només es reparteix als codis postals de la llista: si el client n\'escriu un altre, la web no el deixa fer la comanda; si és dins, la comanda entra i es confirma sola.',
     'mn.externalConn.title': 'Connexions externes',
-    'mn.externalConn.desc': 'Serveis de fora que l\'app pot fer servir, cadascun amb el seu propi compte (gratuït, tret que indiquem el contrari) que connectes tu mateix. El núvol és l\'única obligatòria; les altres dues són opcionals i desbloquegen funcions extra.',
+    'mn.externalConn.desc': 'Serveis de fora que l\'app pot fer servir, cadascun amb el seu propi compte (gratuït, tret que indiquem el contrari) que connectes tu mateix. El núvol és l\'únic obligatori; la resta és opcional i desbloqueja funcions extra.',
     'mn.externalConn.firebase': 'Núvol propi (Firebase) — sincronitza tots els teus dispositius',
     'mn.externalConn.firebaseBackupNote': 'Les teves dades es desen automàticament al teu núvol en temps real. Si perds aquest dispositiu, entra amb el teu codi de negoci en qualsevol altre i les recuperaràs totes.',
     'mn.externalConn.pago': 'Pagament en línia amb targeta (Stripe) — comandes per emportar/delivery i senyals',
@@ -5867,7 +5895,7 @@ const I18N = {
     'hr.te.pagoCuenta.131': "Pagament a compte IRPF mòduls (131)",
     'hr.te.pagoCuenta.202': "Pagament a compte Societats (202)",
     'hr.te.pagoCuenta202Meses': "abril, octubre i desembre",
-    'hr.te.pagoCuentaHint.130': "20% del benefici de l'any menys el ja pagat",
+    'hr.te.pagoCuentaHint.130': "${pct} % del benefici de l'any menys el ja pagat",
     'hr.te.pagoCuentaHint.131': "cada trimestre, segons els teus mòduls",
     'hr.te.pagoCuentaHint.202': "18% de l'últim Impost de Societats, a cada pagament",
     'hr.res.cbSinComuneros': 'Encara no has posat cap comuner (o cap té % posat) a Mi Negocio — fins llavors, el resultat es mostra SENSE descomptar cap impost, per no inventar un tipus que no és el vostre.',
@@ -6440,6 +6468,7 @@ const I18N = {
     'idr.variantSteps': 'And it is made like this:',
     'idr.variantAsk': 'Which version do you want? You tell me: gluten free, dairy free, vegetarian, for the set lunch, for more covers, for another season… or anything else.',
     'idr.variantReady': 'I brought the whole dish into the conversation. Tell me which version you want.',
+    'idr.sinIva': '${x} excl. VAT',
     'idr.costTalkDish': 'I costed it with your prices: it comes to ${coste}, at a selling price of ${pvp}.',
     'idr.costTalkTarget': 'That is a ${pct}% food cost, and your target is ${obj}%.',
     'idr.costTalkBase': 'I costed it with your prices: the whole batch comes to ${coste} (${unidad}).',
@@ -6687,6 +6716,7 @@ const I18N = {
     'prov.info': 'View supplier details', 'prov.ficha': 'Supplier details', 'prov.sinDatos': 'No contact details yet. Press Edit to add them.', 'prov.articulos': 'Items', 'prov.nArticulos': 'items',
     'oferta.sucio': 'Unsaved changes',
     'oferta.fcObj': 'Target FC',
+    'oferta.fcObjAyuda': 'Target food cost (empty = your business default)', 'oferta.fcObjAria': 'Target food cost', 'aria.ordenar': 'Sort', 'aria.avisos': 'Notifications', 'title.avisarEncargado': 'Alert the manager right now',
     'hdr.subtitle': 'Management Kit', 'hdr.updateTitle': 'Update data',
     'hdr.businesses': 'Businesses', 'hdr.switchBusinessTitle': 'Switch business',
     'hdr.cloud': 'Cloud', 'hdr.archive': 'Archive', 'hdr.backup': 'Backup',
@@ -6899,7 +6929,7 @@ const I18N = {
     'label.thatTable': 'That table', 'msg.tableReservedNearby': 'is already booked near that time (minimum 1h30 between reservations)',
     'status.pending': 'Pending', 'status.confirmed': 'Confirmed', 'status.cancelled': 'Cancelled', 'status.completed': 'Completed', 'status.arrived': 'Arrived',
     'label.closedThisDay': 'Closed this day',
-    'label.daysAgo': '${n}d ago',
+    'label.daysAgo': '${n} days ago',
     'msg.loyaltyPointsIntro': 'Points are added automatically every time you <strong>confirm a reservation</strong> for a client.',
     'msg.loyaltyTierLow': 'the client keeps building up visits normally.',
     'msg.loyaltyTierMid': 'just a few more visits to the reward: getting close!',
@@ -7153,15 +7183,10 @@ const I18N = {
     'common.later': 'Not now',
     'access.newPasswordPrompt': 'New PIN to sign in as owner (it will work on all your devices):',
     'access.passwordReset': 'Password updated. You can now sign in with it.',
-    'access.newPinPrompt': 'New PIN to sign in:',
-    'access.pinReset': 'PIN updated. Sign in again with your new PIN.',
-    'access.ownerPinRequiredForReset': 'Resetting an employee\'s PIN requires the business PIN:',
-    'title.enterBusinessPin': 'Business PIN',
     'access.revokedTitle': 'License deactivated', 'access.revokedRedeem': 'Redeem another code', 'access.revokedBack': 'Back to sign in', 'access.revokedRemove': 'Remove this business from this device', 'access.revokedRemoveHint': 'This is the only thing that clears this notice for good: while the business is still here, the app will lock again every time you open it. Its data stays in its own cloud and comes back by redeeming the code again if it is reactivated.',
     'access.revokedDesc': 'This license key has been deactivated. If you think this is a mistake, contact whoever sold you GastroGoan.',
     'access.pinTaken': 'That PIN is already in use on your account or another. Choose a different one.',
-    'audit.employeePinResetByMaster': 'Reset ${name}\'s PIN with the master code',
-    'access.badCredentials': 'Wrong name, PIN or business code.',
+    'access.ownerBadCredentials': "Wrong username or PIN. If you forgot your PIN, tap “Forgot your PIN?”.",
     'access.linkConfirmTitle': "Confirm your email",
     'access.linkEmailMismatch': "That email is not the one the link was sent to. Enter it exactly as you did when you asked.",
     'access.linkExpired': "This link was already used or has expired. Request a new one from \"Forgot your PIN?\".",
@@ -7169,17 +7194,21 @@ const I18N = {
     'access.forgotPinTitle': "Recover access",
     'access.forgotPinAsk': "Enter the email of your account. We will send you a link to set a new PIN.",
     'access.forgotPinNeedUser': "Enter your username first.",
-    'access.linkSent': "We sent you a link by email. Open it on this same device.",
+    'access.empBadCredentials': "Wrong name, PIN or business code. Forgot your PIN? Ask the owner to reset it: Staff → your profile → “Reset PIN to 1234”.",
+    'access.emailBad': "That email does not look right. Please check it.",
+    'access.linkReofferEmail': "You changed your PIN, so your email has to be confirmed again to keep working if you ever forget it. You will get a link: open it.",
+    'access.linkOtherAccount': "That email is already the recovery email of your account “${user}”. Each account needs its own: use another email for this one.",
+    'access.newPinTitle': "Set your new PIN",
+    'access.newPinForAccount': "New PIN for the account “${user}” (6 to 12 letters or numbers). It will work on all your devices and the previous one will stop working.",
+    'access.linkSent': "We have emailed you a link. Open it to finish. If you do not see it in a few minutes, check spam.",
     'access.linkOffline': "You need a connection to send the link. Try with wifi or data.",
     'access.linkBad': "Could not complete it. Request the link again.",
     'access.linkConfirmEmail': "Enter the email the link was sent to",
-    'access.linkNotLinked': "This email is not linked to any account. Sign in with your username and PIN and add it.",
     'access.linkAlreadyLinked': "This account already has an email. If it is not yours, contact GastroGoan.",
     'access.linkDone': "Email saved. You can now recover your access with it.",
     'access.linkOfferTitle': "Your email",
-    'access.linkOfferEmail': "Enter your email so you can recover your access if you forget your PIN. We only ask once.",
-    'access.linkStale': "This link no longer works: the account changed its PIN. Request a new link from the app.",
-    'access.masterNeedsDevice': 'To change the PIN with GGGG, this device must have signed in with your account before. Sign in from a device where you are already in, or contact GastroGoan.',
+    'access.linkOfferEmail': "Enter your email so you can recover your access if you forget your PIN. You will get a link: opening it saves the email.",
+    'access.linkStale': "This link is from before you changed your PIN and no longer works. Sign in with your username and PIN and add your email from the bell.",
     'access.pinChangedElsewhere': 'This account\'s password was changed on another device. Enter the new one.',
     'access.licenseOffline': "Couldn't check the license — no internet connection. You need internet to activate it the first time; try again with wifi or data.",
     'access.connectingFirstTime': 'Connecting to your business for the first time on this device...',
@@ -7398,6 +7427,7 @@ const I18N = {
     'title.breakEven': 'Break-even point',
     'title.dishAnalysis': 'Dish Analysis',
     'msg.pinIncorrect': 'Incorrect PIN',
+    'msg.pinIncorrectEmp': 'Incorrect PIN. If you forgot it, ask the owner to reset it: Staff → your profile → “Reset PIN to 1234”.',
     'msg.recordNoLongerExists': "This no longer exists — it may have been deleted from another device. The view has been refreshed.",
     'msg.duplicateChargeDetected': '${n} charges were recorded for the SAME order (${total} in total). This usually happens when two people charge the same table at once from different devices. Review and void the extra one, or your revenue and VAT will be overstated.', 'msg.duplicateInvoiceDetected': 'Invoice number ${num} was issued twice, for two different sales. This usually happens when an invoice is requested from two devices almost at once before they sync. Review both invoices and fix the numbering by hand.',
     'msg.concurrentEditOverwritten': "${count} of your change(s) were overwritten because another device edited the same thing almost at once. Check everything is as you expected.",
@@ -7453,7 +7483,6 @@ const I18N = {
     'msg.horarioNotSaved': 'The rest of the changes were saved, but the schedule was NOT changed — review it and try again.',
     'msg.publicSyncFailed': 'Could not update the public reservations/ordering page. Check your connection and try again from My Business.',
     'msg.confirmAddMoreTablesToZone': 'Zone "${zone}" already has ${count} table(s). Add more?',
-    'msg.pin4digits': 'New PIN must be 4 digits',
     'msg.ownerPinFormat': "Your account PIN must be 6 to 12 letters or numbers",
     'msg.pinNoMatch': 'PINs do not match',
     'msg.licenseActivated': 'License activated',
@@ -7819,6 +7848,7 @@ const I18N = {
     'nube.aviso.sinSdk': 'Cannot connect to the cloud (the connection component did not load) for {n} min. What you do here will not show on your other devices.',
     'nube.aviso.pendiente': 'Some changes have not reached the cloud for {n} min. What you do here may not show on your other devices.',
     'nube.aviso.offline': 'Offline for {n} min. Everything is saved on this device and will upload when the internet returns.',
+    'nube.aviso.pestanas': 'You have GastroGoan open in {p} tabs on this device: until the internet returns, work in only one and do not close or reload any of them.',
     'nube.aviso.reintentar': 'Retry',
     'nube.aviso.diagnostico': 'Copy diagnostics',
     'nube.aviso.copiado': 'Diagnostics copied. Paste them into a message to support.',
@@ -7883,7 +7913,7 @@ const I18N = {
     'mn.data.downloadBackup': 'Download backup', 'mn.data.archiveTitle': 'Archive old data',
     'mn.data.restoreBackup': 'Restore backup', 'mn.data.restoreBackupOf': 'Backup of business', 'mn.data.restoreBackupSalesCount': 'Contains ${n} saved sales',
     'msg.restoreInvalidFile': 'The file does not look like a valid GastroGoan backup.',
-    'msg.restoreWarning': 'This REPLACES ALL data of this business on this device with the backup\'s. It cannot be undone — if you have recent unsaved changes, download a fresh backup first.',
+    'msg.restoreWarning': 'Your dishes, ingredients, menus, suppliers, customers, team, tables, stock and settings go back to how they were in the backup, on all your devices. Later sales, closings, expenses, bookings, clock-ins and vouchers are not touched, nor your PIN or your cloud. This cannot be undone.',
     'msg.restoreTypeToConfirm': 'To confirm, type the exact current business name: ${name}',
     'mn.data.neverBackedUp': 'You\'ve never downloaded a backup', 'mn.data.lastBackup': 'Last backup: ${n} days ago',
     'mn.data.archiveDesc': 'Reduce your data size by archiving old sales, reservations and closures (a copy is downloaded first)',
@@ -8030,7 +8060,7 @@ const I18N = {
     'mn.pedidos.locationCalculated': 'Calculated location',
     'mn.pedidos.matchExplain': 'We only deliver to the postcodes on the list: if the customer enters another one, the website will not let them place the order; if it is on the list, the order comes in and is confirmed automatically.',
     'mn.externalConn.title': 'External connections',
-    'mn.externalConn.desc': 'Outside services the app can use, each with its own account (free, unless stated otherwise) that you connect yourself. The cloud is the only mandatory one; the other two are optional and unlock extra features.',
+    'mn.externalConn.desc': 'Outside services the app can use, each with its own account (free, unless stated otherwise) that you connect yourself. The cloud is the only mandatory one; everything else is optional and unlocks extra features.',
     'mn.externalConn.firebase': 'Own cloud (Firebase) — syncs all your devices',
     'mn.externalConn.firebaseBackupNote': 'Your data is automatically backed up to your cloud in real time. If you lose this device, log in with your business code on any other one and you\'ll get it all back.',
     'mn.externalConn.pago': 'Online card payment (Stripe) — takeaway/delivery orders and deposits',
@@ -8922,7 +8952,7 @@ const I18N = {
     'hr.te.pagoCuenta.131': "Income tax advance, modules (form 131)",
     'hr.te.pagoCuenta.202': "Corporate tax advance (form 202)",
     'hr.te.pagoCuenta202Meses': "April, October and December",
-    'hr.te.pagoCuentaHint.130': "20% of the year's profit minus what was already paid",
+    'hr.te.pagoCuentaHint.130': "${pct} % of the year's profit minus what was already paid",
     'hr.te.pagoCuentaHint.131': "each quarter, from your modules",
     'hr.te.pagoCuentaHint.202': "18% of last corporate tax, each payment",
     'hr.res.cbSinComuneros': 'You haven\'t added any co-owners yet (or none has a % set) in My Business — until then, the result is shown WITHOUT deducting any tax, so as not to invent a rate that isn\'t yours.',
@@ -9501,6 +9531,11 @@ function applyI18n(){
     const key = el.getAttribute('data-i18n-title');
     const val = t(key);
     if(val !== key) el.title = val;
+  });
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => {
+    const key = el.getAttribute('data-i18n-aria');
+    const val = t(key);
+    if(val !== key) el.setAttribute('aria-label', val);
   });
 }
 

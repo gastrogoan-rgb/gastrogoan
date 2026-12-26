@@ -43,22 +43,8 @@ function computeTempEstado(tipo, temp){
 // Alérgenos de un plato: los de sus ingredientes (y, recursivamente, los de
 // cualquier elaboración base que use), tal como se dieron de alta en Mega
 // Lista/Stock. Así no hay que volver a escribirlos a mano en Plan de Limpieza.
-function recipeAllergens(r, visited){
-  visited = visited || new Set();
-  const result = new Set();
-  if(!r || visited.has(r.id)) return result;
-  visited.add(r.id);
-  (r.ingredients||[]).forEach(line => {
-    if(line.type === 'base'){
-      const baseRecipe = getRecipe(line.baseRecipeId);
-      recipeAllergens(baseRecipe, visited).forEach(a => result.add(a));
-    } else {
-      const ing = getIngredient(line.ingredientId);
-      if(ing && ing.allergens) ing.allergens.forEach(a => result.add(a));
-    }
-  });
-  return result;
-}
+// Una sola cuenta para todas las pantallas (carta pública, comanda, TPV, esta lista): ingredientes, elaboraciones base y lo marcado a mano en las fichas.
+function recipeAllergens(r){ return new Set(allergensForRecipe(r)); }
 function getAllDishAllergens(){
   // Solo interesan aquí los platos que SÍ tienen algún alérgeno: es un aviso
   // de alérgenos, no un listado general de la carta (eso ya está en Escandallo).
@@ -103,10 +89,9 @@ function getAllDishAllergens(){
   (DB.menus||[]).forEach(m => {
     if((m.area||'cocina') !== area) return;
     (m.grupos||[]).forEach(g => (g.opciones||[]).forEach(o => {
-      if(!o.recipeId) return;
-      const r = getRecipe(o.recipeId);
-      if(!r) return;
-      anotar(o.nombre || r.name, [...recipeAllergens(r)]);
+      const r = o.recipeId ? getRecipe(o.recipeId) : null;
+      anotar(o.nombre || (r && r.name), lineAllergens({recipeId: o.recipeId, platoId: o.platoId}));
+      (o.modificadores || []).forEach(m => { if((m.allergens || []).length) anotar((o.nombre || (r && r.name)) + ' + ' + m.nombre, m.allergens); });
     }));
   });
   // Un plato manual de Carta sin recipeId (típicamente una bebida) no tiene
@@ -116,8 +101,9 @@ function getAllDishAllergens(){
     // Una carta antigua sin área y que se llama «Bebidas…» es de Sala (misma regla que isBebidaCarta).
     if((c.area || (isBebidaCarta(c) ? 'sala' : 'cocina')) !== area) return;
     (c.secciones||[]).forEach(sec => (sec.platos||[]).forEach(p => {
-      if(p.recipeId || !(p.allergensManual||[]).length) return;
-      anotar(p.nombre, p.allergensManual);
+      // Con el nombre de la CARTA, que puede no ser el del escandallo: es el que se busca cuando un cliente pregunta.
+      anotar(p.nombre, platoAllergens(p));
+      (p.modificadores || []).forEach(m => { if((m.allergens || []).length) anotar(p.nombre + ' + ' + m.nombre, m.allergens); });   // lo que añade cada extra
     }));
   });
   return [...porNombre.values()].sort((a,b) => a.name.localeCompare(b.name));
@@ -183,7 +169,10 @@ function lpAlergSecciones(){
   (DB.cartas || []).forEach(c => {
     if((c.area || (isBebidaCarta(c) ? 'sala' : 'cocina')) !== area) return;
     (c.secciones || []).forEach(sec => {
-      const platos = (sec.platos || []).map(p => { const k = String(p.nombre || '').trim().toLowerCase(); usados.add(k); return {name: p.nombre, allergens: mapa.get(k) || ((p.allergensManual || []).slice())}; }).filter(p => p.name);
+      const platos = (sec.platos || []).flatMap(p => { const k = String(p.nombre || '').trim().toLowerCase(), r = p.recipeId ? getRecipe(p.recipeId) : null; usados.add(k); if(r) usados.add(String(r.name || '').trim().toLowerCase());
+        // Por el plato, no por el nombre: rebautizado en la carta («Merluza a la romana» → «Merluza de la casa») salía «Sin alérgenos declarados» (25/12).
+        const extras = (p.modificadores || []).filter(m => (m.allergens || []).length).map(m => { const n = p.nombre + ' + ' + m.nombre; usados.add(n.trim().toLowerCase()); return {name: n, allergens: m.allergens}; });
+        return [{name: p.nombre, allergens: [...new Set([...platoAllergens(p), ...(mapa.get(k) || [])])]}, ...extras]; }).filter(p => p.name);
       if(platos.length) secs.push({key: c.id + ':' + sec.id, nombre: (tItem ? tItem(sec) : sec.nombre), carta: tItem ? tItem(c) : c.nombre, platos});
     });
   });
@@ -338,7 +327,7 @@ function pruneLimpiezaLogs(){
 function limpiezaEstadoHoy(){
   const area = currentArea();
   const hoy = todayStr();
-  const reg = key => (DB.limpieza[key]||[]).find(e => e.fecha === hoy && (e.area||'cocina') === area) || null;
+  const reg = key => { const dia = lpDiaProtocolo(key === 'cierreLog' ? 'cierre' : 'apertura'); return (DB.limpieza[key]||[]).find(e => e.fecha === dia && (e.area||'cocina') === area) || null; };
   const tareasHoy = limpiezaTareasParaDia(new Date());
   const checks = limpiezaChecksFor(limpiezaMonthKeyFor(new Date()));
   const hechas = tareasHoy.filter(tk => limpiezaCheckInfo(checks, tk.id)).length;
@@ -499,9 +488,12 @@ async function removeManosPaso(i){
    mientras se rellena (no se sincronizan a medias); al guardar pasan al registro de hoy. */
 let lpBorrador = {};   // {'cocina:apertura': {fecha, resp:{i:true|false}, nota:{i:texto}}}
 let lpEditandoPasos = {};  // {apertura:bool, cierre:bool}
+/* De qué día es el protocolo que se está rellenando (25/12). El CIERRE que se hace a las 00:40 es el del día que acaba: apuntado al día nuevo, la noche
+   salía «sin cierre» y, peor, esa noche ya no se podía registrar el suyo («ya está registrado hoy»). Hasta las 6 de la mañana cuenta como la víspera. */
+function lpDiaProtocolo(type){ return type === 'cierre' && new Date().getHours() < 6 ? diaAnteriorStr(todayStr()) : todayStr(); }
 function lpBorradorDe(type){
   const k = currentArea() + ':' + type;
-  const hoy = todayStr();
+  const hoy = lpDiaProtocolo(type);
   if(!lpBorrador[k] || lpBorrador[k].fecha !== hoy) lpBorrador[k] = {fecha: hoy, resp: {}, nota: {}};
   return lpBorrador[k];
 }
@@ -516,8 +508,8 @@ function lpCheckNota(type, i, texto){ lpBorradorDe(type).nota[i] = texto; }
 function lpEditarPasos(type, si){ lpEditandoPasos[type] = !!si; lpBorradorReset(type); renderLimpiezaProtocolo(); }
 function renderLimpiezaProtocolo(){
   const box = document.getElementById('limpieza-tab-content');
-  const hoy = todayStr();
   const renderBlock = (title, icon, type) => {
+    const hoy = lpDiaProtocolo(type);
     const pasos = limpiezaProtocoloPasos(type);
     const logKey = type==='apertura' ? 'aperturaLog' : 'cierreLog';
     const log = (DB.limpieza[logKey] || []).filter(e => (e.area||'cocina')===currentArea());
@@ -607,7 +599,8 @@ function moveProtocoloPaso(type,i,dir){
 function registerProtocoloCompliance(type){
   const logKey = type==='apertura' ? 'aperturaLog' : 'cierreLog';
   const area = currentArea();
-  const already = (DB.limpieza[logKey]||[]).find(e => e.fecha===todayStr() && (e.area||'cocina')===area);
+  const dia = lpDiaProtocolo(type);
+  const already = (DB.limpieza[logKey]||[]).find(e => e.fecha===dia && (e.area||'cocina')===area);
   if(already){
     showToast(t('msg.complianceAlreadyToday').replace('${name}', already.responsableNombre || '?'));
     return;
@@ -621,7 +614,7 @@ function registerProtocoloCompliance(type){
   const now = new Date();
   const authorId = getChatAuthor();
   DB.limpieza[logKey].push({
-    id: genId(), fecha: todayStr(), hora: now.toTimeString().slice(0,5),
+    id: genId(), fecha: dia, hora: now.toTimeString().slice(0,5),
     responsableId: authorId==='owner' ? null : authorId,
     responsableNombre: getChatAuthorName(authorId),
     area: currentArea(),
@@ -697,12 +690,15 @@ async function deleteLimpiezaTarea(id){
 // a aparecer. El checkKey de si se hizo o no sí es siempre por mes concreto
 // (monthKey), en DB.limpieza.checksMes, para las dos.
 function limpiezaTareasParaDia(date){
-  const day = date.getDate();
-  const fecha = dateStr(date);
-  return DB.limpieza.tareas.filter(t => (t.zona||'cocina')===currentArea() && (
-    (t.tipo === 'mensual' && parseInt(t.diaMes)===day) ||
-    (t.tipo === 'puntual' && t.fecha === fecha)
-  ));
+  return DB.limpieza.tareas.filter(t => (t.zona||'cocina')===currentArea() && limpiezaTocaEseDia(t, date));
+}
+// ¿Toca esa tarea ese día? Una mensual puesta el 29, 30 o 31 toca el ÚLTIMO día en los meses que no llegan: antes desaparecía sin avisar (la campana
+// del día 31 no se limpiaba en cinco meses del año y nadie lo veía, 25/12). La misma regla en Limpieza, Distribución y el resumen al fichar.
+function limpiezaTocaEseDia(tarea, date){
+  if(tarea.tipo === 'puntual') return tarea.fecha === dateStr(date);
+  if(tarea.tipo !== 'mensual') return false;
+  const ultimo = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+  return Math.min(parseInt(tarea.diaMes) || 0, ultimo) === date.getDate();
 }
 function limpiezaMonthKeyFor(date){
   return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}`;
@@ -1064,7 +1060,7 @@ function renderLimpiezaLog(key){
      APPCC hay que poder enseñarlo en una inspección, y borrarlo sigue
      exigiendo el PIN de negocio y quedando auditado. */
   const LOG_VISIBLES = 10;
-  const todos = [...entries].slice().reverse();
+  const todos = [...entries].reverse().sort((a, b) => String((b.fecha||'') + (b.hora||'')).localeCompare(String((a.fecha||'') + (a.hora||''))));   // por FECHA de la lectura: lo apuntado a posteriori va en su sitio
   const visibles = limpiezaLogVerTodo[key] ? todos : todos.slice(0, LOG_VISIBLES);
   const ocultos = todos.length - visibles.length;
 
@@ -1150,6 +1146,8 @@ async function addLimpiezaLogEntry(key){
   if(fechaEl && fechaEl.value > todayStr()){ showToast(t('msg.dateCannotBeFuture')); return; }
   if(key === 'temperaturas'){
     const tempVal = parseFloat(document.getElementById(`lp-${key}-temp`).value);
+    // Una lectura sin equipo o sin grados no sirve en una inspección, y luego solo se quita con el PIN (25/12: «Registrar» en blanco la guardaba igual).
+    if(!document.getElementById(`lp-${key}-equipo`).value.trim() || isNaN(tempVal)){ showToast(gl({es:'Escribe el equipo y los grados.', ca:'Escriu l\'equip i els graus.', en:'Enter the equipment and the temperature.'})); return; }
     // No bloquea (podría ser un dato real raro), pero avisa de que igual es
     // un error de tecleo antes de guardar algo como "950°C" sin darse cuenta.
     if(!isNaN(tempVal) && (tempVal < -60 || tempVal > 300) && !(await confirmModal(t('msg.confirmExtremeTemp').replace('${temp}', tempVal)))) return;
@@ -1163,6 +1161,7 @@ async function addLimpiezaLogEntry(key){
   });
   if(key === 'temperaturas'){
     entry.estado = computeTempEstado(entry.tipo, parseFloat(entry.temp)) || null;
+    if(!entry.hora && (!entry.fecha || entry.fecha === todayStr())) entry.hora = new Date().toTimeString().slice(0, 5);   // la hora es parte del registro
   }
   entry.zona = currentArea();
   // Registro APPCC: queda quién lo introdujo, según la sesión con la que se
@@ -1408,6 +1407,17 @@ function promoEtiquetaDescuento(p){
   if(p.descTipo === 'combo') return gl({es:'Combo ', ca:'Combo ', en:'Combo '}) + fmtMoney(p.comboPrecio || 0);
   return (p.discountPct >= 100 ? gl({es:'gratis', ca:'gratis', en:'free'}) : '−' + p.discountPct + '%');
 }
+/* ¿Vale AHORA MISMO? Día y franja juntos. Una franja que cruza la medianoche (22:00–02:00) pertenece a la noche en que EMPIEZA: a las 00:30 del
+   sábado sigue viva la del viernes. Antes se miraba el día de hoy por un lado y la hora por otro: la promo se apagaba a las 00:00 en punto y, al
+   revés, estaba puesta la madrugada ANTERIOR (de 00:00 a 02:00 del propio viernes), cuando aún no tocaba (25/12). */
+function promoCruzaMedianoche(p){ return !!(p.horaInicio && p.horaFin) && promoTimeToMin(p.horaFin) <= promoTimeToMin(p.horaInicio); }
+function promoValeAhora(p){
+  const hoy = todayStr();
+  if(!promoCruzaMedianoche(p)) return promoOccursOn(p, hoy) && promoTimeActiveNow(p);
+  const d = new Date(), min = d.getHours() * 60 + d.getMinutes();
+  if(min >= promoTimeToMin(p.horaInicio)) return promoOccursOn(p, hoy);
+  return min < promoTimeToMin(p.horaFin) && promoOccursOn(p, diaAnteriorStr(hoy));
+}
 function getPromosForDate(ds){
   return DB.promos.filter(p => promoOccursOn(p, ds));
 }
@@ -1418,7 +1428,7 @@ function getPromosForDate(ds){
 // ese día, esto solo cuenta lo que de verdad se descontó en caja.
 function promoDiscountTotalForDate(ds){
   let total = 0, count = 0;
-  (DB.sales||[]).filter(s => s.date === ds).forEach(s => {
+  activeSales().filter(s => s.date === ds).forEach(s => {   // sin las anuladas: ese descuento no se llegó a hacer
     (s.items||[]).forEach(l => {
       if(l.promoId && l.originalPrice != null){
         total += (l.originalPrice - l.price) * l.qty;
@@ -1512,8 +1522,7 @@ async function togglePromoDone(promoId, checked, ds){
 // es antigua y no tiene platoId guardado, se cae al match por nombre de
 // siempre (insensible a mayúsculas/tildes).
 function getActivePromoForDish(name, platoId){
-  const today = todayStr();
-  const usableNow = p => promoOccursOn(p, today) && promoTimeActiveNow(p) && !(p.maxUses && promoUsesToday(p) >= p.maxUses);
+  const usableNow = p => promoValeAhora(p) && !(p.maxUses && promoUsesToday(p) >= p.maxUses);
   if(platoId != null){
     const byId = DB.promos.find(p => promoTieneDescuento(p) && p.menuItemPlatoId === platoId && usableNow(p));
     if(byId) return byId;
@@ -1711,9 +1720,7 @@ function distTareasDelDia(emp, ds, idx, date){
   ensureLimpiezaData();
   const monthKey = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}`;
   const checksMes = DB.limpieza.checksMes[monthKey] || {};
-  DB.limpieza.tareas.filter(lt => lt.responsableId === emp.id && (lt.zona||'cocina') === (emp.area||'cocina') && (
-    (lt.tipo === 'mensual' && lt.diaMes === date.getDate()) || (lt.tipo === 'puntual' && lt.fecha === ds)
-  )).forEach(lt => out.push({k:'limp', id:lt.id, text: lt.area + (lt.producto ? ` (${lt.producto})` : ''), done:!!limpiezaCheckInfo(checksMes, lt.id), canToggle:canToggleLimpiezaTarea(lt), monthKey}));
+  DB.limpieza.tareas.filter(lt => lt.responsableId === emp.id && (lt.zona||'cocina') === (emp.area||'cocina') && limpiezaTocaEseDia(lt, date)).forEach(lt => out.push({k:'limp', id:lt.id, text: lt.area + (lt.producto ? ` (${lt.producto})` : ''), done:!!limpiezaCheckInfo(checksMes, lt.id), canToggle:canToggleLimpiezaTarea(lt), monthKey}));
   getPromosForEmployeeDate(emp.id, ds).forEach(p => out.push({k:'promo', id:p.id, text:p.titulo, done:!!(promoDoneInfo(p, ds) || {}).done}));
   // Tareas del Plan 360º que el propietario ha pasado a ESTE empleado (17/11): salen el día que toca, como «Puesta por el coach».
   if(DB.business && DB.business.plan360StartDate) (DB.business.plan360Program || []).filter(d => d && d.phase === 'trabajo').forEach(d => {
@@ -1738,6 +1745,13 @@ function distResumenSemana(emp, offset){
     return {date, idx, ds, tareas, total: tareas.length, hechas, atrasadas: ds < hoy ? tareas.length - hechas : 0};
   });
   const total = dias.reduce((s, x) => s + x.total, 0), hechas = dias.reduce((s, x) => s + x.hechas, 0), atrasadas = dias.reduce((s, x) => s + x.atrasadas, 0);
+  /* El lunes también cuenta lo que quedó sin hacer el domingo (25/12): la semana empieza en lunes y lo del día más fuerte desaparecía del aviso
+     sin que nadie lo viera. De martes a domingo «ayer» ya está dentro de la semana. */
+  if(!offset && dias[0].ds === hoy){
+    const date = new Date(dias[0].date); date.setDate(date.getDate() - 1);
+    const ds = dateStr(date), deAyer = distTareasDelDia(emp, ds, 6, date).filter(x => !x.done).length;
+    if(deAyer) return {dias, total, hechas, atrasadas: deAyer, primerAtrasado: {ds}, deAyer};
+  }
   return {dias, total, hechas, atrasadas, primerAtrasado: dias.find(x => x.atrasadas)};
 }
 function distTurnoDe(empId, ds){
@@ -1777,7 +1791,7 @@ function renderDistList(){
   const resumen = yo != null ? '' : `
     <div class="st-resumen dp-resumen">
       <div class="st-cel${sumHoyT && sumHoyH === sumHoyT ? ' is-ok' : ''}"><span class="st-cel-et">${gl({es:'Hoy hecho', ca:'Avui fet', en:'Done today'})}</span><span class="st-cel-v">${sumHoyH} / ${sumHoyT}</span><span class="st-cel-s">${gl({es:'tareas de todo el equipo', ca:'tasques de tot l\'equip', en:'tasks across the team'})}</span></div>
-      <div class="st-cel${sumAtr ? ' is-bajo' : ''}"><span class="st-cel-et">${gl({es:'Atrasadas', ca:'Endarrerides', en:'Overdue'})}</span><span class="st-cel-v">${sumAtr}</span><span class="st-cel-s">${gl({es:'de días anteriores de esta semana', ca:'de dies anteriors d\'aquesta setmana', en:'from earlier days this week'})}</span></div>
+      <div class="st-cel${sumAtr ? ' is-bajo' : ''}"><span class="st-cel-et">${gl({es:'Atrasadas', ca:'Endarrerides', en:'Overdue'})}</span><span class="st-cel-v">${sumAtr}</span><span class="st-cel-s">${filas.some(f => f.sem.deAyer) ? gl({es:'de ayer, domingo', ca:'d\'ahir, diumenge', en:'from yesterday, Sunday'}) : gl({es:'de días anteriores de esta semana', ca:'de dies anteriors d\'aquesta setmana', en:'from earlier days this week'})}</span></div>
       <div class="st-cel${sumPend ? ' is-bajo' : ''}"><span class="st-cel-et">${gl({es:'Manual sin leer', ca:'Manual sense llegir', en:'Manual unread'})}</span><span class="st-cel-v">${sumPend}</span><span class="st-cel-s">${sumSin ? sumSin + ' ' + gl({es:'aún sin manual', ca:'encara sense manual', en:'have no manual yet'}) : gl({es:'todos tienen el suyo', ca:'tots tenen el seu', en:'everyone has one'})}</span></div>
     </div>`;
   const tarjetas = filas.map(({emp, sem, hoyTotal, hoyHechas, turno, nCargo, manual}) => {
@@ -1798,7 +1812,7 @@ function renderDistList(){
         <div class="dp-hoy-mini-t"><span>${gl({es:'Hoy', ca:'Avui', en:'Today'})}</span><b>${gl({es:'Descansa hoy', ca:'Descansa avui', en:'Day off'})}</b></div>
       </div>` : `
       <div class="dp-hoy-mini">
-        <div class="dp-hoy-mini-t"><span>${gl({es:'Hoy', ca:'Avui', en:'Today'})}</span><b class="${dpEstadoCuenta(hoyHechas, hoyTotal, sem.atrasadas)}">${hoyTotal ? `${hoyHechas} / ${hoyTotal}` : gl({es:'sin tareas', ca:'sense tasques', en:'no tasks'})}</b></div>
+        <div class="dp-hoy-mini-t"><span>${gl({es:'Hoy', ca:'Avui', en:'Today'})}</span><b class="${hoyTotal ? dpEstadoCuenta(hoyHechas, hoyTotal, sem.atrasadas) : ''}">${hoyTotal ? `${hoyHechas} / ${hoyTotal}` : gl({es:'sin tareas', ca:'sense tasques', en:'no tasks'})}</b></div>
         <div class="dp-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div>
       </div>`}
       <div class="pr-estados">
@@ -1829,6 +1843,7 @@ function renderDistList(){
 // Para ver el trabajo de un empleado: el propietario entra directo; un empleado, solo al SUYO (su sesión ya demostró quién es).
 // A un compañero NO se entra, ni con su PIN: lo que se ve ahí es de él.
 let distPendingPinEmployeeId = null;
+const PIN_CAMPO_DIST = {campo: 'dist-pin-input', boton: 'dist-pin-btn', negocio: true, persona: () => { const e = DB.employees.find(x => x.id === distPendingPinEmployeeId); return e ? pinFrenoIdEmpleado(e.name) : ''; }};
 function openDistEmployee(id){
   const e = DB.employees.find(x=>x.id===id);
   if(!e) return;
@@ -1849,16 +1864,17 @@ function openDistEmployee(id){
     </div>
     <div class="modal-footer">
       <button type="button" class="btn btn-fino" onclick="closeModal()">${t('common.cancel')}</button>
-      <button type="button" class="btn btn-fino is-on" onclick="confirmDistEmployeePin()">${t('common.unlock')}</button>
+      <button type="button" class="btn btn-fino is-on" id="dist-pin-btn" onclick="confirmDistEmployeePin()">${t('common.unlock')}</button>
     </div>
   `);
+  pinFrenoVigilar(PIN_CAMPO_DIST);
   setTimeout(()=>document.getElementById('dist-pin-input')?.focus(), 50);
 }
 async function confirmDistEmployeePin(){
   const e = DB.employees.find(x=>x.id===distPendingPinEmployeeId);
   if(!e) return;
-  const val = document.getElementById('dist-pin-input').value;
-  if(!(await pinMatchesEmployeeOrBusinessAsync(val, e))){ showToast(t('msg.pinIncorrect')); return; }
+  const r = await pinProbar({...PIN_CAMPO_DIST, negocio: e.active !== false, comprobar: val => pinPropioCoincideAsync(val, e)});
+  if(!r.ok){ if(!r.frenado && !r.ocupado) showToast(t('msg.pinIncorrectEmp'), 5000); return; }
   closeModal();
   openDistEmployeeAuthed(e.id);
 }
@@ -1881,6 +1897,8 @@ function distWeekShift(delta){
   renderDistDetail();
 }
 function distElegirDia(ds){
+  // El día puede ser de otra semana (el lunes, «Verla» lleva al domingo): se abre la suya.
+  distWeekOffset = Math.floor(Math.round((new Date(ds + 'T12:00:00') - new Date(dateStr(getWeekDates(0)[0]) + 'T12:00:00')) / 86400000) / 7);
   distDiaSel = ds;
   renderDistDetail();
 }
@@ -2079,6 +2097,7 @@ function renderDistDetail(){
   const nota = `
     <section class="dp-card">
       <h3 class="dp-h"><i class="ti ti-notes"></i> ${t('handoff.label')}</h3>
+      ${shiftHandoffAnteriorHtml(areaEmp)}
       <textarea id="dp-nota-turno" rows="3" maxlength="500" placeholder="${escapeHtml(t('handoff.placeholder'))}" aria-label="${escapeHtml(t('handoff.label'))}" onchange="saveShiftHandoffNote('${escapeJsAttr(areaEmp)}', this.value)">${escapeHtml(getShiftHandoffNote(areaEmp))}</textarea>
       ${shiftHandoffEstadoHtml(areaEmp)}
     </section>`;
@@ -2255,21 +2274,29 @@ function distProdStockAjustar(d, ds, taskId, checked){
     const prev = d.prodStock[clave];
     if(!prev) return;
     const e = getElaboracion(prev.elabId);
-    if(e){ e.qty = Math.max(0, Math.round(((Number(e.qty) || 0) - prev.cant) * 1000) / 1000); showToast(gl({es:'Stock restado: ', ca:'Estoc restat: ', en:'Stock subtracted: '}) + e.name + ' −' + fmtNum(prev.cant) + ' ' + (e.unit || '')); }
+    if(e){ const antes = Number(e.qty) || 0; e.qty = Math.max(0, Math.round((antes - prev.cant) * 1000) / 1000); logStockAdjustment('elab', e.id, e.name, antes, e.qty, 'produccion'); devolverRecetaAStock(prev.gastado, 'produccion'); showToast(gl({es:'Stock restado: ', ca:'Estoc restat: ', en:'Stock subtracted: '}) + e.name + ' −' + fmtNum(prev.cant) + ' ' + (e.unit || '')); }
     delete d.prodStock[clave];
     return;
   }
   if(d.prodStock[clave]) return;   // ya sumada
   const idx = (new Date(ds + 'T12:00:00').getDay() + 6) % 7;
-  const tarea = ((d.tareasUnicas || {})[ds] || []).concat(d.produccion[idx] || []).find(x => x && x.id === taskId && x.prod);
+  const tarea = ((d.tareasUnicas || {})[ds] || []).concat(d.produccion[idx] || []).find(x => x && String(x.id) === String(taskId) && x.prod);   // del HTML llega como texto: con === no se sumaba nunca nada al stock (25/12)
   if(!tarea || tarea.prod.tipo !== 'elab') return;
   const nombre = String(tarea.prod.nombre || '').trim().toLowerCase();
   const e = (DB.elaboraciones || []).find(x => x && (x.area || 'cocina') === currentArea() && String(x.name || '').trim().toLowerCase() === nombre);
-  if(!e || !e.unit || distProdUnidadNorm(e.unit) !== distProdUnidadNorm(tarea.prod.unidad)) return;
-  const cant = Number(tarea.prod.cant) || 0; if(!(cant > 0)) return;
-  e.qty = Math.round(((Number(e.qty) || 0) + cant) * 1000) / 1000;
-  d.prodStock[clave] = {elabId: e.id, cant};
-  showToast(gl({es:'Stock sumado: ', ca:'Estoc sumat: ', en:'Stock added: '}) + e.name + ' +' + fmtNum(cant) + ' ' + e.unit);
+  if(!e || !e.unit) return;
+  // En la unidad de la elaboración: 2 kg producidos de una salsa que se lleva en gramos son 2.000 g. Si no se puede convertir (raciones, bandejas), no se toca.
+  const fu = distProdUnidadNorm(e.unit) === distProdUnidadNorm(tarea.prod.unidad) ? 1 : unidadFactor(tarea.prod.unidad, e.unit);
+  const cant = fu == null ? 0 : Math.round((Number(tarea.prod.cant) || 0) * fu * 1000) / 1000; if(!(cant > 0)) return;
+  const antesQty = Number(e.qty) || 0; e.qty = Math.round((antesQty + cant) * 1000) / 1000;
+  logStockAdjustment('elab', e.id, e.name, antesQty, e.qty, 'produccion');   // en el historial de Stock, con quién lo hizo
+  /* Hacer 5 L de caldo gasta huesos y verduras: hasta el 26/12 solo sumaba el caldo y las materias primas seguían en la cámara para siempre. Se descuentan
+     las del escandallo de la elaboración, en proporción a lo que rinde, y se guarda qué se gastó para devolverlo exacto al desmarcar. */
+  const rec = (e.recipeId && getRecipe(e.recipeId)) || (DB.recipes || []).find(r => r.isBase && (r.area || 'cocina') === currentArea() && String(r.name || '').trim().toLowerCase() === nombre);
+  const aRinde = rec ? (distProdUnidadNorm(e.unit) === distProdUnidadNorm(rec.baseUnit || 'L') ? 1 : unidadFactor(e.unit, rec.baseUnit || 'L')) : null, rinde = rec ? Number(rec.baseYield) || 1 : 1;
+  const gastado = aRinde == null ? [] : gastarRecetaDeStock(rec, cant * aRinde / rinde, 'produccion');
+  d.prodStock[clave] = {elabId: e.id, cant, ...(gastado.length ? {gastado} : {})};
+  showToast(gl({es:'Stock sumado: ', ca:'Estoc sumat: ', en:'Stock added: '}) + e.name + ' +' + fmtNum(cant) + ' ' + e.unit + (gastado.length ? ' · ' + gl({es:'ingredientes descontados', ca:'ingredients descomptats', en:'ingredients taken out'}) : ''));
 }
 
 /* ───────── PRODUCCIÓN en Distribución del trabajo (18/12) ─────────
@@ -2362,7 +2389,7 @@ function distProdVerReceta(tipo, nombre){
 // Hoja de producción del día (solo propietario): por empleado y el total de cada cosa. También sale impresa: lo que se ve en pantalla se imprime.
 function distProdDelDia(ds){
   const date = new Date(ds + 'T12:00:00'), idx = (date.getDay() + 6) % 7, filas = [];
-  (DB.employees || []).filter(e => e && e.activo !== false && (e.area || 'cocina') === currentArea()).forEach(e => {
+  (DB.employees || []).filter(e => e && e.active !== false && (e.area || 'cocina') === currentArea()).forEach(e => {
     distTareasDelDia(e, ds, idx, date).filter(x => x.prodInfo).forEach(x => filas.push({emp: e.name, hecho: !!x.done, ...x.prodInfo}));
   });
   return filas;
@@ -2873,7 +2900,8 @@ function printDistribucion(empId){
 // pierden el historial); solo si la venta es antigua y no tiene clientId se
 // cae al criterio anterior de comparar el nombre en texto.
 function clientSales(c){
-  return DB.sales.filter(s => s.clientId != null ? s.clientId === c.id : (s.clienteNombre && s.clienteNombre.trim().toLowerCase() === c.name.trim().toLowerCase()));
+  // activeSales(): un ticket ANULADO no es una visita ni dinero gastado (salía en «total gastado», ticket medio, última visita y plato favorito, 25/12).
+  return activeSales().filter(s => s.clientId != null ? s.clientId === c.id : (s.clienteNombre && s.clienteNombre.trim().toLowerCase() === c.name.trim().toLowerCase()));
 }
 // Cálculo compartido a partir de un array de ventas YA filtradas para un
 // cliente (separado de clientSalesStats para poder reutilizarlo desde
@@ -2881,7 +2909,7 @@ function clientSales(c){
 // — en vez de recorrer DB.sales entero una vez por cliente).
 function computeClientStatsFromSales(matches){
   const visitas = matches.length;
-  const total = matches.reduce((sum,s)=>sum+s.total,0);
+  const total = matches.reduce((sum,s)=>sum+ventaFacturada(s),0);   // sin propina, como el resto de cifras de ventas
   const ticketMedio = visitas ? total/visitas : 0;
   // Además del total histórico, dos ventanas más útiles para ver de un
   // vistazo si un cliente sigue activo AHORA: cuánto ha gastado en los
@@ -2889,11 +2917,11 @@ function computeClientStatsFromSales(matches){
   const todayD = new Date(todayStr());
   const cutoff30 = new Date(todayD.getTime() - 30*86400000);
   const matches30d = matches.filter(s => s.date && new Date(s.date) >= cutoff30);
-  const total30d = matches30d.reduce((sum,s)=>sum+s.total,0);
+  const total30d = matches30d.reduce((sum,s)=>sum+ventaFacturada(s),0);
   const visitas30d = matches30d.length;
   const currentYear = todayStr().slice(0,4);
   const matchesYear = matches.filter(s => (s.date||'').slice(0,4) === currentYear);
-  const totalYear = matchesYear.reduce((sum,s)=>sum+s.total,0);
+  const totalYear = matchesYear.reduce((sum,s)=>sum+ventaFacturada(s),0);
   const visitasYear = matchesYear.length;
   const dates = matches.map(s=>s.date).sort();
   const lastDate = dates.length ? dates[dates.length-1] : null;
@@ -2945,7 +2973,7 @@ function clientSalesStats(c){
 function computeClientStatsIndexed(){
   const byId = new Map();
   const byName = new Map();
-  (DB.sales||[]).forEach(s => {
+  activeSales().forEach(s => {   // sin las anuladas, como clientSales
     if(s.clientId != null){
       if(!byId.has(s.clientId)) byId.set(s.clientId, []);
       byId.get(s.clientId).push(s);
@@ -3172,6 +3200,7 @@ function mergeClients(sourceId, targetId){
   // si la suma ya daba para premio, el propietario lo verá y podrá canjearlo
   // desde la ficha fusionada con normalidad.
   target.points = Math.min(10, (target.points||0) + (source.points||0));
+  if(String(source.ultimoContacto || '') > String(target.ultimoContacto || '')) target.ultimoContacto = source.ultimoContacto;   // el más reciente de los dos
   target.rewardsHistory = [...(target.rewardsHistory||[]), ...(source.rewardsHistory||[])]
     .sort((a,b) => (a.fecha||'').localeCompare(b.fecha||''));
   // No se pisa ningún dato del destino: solo se rellena lo que le faltara,
@@ -3229,7 +3258,7 @@ async function saveClient(id){
   // familiar en la misma casa, o dos negocios que comparten un teléfono fijo.
   const dupeContact = DB.clients.find(x =>
     x.id !== id && (
-      (phone && x.phone && x.phone.replace(/\D/g,'') === phone.replace(/\D/g,'')) ||
+      mismoTelefono(phone, x.phone) ||
       (email && x.email && x.email.trim().toLowerCase() === email.trim().toLowerCase())
     )
   );
@@ -3408,18 +3437,29 @@ function eraseClientDataRGPD(id){
   const c = DB.clients.find(x=>x.id===id);
   if(!c) return;
   requestBusinessPinAction(t('title.eraseClientRGPD'), t('msg.confirmEraseClientRGPD').replace('${name}', c.name), () => {
-    logAudit('rgpd_erase', t('audit.erasedClientRGPD').replace('${name}', c.name), 'critical');
-    c.name = t('label.erasedClientName');
+    const anon = t('label.erasedClientName'), nombre = String(c.name || '').trim(), tel = c.phone, correo = String(c.email || '').trim().toLowerCase();
+    // Suyo por la ficha o, si llegó de la web sin enlazar, por el teléfono o el correo.
+    const suyo = (clientId, telefono, email) => clientId === id || (clientId == null && (mismoTelefono(tel, telefono) || (!!correo && String(email || '').trim().toLowerCase() === correo)));
+    c.name = anon;
     c.phone = ''; c.email = ''; c.allergies = ''; c.notes = ''; c.cp = ''; c.cumpleanos = '';
     c.marketingConsent = false;
     c.erasedAt = new Date().toISOString();
     (DB.giftVouchers||[]).forEach(v => { if(v.clienteId===id){ v.paraNombre = ''; v.clienteNombre = ''; } });
     // También lo que cuelga de ese cliente en Reservas y pedidos abiertos y en la papelera (la ficha ya no es el único sitio con su nombre y teléfono). Las VENTAS cobradas
     // no se tocan: el ticket/factura se conserva por obligación fiscal.
-    const anon = t('label.erasedClientName');
-    (DB.reservations||[]).forEach(r => { if(r.clientId===id){ r.clientName = anon; r.clientPhone = ''; r.clientEmail = ''; r.notes = ''; } });
-    (DB.tpvOrders||[]).forEach(o => { if(o.clientId===id){ o.clienteNombre = anon; o.clienteTelefono = ''; o.clienteEmail = ''; o.clienteDireccion = ''; } });
+    (DB.reservations||[]).forEach(r => { if(suyo(r.clientId, r.clientPhone, r.clientEmail)){ r.clientName = anon; r.clientPhone = ''; r.clientEmail = ''; r.notes = ''; } });
+    (DB.tpvOrders||[]).forEach(o => { if(suyo(o.clientId, o.clienteTelefono, o.clienteEmail)){ o.clienteNombre = anon; o.clienteTelefono = ''; o.clienteEmail = ''; o.clienteDireccion = ''; } });
     (DB.trash||[]).forEach(x => { if(x && x.type === 'client' && x.item && x.item.id === id){ x.item.name = anon; x.item.phone = ''; x.item.email = ''; x.item.allergies = ''; x.item.notes = ''; x.item.cp = ''; x.item.cumpleanos = ''; } });
+    // 25/12: tampoco se queda en la lista de espera, en reservas y pedidos borrados (papelera) ni escrito en el registro de actividad — el propio
+    // apunte «Borró los datos personales de "Ana Ruiz"» volvía a guardar el nombre que se pedía borrar.
+    (DB.waitlist||[]).forEach(w => { if(mismoTelefono(tel, w.phone)){ w.name = anon; w.phone = ''; w.notes = ''; } });
+    (DB.trash||[]).forEach(x => {
+      const it = x && x.item; if(!it) return;
+      if(x.type === 'reservation' && suyo(it.clientId, it.clientPhone, it.clientEmail)){ it.clientName = anon; it.clientPhone = ''; it.clientEmail = ''; it.notes = ''; }
+      if(x.type === 'order' && suyo(it.clientId, it.clienteTelefono, it.clienteEmail)){ it.clienteNombre = anon; it.clienteTelefono = ''; it.clienteEmail = ''; it.clienteDireccion = ''; }
+    });
+    if(nombre.includes(' ')) (DB.auditLog||[]).forEach(a => { if(a && typeof a.summary === 'string' && a.summary.includes(nombre)) a.summary = a.summary.split(nombre).join(anon); });
+    logAudit('rgpd_erase', t('audit.erasedClientRGPD').replace('${name}', anon), 'critical');
     saveDB();
     closeModal();
     renderClientes();
@@ -3457,11 +3497,16 @@ function reservationStatusBadge(status, llegada){
 // esta normalización: si algún día cambia (p.ej. prefijos internacionales),
 // se corrige aquí una vez en vez de en cada sitio que la repetía por su cuenta.
 function findClientByPhone(phone){
-  if(!phone) return null;
-  const digits = phone.replace(/\D/g,'');
-  if(!digits) return null;
-  return DB.clients.find(c => c.phone && c.phone.replace(/\D/g,'') === digits) || null;
+  return (DB.clients || []).find(c => mismoTelefono(c.phone, phone)) || null;
 }
+/* «611 222 333», «+34 611222333» y «0034611222333» son el MISMO teléfono (25/12). Se comparaban los dígitos a secas: quien reservaba en la web con
+   el prefijo no se reconocía como el cliente que ya estaba en la ficha, y se perdían su alergia, sus puntos y sus «no presentado». */
+function telefonoNorm(v){
+  let d = String(v || '').replace(/\D/g, '').replace(/^00/, '');
+  if(d.length === 11 && d.startsWith('34')) d = d.slice(2);
+  return d;
+}
+function mismoTelefono(a, b){ const x = telefonoNorm(a); return !!x && x === telefonoNorm(b); }
 
 // Marca una reserva confirmada como "no presentado" (el cliente no vino) y
 // suma un aviso al historial del cliente, para detectar quién falla a menudo.
@@ -3509,11 +3554,30 @@ function undoReservationNoShow(id){
 // Marca el depósito de una reserva como recibido (no hay pasarela de pago
 // automática para reservas — el negocio lo confirma a mano tras verlo en su
 // cuenta/Bizum, siguiendo las instrucciones que él mismo definió).
+/* La señal cobrada A MANO (Bizum, transferencia) deja lo mismo que la cobrada con tarjeta: cuánto, cuándo y que falta descontarla de la cuenta.
+   Antes solo se marcaba «recibida»: al abrir la mesa no se restaba (el cliente la pagaba DOS veces), no salía en las cuentas ni en el IVA del mes y, si se
+   cancelaba, el aviso decía «hay que devolver 0,00 €» (25/12). */
+function apuntarSenalAMano(r){
+  if(!r || !r.depositConfirmed || r.depositPagoImporte != null) return false;
+  const importe = roundMoney(parseFloat(r.depositAmount) || senalReservaPropia(r.people) || 0);
+  if(!(importe > 0)) return false;
+  r.depositPagoImporte = importe;
+  r.depositPagoFecha = r.depositConfirmedAt || new Date().toISOString();
+  if(r.status === 'cancelada'){ r.depositSalePending = 0; marcarSenalParaDevolver(r); }
+  else if(!r.llegada) r.depositSalePending = importe;   // si ya se sentó con la versión antigua, su mesa se abrió sin ella: no se toca
+  return true;
+}
+// Reservas futuras que ya se marcaron con la versión anterior: se completan una vez, para que su mesa sí la descuente.
+function repararSenalesAMano(){
+  const hoy = todayStr();
+  return (DB.reservations || []).filter(r => r && r.date >= hoy && !r.llegada && apuntarSenalAMano(r)).length;
+}
 function confirmReservationDeposit(id){
   const r = DB.reservations.find(x=>x.id===id);
   if(!r) return;
   r.depositConfirmed = true;
   r.depositConfirmedAt = new Date().toISOString();
+  apuntarSenalAMano(r);
   // ⚠️ Esta es la confirmación A MANO (alguien marca la señal como recibida).
   // La automática, cuando llega el pago, es otra y tiene su propio texto: las
   // dos compartían clave y la segunda pisaba a la primera, así que el
@@ -3521,7 +3585,10 @@ function confirmReservationDeposit(id){
   // confirmado una persona. En un registro de auditoría eso es atribuir mal
   // una acción.
   logAudit('deposit_confirmed', t('audit.depositConfirmedByStaff').replace('${name}', r.clientName||'—'));
+  // Igual que con la tarjeta: con la señal recibida y mesa asignada ya no queda nada por confirmar, y el enlace del cliente se entera.
+  if(r.status === 'pendiente' && r.tableId) r.status = 'confirmada';
   saveDB();
+  if(r.publicToken && typeof syncReservationStatusForPublic === 'function') syncReservationStatusForPublic(r);
   renderReservasPendingOnline();
   renderReservas();
   showToast(t('deposit.confirmedOk'));
@@ -3606,6 +3673,7 @@ async function setReservationStatus(id, status){
   // el punto por una sola visita, y dejaba un punto "fantasma" si el cliente
   // acababa siendo un no-show.
   r.status = status;
+  delete r.senalCaducada;   // lo decide una persona: ya no es una mesa soltada sola
   saveDB();
   if(r.publicToken && typeof syncReservationStatusForPublic === 'function') syncReservationStatusForPublic(r);
   renderReservas();
@@ -3633,10 +3701,11 @@ function getReservationTimeSlots(dateStr){
   if(turnos === null) return null;
   const slots = [];
   turnos.forEach(t => {
-    const [ah,am] = t.abre.split(':').map(Number);
-    const [ch,cm] = t.cierra.split(':').map(Number);
-    let cur = ah*60+am;
-    const last = ch*60+cm - reservaMargenCierreMin();
+    const ini = timeStrToMinutes(t.abre), fin = timeStrToMinutes(t.cierra);
+    let cur = ini;
+    // 20:00–00:00 o 20:00–01:30: el turno llega hasta la madrugada. Sin esto, el selector de hora salía VACÍO para la cena (25/12). Hay huecos hasta las
+    // 23:45 de ese día; lo de después de medianoche ya es el día siguiente.
+    const last = Math.min((fin <= ini ? fin + 1440 : fin) - reservaMargenCierreMin(), 1439);
     while(cur <= last){
       slots.push(String(Math.floor(cur/60)).padStart(2,'0')+':'+String(cur%60).padStart(2,'0'));
       cur += 15;
@@ -3770,9 +3839,9 @@ function reservationTableFieldHtml(r){
   // Si la mesa tiene un nº de plazas configurado y no llegan para el grupo,
   // se avisa en la propia opción (no bloquea, por si se quieren juntar mesas).
   const tableLabel = tb => {
-    if(!tb.plazas) return tb.name;
+    if(!tb.plazas) return mesaNombreClaro(tb);
     const short = tb.plazas < (r.people||1) ? ` ⚠ ${tb.plazas}p` : ` (${tb.plazas}p)`;
-    return tb.name + short;
+    return mesaNombreClaro(tb) + short;
   };
   // Ya no se puede dejar "sin asignar" (asignar mesa es obligatorio) — si el
   // negocio no tiene ninguna mesa dada de alta todavía, no tiene sentido
@@ -3913,7 +3982,7 @@ async function saveReservation(id){
     const disponible = getAvailableTablesForReservation(date, time, id, people).some(t => t.id === tableId);
     if(!disponible){
       const table = DB.tables.find(t=>t.id===tableId);
-      showToast(`${table?table.name:t('label.thatTable')} ${t('msg.tableReservedNearby')}`);
+      showToast(`${table?mesaNombreClaro(table):t('label.thatTable')} ${t('msg.tableReservedNearby')}`);
       return;
     }
     // Aviso (no bloqueante) si la mesa elegida tiene menos plazas que el grupo.
@@ -4073,7 +4142,7 @@ function openReservaArrivalTableModal(id){
       <label>${t('th.table')}</label>
       <select id="reserva-arrival-table-sel">
         <option value="">${t('label.notAssigned')}</option>
-        ${sortedTables.map(tb => `<option value="${tb.id}" ${tb.id===r.tableId?'selected':''}>${escapeHtml(tb.name)}</option>`).join('')}
+        ${sortedTables.map(tb => `<option value="${tb.id}" ${tb.id===r.tableId?'selected':''}>${escapeHtml(mesaNombreClaro(tb))}</option>`).join('')}
       </select>
     </div>
     <div class="modal-footer">
@@ -4102,7 +4171,7 @@ function deleteReservation(id){
   requestBusinessPinAction(t('title.deleteReservation'), t('msg.confirmDeleteReservation'), () => {
     if(r.status !== 'completada') marcarSenalParaDevolver(r);   // GG-038: la señal cobrada no se pierde de vista al borrar (queda en el registro de auditoría y en la papelera)
     moveToTrash('reservation', r);
-    logAudit('delete', t('audit.deletedReservation').replace('${name}', r.clientName||'?').replace('${date}', r.date), 'critical');
+    logAudit('delete', t('audit.deletedReservation').replace('${name}', r.clientName||'?').replace('${date}', fechaLegibleCorta(r.date)), 'critical');
     DB.reservations = DB.reservations.filter(x=>x.id!==id);
     saveDB();
     closeModal();
@@ -4121,7 +4190,7 @@ function openReservationReminderModal(id){
   const email = client && client.email;
   const bizName = (DB.business && DB.business.name) || t('mn.online.ourRestaurant');
   const peopleLabel = r.people===1 ? t('label.oneReservationPerson') : t('label.nReservationPeople').replace('${n}', r.people);
-  const msg = t('msg.reservationReminder').replace('${name}', name).replace('${biz}', bizName).replace('${date}', r.date).replace('${time}', r.time).replace('${people}', peopleLabel);
+  const msg = t('msg.reservationReminder').replace('${name}', name).replace('${biz}', bizName).replace('${date}', fechaParaCliente(r.date)).replace('${time}', r.time).replace('${people}', peopleLabel);
   openModal(`
     <div class="modal-header">
       <h3><i class="ti ti-bell"></i> ${t('title.sendReminderTo')} ${escapeHtml(name)}</h3>
@@ -4183,7 +4252,7 @@ function openReservationNotifyChangeModal(id, tipo){
   const bizName = (DB.business && DB.business.name) || t('mn.online.ourRestaurant');
   const peopleLabel = r.people===1 ? t('label.oneReservationPerson') : t('label.nReservationPeople').replace('${n}', r.people);
   const claveMsg = tipo === 'cancelada' ? 'msg.reservationCancelledNotify' : 'msg.reservationEditedNotify';
-  const msg = t(claveMsg).replace('${name}', name).replace('${biz}', bizName).replace('${date}', r.date).replace('${time}', r.time).replace('${people}', peopleLabel);
+  const msg = t(claveMsg).replace('${name}', name).replace('${biz}', bizName).replace('${date}', fechaParaCliente(r.date)).replace('${time}', r.time).replace('${people}', peopleLabel);
   openModal(`
     <div class="modal-header">
       <h3><i class="ti ti-message-circle"></i> ${t('title.notifyReservationChange')}</h3>
@@ -5904,7 +5973,9 @@ function validateHorario(horario){
     const ranges = [];
     (tramos||[]).forEach(tr => {
       if(!tr || !tr.ini || !tr.fin) return;
-      const ini = toMin(tr.ini), fin = toMin(tr.fin);
+      let ini = toMin(tr.ini), fin = toMin(tr.fin);
+      // Cerrar a las 00:00 o de madrugada (hasta las 6) es normal, no un error: antes salía el aviso y, si se hacía caso, se perdía el horario entero.
+      if(fin <= ini && fin <= 360) fin += 1440;
       if(fin <= ini){ warnings.push(`${weekDayFull(i)}: ${t('msg.scheduleEndBeforeStart')}`); return; }
       ranges.push([ini, fin]);
     });
@@ -6637,9 +6708,11 @@ function plan360DiagnosticoDatos(){
         detalle: {es:`${k.personalPct} % de las ventas frente a un objetivo del ${objPer} %.`, ca:`${k.personalPct} % de les vendes davant d'un objectiu del ${objPer} %.`, en:`${k.personalPct}% of sales against a ${objPer}% target.`}});
     }
     if(k.mermas > 0){
+      const yaEnFc = hallazgos.some(h => h.id === 'foodcost');
+      const aparte = yaEnFc ? {es:' Ya va dentro del food cost de arriba: no se suma dos veces.', ca:' Ja va dins del food cost de dalt: no se suma dues vegades.', en:' Already inside the food cost above: not added twice.'} : {es:'', ca:'', en:''};
       hallazgos.push({id:'mermas', euros: r0(k.mermas * 12),
         titulo: {es:'Lo que se tira o se pierde (mermas)', ca:'El que es llença o es perd (minves)', en:'What is thrown away or lost (waste)'},
-        detalle: {es:`${r0(k.mermas)} € el último mes${k.mermasPct != null ? ` (${k.mermasPct} % de lo comprado)` : ''}.`, ca:`${r0(k.mermas)} € l'últim mes${k.mermasPct != null ? ` (${k.mermasPct} % del comprat)` : ''}.`, en:`€${r0(k.mermas)} last month${k.mermasPct != null ? ` (${k.mermasPct}% of purchases)` : ''}.`}});
+        detalle: {es:`${r0(k.mermas)} € el último mes${k.mermasPct != null ? ` (${k.mermasPct} % de lo comprado)` : ''}.${aparte.es}`, ca:`${r0(k.mermas)} € l'últim mes${k.mermasPct != null ? ` (${k.mermasPct} % del comprat)` : ''}.${aparte.ca}`, en:`€${r0(k.mermas)} last month${k.mermasPct != null ? ` (${k.mermasPct}% of purchases)` : ''}.${aparte.en}`}});
     }
     const al = k.alertas || {};
     if(al.peorPlato && al.peorPlato.fc > objFc + 10){
@@ -6653,7 +6726,11 @@ function plan360DiagnosticoDatos(){
         detalle: {es:`+${al.subida.pct} %${al.subida.proveedor ? ' (' + al.subida.proveedor + ')' : ''}.`, ca:`+${al.subida.pct} %${al.subida.proveedor ? ' (' + al.subida.proveedor + ')' : ''}.`, en:`+${al.subida.pct}%${al.subida.proveedor ? ' (' + al.subida.proveedor + ')' : ''}.`}});
     }
     hallazgos.sort((a, b) => (b.euros || 0) - (a.euros || 0));
-    return {mes, netas: k.netas, hallazgos, kpis: k, carta: plan360IngenieriaCarta(f.getFullYear(), f.getMonth()), total: hallazgos.reduce((n, h) => n + (h.euros || 0), 0)};
+    /* El food cost sale de lo COMPRADO (con la variación de existencias), así que lo tirado ya está dentro: sumar las dos cosas le enseñaba al cliente dinero que no
+       existe (5 puntos de más = 6.000 € y 2.400 € de mermas salían como 8.400 €; 25/12). De esa pareja cuenta la mayor. */
+    const eurosDe = id => (hallazgos.find(h => h.id === id) || {}).euros || 0;
+    const total = eurosDe('personal') + Math.max(eurosDe('foodcost'), eurosDe('mermas'));
+    return {mes, netas: k.netas, hallazgos, kpis: k, carta: plan360IngenieriaCarta(f.getFullYear(), f.getMonth()), total};
   }catch(e){ return null; }
 }
 /* Ingeniería de carta (Kasavana-Smith, 17/11): cada plato vendido el mes se coloca por POPULARIDAD (su parte de las
@@ -6661,15 +6738,19 @@ function plan360DiagnosticoDatos(){
    estrella (alta/alta), caballo (popular pero deja poco), puzle (deja mucho pero se vende poco) y perro (ni una cosa ni la
    otra). Solo platos con receta (coste conocido) y ≥ 3 unidades; con menos de 4 platos así no hay carta que analizar. */
 function plan360IngenieriaCarta(year, month){
+  const mesStr = `${year}-${String(month + 1).padStart(2, '0')}`;
+  return ingenieriaCartaDe(activeSales().filter(v => (v.date || '').startsWith(mesStr)));
+}
+// El cálculo, sobre las ventas que se le pasen. Lo usa también el asistente de I+D: un solo criterio en toda la app.
+function ingenieriaCartaDe(ventas, filtroLinea){
   try{
-    const mesStr = `${year}-${String(month + 1).padStart(2, '0')}`;
     const platos = {};
-    activeSales().filter(v => (v.date || '').startsWith(mesStr)).forEach(v => (v.items || []).forEach(l => {
-      if(!l || !l.name || l.isShipping) return;
+    ventas.forEach(v => (v.items || []).forEach(l => {
+      if(!l || !l.name || l.isShipping || (filtroLinea && !filtroLinea(l))) return;
       const coste = (typeof costoUnitarioDeLinea === 'function' && l.recipeId) ? costoUnitarioDeLinea(l) : null;
       const q = parseFloat(l.qty) || 0;
       if(coste == null || !(l.price > 0) || !(q > 0)) return;
-      const neto = (parseFloat(l.price) || 0) / (1 + (parseFloat(l.ivaPct) || 10) / 100);
+      const pctIva = parseFloat(l.ivaPct), neto = (parseFloat(l.price) || 0) / (1 + (isNaN(pctIva) ? 10 : pctIva) / 100);
       const p = platos[l.name] = platos[l.name] || {nombre: l.name, u: 0, ingreso: 0, coste: 0};
       p.u += q; p.ingreso += neto * q; p.coste += coste * q;
     }));
@@ -7500,11 +7581,40 @@ function renderPlan360Intake(){
     </div>
   `;
 }
+/* Qué pantalla de dentro del Plan 360 se está mirando. Un cambio que llega de otro aparato repintaba siempre la portada del plan: quien leía el contrato, un día o el
+   cuestionario salía despedido (y perdía lo escrito). Se apunta sola: cada `renderPlan360…` de abajo se recuerda con sus parámetros. */
+let plan360Donde = null, plan360DondeNivel = 0;
+function plan360RepintarDonde(){
+  if(!plan360Donde || !document.getElementById('plan360-content') || isGestionLocked('plan360')) return false;
+  const [n, args] = plan360Donde;
+  ensurePlan360Program();
+  withScrollPreserved(() => window[n].apply(null, args));
+  return true;
+}
+if(typeof window !== 'undefined'){
+  ['Welcome', 'ContractMant', 'Mant', 'Intake', 'Questionnaire', 'Contract', 'Docs', 'DocRico', 'LibroMarca', 'DayDetail', 'TeamBuilding', 'PlanAccion', 'Inversiones', 'StaffVoice', 'Objectives',
+   'MisteryReport', 'ReunionReport', 'SummaryPage', 'Grid'].forEach(x => {
+    const n = 'renderPlan360' + x, f = window[n];
+    if(typeof f !== 'function') return;
+    window[n] = function(){
+      if(!plan360DondeNivel) plan360Donde = x === 'Grid' ? null : [n, [...arguments]];
+      plan360DondeNivel++;
+      try{ return f.apply(this, arguments); } finally{ plan360DondeNivel--; }
+    };
+  });
+}
 function plan360IntakeTotal(sections){ return sections.reduce((n, s) => n + s.questions.length, 0); }
 function plan360IntakeAnswered(sections){ return sections.reduce((n, s) => n + s.questions.filter(q => q.a).length, 0); }
 /* ---- Cuestionario inicial: su propia pantalla, no un bloque más dentro
    de Documentación inicial — con 28 preguntas de un tirón, mezclado con la
    carta y el contrato, no hay quien lo lea con calma. */
+// Cada respuesta se guarda al salir de su campo (25/12): son 28 preguntas y «Atrás» —o quedarse sin batería— las tiraba todas si no se había pulsado «Guardar».
+function plan360IntakeApunta(si, qi, valor){
+  if(plan360SoloLectura()) return;
+  const s = ((DB.business.plan360Intake || {}).sections || [])[si], q = s && s.questions[qi]; if(!q) return;
+  const v = String(valor || '').trim(); if((q.a || '') === v) return;
+  q.a = v; saveDB();
+}
 function renderPlan360Questionnaire(){
   const sections = (DB.business.plan360Intake || {}).sections || [];
   document.getElementById('plan360-content').innerHTML = `
@@ -7515,7 +7625,7 @@ function renderPlan360Questionnaire(){
         ${s.questions.map((q, qi) => `
           <div class="field">
             <label>${escapeHtml(plan360IntakeTxt(q.q))}</label>
-            <textarea id="p360-intake-${si}-${qi}" rows="2">${escapeHtml(q.a)}</textarea>
+            <textarea id="p360-intake-${si}-${qi}" rows="2" aria-label="${escapeHtml(plan360IntakeTxt(q.q))}" onchange="plan360IntakeApunta(${si},${qi},this.value)">${escapeHtml(q.a)}</textarea>
           </div>
         `).join('')}
       `).join('')}
@@ -7626,6 +7736,8 @@ function plan360SaveContractFields(){
 }
 function plan360SignContract(){
   if(plan360SoloLecturaAviso()) return;   // servicio terminado: solo se mira
+  // Firmar obliga al negocio: solo desde la sesión del propietario, como el contrato de mantenimiento. Un encargado que ha entrado en Gestión con el PIN no puede.
+  if(!plan360EsOwner()){ showToast(gl({es:'Solo el propietario puede firmar el contrato. Entra por «Acceso propietario».', ca:'Només el propietari pot signar el contracte. Entra per «Accés propietari».', en:'Only the owner can sign the contract. Sign in through “Owner access”.'})); return; }
   const c = DB.business.plan360Contract || {};
   if(!c.precio || !c.formaPago){ showToast(t('plan360.signBlockedNoPrice')); return; }
   if(!plan360CoachDatos()){ showToast(gl({es:'Tu coach completará sus datos antes de la firma.', ca:'El teu coach completarà les seves dades abans de la signatura.', en:'Your coach will complete their details before signing.'})); return; }
@@ -8875,6 +8987,7 @@ function renderMiNegocio(){
         </div>
       </div>
       <button class="btn btn-sm" onclick="changeOwnerPin()"><i class="ti ti-key"></i> ${t('mn.ownerAccess.changePin')}</button>
+      ${isOwnerSession() ? `<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)"><h4 style="margin:0 0 6px;font-size:14px">${gl({es:'Tu acceso de propietario', ca:'El teu accés de propietari', en:'Your owner access'})}</h4><div id="mn-email-fila">${ownerEmailFilaHtml()}</div></div>` : ''}
     </div>
 
     ${renderExternalConnectionsCard()}
@@ -8888,7 +9001,7 @@ function renderMiNegocio(){
         <label>${t('mn.business.logo')}</label>
         <div style="display:flex;align-items:center;gap:12px">
           <div id="mn-logo-preview" style="width:64px;height:64px;border-radius:10px;border:2px dashed var(--border);display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff">
-            ${b.logo ? `<img src="${b.logo}" style="width:100%;height:100%;object-fit:contain">` : `<i class="ti ti-photo" style="color:var(--muted)"></i>`}
+            ${b.logo ? `<img src="${escapeHtml(b.logo)}" style="width:100%;height:100%;object-fit:contain">` : `<i class="ti ti-photo" style="color:var(--muted)"></i>`}
           </div>
           <div>
             <input type="file" id="mn-logo-input" accept="image/*" style="display:none" onchange="handleLogoUpload(this)">
@@ -8929,7 +9042,7 @@ function renderMiNegocio(){
         </div>
         ${ggContrasteHex(b.brandColor||'#4A5D4E', '#FFFFFF') < 4.5 ? `<p class="manual-warning" style="margin-top:8px"><i class="ti ti-alert-triangle"></i> ${escapeHtml(gl({es:'Con ese color principal el texto blanco de los botones se lee mal; en la web de reservas se usará una versión más oscura (' + ggOscurecerHasta(b.brandColor||'#4A5D4E', 4.5).toUpperCase() + ') para que se lea bien.', ca:'Amb aquest color principal el text blanc dels botons es llegeix malament; a la web de reserves es farà servir una versió més fosca (' + ggOscurecerHasta(b.brandColor||'#4A5D4E', 4.5).toUpperCase() + ') perquè es llegeixi bé.', en:'With this primary colour the white button text is hard to read; the booking site will use a darker version (' + ggOscurecerHasta(b.brandColor||'#4A5D4E', 4.5).toUpperCase() + ') so it stays legible.'}))}</p>` : ''}
         <div id="mn-logo-colores"></div>
-        <div class="bc-vista" style="--bc1:${escapeHtml(ggOscurecerHasta(b.brandColor||'#4A5D4E', 4.5))};--bc2:${escapeHtml(ggContrasteHex(b.brandColor2||'#1C1A17', '#FFFFFF') >= 3 ? (b.brandColor2||'#1C1A17') : ggOscurecerHasta(b.brandColor2||'#1C1A17', 3))}" aria-hidden="true"><span class="bc-v-tit">${escapeHtml(b.name || 'Tu restaurante')}</span><span class="bc-v-btn">${escapeHtml(gl({es:'Reservar mesa', ca:'Reservar taula', en:'Book a table'}))}</span></div>
+        <div class="bc-vista" style="--bc1:${escapeHtml(ggOscurecerHasta(b.brandColor||'#4A5D4E', 4.5))};--bc2:${escapeHtml(ggContrasteHex(b.brandColor2||'#1C1A17', '#FFFFFF') >= 3 ? (b.brandColor2||'#1C1A17') : ggOscurecerHasta(b.brandColor2||'#1C1A17', 3))}" aria-hidden="true"><span class="bc-v-tit">${escapeHtml(b.name || gl({es:'Tu restaurante', ca:'El teu restaurant', en:'Your restaurant'}))}</span><span class="bc-v-btn">${escapeHtml(gl({es:'Reservar mesa', ca:'Reservar taula', en:'Book a table'}))}</span></div>
       </div>
 
       <h4><i class="ti ti-building-bank"></i> ${t('mn.fiscal.title')}</h4>
@@ -8973,7 +9086,7 @@ function renderMiNegocio(){
           <select id="mn-territorio" onchange="saveBusiness(true);renderMiNegocio()" disabled>
             ${fiscalTerritoriosLista().map(k => `<option value="${k}" ${(b.territorio||'general')===k?'selected':''}>${FISCAL_TERRITORIOS[k]()}</option>`).join('')}
           </select>
-          <div class="txt-xs" style="color:var(--muted);margin-top:4px">${gl({es:'Cada comunidad tiene su escala. Solo Cataluña está cargada y verificada; para el resto se usa una escala general de referencia (la previsión lo avisa).', ca:'Cada comunitat té la seva escala. Només Catalunya està carregada i verificada; per a la resta s\'usa una escala general de referència (la previsió ho avisa).', en:'Each region has its own scale. Only Catalonia is loaded and verified; the rest use a reference general scale (the forecast warns you).'})}</div>
+          <div class="txt-xs" style="color:var(--muted);margin-top:4px">${gl({es:'Cada comunidad tiene su escala: están las 15 de régimen común. En Navarra, País Vasco, Ceuta y Melilla es una aproximación, y sin elegir ninguna se usa una general (la previsión lo avisa).', ca:'Cada comunitat té la seva escala: hi són les 15 de règim comú. A Navarra, el País Basc, Ceuta i Melilla és una aproximació, i sense triar-ne cap es fa servir una de general (la previsió ho avisa).', en:'Each region has its own scale: the 15 common-regime ones are in. Navarre, the Basque Country, Ceuta and Melilla are approximations, and with none chosen a general one is used (the forecast says so).'})}</div>
         </div></div>` : ''}
       ${b.formaJuridica==='sociedad' ? `<p style="font-size:12px;color:var(--muted);margin:-4px 0 10px">${t('mn.fiscal.sociedadHint')}</p>` : ''}
       ${b.formaJuridica==='cooperativa' ? `<p style="font-size:12px;color:var(--muted);margin:-4px 0 10px">${t('mn.fiscal.cooperativaHint')}</p>` : ''}
@@ -8982,7 +9095,9 @@ function renderMiNegocio(){
         <div class="field"><label for="mn-otras-rentas">${t('mn.fiscal.otrasRentas')}</label><input type="number" id="mn-otras-rentas" min="0" step="1" value="${escapeHtml(String(b.otrasRentasTitular||''))}" onchange="saveBusiness(true)" ></div>
         <div class="field"><label for="mn-hijos">${t('mn.fiscal.hijos')}</label><input type="number" id="mn-hijos" min="0" step="1" value="${escapeHtml(String(b.hijosTitular||''))}" onchange="saveBusiness(true)" ></div>
       </div>
-      <p style="font-size:12px;color:var(--muted);margin:-2px 0 10px">${t('mn.fiscal.otrasRentasHint')}</p>` : ''}
+      <p style="font-size:12px;color:var(--muted);margin:-2px 0 10px">${t('mn.fiscal.otrasRentasHint')}</p>
+      ${(b.formaJuridica==='cb' || b.regimenFiscal==='directa') && new Date().getFullYear() >= PF130_REDUCIDO.desde ? (ref => `<div class="field"><label for="mn-ventas-ref">${gl({es:`Ventas netas de ${ref} (€, sin IVA)`, ca:`Vendes netes de ${ref} (€, sense IVA)`, en:`Net sales in ${ref} (€, excluding VAT)`})}</label><input type="number" id="mn-ventas-ref" data-anio="${ref}" min="0" step="1" value="${escapeHtml(String((b.ventasPorAnio||{})[ref] ?? ''))}" onchange="saveBusiness(true)"></div>
+      <p style="font-size:12px;color:var(--muted);margin:-2px 0 10px">${gl({es:`Decide tu pago fraccionado de ${ref+2} (modelo 130): 19 % si fue menos de 250.000 €, 20 % si no. Está en tu declaración de ${ref}. Si aún no tenías el negocio, pon 0.`, ca:`Decideix el teu pagament fraccionat de ${ref+2} (model 130): 19 % si va ser menys de 250.000 €, 20 % si no. És a la teva declaració de ${ref}. Si encara no tenies el negoci, posa 0.`, en:`It sets your ${ref+2} instalment (form 130): 19 % if under 250,000 €, 20 % otherwise. It is in your ${ref} tax return. If you did not have the business yet, enter 0.`})}</p>`)(new Date().getFullYear() - 2) : ''}` : ''}
       ${(b.formaJuridica==='sociedad' || b.formaJuridica==='cooperativa') ? `<div class="grid-2" style="gap:10px;margin-bottom:6px">
         <div class="field"><label for="mn-incn-anterior">${t('mn.fiscal.incnAnterior')}</label><input type="number" id="mn-incn-anterior" min="0" step="1" value="${escapeHtml(String(b.incnAnterior!=null?b.incnAnterior:''))}" onchange="saveBusiness(true)" ></div>
       </div>` : ''}
@@ -9265,19 +9380,36 @@ function checkAforoWarning(){
 
 // Renombra una zona/rango entera de una vez: se aplica a todas sus mesas y
 // se actualiza el orden de zonas guardado.
-function renameZona(oldName, newNameRaw){
-  const newName = (newNameRaw||'').trim();
+async function renameZona(oldName, newNameRaw){
+  let newName = (newNameRaw||'').trim();
   if(!newName || newName === zonaLabel(oldName)){ renderMesasConfigList(); return; }
-  if(!Array.isArray(DB.business.zonaOrder)) DB.business.zonaOrder = getZonaOrder();
+  // Ya hay otra zona con ese nombre: antes quedaba dos veces en la lista y sus mesas salían pintadas por duplicado en el TPV. Juntarlas es legítimo, pero se pregunta. (25/12)
+  const otra = getZonaOrder().find(z => z !== oldName && (z === newName || zonaLabel(z).toLowerCase() === newName.toLowerCase()));
+  if(otra){
+    const n = DB.tables.filter(tb => tb.zona === oldName).length;
+    if(!(await confirmModal(gl({es:'Ya tienes una zona «' + zonaLabel(otra) + '». ¿Pasar a ella las ' + n + ' mesas de «' + zonaLabel(oldName) + '»?', ca:'Ja tens una zona «' + zonaLabel(otra) + '». Vols passar-hi les ' + n + ' taules de «' + zonaLabel(oldName) + '»?',
+      en:'You already have an area called “' + zonaLabel(otra) + '”. Move the ' + n + ' tables from “' + zonaLabel(oldName) + '” into it?'}), {confirmLabel: gl({es:'Juntar zonas', ca:'Ajuntar zones', en:'Merge areas'})}))){ renderMesasConfigList(); return; }
+    newName = otra;
+  }
+  const orden = getZonaOrder();
   DB.tables.forEach(tb => { if(tb.zona === oldName) tb.zona = newName; });
-  const idx = DB.business.zonaOrder.indexOf(oldName);
-  if(idx !== -1) DB.business.zonaOrder[idx] = newName;
-  else if(!DB.business.zonaOrder.includes(newName)) DB.business.zonaOrder.push(newName);
+  DB.business.zonaOrder = [...new Set((orden.includes(oldName) ? orden : orden.concat(oldName)).map(z => z === oldName ? newName : z))];
   saveDB();
   renderMesasConfigList();
   showToast(t('msg.zoneRenamed').replace('${name}', newName));
 }
 
+// Las reservas que vienen y que tienen puesta alguna de estas mesas: al borrarla se quedan sin mesa, y antes no se decía (el día de la reserva aparecía un grupo sin sitio).
+function reservasDeMesas(ids){
+  const s = new Set(ids), hoy = todayStr();
+  return (DB.reservations || []).filter(r => r && r.date >= hoy && !['cancelada', 'no_show', 'rechazada'].includes(r.status) && reservaMesaIds(r).some(x => s.has(x)));
+}
+function avisoReservasSinMesa(ids){
+  const l = reservasDeMesas(ids).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || ''))); if(!l.length) return '';
+  const r = l[0], cual = (r.clientName || '') + ', ' + fechaLegibleCorta(r.date) + (r.time ? ' ' + r.time : '');
+  return '\n\n' + (l.length === 1 ? gl({es:'Hay una reserva con esa mesa (' + cual + '). La reserva sigue, pero tendrás que darle otra mesa.', ca:'Hi ha una reserva amb aquesta taula (' + cual + '). La reserva continua, però li hauràs de donar una altra taula.', en:'One booking uses that table (' + cual + '). The booking stays, but you will have to give it another table.'})
+    : gl({es:'Hay ' + l.length + ' reservas con esas mesas (la primera: ' + cual + '). Las reservas siguen, pero tendrás que darles otra mesa.', ca:'Hi ha ' + l.length + ' reserves amb aquestes taules (la primera: ' + cual + '). Les reserves continuen, però els hauràs de donar una altra taula.', en:l.length + ' bookings use those tables (first: ' + cual + '). The bookings stay, but you will have to give them another table.'}));
+}
 // Elimina una zona entera junto con todas sus mesas. Si alguna tiene una
 // comanda abierta, se bloquea (igual que al borrar una mesa suelta).
 async function deleteZonaCompleta(zona){
@@ -9286,7 +9418,7 @@ async function deleteZonaCompleta(zona){
     showToast(t('msg.cannotDeleteZoneOpenOrders'));
     return;
   }
-  if(!(await confirmModal(t('msg.confirmDeleteZone').replace('${name}', zonaLabel(zona)).replace('${count}', tables.length)))) return;
+  if(!(await confirmModal(t('msg.confirmDeleteZone').replace('${name}', zonaLabel(zona)).replace('${count}', tables.length) + avisoReservasSinMesa(tables.map(tb => tb.id))))) return;
   // ⚠️ Se vuelve a consultar la zona AQUÍ, justo antes de borrar, en vez de
   // usar la lista capturada antes del confirmModal: durante esa espera pudo
   // llegar por sincronización una mesa nueva en esta misma zona (o una
@@ -9323,8 +9455,13 @@ function clearDanglingTableRefs(tableIds){
 // negocio (por ejemplo "Rango 1" con 4 mesas), tal como se pidió: que el plano
 // de sala se organice como cada restaurante quiera, no en 3 zonas fijas.
 const MESA_PLAZAS_DEFECTO = 4;
+/* El número de las mesas nuevas no se repite en TODO el local, no solo en su zona: sala 1-6 y terraza 7-10, como se numera un restaurante. Antes cada zona volvía a empezar por
+   «Mesa 1», y tras borrar la 2 de tres mesas la siguiente salía otra vez «Mesa 3». (25/12) */
+const mesaPalabra = () => gl({es:'Mesa', ca:'Taula', en:'Table'});
+function mesaNumerosUsados(){ return new Set((DB.tables || []).map(tb => { const m = /^(?:mesa|taula|table)?\s*(\d+)\b/i.exec(String((tb && tb.name) || '').trim()); return m ? parseInt(m[1]) : 0; }).filter(Boolean)); }
 async function addZonaConMesas(){
-  const nombre = (document.getElementById('mn-zona-nombre').value||'').trim();
+  let nombre = (document.getElementById('mn-zona-nombre').value||'').trim();
+  const igual = nombre && getZonaOrder().find(z => zonaLabel(z).toLowerCase() === nombre.toLowerCase()); if(igual) nombre = igual;   // «terraza» y «Terraza» son la misma
   const cantidad = Math.max(1, Math.min(50, parseInt(document.getElementById('mn-zona-cantidad').value)||0));
   if(!nombre){ showToast(t('msg.enterZoneName')); return; }
   // Las plazas son OBLIGATORIAS en cada mesa (1/10): sin ellas la web de reservas no puede saber qué mesa le va a
@@ -9337,8 +9474,9 @@ async function addZonaConMesas(){
   // Si la zona ya tiene mesas, confirma antes de añadir más: evita duplicar
   // el rango entero por pulsar el botón dos veces sin darse cuenta.
   if(existingInZone > 0 && !(await confirmModal(t('msg.confirmAddMoreTablesToZone').replace('${zone}', nombre).replace('${count}', existingInZone)))) return;
+  const desde = Math.max(0, ...mesaNumerosUsados());
   for(let i = 1; i <= cantidad; i++){
-    DB.tables.push({id: genId(), name: `Mesa ${existingInZone+i}`, zona: nombre, plazas: plazasZona});
+    DB.tables.push({id: genId(), name: `${mesaPalabra()} ${desde+i}`, zona: nombre, plazas: plazasZona});
   }
   saveDB();
   document.getElementById('mn-zona-nombre').value = '';
@@ -9359,7 +9497,8 @@ function addTableToZona(zona){
   // Misma validación que addZonaConMesas, por si algún dato heredado quedara
   // fuera de rango (p.ej. importado de otra fuente).
   if(plazas != null) plazas = Math.max(1, Math.min(50, parseInt(plazas)||0)) || null;
-  DB.tables.push({id: genId(), name: `Mesa ${tablesInZone.length+1}`, zona, plazas});
+  const usados = mesaNumerosUsados(); let num = 1; while(usados.has(num)) num++;   // el primer hueco libre
+  DB.tables.push({id: genId(), name: `${mesaPalabra()} ${num}`, zona, plazas});
   saveDB();
   renderMesasConfigList();
   if(plazas == null) showToast(t('msg.enterSeats'));
@@ -9370,6 +9509,7 @@ function updateTableName(id, val){
   if(!tbl) return;
   tbl.name = (val||'').trim() || tbl.name;
   saveDB();
+  if(mesaNombreClaro(tbl) !== tbl.name) showToast(gl({es:'Ya hay otra mesa «' + tbl.name + '»: en cocina saldrá con su zona al lado.', ca:'Ja hi ha una altra taula «' + tbl.name + '»: a cuina sortirà amb la zona al costat.', en:'There is already another “' + tbl.name + '”: the kitchen will see its area next to it.'}));
 }
 // Nº de plazas de la mesa (obligatorio desde el 1/10): con él la web de
 // reservas decide qué mesas le valen a un grupo (de N a N+2 plazas).
@@ -9393,7 +9533,7 @@ async function deleteTableFromConfig(id){
     showToast(t('msg.tableHasOpenOrderItems'));
     return;
   }
-  if(!(await confirmModal(t('msg.confirmDeleteTable')))) return;
+  if(!(await confirmModal(t('msg.confirmDeleteTable') + avisoReservasSinMesa([id])))) return;
   if(order){
     // ⚠️ Se vuelve a consultar la comanda AQUÍ, justo antes de borrar, en vez
     // de fiarse de la referencia capturada antes del confirmModal: mientras
@@ -9551,8 +9691,11 @@ function goToArchiveFromReminder(){
 function downloadCSV(rows, filename){
   const csvCell = v => {
     if(typeof v === 'number') return (Math.round(v*100)/100).toFixed(2).replace('.', ',');
-    const s = String(v ?? '');
-    return /[;"\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
+    let s = String(v ?? '');
+    // Una celda que empieza por = + - @ la EJECUTA Excel como fórmula, y aquí hay nombres y notas que escribe cualquiera desde la web pública. Se deja como texto; los teléfonos
+    // (+34…), las fechas y los números negativos no son fórmulas y se quedan tal cual. (25/12)
+    if(/^[=@\t\r]/.test(s) || (/^[+-]/.test(s) && !/^[+-][\d\s.,()%€-]*$/.test(s))) s = "'" + s;
+    return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
   };
   const csv = rows.map(r => r.map(csvCell).join(';')).join('\r\n');
   guardarArchivo(new Blob(['﻿' + csv], {type:'text/csv;charset=utf-8'}), filename);
@@ -9667,20 +9810,137 @@ function handleRestoreBackupFile(file){
   reader.onerror = () => showToast(t('msg.restoreInvalidFile'));
   reader.readAsText(file);
 }
+/* ═══ RESTAURAR UNA COPIA (rehecho el 25/12) ═══
+   QUÉ PASABA: se cambiaba solo lo guardado en ESTE aparato y se recargaba. Al reconectar, la nube —que seguía con los datos estropeados— ganaba ficha a ficha, y las
+   lápidas volvían a borrar lo borrado: de tres clientes borrados, un precio roto y un ajuste cambiado no se recuperaba NADA, sin ningún aviso. Con el negocio en la nube
+   (todos) la copia no servía. Reproducido con dos aparatos y Firebase: test/emulador/recuperar-borrado.mjs.
+   QUÉ HACE AHORA: restaurar es un cambio más de este aparato, hecho sobre lo que hay, y se sube como cualquier otro: llega a todos.
+   · FICHAS (platos, ingredientes, cartas, proveedores, clientes, equipo, mesas, stock, ajustes): vuelven a como estaban en la copia. Lo creado después se conserva.
+   · MOVIMIENTOS (ventas, cierres, reservas, pedidos, gastos, fichajes, vales…): manda lo de AHORA y solo se añade lo que falte. Una copia de ayer no puede borrar las
+     ventas de hoy, descobrar un vale ni resucitar una mesa ya pagada.
+   · No se tocan: licencia, PIN, claves y conexión con la nube, Plan 360º, meses cerrados, el dinero de los repartidores, ni las bajas de publicidad y datos borrados (RGPD). */
+const COPIA_FICHAS = new Set(['ingredients', 'recipes', 'fichas', 'menuItems', 'cartas', 'menus', 'elaboraciones', 'providers', 'tables', 'employees', 'clients', 'promos', 'horariosFijos', 'cleaningTasks']);
+const COPIA_NO_TOCAR = new Set(['license', 'borrados', 'tpvOrders', 'pedidosMesaQr', 'pagosTarjetaEsperados', 'unmatchedOnlinePayments', 'paymentAmountMismatches', 'waitlist', 'chatMessages', 'chatPinned',
+  'trash', 'pushSubscriptions', 'shiftHandoffNotes', 'plan360LibroPdf', 'plan360Pruebas']);
+const COPIA_NEGOCIO_NO_TOCAR = /^(ownFirebase|firebase|ventasPorMes|archivadoHasta|pin$|pinSet$|fiscalFijado|verifactu|stripe|pagoOnlineActivo|publicId|publicSlug|reqPriv|repartoMonederos|plan360|lastSeen|lastBackupAt|backupAvisoDia|netlifySetupDone|extConnPromptSeen|tourSeen|categoryIconHintSeen|zonaHoraria)/;
+// Lo que de una ficha es de AHORA aunque la ficha vuelva a la copia.
+const COPIA_CAMPOS_DE_AHORA = {employees: ['pin', 'pinChanged', 'active', 'canUnlockEdit'], clients: ['points', 'noShows', 'marketingConsent', 'ultimoContacto'], tables: ['qrToken', 'qrAlias'], promos: ['usedDates']};
+function copiaNegocioSinUsar(d){ return !['sales', 'clients', 'recipes', 'employees', 'cartas', 'reservations'].some(k => (d[k] || []).length); }
+// Devuelve {db, resumen} sin tocar lo que recibe.
+function copiaFundir(actual, copia){
+  const A = JSON.parse(JSON.stringify(actual)), C = JSON.parse(JSON.stringify(copia));
+  const r = {vuelven: 0, cambian: 0, siguen: 0}, esObj = x => !!x && typeof x === 'object' && !Array.isArray(x), lista = x => Array.isArray(x) ? x.filter(y => y != null) : [];
+  const ids = l => new Map(lista(l).filter(x => x.id != null).map(x => [String(x.id), x])), conIds = l => { const p = lista(l)[0]; return esObj(p) && p.id != null; };
+  const borrados = new Set(lista(A.clients).filter(c => c.erasedAt).map(c => String(c.id)));   // pidieron que se borraran sus datos: no vuelven
+  const fichas = (key, a, c) => {
+    const deA = ids(a), deC = ids(c);
+    const out = lista(c).map(x => {
+      const y = deA.get(String(x.id));
+      if(!y){ r.vuelven++; return x; }
+      if(y.erasedAt) return y;
+      const z = Object.assign({}, x);
+      (COPIA_CAMPOS_DE_AHORA[key] || []).forEach(k => { if(y[k] !== undefined) z[k] = y[k]; });
+      if(canonicalStringify(z) !== canonicalStringify(y)) r.cambian++;
+      return z;
+    });
+    return out.concat(lista(a).filter(x => !deC.has(String(x.id))));
+  };
+  const movimientos = (key, a, c) => {
+    const deA = ids(a), deC = ids(c), hasta = (A.business || {}).archivadoHasta;
+    if(['sales', 'reservations', 'fichajes', 'purchaseOrders', 'cashClosures'].includes(key)) r.siguen += lista(a).filter(x => !deC.has(String(x.id))).length;
+    const faltan = lista(c).filter(x => x.id != null && !deA.has(String(x.id)) && !borrados.has(String(x.clientId))
+      && !(hasta && ['sales', 'reservations', 'cashClosures', 'purchaseOrders'].includes(key) && (x.date || x.fecha || '9') < hasta)   // archivado a propósito
+      && !(key === 'giftVouchers' && lapidaVigente(A.borrados || {}, key + ':' + x.id)));                                          // un vale anulado es dinero: no vuelve
+    r.vuelven += faltan.length;
+    return lista(a).concat(faltan);
+  };
+  const nombres = (a, c) => [...new Set(lista(c).concat(lista(a)))];
+  const objeto = (a, c, deFicha, deAhora) => {
+    const o = Object.assign({}, a);
+    Object.keys(c).forEach(k => {
+      if(deAhora.includes(k) && a[k] !== undefined) return;
+      if(deFicha.includes(k)) o[k] = fichas(k, a[k], c[k]);
+      else if(conIds(c[k]) || conIds(a[k])) o[k] = movimientos(k, a[k], c[k]);
+      else o[k] = c[k];
+    });
+    return o;
+  };
+  const negocio = (a, c) => {
+    const o = Object.assign({}, a, c);
+    Object.keys(o).forEach(k => { if(COPIA_NEGOCIO_NO_TOCAR.test(k) && !(k.startsWith('pin') && !a.pinSet)){ if(k in a) o[k] = a[k]; else if(!vacio) delete o[k]; } });
+    ['deliveryPlatforms', 'ownCouriers'].forEach(k => { if(conIds(a[k])){ const deC = ids(c[k]); o[k] = lista(c[k]).concat(lista(a[k]).filter(x => !deC.has(String(x.id)))); } });
+    o.facturaCounter = Math.max(Number(a.facturaCounter) || 0, Number(c.facturaCounter) || 0);
+    // Códigos promocionales: los usos gastados no se devuelven y los creados después (también los vales de compensación) se quedan.
+    const deA = lista((a.pedidos || {}).codigos), deC = lista((c.pedidos || {}).codigos);
+    if(deA.length || deC.length){
+      deC.forEach(x => { const y = deA.find(z => z.codigo === x.codigo); if(y && (Number(y.usados) || 0) > (Number(x.usados) || 0)) x.usados = y.usados; });
+      o.pedidos = Object.assign({}, o.pedidos, {codigos: deC.concat(deA.filter(y => !deC.some(x => x.codigo === y.codigo)))});
+    }
+    return o;
+  };
+  const vacio = copiaNegocioSinUsar(A);
+  if(vacio){   // negocio recién dado de alta: la copia entera (sin su licencia ni su nube), y fuera los ingredientes de muestra
+    const db = Object.assign({}, A, C); if(A.license) db.license = A.license; else delete db.license;
+    db.business = negocio(A.business || {}, C.business || {}); r.vuelven = [...COPIA_FICHAS].reduce((n, k) => n + lista(C[k]).length, 0);
+    db.nextId = Math.max(Number(A.nextId) || 1, Number(C.nextId) || 1);
+    return {db, resumen: r};
+  }
+  const db = Object.assign({}, A);
+  Object.keys(C).forEach(k => {
+    const a = A[k], c = C[k];
+    if(COPIA_NO_TOCAR.has(k) || c == null) return;
+    if(k === 'business') db[k] = negocio(a || {}, c);
+    else if(k === 'ge') db[k] = objeto(a || {}, c, ['fijos'], ['fijosLog', 'cierres', 'cierresTs', 'bajasCierre']);
+    else if(k === 'limpieza') db[k] = objeto(a || {}, c, ['tareas', 'mantenimiento'], ['checks', 'checksMes']);
+    else if(k === 'idr') db[k] = objeto(a || {}, c, ['creaciones', 'carpetas'], []);
+    else if(k === 'nextId') db[k] = Math.max(Number(a) || 1, Number(c) || 1);
+    else if(COPIA_FICHAS.has(k)) db[k] = fichas(k, a, c);
+    else if(Array.isArray(c)) db[k] = (conIds(c) || conIds(a)) ? movimientos(k, a, c) : nombres(a, c);
+    else if(k === 'categoryIcons') db[k] = {recipe: Object.assign({}, (a || {}).recipe, c.recipe), ingredient: Object.assign({}, (a || {}).ingredient, c.ingredient)};
+    else if(esObj(c)) db[k] = Object.assign({}, a, c);
+    else db[k] = c;
+  });
+  // Al borrar un cliente, sus ventas y reservas se quedan sin dueño: si el cliente vuelve, recupera las suyas.
+  const antes = ids(A.clients);
+  ['sales', 'reservations'].forEach(k => { const deC = ids(C[k]); lista(db[k]).forEach(x => { const y = deC.get(String(x.id)); if(x.clientId == null && y && y.clientId != null && !antes.has(String(y.clientId)) && !borrados.has(String(y.clientId))) x.clientId = y.clientId; }); });
+  return {db, resumen: r};
+}
+// ¿De cuándo es? El archivo no lo dice: lo último que se apuntó en él.
+function copiaFecha(c){
+  let m = '';
+  ['sales', 'auditLog', 'reservations', 'fichajes', 'tpvOrders'].forEach(k => (c[k] || []).forEach(x => { const f = x && (typeof x.ts === 'number' ? new Date(x.ts).toISOString() : (x.createdAt || x.ts || x.entrada)); if(typeof f === 'string' && /^\d{4}-\d\d-\d\dT/.test(f) && f > m) m = f; }));
+  return m;
+}
 function openConfirmRestoreBackupModal(parsed){
   const currentName = (DB.business && DB.business.name) || t('bs.defaultBusinessName');
   const backupName = (parsed.business && parsed.business.name) || '—';
   const backupSales = (parsed.sales||[]).length;
+  const deOtro = parsed.license && parsed.license.tenantId && DB.license && DB.license.tenantId && parsed.license.tenantId !== DB.license.tenantId;
+  // Las ventas de otro local mezcladas con las de este no se podrían separar después (libros, IVA, cierres). Solo se admite en un negocio aún sin usar (licencia nueva).
+  if(deOtro && !copiaNegocioSinUsar(DB)){
+    alertModal(gl({es:'Esta copia es de otro negocio («' + backupName + '»). Aquí se mezclarían sus ventas con las de «' + currentName + '». Entra en ese negocio y restáurala allí.',
+      ca:'Aquesta còpia és d\'un altre negoci («' + backupName + '»). Aquí es barrejarien les seves vendes amb les de «' + currentName + '». Entra en aquell negoci i restaura-la allà.',
+      en:'This backup belongs to another business (“' + backupName + '”). Restoring it here would mix its sales with those of “' + currentName + '”. Open that business and restore it there.'}));
+    return;
+  }
+  const res = copiaFundir(DB, parsed).resumen, fecha = copiaFecha(parsed);
+  const cuenta = (n, es, ca, en) => `<li><strong>${n}</strong> ${escapeHtml(gl({es, ca, en}))}</li>`;
   openModal(`
     <div class="modal-header">
       <h3><i class="ti ti-alert-triangle" style="color:var(--red)"></i> ${t('mn.data.restoreBackup')}</h3>
       <button class="modal-close" onclick="closeModal()">&times;</button>
     </div>
+    <p style="font-size:13px;margin-bottom:4px">${t('mn.data.restoreBackupOf')}: <strong>${escapeHtml(backupName)}</strong>${fecha ? ' · ' + escapeHtml(gl({es:'hasta el ', ca:'fins al ', en:'up to '}) + new Date(fecha).toLocaleString(localeActual(), {dateStyle:'medium', timeStyle:'short'})) : ''}</p>
+    <p style="font-size:13px;margin-bottom:10px">${t('mn.data.restoreBackupSalesCount').replace('${n}', backupSales)}</p>
+    <ul id="restore-resumen" style="font-size:13.5px;margin:0 0 12px 18px;padding:0;line-height:1.6">
+      ${cuenta(res.vuelven, 'fichas o apuntes que ya no están y vuelven', 'fitxes o apunts que ja no hi són i tornen', 'records that are gone and come back')}
+      ${cuenta(res.cambian, 'fichas que vuelven a como estaban en la copia', 'fitxes que tornen a com estaven a la còpia', 'records that go back to how they were in the backup')}
+      ${cuenta(res.siguen, 'ventas, reservas, pedidos, cierres y fichajes posteriores que se conservan', 'vendes, reserves, comandes, tancaments i fitxatges posteriors que es conserven', 'later sales, bookings, orders, closings and clock-ins that are kept')}
+    </ul>
     <div class="manual-warning" style="margin-bottom:12px"><i class="ti ti-alert-triangle"></i>${t('msg.restoreWarning')}</div>
-    <p style="font-size:13px;margin-bottom:4px">${t('mn.data.restoreBackupOf')}: <strong>${escapeHtml(backupName)}</strong></p>
-    <p style="font-size:13px;margin-bottom:14px">${t('mn.data.restoreBackupSalesCount').replace('${n}', backupSales)}</p>
+    <button type="button" class="btn btn-sm" style="margin-bottom:14px" onclick="downloadFullBackup()"><i class="ti ti-download"></i> ${escapeHtml(gl({es:'Descargar antes cómo está ahora', ca:'Descarregar abans com està ara', en:'Download the current state first'}))}</button>
     <div class="field">
-      <label>${t('msg.restoreTypeToConfirm').replace('${name}', currentName)}</label>
+      <label for="restore-confirm-name">${escapeHtml(t('msg.restoreTypeToConfirm').replace('${name}', currentName))}</label>
       <input type="text" id="restore-confirm-name" autocomplete="off">
     </div>
     <div class="modal-footer">
@@ -9691,39 +9951,26 @@ function openConfirmRestoreBackupModal(parsed){
   window._pendingRestoreBackup = parsed;
   window._pendingRestoreBackupExpectedName = currentName;
 }
-function confirmRestoreBackup(){
+async function confirmRestoreBackup(){
   const parsed = window._pendingRestoreBackup;
   const expected = window._pendingRestoreBackupExpectedName || '';
-  const typed = (document.getElementById('restore-confirm-name').value || '').trim();
+  const typed = (document.getElementById('restore-confirm-name')?.value || '').trim();
   if(!parsed || typed.toLowerCase() !== expected.trim().toLowerCase()){
     showToast(t('gate.removeBusinessNameMismatch'));
     return;
   }
-  // El backup restaurado trae SU mapa de lápidas (DB.borrados), de la fecha
-  // en que se descargó. Sustituirlo sin más borraba de la memoria cualquier
-  // cosa eliminada DESPUÉS de esa fecha: al volver a sincronizar con la
-  // nube, mergeArraysById la resucitaba (sin lápida no hay quien la pare) y
-  // el borrado reaparecía en toda la flota de dispositivos del negocio. Se
-  // fusionan las dos listas de lápidas, quedándose con la fecha más nueva
-  // de cada clave, para no perder ninguna.
-  const lapidasActuales = (DB && DB.borrados) || {};
-  const lapidasBackup = parsed.borrados || {};
-  const lapidasFusionadas = {...lapidasBackup};
-  Object.keys(lapidasActuales).forEach(clave => {
-    if(!lapidasFusionadas[clave] || lapidasActuales[clave] > lapidasFusionadas[clave]) lapidasFusionadas[clave] = lapidasActuales[clave];
-  });
-  parsed.borrados = lapidasFusionadas;
-  // La bandera de las ventas una a una es del negocio, no de la copia: restaurar una copia vieja no la apaga (sería marcha atrás sin querer).
-  if(DB && DB.business && DB.business.ventasPorMes !== undefined){ parsed.business.ventasPorMes = DB.business.ventasPorMes; parsed.business.ventasPorMesDesde = DB.business.ventasPorMesDesde; }
-  olvidarBaseSync();   // la foto de lo sincronizado describe el estado ANTERIOR a la copia (GG-049)
-  idbSet(DB_KEY, parsed).then(() => {
-    delete window._pendingRestoreBackup;
-    delete window._pendingRestoreBackupExpectedName;
-    location.reload();
-  }).catch(e => {
-    console.error('Error restaurando backup', e);
-    showToast(t('msg.restoreInvalidFile'));
-  });
+  delete window._pendingRestoreBackup;
+  delete window._pendingRestoreBackupExpectedName;
+  const {db, resumen} = copiaFundir(DB, parsed);
+  Object.keys(db).forEach(k => { DB[k] = db[k]; });
+  logAudit('edit', gl({es:'Restauró una copia de seguridad: ' + resumen.vuelven + ' vuelven, ' + resumen.cambian + ' cambian', ca:'Va restaurar una còpia de seguretat: ' + resumen.vuelven + ' tornen, ' + resumen.cambian + ' canvien', en:'Restored a backup: ' + resumen.vuelven + ' came back, ' + resumen.cambian + ' changed'}), 'critical');
+  openModal(`<div style="text-align:center;padding:28px 12px"><i class="ti ti-database-import" style="font-size:34px;color:var(--ink)"></i><p style="font-size:15px;font-weight:600;margin:12px 0 4px">${escapeHtml(gl({es:'Restaurando la copia…', ca:'Restaurant la còpia…', en:'Restoring the backup…'}))}</p><p class="muted" style="font-size:13px;margin:0">${escapeHtml(gl({es:'No cierres la app: se está enviando a tus demás aparatos.', ca:'No tanquis l\'app: s\'està enviant als altres aparells.', en:'Keep the app open: it is being sent to your other devices.'}))}</p></div>`);
+  /* Se sube ANTES de recargar: es ahora, con la foto de lo sincronizado en la mano, cuando la nube acepta esto como un cambio de este aparato. Sin red se guarda aquí y
+     sube al volver, igual que cualquier otro cambio. */
+  try{ await saveDB(); }catch(e){ console.error('Error restaurando la copia', e); showToast(t('msg.restoreInvalidFile')); closeModal(); return; }
+  const falta = () => !!(cloudRef && lastSyncedSnapshot && socketConnected) && Object.keys(DB).some(k => k !== 'sales' && lastSyncedSnapshot[k] !== canonicalStringify(DB[k]));
+  for(let i = 0; i < 40 && falta(); i++) await new Promise(ok => setTimeout(ok, 500));
+  location.reload();
 }
 
 // No hay backend para backups automáticos de verdad (eso sería un proyecto
@@ -9837,6 +10084,7 @@ async function archiveOldData(){
   DB.sales = DB.sales.filter(s => !salesIds.has(s.id));
   DB.reservations = DB.reservations.filter(r => !reservationIds.has(r.id));
   DB.cashClosures = DB.cashClosures.filter(c => !cashClosureIds.has(c.id));
+  DB.cashMoves = (DB.cashMoves || []).filter(m => !(m.cierreId && cashClosureIds.has(m.cierreId)));   // van dentro de su cierre (movimientos), que es lo que se descarga
   DB.purchaseOrders = DB.purchaseOrders.filter(o => !purchaseOrderIds.has(o.id));
   if(sales.length && (!DB.business.archivadoHasta || DB.business.archivadoHasta < before)) DB.business.archivadoHasta = before;
   saveDB();
@@ -9855,14 +10103,35 @@ function handleLogoUpload(input){
   if(!file) return;
   if(file.size > 2 * 1024 * 1024){ showToast(t('msg.imageTooLarge')); return; }
   const reader = new FileReader();
-  reader.onload = e => {
-    DB.business.logo = e.target.result;
+  reader.onload = async e => {
+    DB.business.logo = await logoReducido(e.target.result);
     saveDB();
     renderMiNegocio();
     renderHeader();
     showToast(t('msg.logoUpdated'));
   };
   reader.readAsDataURL(file);
+}
+/* El logo se guardaba tal cual salía del móvil (hasta 2 MB) y viaja con los datos del negocio a cada aparato y a la web pública. A 512 px se ve igual en pantalla, en el ticket y en
+   la carta impresa. PNG si tiene transparencia y no pesa; si no, JPG sobre blanco. Lo que ya es pequeño o es un SVG no se toca. (25/12) */
+function logoReducido(dataUrl){
+  if(/^data:image\/svg/i.test(dataUrl) || dataUrl.length < 120000) return Promise.resolve(dataUrl);
+  return new Promise(ok => {
+    const img = new Image();
+    img.onerror = () => ok(dataUrl);
+    img.onload = () => {
+      try{
+        const pinta = (max, fondo) => { const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+          const x = c.getContext('2d'); if(fondo){ x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); } x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height); return c; };
+        const c = pinta(512), px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let hueco = false;
+        for(let i = 3; i < px.length; i += 4) if(px[i] < 250){ hueco = true; break; }
+        let r = hueco ? c.toDataURL('image/png') : pinta(512, true).toDataURL('image/jpeg', 0.88);
+        if(hueco && r.length > 400000) r = pinta(320).toDataURL('image/png');   // transparente y con foto dentro: más pequeño antes que perder el fondo
+        ok(r.length < dataUrl.length ? r : dataUrl);
+      }catch(e){ ok(dataUrl); }
+    };
+    img.src = dataUrl;
+  });
 }
 
 async function removeLogo(){
@@ -9877,7 +10146,7 @@ function renderHeader(){
   if(typeof avisosProgramar === 'function') avisosProgramar();
   const b = DB.business || {};
   const icon = document.getElementById('app-logo-icon');
-  icon.innerHTML = `<img src="${b.logo || GASTROGOAN_LOGO_URI}" alt="Logo">`;
+  icon.innerHTML = `<img src="${escapeHtml(b.logo || GASTROGOAN_LOGO_URI)}" alt="Logo">`;
   const text = document.getElementById('app-logo-text');
   text.classList.toggle('es-negocio', !!b.name);
   if(b.name){
@@ -9996,6 +10265,7 @@ async function saveBusiness(silent){
   if(el('mn-otras-rentas')) DB.business.otrasRentasTitular = num('mn-otras-rentas');
   if(el('mn-hijos')) DB.business.hijosTitular = num('mn-hijos');
   if(el('mn-incn-anterior')) DB.business.incnAnterior = num('mn-incn-anterior');
+  if(el('mn-ventas-ref')){ const y = el('mn-ventas-ref').dataset.anio, v = el('mn-ventas-ref').value.trim(), m = {...(DB.business.ventasPorAnio||{})}; if(v === '' || !(parseFloat(v) >= 0)) delete m[y]; else m[y] = parseFloat(v); DB.business.ventasPorAnio = m; }
   if(el('mn-coop-tipo')) DB.business.coopTipo = el('mn-coop-tipo').value;
   if(el('mn-coop-fro')) DB.business.coopFro = num('mn-coop-fro');
   if(el('mn-coop-fep')) DB.business.coopFep = num('mn-coop-fep');
@@ -10134,7 +10404,7 @@ function leadTimeVsHorarioWarning(horario, leadTimeMin){
     (tramos||[]).forEach(tr => {
       if(!tr || !tr.ini || !tr.fin) return;
       const ini = toMin(tr.ini), fin = toMin(tr.fin);
-      if(fin != null && ini != null && fin > ini) maxWindow = Math.max(maxWindow, fin - ini);
+      if(fin != null && ini != null && fin !== ini) maxWindow = Math.max(maxWindow, fin > ini ? fin - ini : fin + 1440 - ini);
     });
     if(maxWindow > 0 && maxWindow < leadTimeMin){
       return t('mn.leadtime.warning').replace('${lead}', leadTimeMin).replace('${day}', weekDayFull(i)).replace('${window}', maxWindow);
@@ -10246,6 +10516,11 @@ function saveOwnCourier(){
   showToast(t('msg.courierSaved'));
 }
 async function deleteOwnCourier(id){
+  // Con efectivo del día encima o pedidos en la calle no se borra: el dinero se quedaba a nombre de «courier:123» y sin nadie a quien pedírselo. (25/12)
+  const k = 'courier:' + id, suyo = entMonederosAbiertos().concat(entMonederosAbiertos(diaAnteriorStr(entJornada()))).find(r => r.k === k);
+  if(suyo){ alertModal(gl({es:'Lleva ' + fmtMoney(suyo.efectivo) + ' en efectivo sin liquidar. Liquida su monedero en Entregas y luego bórralo.', ca:'Porta ' + fmtMoney(suyo.efectivo) + ' en efectiu sense liquidar. Liquida la seva cartera a Lliuraments i després esborra\'l.', en:'They are carrying ' + fmtMoney(suyo.efectivo) + ' in unsettled cash. Settle their wallet in Deliveries first, then delete.'})); return; }
+  const enCalle = (DB.tpvOrders || []).filter(o => o.repartidorCourierId === id && o.status !== 'pagada' && o.status !== 'cancelada' && o.entregaEstado !== 'entregado').length;
+  if(enCalle){ alertModal(gl({es:'Tiene ' + enCalle + ' pedido(s) sin entregar. Pásalos a otra persona o márcalos entregados antes de borrarlo.', ca:'Té ' + enCalle + ' comanda(es) sense lliurar. Passa-les a una altra persona o marca-les lliurades abans d\'esborrar-lo.', en:'They have ' + enCalle + ' undelivered order(s). Reassign them or mark them delivered before deleting.'})); return; }
   if(!(await confirmModal(t('msg.confirmDeleteCourier')))) return;
   DB.business.ownCouriers = (DB.business.ownCouriers||[]).filter(c=>c.id!==id);
   saveDB();
@@ -10363,6 +10638,9 @@ function saveDeliveryPlatform(){
 }
 async function deleteDeliveryPlatform(id){
   if(!(await confirmModal(t('msg.confirmDeletePlatform')))) return;
+  // Sus comisiones de este año siguen contando para el modelo 347, que se presenta en febrero: se guarda el NIF aunque se borre la plataforma. (25/12)
+  const baja = (DB.business.deliveryPlatforms||[]).find(p=>p.id===id);
+  if(baja && baja.nif) DB.business.nifPlataformas = Object.assign({}, DB.business.nifPlataformas, {[id]: baja.nif});
   DB.business.deliveryPlatforms = (DB.business.deliveryPlatforms||[]).filter(p=>p.id!==id);
   saveDB();
   renderMiNegocio();
@@ -10448,8 +10726,8 @@ function previewTicketConfig(){
     date: new Date().toLocaleString(localeActual()),
     tipo: 'mesa',
     items: [
-      {qty:2, name:'Ejemplo de plato', price:9.5},
-      {qty:1, name:'Bebida de ejemplo', price:2.5},
+      {qty:2, name: gl({es:'Ejemplo de plato', ca:'Exemple de plat', en:'Sample dish'}), price:9.5},
+      {qty:1, name: gl({es:'Bebida de ejemplo', ca:'Beguda d\'exemple', en:'Sample drink'}), price:2.5},
     ],
     total: 21.5,
     metodoPago: t('mn.ticket.samplePayment'),
@@ -10784,7 +11062,7 @@ function toggleComandaPrinter(id, activo){
 }
 function renameComandaPrinter(id, nombre){
   const p = ensureComandaPrinters().find(x=>x.id==id); if(!p) return;
-  p.nombre = nombre.trim();
+  p.nombre = nombre.trim() || p.nombre;   // sin nombre, el papel salía sin decir de qué puesto era
   saveDB();
 }
 function setComandaPrinterAncho(id, val){
@@ -10866,12 +11144,12 @@ function printComandaTicket(destino, titulo, lineas, anchoTicket, alergenos, pri
   printViaBrowser(cuerpo, ancho, titulo, {html: true});
 }
 function testComandaPrint(printerId){
-  const sample = [{qty:2, name:'Ejemplo de plato', notas:'sin sal', bebida:false}, {qty:1, name:'Ejemplo de bebida', bebida:true}];
+  const sample = [{qty:2, name: gl({es:'Ejemplo de plato', ca:'Exemple de plat', en:'Sample dish'}), notas: gl({es:'sin sal', ca:'sense sal', en:'no salt'}), bebida:false}, {qty:1, name: gl({es:'Ejemplo de bebida', ca:'Exemple de beguda', en:'Sample drink'}), bebida:true}];
   let printer = printerId ? ensureComandaPrinters().find(p=>p.id==printerId) : null;
   if(!printer) printer = {nombre:'COCINA', anchoTicket:80, contenido:'todo'};
   const lineas = printer.contenido==='todo' ? sample : sample.filter(l => printer.contenido==='comida' ? !l.bebida : l.bebida);
   if(!lineas.length){ showToast(t('mn.comandas.testNoLines')); return; }
-  printComandaTicket(printer.nombre, 'Mesa de prueba', lineas, printer.anchoTicket, null, printer.id, {interactivo: true});
+  printComandaTicket(printer.nombre, gl({es:'Mesa de prueba', ca:'Taula de prova', en:'Test table'}), lineas, printer.anchoTicket, null, printer.id, {interactivo: true});
 }
 
 // Se guarda al instante al marcar/desmarcar (no espera a "Guardar todo"),
@@ -11021,7 +11299,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     if(typeof marcharPedidosProgramadosQueYaTocan === 'function') marcharPedidosProgramadosQueYaTocan();
   }, 60000);
 
-  setTimeout(() => {
+  const pintarEntrada = () => {
     const splash = document.getElementById('app-splash');
     if(splash) splash.classList.add('hide');
     // La pantalla de "Acceso Empleados / Acceso Propietarios" es siempre lo
@@ -11042,7 +11320,9 @@ window.addEventListener('DOMContentLoaded', async () => {
       return;
     }
     showAccessSelectScreen();
-  }, 1800);
+  };
+  // Quien vuelve del correo (recuperar el PIN, vincular el email) sigue DESPUÉS de pintar la entrada: pintarla cierra cualquier ventana abierta.
+  setTimeout(() => { pintarEntrada(); ggEmailAlVolver(); }, 1800);
 
   // Si hay cambios pendientes de subir a la nube (agrupados) y el usuario
   // cierra la pestaña o cambia de app, los enviamos ya mismo para no perderlos.

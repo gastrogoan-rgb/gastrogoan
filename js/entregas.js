@@ -235,6 +235,8 @@ function entSatActivar(){
 }
 function entSatReanudar(){
   const p = entPedidosCfg(); p.pausaTakeawayHasta = ''; p.pausaDeliveryHasta = '';
+  // Quien reanuda a mano manda: sin esto la autopausa veía los mismos N pedidos en curso y volvía a pausar a los 20 segundos (25/12).
+  if(parseInt(p.autopausaN) > 0) p.autopausaNoAntes = new Date(Date.now() + 30 * 60000).toISOString();
   saveDB(); closeModal(); renderTPV();
   showToast(gl({es:'Pedidos reanudados', ca:'Comandes represes', en:'Orders resumed'}));
 }
@@ -520,6 +522,15 @@ function entEsRepartidorActual(){ const id = loggedInEmployeeId(); const e = id 
    Fondo (cambio que se le da) + efectivo que cobra − lo que entrega en caja = esperado. El encargado cuenta lo recibido SIN ver el
    esperado hasta guardar (a ciegas), y la diferencia queda anotada. La propina de cada pedido es del repartidor (norma del plan,
    igual que Toast); un bote común sería una decisión del negocio. */
+// La jornada de un reparto: lo entregado antes de las 6:00 es de la noche anterior, y en hora del local (antes se cortaba la fecha UTC: pasada la medianoche el
+// monedero salía a cero con el efectivo de la cena todavía encima). 25/12.
+function entJornada(iso){
+  const d = iso ? new Date(iso) : new Date(), dia = dateStr(d);
+  return d.getHours() < 6 ? diaAnteriorStr(dia) : dia;
+}
+// Lo que queda por liquidar: el repartidor que liquida a mediodía y vuelve a repartir por la noche tiene otra vuelta que contar.
+function entMonederoPendiente(m, d){ return Math.max(0, Math.round(((d ? d.efectivo : 0) - ((m && m.cerrado) ? (m.liquidado != null ? m.liquidado : (d ? d.efectivo : 0)) : ((m && m.liquidado) || 0))) * 100) / 100); }
+function entMonederoCerrado(m, d){ return !!(m && m.cerrado) && entMonederoPendiente(m, d) < 0.005; }
 function entMonederoDatos(fecha){
   if(!DB.business.repartoMonederos) DB.business.repartoMonederos = {};
   const dia = DB.business.repartoMonederos[fecha] || (DB.business.repartoMonederos[fecha] = {});
@@ -534,29 +545,31 @@ function entRepartosEntregadosDe(fecha){
     if(!o.pagado && o.metodoPagoLocal !== 'tarjeta') r.efectivo += f.amountDue || 0;
     r.propinas += o.propina || 0;
   };
-  (DB.tpvOrders || []).forEach(o => { if(esRepartoPropio(o) && o.entregaEstado === 'entregado' && o.entregadoAt && o.entregadoAt.slice(0, 10) === fecha) sumar(o); });
+  (DB.tpvOrders || []).forEach(o => { if(esRepartoPropio(o) && o.entregaEstado === 'entregado' && o.entregadoAt && entJornada(o.entregadoAt) === fecha) sumar(o); });
   return out;
 }
 function entRiderNombre(k){
-  if(k.startsWith('emp:')){ const e = (DB.employees || []).find(x => x.id === parseInt(k.slice(4))); return e ? e.name : k; }
-  const c = ((DB.business && DB.business.ownCouriers) || []).find(x => x.id === parseInt(k.slice(8))); return c ? c.nombre : k;
+  if(k.startsWith('emp:')){ const e = (DB.employees || []).find(x => x.id === parseInt(k.slice(4))); return e ? e.name : gl({es:'Repartidor eliminado', ca:'Repartidor eliminat', en:'Deleted courier'}); }
+  const c = ((DB.business && DB.business.ownCouriers) || []).find(x => x.id === parseInt(k.slice(8))); return c ? c.nombre : gl({es:'Repartidor eliminado', ca:'Repartidor eliminat', en:'Deleted courier'});
 }
 function entMonederosAbiertos(fecha){
-  const dia = (DB.business.repartoMonederos || {})[fecha || todayStr()] || {};
-  return Object.values(entRepartosEntregadosDe(fecha || todayStr())).filter(r => r.efectivo > 0 && !(dia[r.k] && dia[r.k].cerrado));
+  const dia = (DB.business.repartoMonederos || {})[fecha || entJornada()] || {};
+  return Object.values(entRepartosEntregadosDe(fecha || entJornada())).filter(r => r.efectivo > 0 && !entMonederoCerrado(dia[r.k], r));
 }
 function entAbrirMonedero(){
-  const hoy = todayStr(), datos = entRepartosEntregadosDe(hoy), dia = entMonederoDatos(hoy);
+  const hoy = entJornada(), datos = entRepartosEntregadosDe(hoy), dia = entMonederoDatos(hoy);
   const yo = loggedInEmployeeId(); const mioKey = yo ? 'emp:' + yo : null;
   const claves = new Set(Object.keys(datos)); Object.keys(dia).forEach(k => claves.add(k));
   if(mioKey) claves.add(mioKey);
   const filas = Array.from(claves).filter(k => !mioKey || k === mioKey).map(k => {
-    const d = datos[k] || {n: 0, efectivo: 0, propinas: 0}, m = dia[k] || {};
-    const esperado = (parseFloat(m.fondo) || 0) + d.efectivo;
+    const d = datos[k] || {n: 0, efectivo: 0, propinas: 0}, m0 = dia[k] || {};
+    const cerrado = entMonederoCerrado(m0, d), otraVuelta = !!m0.cerrado && !cerrado;
+    const m = otraVuelta ? {fondo: m0.fondoSig} : Object.assign({}, m0, {cerrado});
+    const yaLiquidado = otraVuelta ? `<div class="txt-xs" style="color:var(--muted)">${escapeHtml(gl({es:'Ya liquidado hoy a las ', ca:'Ja liquidat avui a les ', en:'Already settled today at '}))}${escapeHtml(entHoraCorta(new Date(m0.ts)))}: ${fmtMoney(m0.contado)}. ${escapeHtml(gl({es:'Esto es lo de después.', ca:'Això és el de després.', en:'This is what came after.'}))}</div>` : '';
     return `<div class="card ent-mon" data-k="${escapeHtml(k)}">
       <h3 style="justify-content:space-between;font-size:14px"><span><i class="ti ti-user"></i> ${escapeHtml(entRiderNombre(k))}</span>${m.cerrado ? `<span class="badge badge-green">${escapeHtml(gl({es:'Liquidado', ca:'Liquidat', en:'Settled'}))}</span>` : `<span class="badge badge-amber">${escapeHtml(gl({es:'Abierto', ca:'Obert', en:'Open'}))}</span>`}</h3>
       <div class="txt-xs">${escapeHtml(gl({es:'Entregas hoy: ', ca:'Lliuraments avui: ', en:'Deliveries today: '}))}<b>${d.n}</b> · ${escapeHtml(((DB.business.pedidos || {}).propinaBote) ? gl({es:'Propinas (al bote común): ', ca:'Propines (al pot comú): ', en:'Tips (shared pot): '}) : gl({es:'Propinas (suyas): ', ca:'Propines (seves): ', en:'Tips (theirs): '}))}<b>${fmtMoney(d.propinas)}</b></div>
-      <div class="ent-mon-campos">
+      ${yaLiquidado}<div class="ent-mon-campos">
         <label>${escapeHtml(gl({es:'Cambio que lleva (fondo)', ca:'Canvi que porta (fons)', en:'Change carried (float)'}))}<input type="number" min="0" step="0.5" id="ent-mon-fondo-${escapeHtml(k)}" value="${m.fondo != null ? m.fondo : ''}" ${m.cerrado ? 'disabled' : ''} onchange="entMonederoFondo('${escapeHtml(k)}', this.value)"></label>
         <label>${escapeHtml(gl({es:'Efectivo que entrega', ca:'Efectiu que lliura', en:'Cash handed in'}))}<input type="number" min="0" step="0.01" id="ent-mon-contado-${escapeHtml(k)}" value="${m.contado != null ? m.contado : ''}" ${m.cerrado ? 'disabled' : ''}></label>
       </div>
@@ -567,21 +580,24 @@ function entAbrirMonedero(){
   openModal(`<div class="modal-header"><h3><i class="ti ti-wallet"></i> ${escapeHtml(gl({es:'Monedero del repartidor', ca:'Cartera del repartidor', en:'Rider wallet'}))}</h3><button class="modal-close" onclick="closeModal()">&times;</button></div>
     <p class="pr-ayuda">${escapeHtml(gl({es:'Cuenta el efectivo que te entrega SIN mirar el esperado: el esperado solo se enseña al liquidar.', ca:'Compta l\'efectiu que et lliura SENSE mirar l\'esperat: l\'esperat només es mostra en liquidar.', en:'Count the cash handed in WITHOUT looking at the expected amount: it is only shown once settled.'}))}</p>${filas}`);
 }
-function entMonederoFondo(k, v){ const dia = entMonederoDatos(todayStr()); const m = dia[k] || (dia[k] = {}); m.fondo = parseFloat(v) || 0; saveDB(); }
+function entMonederoFondo(k, v){ const dia = entMonederoDatos(entJornada()); const m = dia[k] || (dia[k] = {}); m[m.cerrado ? 'fondoSig' : 'fondo'] = parseFloat(v) || 0; saveDB(); }
 function entMonederoLiquidar(k){
-  const dia = entMonederoDatos(todayStr()); const m = dia[k] || (dia[k] = {});
+  const jornada = entJornada(), dia = entMonederoDatos(jornada); const m = dia[k] || (dia[k] = {});
   const el = document.getElementById('ent-mon-contado-' + k); const contado = parseFloat(el && el.value);
   if(isNaN(contado) || contado < 0){ showToast(gl({es:'Escribe el efectivo que entrega', ca:'Escriu l\'efectiu que lliura', en:'Enter the cash handed in'})); return; }
-  const d = entRepartosEntregadosDe(todayStr())[k] || {efectivo: 0};
-  m.contado = contado; m.esperado = Math.round(((parseFloat(m.fondo) || 0) + d.efectivo) * 100) / 100; m.diferencia = Math.round((contado - m.esperado) * 100) / 100; m.cerrado = true; m.ts = new Date().toISOString();
+  const d = entRepartosEntregadosDe(jornada)[k] || {efectivo: 0};
+  if(entMonederoCerrado(m, d)) return;   // ya estaba liquidado y no ha cobrado nada más
+  const pendiente = entMonederoPendiente(m, d);
+  if(m.cerrado){ (m.previas || (m.previas = [])).push({fondo: m.fondo || 0, contado: m.contado, esperado: m.esperado, diferencia: m.diferencia, ts: m.ts}); m.fondo = m.fondoSig || 0; delete m.fondoSig; }
+  m.contado = contado; m.liquidado = d.efectivo; m.esperado = Math.round(((parseFloat(m.fondo) || 0) + pendiente) * 100) / 100; m.diferencia = Math.round((contado - m.esperado) * 100) / 100; m.cerrado = true; m.ts = new Date().toISOString();
   // Solo se guardan los últimos 60 días: sin esto el bloque del negocio crecería para siempre.
-  const lim = new Date(Date.now() - 60 * 86400000).toISOString().slice(0, 10);
+  const lim = dateStr(new Date(Date.now() - 60 * 86400000));
   Object.keys(DB.business.repartoMonederos).forEach(f => { if(f < lim) delete DB.business.repartoMonederos[f]; });
   saveDB(); entAbrirMonedero();
 }
 // Aviso (no bloqueo) en el cierre de caja: hay efectivo de reparto sin liquidar.
 function entAvisoMonederosHtml(){
-  const ab = entMonederosAbiertos(todayStr()); if(!ab.length) return '';
+  const ab = entMonederosAbiertos(); if(!ab.length) return '';
   return `<div class="manual-warning"><i class="ti ti-wallet"></i> ${escapeHtml(gl({es:'Hay efectivo de reparto sin liquidar: ' + ab.map(r => entRiderNombre(r.k)).join(', ') + '. Puedes cerrar la caja igualmente.', ca:'Hi ha efectiu de repartiment sense liquidar: ' + ab.map(r => entRiderNombre(r.k)).join(', ') + '. Pots tancar la caixa igualment.', en:'There is delivery cash not settled: ' + ab.map(r => entRiderNombre(r.k)).join(', ') + '. You can close the till anyway.'}))}</div>`;
 }
 
@@ -590,7 +606,8 @@ function entAvisoMonederosHtml(){
    entra en el MISMO flujo que uno de la web (franja, cocina, reparto, seguimiento). */
 function entNuevoPedidoTelefono(){
   const p = (DB.business && DB.business.pedidos) || {};
-  const d = new Date(Date.now() + 30 * 60000); const hh = String(d.getHours()).padStart(2, '0') + ':' + String(Math.ceil(d.getMinutes() / 5) * 5 % 60).padStart(2, '0');
+  // De 5 en 5 hacia arriba sobre la HORA entera: redondeando solo los minutos, a las 20:27 proponía «20:00» (una hora atrás), y a las 23:45 las 00:15 de HOY (25/12).
+  const d = new Date(Math.ceil((Date.now() + 30 * 60000) / 300000) * 300000); const hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   const tipos = DB.business.tiposServicio || {};
   openModal(`<div class="modal-header"><h3><i class="ti ti-phone-plus"></i> ${escapeHtml(gl({es:'Pedido por teléfono', ca:'Comanda per telèfon', en:'Phone order'}))}</h3><button class="modal-close" onclick="closeModal()">&times;</button></div>
     <div class="modal-body">
@@ -602,7 +619,7 @@ function entNuevoPedidoTelefono(){
         <div class="field"><label>${escapeHtml(gl({es:'Dirección', ca:'Adreça', en:'Address'}))}</label><input id="tel-dir" autocomplete="off"></div>
         <div class="field"><label>${escapeHtml(gl({es:'Código postal', ca:'Codi postal', en:'Postal code'}))}</label><input id="tel-cp" inputmode="numeric" maxlength="5" autocomplete="off" oninput="entTelCp()"><small id="tel-cp-av" class="txt-xs" style="color:var(--red)"></small></div>
       </div>
-      <div class="field"><label>${escapeHtml(gl({es:'Día', ca:'Dia', en:'Day'}))}</label><input id="tel-fecha" type="date" value="${todayStr()}" min="${todayStr()}"></div>
+      <div class="field"><label>${escapeHtml(gl({es:'Día', ca:'Dia', en:'Day'}))}</label><input id="tel-fecha" type="date" value="${dateStr(d)}" min="${todayStr()}"></div>
       <div class="field"><label>${escapeHtml(gl({es:'Hora', ca:'Hora', en:'Time'}))}</label><input id="tel-hora" type="time" value="${hh}"></div>
       <div class="field"><label>${escapeHtml(gl({es:'Notas, alergias o instrucciones', ca:'Notes, al·lèrgies o instruccions', en:'Notes, allergies or instructions'}))}</label><textarea id="tel-notas" rows="2"></textarea></div>
       ${p.pedidoMinimo ? `<p class="txt-xs">${escapeHtml(gl({es:'Mínimo de pedido: ', ca:'Mínim de comanda: ', en:'Order minimum: '}))}${fmtMoney(p.pedidoMinimo)}</p>` : ''}
@@ -615,7 +632,12 @@ function entTelCp(){
   const av = document.getElementById('tel-cp-av'); if(!av) return;
   const cp = (document.getElementById('tel-cp').value || '').replace(/\s+/g, '');
   const lista = ((DB.business.pedidos || {}).cpList) || [];
-  av.textContent = (document.getElementById('tel-tipo').value === 'delivery' && cp.length === 5 && lista.length && !lista.includes(cp)) ? gl({es:'Fuera de tu zona de reparto', ca:'Fora de la teva zona de repartiment', en:'Outside your delivery area'}) : '';
+  const dom = document.getElementById('tel-tipo').value === 'delivery' && cp.length === 5;
+  const fuera = dom && lista.length && !lista.includes(cp);
+  av.style.color = fuera ? 'var(--red)' : 'var(--muted)';
+  const c = dom && !fuera ? condicionesDeEnvio(DB.business.pedidos || {}, cp) : null;
+  av.textContent = fuera ? gl({es:'Fuera de tu zona de reparto', ca:'Fora de la teva zona de repartiment', en:'Outside your delivery area'})
+    : c && (c.fee || c.minimo || c.gratis) ? [gl({es:'Envío', ca:'Enviament', en:'Delivery'}) + ' ' + fmtMoney(c.fee), c.minimo ? gl({es:'mínimo', ca:'mínim', en:'minimum'}) + ' ' + fmtMoney(c.minimo) : '', c.gratis ? gl({es:'gratis desde', ca:'gratis des de', en:'free from'}) + ' ' + fmtMoney(c.gratis) : ''].filter(Boolean).join(' · ') : '';
 }
 function entCrearPedidoTelefono(){
   const tipo = document.getElementById('tel-tipo').value === 'delivery' ? 'delivery' : 'takeaway';
@@ -625,6 +647,8 @@ function entCrearPedidoTelefono(){
   const hora = document.getElementById('tel-hora').value, notas = document.getElementById('tel-notas').value.trim();
   const fecha = (document.getElementById('tel-fecha') || {}).value || todayStr();
   if(fecha < todayStr()){ showToast(gl({es:'El día no puede ser anterior a hoy', ca:'El dia no pot ser anterior a avui', en:'The day cannot be before today'})); return; }
+  if(!hora){ showToast(gl({es:'Falta la hora', ca:'Falta l\'hora', en:'Time missing'})); return; }
+  if(new Date(fecha + 'T' + hora).getTime() < Date.now() - 5 * 60000){ showToast(gl({es:'Esa hora ya ha pasado', ca:'Aquesta hora ja ha passat', en:'That time has already passed'})); return; }
   if(!nombre){ showToast(gl({es:'Falta el nombre', ca:'Falta el nom', en:'Name missing'})); return; }
   if(tipo === 'delivery' && (!dir.trim() || !cp)){ showToast(gl({es:'Faltan la dirección y el código postal', ca:'Falten l\'adreça i el codi postal', en:'Address and postal code missing'})); return; }
   const matched = tel ? findClientByPhone(tel) : null;
@@ -634,7 +658,7 @@ function entCrearPedidoTelefono(){
     const id = genId();
     DB.tpvOrders.push({
       id, tableId: null, tipo, clienteNombre: nombre, clienteTelefono: tel, clienteEmail: '', clienteDireccion: tipo === 'delivery' ? dir.trim() : '', clienteCodigoPostal: tipo === 'delivery' ? cp : '',
-      notas, date: fecha, time: hora, costeEnvio: tipo === 'delivery' ? costeEnvioPedidoPublico('delivery', 0, 0) : 0, propina: 0,
+      notas, date: fecha, time: hora, costeEnvio: tipo === 'delivery' ? costeEnvioPedidoPublico('delivery', 0, 0, cp) : 0, propina: 0,
       status: 'abierta', items: [], tandas: [], createdAt: new Date().toISOString(), aceptadoAt: new Date().toISOString(), origenOnline: false, origenTelefono: true,
       clientRef: entNuevoToken(), clientId: matched ? matched.id : null, metodoPagoLocal: null, pagaCon: null
     });
@@ -644,6 +668,15 @@ function entCrearPedidoTelefono(){
   };
   if(fuera){ confirmModal(gl({es:'Ese código postal está fuera de tu zona de reparto. ¿Crear el pedido igualmente?', ca:'Aquest codi postal és fora de la teva zona de repartiment. Crear la comanda igualment?', en:'That postal code is outside your delivery area. Create the order anyway?'}), {confirmLabel: gl({es:'Crear igualmente', ca:'Crear igualment', en:'Create anyway'})}).then(ok => { if(ok) fin(); }); return; }
   fin();
+}
+
+/* El envío de un pedido por TELÉFONO se calculaba al crearlo, con la comanda vacía y sin mirar el código postal (25/12): ni la tarifa de su zona ni «envío gratis
+   desde X €» se aplicaban nunca. Se recalcula con lo que lleva la comanda, con la MISMA regla que la web, hasta que hay dinero de por medio. */
+function entEnvioTelefono(order){
+  if(!order || !order.origenTelefono || order.tipo !== 'delivery' || order.status !== 'abierta' || order.pagado || (order.splitPayments || []).some(p => p.paid)) return;
+  const antes = Number(order.costeEnvio) || 0, platos = Math.round((orderTotal(order) - antes) * 100) / 100;
+  const envio = costeEnvioPedidoPublico('delivery', platos, antes, order.clienteCodigoPostal);
+  if(Math.abs(envio - antes) > 0.004){ order.costeEnvio = envio; saveDB(); }
 }
 
 /* ───────── 8. ANALÍTICA DE TIEMPOS (#18) ─────────
@@ -710,10 +743,11 @@ function entAvisoDelCliente(req){
     return true;
   }
   if(req.accion === 'cancelar'){
-    const empezado = (o.items || []).some(l => l.estado === 'preparando' || l.estado === 'entregado' || o.entregaEstado === 'encamino' || o.entregaEstado === 'entregado');
+    const empezado = (o.items || []).some(l => l.estado === 'preparando' || l.estado === 'entregado') || !!o.listoAt || o.entregaEstado === 'encamino' || o.entregaEstado === 'entregado';
     if(o.status === 'pagada') return false;
     if(!o.pagado && !empezado && (o.status === 'pendiente-online' || o.status === 'abierta')){
       restockForVoidedItems(o.items, {includeIngredients: false});
+      printAnulacionPedidoIfEnabled(o);
       syncOrderStatusForPublic(o, 'rechazado');
       anularVentaPagoOnline(o);
       moveToTrash('order', o);
@@ -796,7 +830,7 @@ function pzFilaZonaHtml(f){
   f = f || {cp: '', fee: '', minimo: '', gratis: ''};
   const ph = escapeHtml(gl({es:'general', ca:'general', en:'general'}));
   const campo = (cls, etiqueta, valor, extra) => `<div class="field"><label>${escapeHtml(etiqueta)}</label><input class="${cls}" ${extra || 'inputmode="decimal"'} value="${escapeHtml(valor)}" placeholder="${ph}" onchange="pzGuardar('zonas')"></div>`;
-  return `<div class="pz-fila" data-pz="zona">
+  return `<div class="pz-fila" data-pz="zona" data-clave="${escapeHtml(f.cp)}">
     <div class="field"><label>${escapeHtml(gl({es:'Código postal', ca:'Codi postal', en:'Postcode'}))}</label><input class="pz-cp" inputmode="numeric" maxlength="5" autocomplete="off" value="${escapeHtml(f.cp)}" placeholder="08001" onchange="pzGuardar('zonas')"></div>
     ${campo('pz-fee', gl({es:'Tarifa de envío (€)', ca:'Tarifa d\'enviament (€)', en:'Delivery fee (€)'}), f.fee)}
     ${campo('pz-min', gl({es:'Pedido mínimo (€)', ca:'Comanda mínima (€)', en:'Minimum order (€)'}), f.minimo)}
@@ -817,7 +851,7 @@ function pzZonasHtml(p){
 function pzFilaCodigoHtml(c){
   c = c || {codigo: '', tipo: 'pct', valor: '', minimo: '', hasta: '', usosMax: '', usados: 0};
   const lbl = t0 => escapeHtml(t0);
-  return `<div class="pz-fila pz-fila-cod" data-pz="codigo" data-usados="${escapeHtml(c.usados || 0)}">
+  return `<div class="pz-fila pz-fila-cod" data-pz="codigo" data-clave="${escapeHtml(c.codigo)}" data-usados="${escapeHtml(c.usados || 0)}">
     <div class="field"><label>${lbl(gl({es:'Código', ca:'Codi', en:'Code'}))}</label><input class="pc-cod" maxlength="20" autocapitalize="characters" autocomplete="off" value="${escapeHtml(c.codigo)}" placeholder="BIENVENIDA" onchange="pzGuardar('codigos')"></div>
     <div class="field"><label>${lbl(gl({es:'Descuento', ca:'Descompte', en:'Discount'}))}</label><div class="pz-doble"><select class="pc-tipo" onchange="pzGuardar('codigos')" aria-label="${lbl(gl({es:'Tipo de descuento', ca:'Tipus de descompte', en:'Discount type'}))}"><option value="pct" ${c.tipo !== 'eur' ? 'selected' : ''}>%</option><option value="eur" ${c.tipo === 'eur' ? 'selected' : ''}>€</option></select><input class="pc-val" inputmode="decimal" value="${escapeHtml(c.valor)}" placeholder="10" onchange="pzGuardar('codigos')" aria-label="${lbl(gl({es:'Valor del descuento', ca:'Valor del descompte', en:'Discount value'}))}"></div></div>
     <div class="field"><label>${lbl(gl({es:'Pedido mínimo (€)', ca:'Comanda mínima (€)', en:'Minimum order (€)'}))}</label><input class="pc-min" inputmode="decimal" value="${escapeHtml(c.minimo)}" placeholder="0" onchange="pzGuardar('codigos')"></div>
@@ -882,7 +916,8 @@ function pzGuardar(que){
   const b = DB.business; if(!b) return;
   const p = b.pedidos || (b.pedidos = {});
   const pinta = (filas, estadoId) => {
-    filas.forEach(f => { f.el.classList.toggle('is-error', !!f.error); const av = f.el.querySelector('.pz-aviso'); if(av && f.error){ av.textContent = f.error; av.classList.add('is-error'); } else if(av){ av.classList.remove('is-error'); av.textContent = av.dataset.base || ''; } });
+    // Una fila con error, o recién añadida y vacía, solo existe en la pantalla: mientras esté así, un cambio de otro aparato no la repinta (se perdería).
+    filas.forEach(f => { f.el.toggleAttribute('data-gg-a-medias', !!(f.error || f.vacia)); f.el.classList.toggle('is-error', !!f.error); const av = f.el.querySelector('.pz-aviso'); if(av && f.error){ av.textContent = f.error; av.classList.add('is-error'); } else if(av){ av.classList.remove('is-error'); av.textContent = av.dataset.base || ''; } });
     const malas = filas.filter(f => f.error).length, e = document.getElementById(estadoId);
     if(e) e.textContent = malas ? gl({es:malas + ' fila(s) con errores: no se guardan hasta corregirlas.', ca:malas + ' fila/es amb errors: no es desen fins corregir-les.', en:malas + ' row(s) with errors: not saved until fixed.'}) : gl({es:'Guardado ✓', ca:'Desat ✓', en:'Saved ✓'});
     return malas;
@@ -890,20 +925,36 @@ function pzGuardar(que){
   if(que === 'zonas'){
     const filas = pzLeerZonas(); pinta(filas, 'pz-zonas-estado');
     const buenas = filas.filter(f => !f.vacia && !f.error);
+    pzConservarConError(filas, buenas, pzFilasDeZonas(p), x => x.cp);
     p.cpList = buenas.map(f => f.cp).sort();
     p.zonas = buenas.filter(f => f.fee !== '' || f.minimo !== '' || f.gratis !== '').map(f => ({nombre: f.cp, cps: [f.cp], fee: f.fee, minimo: f.minimo, gratis: f.gratis})).slice(0, 200);
   }else{
     const filas = pzLeerCodigos(); pinta(filas, 'pz-codigos-estado');
     const comp = (p.codigos || []).filter(c => c && c.compensacion && !(c.usosMax > 0 && c.usados >= c.usosMax));
-    const items = filas.filter(f => !f.vacia && !f.error).map(f => { const it = {codigo: f.codigo, minimo: f.minimo, hasta: f.hasta, usosMax: f.usosMax, usados: f.usados}; if(f.tipo === 'eur') it.eur = f.valor; else it.pct = Math.min(100, f.valor); return it; });
+    /* Los usos los cuenta la app según entran pedidos: lo escrito en la fila es de cuando se abrió la pantalla. Guardar una casilla con la pantalla abierta desde hacía
+       rato devolvía el contador atrás y un código de 50 usos servía para más (25/12). Manda siempre el mayor. */
+    const usosVivos = clave => { const c = (p.codigos || []).find(x => x && x.codigo === clave); return (c && c.usados) || 0; };
+    const buenos = filas.filter(f => !f.vacia && !f.error).map(f => { const it = {codigo: f.codigo, minimo: f.minimo, hasta: f.hasta, usosMax: f.usosMax, usados: Math.max(f.usados, usosVivos(f.codigo), usosVivos(f.el.dataset.clave))}; if(f.tipo === 'eur') it.eur = f.valor; else it.pct = Math.min(100, f.valor); return it; });
+    pzConservarConError(filas, buenos, (p.codigos || []).filter(c => c && !c.compensacion), x => x.codigo);
+    const items = buenos;
     p.codigos = items.concat(comp).slice(0, 80);
   }
   saveDB();
 }
+/* Una fila que YA estaba guardada y ahora tiene un error a medio corregir sigue valiendo como estaba. Antes se quitaba del todo hasta corregirla: por escribir «12 euros»
+   en el mínimo, ese código postal se quedaba sin reparto en la web (o el código promocional dejaba de existir) sin que nadie lo hubiera pedido (25/12). */
+function pzConservarConError(filas, buenas, previas, clave){
+  const ya = new Set(buenas.map(clave));
+  filas.filter(f => f.error && f.el.dataset.clave && !ya.has(f.el.dataset.clave)).forEach(f => {
+    const antes = previas.find(x => clave(x) === f.el.dataset.clave);
+    if(antes){ buenas.push(antes); ya.add(f.el.dataset.clave); }
+  });
+  filas.filter(f => !f.error && !f.vacia).forEach(f => { f.el.dataset.clave = f.cp || f.codigo; });
+}
 function pzAnadir(que){
   const caja = document.getElementById(que === 'zonas' ? 'pz-zonas-filas' : 'pz-codigos-filas'); if(!caja) return;
   caja.insertAdjacentHTML('beforeend', que === 'zonas' ? pzFilaZonaHtml() : pzFilaCodigoHtml());
-  const nueva = caja.lastElementChild; const i = nueva && nueva.querySelector('input'); if(i) i.focus();
+  const nueva = caja.lastElementChild; if(nueva) nueva.setAttribute('data-gg-a-medias', ''); const i = nueva && nueva.querySelector('input'); if(i) i.focus();
 }
 function pzQuitar(btn, que){
   const fila = btn.closest('.pz-fila'); if(fila) fila.remove();
@@ -989,7 +1040,7 @@ function entOfrecerCompensacion(order){
     const v = ventanaPromesaPedido(order); if(!v || !order.entregadoAt) return;
     const tarde = Math.round((new Date(order.entregadoAt) - new Date(v.hasta)) / 60000);
     if(tarde < (parseInt(p.compensarMin) || 10)) return;
-    const hasta = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+    const hasta = dateStr(new Date(Date.now() + 30 * 86400000));
     const cod = 'LO' + Math.random().toString(36).slice(2, 7).toUpperCase();
     confirmModal(gl({es:'El pedido llegó ' + tarde + ' min tarde. ¿Preparar un código de ' + pct + ' % para el cliente?', ca:'La comanda ha arribat ' + tarde + ' min tard. Preparar un codi del ' + pct + ' % per al client?', en:'The order arrived ' + tarde + ' min late. Prepare a ' + pct + ' % code for the customer?'}), {confirmLabel: gl({es:'Preparar código', ca:'Preparar codi', en:'Prepare code'})}).then(ok => {
       if(!ok) return;
@@ -1012,6 +1063,7 @@ function entAutopausaTick(){
   try{
     const n = parseInt(((DB.business && DB.business.pedidos) || {}).autopausaN) || 0; if(n <= 0) return;
     if(entCanalPausado('takeaway') && entCanalPausado('delivery')) return;
+    if(entFuturo(DB.business.pedidos.autopausaNoAntes)) return;   // reanudado a mano hace menos de media hora
     if(entEnCurso() < n) return;
     const p = entPedidosCfg(), hasta = new Date(Date.now() + 15 * 60000).toISOString();
     if(!entCanalPausado('takeaway')) p.pausaTakeawayHasta = hasta;

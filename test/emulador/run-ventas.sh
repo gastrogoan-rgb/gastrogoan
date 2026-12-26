@@ -25,7 +25,7 @@ cp "$RAIZ/reglas/reglas-de-cada-negocio.json" "$TRABAJO/emu/database.rules.json"
 cp "$RAIZ/reglas/reglas-de-la-plataforma.json" "$TRABAJO/emu/plataforma.rules.json"
 ( cd "$TRABAJO/emu" && env -u JAVA_TOOL_OPTIONS -u HTTPS_PROXY -u HTTP_PROXY -u https_proxy -u http_proxy "$BASE/fbtools/node_modules/.bin/firebase" emulators:start --only database,auth --project demo-gastrogoan > "$TRABAJO/emu.log" 2>&1 ) &
 PID_EMU=$!
-( cd "$RAIZ" && python3 -m http.server "$VN_WEB" >/dev/null 2>&1 ) & PID_WEB=$!
+( cd "$RAIZ" && exec python3 -m http.server "$VN_WEB" >/dev/null 2>&1 ) & PID_WEB=$!
 for i in $(seq 1 30); do
   db=$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' "http://127.0.0.1:$VN_DB/.json?ns=demo-gastrogoan"); au=$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' "http://127.0.0.1:$VN_AUTH/")
   { [ "$db" = "200" ] || [ "$db" = "401" ]; } && [ "$au" = "200" ] && break; sleep 2

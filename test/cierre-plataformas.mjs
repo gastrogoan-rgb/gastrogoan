@@ -12,6 +12,9 @@ import puppeteer from 'puppeteer-core';
 import assert from 'node:assert/strict';
 const browser = await puppeteer.launch({executablePath:'/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args:['--no-sandbox'], headless:true});
 const page = await browser.newPage();
+// Siempre a mediodía: pasada la medianoche lo de las plataformas se apunta a la noche anterior (así debe ser) y «Ventas de hoy» no lo enseña (26/12).
+await page.evaluateOnNewDocument(() => { const R = Date, m = new R(); m.setHours(12, 0, 0, 0); const off = m - R.now(); const F = function(...a){ return new.target ? (a.length ? new R(...a) : new R(R.now() + off)) : new R(R.now() + off).toString(); };
+  F.prototype = R.prototype; F.now = () => R.now() + off; F.UTC = R.UTC; F.parse = R.parse; window.Date = F; });
 const errs = []; page.on('pageerror', e => errs.push(e.message));
 await page.setRequestInterception(true);
 page.on('request', r => /firebase|firebaseio|gstatic|googleapis|qrserver/.test(r.url()) ? r.abort() : r.continue());
@@ -236,12 +239,12 @@ await caso('Anular lo apuntado = la regla de siempre: rectificativa, no se borra
     const g = DB.sales.find(s => esVentaPlataformaManual(s) && s.plataforma.id === 101);
     reallyCancelSale(g.id, null);
     const g2 = DB.sales.find(s => s.id === g.id);
-    const out = {status: g2.status, rect: !!g2.rectificativa, sigue: DB.sales.length, netas: geFacturacionNetaMes(y, m), com: geComisionesMes(y, m), ya: ventaPlataformaDelDia(101, todayStr())};
+    const out = {status: g2.status, rect: !!g2.rectificativa, sigue: DB.sales.length, netas: geFacturacionNetaMes(y, m), com: geComisionesMes(y, m), ya: ventaPlataformaDelDia(101, diaDePlataformasCierre())};
     // Volver a apuntarla el mismo día: venta NUEVA (la anulada conserva su rectificativa)
     openCashClosureModal();
     const e = document.getElementById('closure-platform-101'); e.value = '110'; e.dispatchEvent(new Event('input', {bubbles:true}));
     await performCashClosure();
-    const nueva = ventaPlataformaDelDia(101, todayStr());
+    const nueva = ventaPlataformaDelDia(101, diaDePlataformasCierre());
     out.nueva = nueva && nueva.id !== g.id && nueva.total === 110;
     out.netas2 = geFacturacionNetaMes(y, m);
     // El libro de emitidas: la original y su rectificativa (R5) se compensan

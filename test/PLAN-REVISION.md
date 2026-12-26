@@ -25,7 +25,7 @@ Lo primero que existe, antes incluso de tener negocio.
 - Puerta de licencia (canjear código)
 - **Acceso Empleados** (nombre + PIN + código)
 - **Acceso Propietario** (usuario + PIN)
-- Código maestro `GGGG` (recuperar acceso)
+- Recuperar el acceso: propietario por email («¿Olvidaste tu PIN?»), sin email → «Nuevo PIN» del generador, y empleado → el propietario restablece su PIN. (`GGGG` ya no existe: es un PIN incorrecto más)
 - Selector de negocios (cuenta con 0, 1 y varios negocios)
 - Cierre de sesión
 

@@ -18,6 +18,9 @@ lanzar(){  # espera a que haya hueco antes de arrancar la siguiente
   while [ "$(jobs -rp | wc -l)" -ge "$TANDA" ]; do sleep 1; done
 }
 rm -rf "$SALIDA"; mkdir -p "$SALIDA"
+# 25/12: dos pruebas escribían en el mismo «calendario.txt» y la segunda podía tapar un fallo de la primera. Cada una, su archivo.
+REPES="$(grep '^lanzar;' "${BASH_SOURCE[0]}" | grep -oE '\$SALIDA/[^"]+' | sort | uniq -d)"
+[ -z "$REPES" ] || { echo "❌ dos pruebas escriben en el mismo archivo de resultados: $REPES"; exit 1; }
 
 limpiar(){ [ -n "${PID_WEB:-}" ] && kill "$PID_WEB" 2>/dev/null; }
 trap limpiar EXIT
@@ -86,7 +89,7 @@ lanzar; node test/conexiones.mjs           > "$SALIDA/conexiones.txt" 2>&1 & P42
 lanzar; node test/categorias-ingrediente-seed.mjs > "$SALIDA/catingseed.txt" 2>&1 & P43=$!
 lanzar; node test/limpieza-ux.mjs           > "$SALIDA/limpiezaux.txt" 2>&1 & P44=$!
 lanzar; node test/email-reservas.mjs        > "$SALIDA/emailreservas.txt" 2>&1 & P45=$!
-lanzar; node test/calendario-reservas.mjs   > "$SALIDA/calendario.txt" 2>&1 & P46=$!
+lanzar; node test/calendario-reservas.mjs   > "$SALIDA/calendario-reservas.txt" 2>&1 & P46=$!
 lanzar; node test/carrera-sync-carta.mjs    > "$SALIDA/carrerasync.txt" 2>&1 & P49=$!
 lanzar; node test/carrera-sync-employees.mjs > "$SALIDA/carrerasyncemp.txt" 2>&1 & P50=$!
 lanzar; node test/carrera-sync-dinero.mjs    > "$SALIDA/carrerasyncdinero.txt" 2>&1 & P51=$!
@@ -173,6 +176,9 @@ lanzar; node test/precio-escandallo-tpv.mjs > "$SALIDA/precio-escandallo-tpv.txt
 lanzar; node test/pago-dos-tablets.mjs > "$SALIDA/pago-dos-tablets.txt" 2>&1 & PPDT=$!
 lanzar; node test/vales-dos-aparatos.mjs > "$SALIDA/vales-dos-aparatos.txt" 2>&1 & PVDA=$!
 lanzar; node test/senal-devolver.mjs > "$SALIDA/senal-devolver.txt" 2>&1 & PSDEV=$!
+lanzar; node test/senal-caduca.mjs > "$SALIDA/senal-caduca.txt" 2>&1 & PSCAD=$!
+lanzar; node test/stock-produccion-mermas.mjs > "$SALIDA/stock-produccion-mermas.txt" 2>&1 & PSTPM=$!
+lanzar; node test/extras-novedades.mjs > "$SALIDA/extras-novedades.txt" 2>&1 & PEXNO=$!
 lanzar; node test/anular-linea-pagada.mjs > "$SALIDA/anular-linea-pagada.txt" 2>&1 & PALP=$!
 lanzar; node test/cifrado-aparte.mjs > "$SALIDA/cifrado-aparte.txt" 2>&1 & PCIFA=$!
 lanzar; node test/huella-enlace.mjs > "$SALIDA/huella-enlace.txt" 2>&1 & PHUE=$!
@@ -378,6 +384,7 @@ lanzar; node test/iconos.mjs > "$SALIDA/iconos.txt" 2>&1 & P87=$!
 lanzar; node test/sw-legal.mjs > "$SALIDA/sw-legal.txt" 2>&1 & P88=$!
 lanzar; node test/plan360.mjs > "$SALIDA/plan360.txt" 2>&1 & P89=$!
 lanzar; node test/precios.mjs > "$SALIDA/precios.txt" 2>&1 & P90=$!
+lanzar; node test/repuesto-reservas.mjs > "$SALIDA/repuesto-reservas.txt" 2>&1 & PREPR=$!
 lanzar; node test/pagos-worker.mjs > "$SALIDA/pagos-worker.txt" 2>&1 & P91=$!
 lanzar; node test/pagos-worker-cuenta-servicio.mjs > "$SALIDA/pagos-worker-cuenta-servicio.txt" 2>&1 & PWSA=$!
 lanzar; node test/empleado-cabecera.mjs > "$SALIDA/empleado-cabecera.txt" 2>&1 & PEMPCAB=$!
@@ -406,6 +413,29 @@ lanzar; node test/movil-nuevas.mjs > "$SALIDA/movil-nuevas.txt" 2>&1 & P112=$!
 lanzar; node test/video-movil-global.mjs > "$SALIDA/video-movil-global.txt" 2>&1 & PVM1=$!
 lanzar; node test/cocina-movil.mjs > "$SALIDA/cocina-movil.txt" 2>&1 & PVM4=$!
 lanzar; node test/teclado.mjs > "$SALIDA/teclado.txt" 2>&1 & PTECL=$!
+lanzar; node test/dinero-azar.mjs > "$SALIDA/dinero-azar.txt" 2>&1 & PAZAR=$!
+lanzar; node test/ano-nuevo.mjs > "$SALIDA/ano-nuevo.txt" 2>&1 & PANO=$!
+lanzar; node test/recarga-inmediata.mjs > "$SALIDA/recarga-inmediata.txt" 2>&1 & PRECI=$!
+lanzar; node test/remates-auditoria.mjs > "$SALIDA/remates-auditoria.txt" 2>&1 & PREMA=$!
+lanzar; node test/tpv-unidades.mjs > "$SALIDA/tpv-unidades.txt" 2>&1 & PTPVU=$!
+lanzar; node test/alergenos-todas.mjs > "$SALIDA/alergenos-todas.txt" 2>&1 & PALET=$!
+lanzar; node test/reservas-clientes-fino.mjs > "$SALIDA/reservas-clientes-fino.txt" 2>&1 & PRCFI=$!
+lanzar; node test/turnos-medianoche.mjs > "$SALIDA/turnos-medianoche.txt" 2>&1 & PMEDN=$!
+lanzar; node test/fichajes-limpieza-fino.mjs > "$SALIDA/fichajes-limpieza-fino.txt" 2>&1 & PFICF=$!
+lanzar; node test/turnos-vacaciones-fino.mjs > "$SALIDA/turnos-vacaciones-fino.txt" 2>&1 & PTVAC=$!
+lanzar; node test/reparto-telefono-fino.mjs > "$SALIDA/reparto-telefono-fino.txt" 2>&1 & PRTEL=$!
+lanzar; node test/escribir-con-nube.mjs > "$SALIDA/escribir-con-nube.txt" 2>&1 & PESCNU=$!
+lanzar; node test/restaurar-copia.mjs > "$SALIDA/restaurar-copia.txt" 2>&1 & PRESCO=$!
+lanzar; node test/mi-negocio-mesas-logo.mjs > "$SALIDA/mi-negocio-mesas-logo.txt" 2>&1 & PMNML=$!
+lanzar; node test/web-pago-fallido.mjs > "$SALIDA/web-pago-fallido.txt" 2>&1 & PWPF=$!
+lanzar; node test/ventas-coherentes.mjs > "$SALIDA/ventas-coherentes.txt" 2>&1 & PVCOH=$!
+lanzar; node test/cocina-unidades.mjs > "$SALIDA/cocina-unidades.txt" 2>&1 & PCOCU=$!
+lanzar; node test/compras-historico.mjs > "$SALIDA/compras-historico.txt" 2>&1 & PCOMH=$!
+lanzar; node test/tpv-juntar-dividir.mjs > "$SALIDA/tpv-juntar-dividir.txt" 2>&1 & PTPVJ=$!
+lanzar; node test/robot.mjs > "$SALIDA/robot.txt" 2>&1 & PROBO=$!
+lanzar; node test/caja-movimientos.mjs > "$SALIDA/caja-movimientos.txt" 2>&1 & PCJMV=$!
+lanzar; node test/pin-freno.mjs > "$SALIDA/pin-freno.txt" 2>&1 & PFREN=$!
+lanzar; node test/tablas-oficiales.mjs > "$SALIDA/tablas-oficiales.txt" 2>&1 & PTABL=$!
 lanzar; ANCHO=360 node test/ventanas-todas.mjs > "$SALIDA/ventanas-todas-360.txt" 2>&1 & PVT360=$!
 lanzar; ANCHO=1280 node test/ventanas-todas.mjs > "$SALIDA/ventanas-todas-1280.txt" 2>&1 & PVT1280=$!
 
@@ -416,9 +446,11 @@ espera(){ # pid, nombre, fichero, patrón de éxito
   #    pasaron"): añadir un caso a una prueba hacía que la batería cantara
   #    fallo aunque los hubiera pasado TODOS. Un banco que se queja porque
   #    escribes más pruebas es un banco que enseña a ignorarlo.
+  # ⚠️ Y con encontrar el patrón NO basta (25/12): varias pruebas terminan en «✅ Sin errores de JavaScript», y la línea salía aunque otro caso del
+  #    mismo fichero estuviera en rojo. Así llevaba días escondido uno de Mi Negocio. Cualquier caso «❌» tumba la prueba.
   wait "$1"
-  if grep -qE "$4" "$3" 2>/dev/null; then echo "✅ $2"
-  else echo "❌ $2 — ver $3"; tail -6 "$3"; FALLOS=1; fi
+  if grep -qE "$4" "$3" 2>/dev/null && ! grep -qE "^[[:space:]]*❌" "$3"; then echo "✅ $2"
+  else echo "❌ $2 — ver $3"; grep -E "^[[:space:]]*❌" -A1 "$3" | head -12; tail -6 "$3"; FALLOS=1; fi
 }
 acepta(){ # igual que espera, pero un fallo NO tumba la batería
   # Para el único fallo que está aceptado a conciencia. Antes se toleraba
@@ -477,7 +509,7 @@ espera $P42 "conexiones: alérgenos, menús, fidelidad, lápidas" "$SALIDA/conex
 espera $P43 "categorías de Mega Lista, seleccionables al editar"  "$SALIDA/catingseed.txt" "casos pasaron"
 espera $P44 "limpieza: lavado de manos y limpieza puntual"  "$SALIDA/limpiezaux.txt" "casos pasaron"
 espera $P45 "email de reservas: mensaje y aviso al modificar"  "$SALIDA/emailreservas.txt" "casos pasaron"
-espera $P46 "calendario interactivo de reservas"  "$SALIDA/calendario.txt" "casos pasaron"
+espera $P46 "calendario interactivo de reservas"  "$SALIDA/calendario-reservas.txt" "casos pasaron"
 espera $P47 "página de confirmación unificada"  "$SALIDA/confirmacion.txt" "casos pasaron"
 espera $P48 "avisar al cliente al cancelar/editar una reserva"  "$SALIDA/avisocambio.txt" "casos pasaron"
 espera $P49 "la nube en retraso no deshace ediciones de carta/menú"  "$SALIDA/carrerasync.txt" "casos pasaron"
@@ -522,6 +554,7 @@ espera $P87 "Iconos recortados: ninguno de los que usa la app se ha quedado fuer
 espera $P88 "El service worker no secuestra el contrato ni la privacidad (los enlaces de Stripe)" "$SALIDA/sw-legal.txt" "respeta /legal/"
 espera $P89 "Plan 360: coach y negocio no se pisan, y lo vacío no rompe nada" "$SALIDA/plan360.txt" "casos pasaron"
 espera $P90 "Subidas de precio: historial, albarán, gasto real y aviso con impacto" "$SALIDA/precios.txt" "casos pasaron"
+espera $PREPR "Repuesto automático de la web de reservas: cuándo entra, cuándo no y qué avisa" "$SALIDA/repuesto-reservas.txt" "todos los casos pasaron"
 espera $P91 "Worker de pagos (Stripe): cuenta del negocio, cobro directo, aviso firmado, pagos a la plataforma" "$SALIDA/pagos-worker.txt" "casos pasaron"
 espera $PWSA "Worker de pagos con cuenta de servicio de Firebase: JWT firmado, token reutilizado, sin el secreto obsoleto, y el heredado sigue valiendo" "$SALIDA/pagos-worker-cuenta-servicio.txt" "los [0-9]+ casos pasaron"
 espera $PEMPCAB "Cabecera: el nombre del empleado se ve (recortado si es largo) en 320-430 px y escritorio, sin desbordes ni solapes, y no sale al propietario" "$SALIDA/empleado-cabecera.txt" "los [0-9]+ casos pasaron"
@@ -620,7 +653,7 @@ espera $PNXMW "Promoción «lleva N, paga M» en la web pública: subtotal con l
 espera $PCMB "Combos (hamburguesa + caña por 12 €): cálculo exacto, TPV, cobro real, sin combo nada cambia, pedido de la web y ventana de promociones" "$SALIDA/promocombo.txt" "todos los casos pasaron"
 espera $PDPR "Producción en Distribución del trabajo: asignar producir X (cantidad) a un empleado, cada semana o un día, receta a un toque, hoja de producción" "$SALIDA/distprod.txt" "todos los casos pasaron"
 espera $PRCR "revisión independiente: pedidos web, señal y promos vigentes" "$SALIDA/revcobros.txt" "todos los casos pasaron"
-espera $PCVJ "copias viejas entre aparatos: forma jurídica corregida, clave de solicitudes tras la nube, GGGG y vigencia periódica" "$SALIDA/copiasviejas.txt" "todos los casos pasaron"
+espera $PCVJ "copias viejas entre aparatos: forma jurídica corregida, clave de solicitudes tras la nube y vigencia periódica" "$SALIDA/copiasviejas.txt" "todos los casos pasaron"
 espera $PRSA "revisión independiente de Sala: baja al fusionar, vale con venta, rango de promo, olvido RGPD, lista de espera y cupo de promo" "$SALIDA/revsala.txt" "todos los casos pasaron"
 espera $PRGE "auditoría contable independiente: IVA reservado con compensación, fecha local de los vales y de los gastos automáticos" "$SALIDA/revgestion.txt" "todos los casos pasaron"
 espera $PFFO "fiscal con fuente oficial: reducción de rentas bajas en módulos y 130 con pérdidas del año anterior" "$SALIDA/fiscalfuentes.txt" "todos los casos pasaron"
@@ -736,7 +769,7 @@ espera $PAVCS "Avisos cocina↔sala: franja en pantalla que no se pierde, Avisar
 espera $PKDSSH "Comandas de cocina: tickets de distinta altura sin huecos" "$SALIDA/kdssh.txt" "todos los casos pasaron"
 espera $PSINCGLO "Sincronía global (Y6): «Visto» y aviso de archivar por negocio, lápida de negocio no pisada, área de empleado, espejo público tras la nube, huella de nube por negocio" "$SALIDA/sincronia-global.txt" "todos los casos pasaron"
 espera $PTOPES "Reglas permisivas (sonda de topes, emulador): con las reglas actuales no avisa; con las de antes del endurecimiento avisa sin degradar el espejo; sin residuos; red caída y fallos que no son permiso no avisan" "$SALIDA/topesreglas.txt" "las tres variantes en orden"
-espera $PPINH3 "PIN con H3 (PBKDF2): migración perezosa y compatible (H2 se queda), versión vieja sigue entrando, sin WebCrypto, GGGG y aviso de PIN corto" "$SALIDA/pinh3.txt" "los [0-9]+ casos pasaron"
+espera $PPINH3 "PIN con H3 (PBKDF2): migración perezosa y compatible (H2 se queda), versión vieja sigue entrando, sin WebCrypto, sin código maestro y aviso de PIN corto" "$SALIDA/pinh3.txt" "los [0-9]+ casos pasaron"
 espera $PGRUPOA "Pedido en grupo (app): reparto al céntimo, hueco verificado, precios de la carta, «mi parte» con propina, sobrante y hueco falso a «Pagos sin pedido», la mesa no se cierra sola, degradación" "$SALIDA/grupo-cuentas.txt" "los [0-9]+ casos del grupo"
 espera $PGRUPOW "Pedido en grupo (web): unirse, borradores sin precios, compartir plato, pagar mi parte, expulsado, desconexión a los 3 min y REST, 5 anchos × 3 idiomas" "$SALIDA/grupo-web.txt" "los [0-9]+ casos de la web de grupo"
 espera $PSANEA "Solicitudes públicas saneadas (GG-062): people/fecha/hora/textos validados a la entrada y escapados al pintar; el script inyectado NO se ejecuta" "$SALIDA/solicitud-saneada.txt" "los casos de saneado de solicitudes públicas pasaron"
@@ -760,6 +793,9 @@ espera $PQRA "QR antiguo ?mesa= cerrado (GG-032): la web no abre el autopedido y
 espera $PCIFA "Clave de cifrado en su propio nodo (C1): info deja de llevarla cuando el propietario puede publicarla aparte; reglas con owners, ownerKeys y cifrado" "$SALIDA/cifrado-aparte.txt" "los casos de la clave de cifrado aparte pasaron"
 espera $PALP "Anular una línea ya pagada online (GG-033): el dinero a devolver queda en Pagos sin pedido" "$SALIDA/anular-linea-pagada.txt" "los casos de anular una línea pagada pasaron"
 espera $PSDEV "Señal de reserva a devolver (GG-038): cancelación del cliente y borrado marcan la señal pagada" "$SALIDA/senal-devolver.txt" "los casos de señal a devolver pasaron"
+espera $PEXNO "Extras con alérgenos, «Ver mañana» en los pedidos de noche y casilla opcional de novedades" "$SALIDA/extras-novedades.txt" "noche sin callejón y novedades con permiso"
+espera $PSTPM "Stock: producir una elaboración gasta sus ingredientes y la merma de un plato ya hecho" "$SALIDA/stock-produccion-mermas.txt" "tirar un plato también"
+espera $PSCAD "Señal sin pagar: a los 30 minutos se libera la mesa y el pago tardío recupera la reserva o se devuelve" "$SALIDA/senal-caduca.txt" "el pago tardío tiene salida"
 espera $PVDA "Vales regalo en dos aparatos (GG-034): los canjes se unen y el saldo no se recupera" "$SALIDA/vales-dos-aparatos.txt" "los casos de vales con dos aparatos pasaron"
 espera $PPDT "Pago con tarjeta en dos tablets (GG-037): la comisión no se duplica al sincronizar" "$SALIDA/pago-dos-tablets.txt" "los casos de pago con dos tablets pasaron"
 espera $PPETPV "Precio Escandallo → TPV (GG-031): cambiar el PVP llega al precio que cobra el TPV sin abrir la Oferta" "$SALIDA/precio-escandallo-tpv.txt" "los casos de precio Escandallo → TPV pasaron"
@@ -798,6 +834,29 @@ espera $PFOV "Segundo servidor con conmutación (GG-120): cloud-init de la fase 
 espera $PARE "Aviso de recibos (GG-126): gasto fijo con «avisar N días antes» y compra con vencimiento avisan en la campana a su tiempo, respetan periodicidad y mes sin datos, caducan al pasar el día, el domiciliado avisa el día del cargo sin pedir pagar y los datos antiguos no cambian" "$SALIDA/aviso-recibos.txt" "Todo bien: aviso de recibos"
 espera $POBJ "Objetivos por periodo (GG-127): ventas, resultado, food cost y tickets por mes, trimestre y año con cuentas a mano, ritmo previsto, semáforo, Gestión Económica, Panel y móvil en 5 anchos" "$SALIDA/objetivos.txt" "Todo bien: objetivos por periodo"
 espera $PVACC "Ventanas accesibles: toda ventana es un diálogo (role, aria-modal, título), el foco entra y vuelve, Tab queda atrapado y Escape cierra por el camino de tocar fuera" "$SALIDA/ventanas-accesibles.txt" "Todas las ventanas son diálogos accesibles"
+espera $PAZAR "120 cuentas al azar (2×1, combos, vales, propinas, partes, mixto): cada céntimo cuadra en ticket, IVA, cierre, stock y vale" "$SALIDA/dinero-azar.txt" "los cobros al azar cuadran"
+espera $PANO "Nochevieja con la app abierta: ventas, tickets y cierre en su sitio, y aviso de tablas oficiales de otro año" "$SALIDA/ano-nuevo.txt" "el cambio de año no rompe nada"
+espera $PRECI "Editar y recargar al instante no pierde el cambio; con el disco lleno avisa y sigue guardando" "$SALIDA/recarga-inmediata.txt" "se queda en el aparato"
+espera $PTPVJ "TPV: juntar mesas y dividir la cuenta con dinero ya puesto (señal, QR, pagos por móvil)" "$SALIDA/tpv-juntar-dividir.txt" "todos los casos de juntar y dividir pasaron"
+espera $PCOMH "Compras: totales históricos, corrección de lo recibido, abonos, facturas repetidas y atrasadas" "$SALIDA/compras-historico.txt" "todos los casos de compras pasaron"
+espera $PCOCU "Cocina: cambiar de unidad convierte escandallo y stock; precios por gramo exactos" "$SALIDA/cocina-unidades.txt" "todos los casos de unidades de cocina pasaron"
+espera $PALET "Alérgenos: la misma verdad en carta pública, comanda, TPV y lista de la inspección" "$SALIDA/alergenos-todas.txt" "todos los casos de alérgenos en todas las pantallas pasaron"
+espera $PRCFI "Reservas, clientes y papelera: señal a mano, tickets anulados, +34, RGPD y restaurar con sus usos" "$SALIDA/reservas-clientes-fino.txt" "todos los casos de reservas, clientes y papelera pasaron"
+espera $PMEDN "Turnos que pasan de medianoche y antelación en la web pública y en la app" "$SALIDA/turnos-medianoche.txt" "todos los casos de turnos de medianoche pasaron"
+espera $PFICF "Personal y limpieza: turno partido, salida olvidada, propinas de madrugada, día 31" "$SALIDA/fichajes-limpieza-fino.txt" "Personal y limpieza, en verde"
+espera $PTVAC "Turnos, vacaciones aprobadas, cambios de turno y nota de traspaso" "$SALIDA/turnos-vacaciones-fino.txt" "Turnos, vacaciones y nota de traspaso, en verde"
+espera $PRTEL "Monedero del repartidor de noche, pedido por teléfono, autopausa y vale de pedido anulado" "$SALIDA/reparto-telefono-fino.txt" "Reparto y pedidos por teléfono, en verde"
+espera $PESCNU "Lo que se está escribiendo no se borra cuando llega un cambio de otro aparato (todas las pantallas)" "$SALIDA/escribir-con-nube.txt" "✅ escribir con la nube en marcha"
+espera $PRESCO "Restaurar una copia: vuelve lo borrado y lo roto, y no se toca lo posterior, el PIN ni la nube" "$SALIDA/restaurar-copia.txt" "✅ restaurar copia"
+espera $PWPF "Web pública: el pago falla o se cancela → se suelta la mesa y se puede reintentar" "$SALIDA/web-pago-fallido.txt" "ok, 0 fallos"
+espera $PMNML "Mi Negocio: mesas sin repetir, zonas que se juntan, reservas avisadas, logo ligero, Excel sin fórmulas y repartidor con dinero" "$SALIDA/mi-negocio-mesas-logo.txt" "✅ mi negocio: mesas, logo y descargas"
+espera $PVCOH "Ventas hoy, margen, camarero, cliente y Panel: la misma cifra, sin anulados ni propina" "$SALIDA/ventas-coherentes.txt" "Ventas coherentes: todos los casos pasaron"
+espera $PTPVU "TPV: añadir y quitar unidades (menús, pagado online, hora feliz, cupo, cocina y raciones)" "$SALIDA/tpv-unidades.txt" "todos los casos de unidades de la comanda pasaron"
+espera $PREMA "Remates de la auditoría: Panel compara lo comparable, formatos, recordatorios, Mi Negocio, comanda legible, contadores de dos aparatos y demo" "$SALIDA/remates-auditoria.txt" "todos los casos pasaron"
+espera $PROBO "Robot: 780 toques al azar en tres campañas (móvil, ordenador y tablet; es, ca y en; con datos y vacío) sin un solo error ni pantalla rota" "$SALIDA/robot.txt" "El robot no ha roto nada"
+espera $PCJMV "Caja: entradas y salidas de efectivo, que explican el cajón y entran en un cierre y solo en uno" "$SALIDA/caja-movimientos.txt" "Entradas y salidas de caja, en verde"
+espera $PFREN "Freno a los intentos de PIN: 5 fallos seguidos y espera de 30 s que se dobla (tope 5 min) en los nueve campos donde se teclea un PIN; por persona y aparato, aguanta recargar y cambios de hora, y nunca para el servicio" "$SALIDA/pin-freno.txt" "freno a los intentos de PIN"
+espera $PTABL "Tablas oficiales por año: 2026 y 2027 cada una con lo suyo (salario mínimo, cotizaciones, retenciones, módulos, difícil justificación, 130 al 19 %), el aviso nombra lo que falta, y las nóminas pasan solas al año nuevo sin mover los meses de antes" "$SALIDA/tablas-oficiales.txt" "las tablas oficiales van cada una con su año"
 espera $PTECL "Teclado del móvil abierto: la pantalla útil se queda en ~45 % y aun así se puede terminar (llegar al botón de guardar) cualquier formulario" "$SALIDA/teclado.txt" "con el teclado abierto se puede terminar cualquier formulario"
 espera $PVT360 "Todas las ventanas de la app (57, pulsando los botones de cada pantalla) a 360 px: nada cortado, palabras partidas, letra < 11 px, toque < 36 px (28 px en la comanda del TPV) ni campos < 16 px" "$SALIDA/ventanas-todas-360.txt" "ventanas sin hallazgos a 360px"
 espera $PVT1280 "Todas las ventanas de la app (59) a 1280 px, con los mismos criterios" "$SALIDA/ventanas-todas-1280.txt" "ventanas sin hallazgos a 1280px"

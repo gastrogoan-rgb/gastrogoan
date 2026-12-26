@@ -58,7 +58,7 @@
 - Historia contada por el dueño (23/12). Once paradas en `PAR`: frase grande `t`, apoyo `s`, año `a`, foto. **Todo el pasado en blanco y negro; el color solo vuelve al llegar a hoy**, con la misma foto del principio, y ahí los enlaces a los tres servicios. Una frase por pantalla.
 - Se avanza con rueda, dedo, flechas o «Siguiente». `ggParada(p)` enseña un instante (2.5 = entre la 2 y la 3).
 - Efectos copiados: telón curvo con paralaje y rótulo infinito (Exo Ape), pantalla partida que se cruza (Mersi), carrete de países (Omega), apagón del covid (`fun:1`).
-- **Por confirmar**: años 2015, 2017, 2018, 2022 y 2023 (deducidos, comentario `~`); si «Morro Fino» local fue en 2021; más especializaciones (solo dio pastelería y cocina de vanguardia: no inventar títulos).
+- Años e historia: **confirmados por el dueño el 26/12/2026** («la trayectoria es correcta»). No inventar títulos.
 - **Fotos de `v/` provisionales** (Pexels; al food truck se le borró el rótulo ajeno). Se cargan aparte, al entrar en Trayectoria. Hay que cambiarlas por las suyas: su food truck, su local, sus prácticas, sus países.
 
 ## Trayectoria: las once paradas, RECHAZADAS (24/12)
@@ -78,7 +78,7 @@
 - Todo lo mueve el scroll y cada efecto SIGNIFICA lo que cuenta: el año gira hacia atrás; un «Grado medio» se parte en dos; «Grado superior» sube en escalera; Aponiente y ABaC se cruzan en un muro; los números se descifran en «Máster»; lo aprendido cae y se coge y se lanza (matter.js 0.20, MIT, dentro del fichero).
 - `ggFo(0…10.3)` enseña un instante. Tramos en `FR`; ritmo en `FU` (también en el alto `.fo-largo` del CSS: cambiarlos a la vez).
 - La nota a mano va anclada para que la flecha no pise letras: lo comprueba el recorrido (`foreal.mjs`, borrador de sesión).
-- **Por confirmar**: años 2015/2017/2018 y el día exacto de 2012. Lo que cae son temas que ha nombrado él, NO títulos.
+- Años: confirmados (26/12). Lo que cae son temas que ha nombrado él, NO títulos.
 - **Siguiente (bloque 3)**: 2019 Morro Fino food truck → covid → local → gestión → Europa → hoy.
 
 ## NORMA DEL DUEÑO (24/12): copiar, no crear
@@ -93,7 +93,7 @@
 - Frase final APROBADA: «Antes cocinaba platos. Ahora cocino negocios.»
 - Europa sin fotos: banderas oficiales (flag-icons, MIT, en `banderas/`). Las frases de cada país y las de gestión están redactadas aquí a petición suya («pon cosas que me pongan en valor»): **pendientes de que las confirme**.
 - Lo que cae en «Y sin parar.» se endereza solo y no se escapa (`derecha`, `piDentro`).
-- Por confirmar: años 2015, 2017, 2018, 2021, 2022 y 2023, y el día exacto de 2012.
+- Años: confirmados por el dueño el 26/12/2026.
 
 ## Trayectoria · 2.ª vuelta (24/12): «es un 6 y necesito un 9»
 Crítica del dueño: monótono; necesita más diferencia de formato, diseño, interacción y efectos SIN perder la línea. Copiar de más webs. Sin prisa, con resultado. Sin ningún CTA en Trayectoria (irán en los negocios).
@@ -202,7 +202,7 @@ Cada paso va numerado (1, 2, 3… hasta hoy) y tiene su mundo:
 - **Contexto**: pantalla partida (cocina negra / sala blanca). La raya es el pase; cada texto está dos veces (`paN`, `paB`) y la raya decide cuál se ve. El camarero (`paA`) lleva y trae las frases. El blanco se encoge y ES el papel del tiquet.
 - **Show** (`pase.js`, WebGL propio, medidas en píxeles de pantalla): 9 paradas en una fila (`G.sc(k)`) y la cámara viaja (idea de 2025.oceanx.org). Papeles con perfil curvo de verdad (`paPapel`), acero con luz puesta por nosotros, fotos recortadas con su sombra (`paFoto`). Movimientos con fotogramas clave (`paKk`/`paKf`); `paCae` = llega volando y se posa.
 - **Textos y precios**: SOLO en `pase-textos.mjs`, en es · ca · en. El montaje se para si un idioma no tiene la misma forma o si una línea no cabe en su tiquet. En inglés se llama «The Pass».
-- ⚠️ **La garantía es una PROPUESTA** («Si al cerrar tus tres prioridades no están en marcha, sigo contigo sin cobrarte hasta que lo estén»): falta que el dueño la confirme. Precio 950 € + IVA con la app dentro (valorada en 300 €): también por confirmar.
+- **Garantía** (decidida por el dueño el 26/12): seguir tras los 30 días es GRATIS, solo si el cliente queda descontento de verdad y con condiciones. En la película, una frase y el enlace «mi garantía»; las condiciones enteras, en `/garantia-el-pase` (`legal/textos.json`) y en el acuerdo del Plan 360 (`js/core.js` y `admin-panel/plan360.html`, copias idénticas). Si cambia una, cambian las tres. Precio 950 € + IVA con la app dentro.
 - El método completo (32 piezas, prueba de presión, 3 prioridades) está en un documento PRIVADO del dueño, no aquí: el repositorio es público. El ajedrez es de Kosno; aquí se cuenta como restaurante.
 - **Fotos**: ChatGPT, del dueño. `fotos-herramientas/pase.py` quita la luz del acero, tapa sus manchas y calza los tres platos en el mismo círculo.
 - **Pruebas**: `pruebas/pase.mjs pc|m [idioma]` (toca piezas, sigue, botones, volver) y el inspector, que ya recorre 23 momentos de El Pase. `ggPa(u)` enseña un momento; `ggPaC` son las paradas.
@@ -233,7 +233,7 @@ Lo dictó él entero, con este orden, y pidió «cronología lógica, sin repeti
 - Atlas de giro: 6×6 posturas de 10°, 440 px. `paMoneda(contenedor, 's'|'d')`.
 - ⚠️ **La primera medida tiene que dar lo mismo que la segunda**: el texto de «qué es» salía enano solo la primera vez que se entraba (se medía con `right` puesto) y en las fotos de prueba no se veía, porque ahí ya se había medido dos veces. Mirar siempre también la película en marcha.
 - **Pruebas**: `inspector.mjs W H idioma '' pase` · `roto.mjs W H idioma pase 1/4` (a trozos: entera no cabe en un minuto en tamaños grandes) · `pase.mjs pc|m idioma`.
-- **Por confirmar con él**: las conexiones de las cartas, qué hay en «Biblioteca de plantillas» y «Recursos», y si la garantía es sin coste.
+- **Por confirmar con él**: las conexiones de las cartas (`P3J`) y qué hay en «Biblioteca de plantillas» y «Recursos».
 
 ### El Pase, 1.ª versión: nota del dueño, 5 (24/12, tarde)
 Es potente a la vista, pero **no se entiende paso a paso ni da ganas de comprar**. Lo que pidió para llegar al 9:
@@ -328,9 +328,11 @@ Unos dos minutos, en es/ca/en. La historia: **recibes una invitación, entiendes
 - **Páginas legales** (`legal/legal.mjs`, textos en `legal/textos.json`): nueve direcciones, las MISMAS que la web anterior, y `/gracias` (vuelta de Stripe). Enlace «legal» junto a los idiomas.
 - **Google y WhatsApp**: `SEO` y `cabeza(l)` en `build.mjs`; imagen de compartir `og/es|ca|en.jpg` (portada a 1200×630: si cambia la portada, rehacerla).
 - **Publicar**: `node build.mjs`, `node demo-web.mjs` y `node salida.mjs <carpeta vacía> vista|dominio`. `vista` va a gastrogoan-nueva.pages.dev con cada push a la rama, sin indexar. `dominio` lleva además `sitemap.xml`, `robots.txt` y `_redirects` (las direcciones de la web anterior abren su apartado).
-- ⚠️ **Al dominio, SOLO cuando el dueño diga que sí**: sustituir `deploy/web/public` por la salida `dominio` y fusionar en `main`. Antes, mirar qué más hay en `deploy/web/public` que se siga usando desde fuera.
+- ⚠️ **Al dominio, SOLO cuando el dueño diga que sí**, y **nunca fusionando la rama**: a `main` se sube solo con `tools/subir-a-main.sh "mensaje" ficheros…`, dando únicamente los de la web (la salida `dominio` puesta en `deploy/web/public`). Componer esa salida desde una copia limpia (`git archive HEAD | tar x -C <carpeta nueva>`): en `a/` se acumulan fotos viejas.
 - ⚠️ `.gitignore`: `/ca/` y `/en/` con barra delante. Sin ella se llevaba `img/app/ca` y la publicación falló tres veces sin que nada avisara: **tras cada push, comparar la huella de la web publicada con la local**.
 - Mirado en marcha: los seis apartados enteros, en ordenador o móvil y en los tres idiomas; corren sin errores publicados. Falta probarlo en un iPhone de verdad.
+- **Móvil tumbado** (menos de 480 px de alto, `.baj`): los tamaños de letra de móvil van siempre con `ph&&m`, nunca solo con `ph`; si no, salen gigantes o minúsculos. Los títulos del centro llevan su frase al lado (`.pa-g.dos`). Mirar 640×360 y 568×320, no solo 844×390.
+- **Pantallas de la app** (`img/app/`): sacadas otra vez el 26/12 de la app auditada (sello 26/12/2026 01:41). Los ocho menús de Le Petit Comité son reales (dicho por el dueño).
 
 ## Créditos que hay que citar
 

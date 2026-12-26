@@ -171,6 +171,21 @@ await caso('SIN CONEXIÓN: el aparato viejo trabaja desconectado mientras la nue
   const rec = await rest(NS_NEG, `gastrogoan/tenants/${tenant}/db/recipes`);
   assert.ok(JSON.stringify(rec).includes('Otro plato desconectado'), 'se perdió la receta hecha sin conexión');
 });
+// 25/12: los movimientos de caja son una lista que las versiones de antes no conocen. Si una tableta sin actualizar los borra al subir lo suyo, el cajón vuelve a «faltar».
+await caso('Salidas de caja apuntadas en la versión nueva: siguen ahí aunque la vieja trabaje con y sin conexión, y le llegan a otro aparato nuevo', async () => {
+  await tablet.page.evaluate(() => { DB.cashMoves.push({id: genId(DB.cashMoves), tipo: 'salida', importe: 42, motivo: 'Hielo', fecha: todayStr(), createdAt: new Date().toISOString(), cierreId: null}); saveDB(); });
+  await w(3000);
+  await viejo.page.evaluate(() => { DB.recipes.push({id: 503, name: 'Tercer plato', price: 9, ingredients: [], area: 'cocina', isBase: false}); saveDB(); });
+  await w(3000);
+  await viejo.page.evaluate(() => { try{ firebase.database().goOffline(); }catch(e){} DB.business.phone = '988888888'; saveDB(); });
+  await tablet.page.evaluate(() => { DB.cashMoves.push({id: genId(DB.cashMoves), tipo: 'entrada', importe: 100, motivo: 'Cambio', fecha: todayStr(), createdAt: new Date().toISOString(), cierreId: null}); saveDB(); });
+  await w(2500);
+  await viejo.page.evaluate(() => { try{ firebase.database().goOnline(); }catch(e){} });
+  await w(8000);
+  const nube = JSON.stringify(await rest(NS_NEG, `gastrogoan/tenants/${tenant}/db/cashMoves`)), aqui = await tablet.page.evaluate(() => DB.cashMoves.map(m => m.motivo));
+  assert.ok(/Hielo/.test(nube) && /Cambio/.test(nube), 'la versión vieja borró movimientos de caja de la nube: ' + nube);
+  assert.deepEqual(aqui, ['Hielo', 'Cambio']);
+});
 await caso('Sin errores de JavaScript en la versión nueva', async () => { assert.deepEqual(tablet.errs, []); });
 await browser.close();
 console.log(fallos ? `\n❌ ${fallos} fallos` : '\n✅ una versión vieja no pisa lo que añadió la nueva');
