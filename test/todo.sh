@@ -384,6 +384,7 @@ lanzar; node test/iconos.mjs > "$SALIDA/iconos.txt" 2>&1 & P87=$!
 lanzar; node test/sw-legal.mjs > "$SALIDA/sw-legal.txt" 2>&1 & P88=$!
 lanzar; node test/plan360.mjs > "$SALIDA/plan360.txt" 2>&1 & P89=$!
 lanzar; node test/precios.mjs > "$SALIDA/precios.txt" 2>&1 & P90=$!
+lanzar; node test/repuesto-reservas.mjs > "$SALIDA/repuesto-reservas.txt" 2>&1 & PREPR=$!
 lanzar; node test/pagos-worker.mjs > "$SALIDA/pagos-worker.txt" 2>&1 & P91=$!
 lanzar; node test/pagos-worker-cuenta-servicio.mjs > "$SALIDA/pagos-worker-cuenta-servicio.txt" 2>&1 & PWSA=$!
 lanzar; node test/empleado-cabecera.mjs > "$SALIDA/empleado-cabecera.txt" 2>&1 & PEMPCAB=$!
@@ -553,6 +554,7 @@ espera $P87 "Iconos recortados: ninguno de los que usa la app se ha quedado fuer
 espera $P88 "El service worker no secuestra el contrato ni la privacidad (los enlaces de Stripe)" "$SALIDA/sw-legal.txt" "respeta /legal/"
 espera $P89 "Plan 360: coach y negocio no se pisan, y lo vacío no rompe nada" "$SALIDA/plan360.txt" "casos pasaron"
 espera $P90 "Subidas de precio: historial, albarán, gasto real y aviso con impacto" "$SALIDA/precios.txt" "casos pasaron"
+espera $PREPR "Repuesto automático de la web de reservas: cuándo entra, cuándo no y qué avisa" "$SALIDA/repuesto-reservas.txt" "todos los casos pasaron"
 espera $P91 "Worker de pagos (Stripe): cuenta del negocio, cobro directo, aviso firmado, pagos a la plataforma" "$SALIDA/pagos-worker.txt" "casos pasaron"
 espera $PWSA "Worker de pagos con cuenta de servicio de Firebase: JWT firmado, token reutilizado, sin el secreto obsoleto, y el heredado sigue valiendo" "$SALIDA/pagos-worker-cuenta-servicio.txt" "los [0-9]+ casos pasaron"
 espera $PEMPCAB "Cabecera: el nombre del empleado se ve (recortado si es largo) en 320-430 px y escritorio, sin desbordes ni solapes, y no sale al propietario" "$SALIDA/empleado-cabecera.txt" "los [0-9]+ casos pasaron"
