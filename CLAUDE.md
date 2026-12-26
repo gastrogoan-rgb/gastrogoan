@@ -1967,3 +1967,5 @@ Plan y estado punto a punto en `reports/plan-sala-gestion-18-11.md`. Cada una sa
 **Permiso para publicidad.** Un cliente nuevo nace SIN `marketingConsent`; no se vuelve a premarcar. La web pública no lo pide.
 
 **Pruebas de esta vuelta** (en `todo.sh`): `tpv-unidades`, `tpv-juntar-dividir`, `compras-historico`, `cocina-unidades`, `alergenos-todas`, `reservas-clientes-fino`, `turnos-medianoche`, `fichajes-limpieza-fino`, `turnos-vacaciones-fino`, `reparto-telefono-fino`, `ventas-coherentes`, `escribir-con-nube`, `restaurar-copia`, `mi-negocio-mesas-logo`, `mi-negocio-zonas-codigos`, `web-pago-fallido`, `caja-movimientos`. Con emulador: `run-borrar-en-dos.sh`, `run-recuperar-borrado.sh`.
+
+- **Repuesto de la web de reservas** (`worker/repuesto-reservas-worker.js`, `docs/REPUESTO-RESERVAS.md`): solo cambia `proxied` del registro A, nunca borra ni crea registros. No volver al CNAME de Pages (error 522 si el dominio no está dado de alta). Prueba: `test/repuesto-reservas.mjs`.

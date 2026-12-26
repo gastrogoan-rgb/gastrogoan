@@ -1,5 +1,7 @@
 # Vigilante de la web de reservas
 
+> **26/12/2026: lo sustituye `docs/REPUESTO-RESERVAS.md`.** Este se queda solo para avisar.
+
 Qué hace: cada 5 minutos comprueba `reservas.gastrogoan.com`. Si el servidor de Hetzner (5.222.10.11) no responde tres veces seguidas, apunta el dominio a Cloudflare Pages. Cuando el servidor vuelve, lo devuelve.
 
 Límites: tarda entre 5 y 15 minutos en reaccionar. En días de partido Cloudflare está bloqueado por LaLiga, así que no sirve durante los partidos.

@@ -4,6 +4,27 @@
 Quién: **Yo** = Claude · **Juntos** = hacen falta tus cuentas · **Tú** = solo tú puedes. Marca `[x]` al terminar y ponle la fecha.
 Los demás pendientes antiguos siguen en `docs/PENDIENTES.md`, `docs/PENDIENTE.md` y `reports/`; este manda cuando haya duda.
 
+## ▶ EMPEZAR AQUÍ (26/12/2026). Manda sobre todo lo de abajo
+App publicada con sello **26/12/2026 01:41**. Auditoría terminada: no queda ningún fallo conocido que impida vender. Primeros clientes: enero de 2027.
+
+**Tú, antes del primer cliente**
+- [ ] Abogado: condiciones, privacidad, Plan 360, mantenimiento, RGPD y publicidad a clientes antiguos.
+- [ ] Firebase de la plataforma: pegar `reglas/propuesta-plataforma-completa.json` (pasos en `reglas/NOTAS.md`).
+- [ ] Instalar el repuesto de las reservas: `docs/REPUESTO-RESERVAS.md`.
+- [ ] Prueba real de recuperar el PIN por email; iPhone, iPad, impresora y cajón; enlace de compra de Stripe; devolver los 0,55 €.
+- [ ] Soporte (WhatsApp y horario), DNI en «Mis datos de coach», segunda persona con acceso.
+- [ ] Decir cómo acabó lo de Mikarma (GG-002: 4 de 15 empleados llegaron a la nube).
+- [ ] Comprobar que llegan a tu correo los avisos de fallo de GitHub Actions.
+
+**Juntos:** alta completa de un cliente de prueba · borrar la basura de la plataforma (unas 43.600 fichas públicas el 10/12) con la copia de la noche hecha.
+
+**Claude, después**
+- [ ] Llave por empleado (fase 2 de la puerta de acceso). **El dueño decidió el 26/12 dejarla PENDIENTE**: hacerla cuando el primer cliente lleve un mes bien y siempre antes de llegar a 10. Eliminar o desactivar a un empleado ya le impide entrar en la app; esto cubre a quien se la salte por fuera.
+- [ ] Tablas de 2027 que faltan (BOE, enero y febrero): `docs/TABLAS-OFICIALES.md`.
+- [ ] Repasar uno a uno los estados de `ingenieria/datos/estado.json`: hay arreglados que siguen «en validación» y hechos que figuran abiertos (GG-004, GG-007, GG-019, GG-046, GG-117…).
+
+**Ya funciona solo:** copia diaria cifrada de la plataforma con restauración probada (comprobado el 25/12) · vigilancia diaria de app, reservas, panel, web, pagos y copias (`vigilancia.yml`, ampliada y en verde el 26/12).
+
 ## AUDITORÍA COMPLETA 25/12/2026, primera vuelta
 
 Recorrida entera (acceso, selector, portada, Cocina, Sala, Gestión, página pública) y probada con varios aparatos y cortes de red de verdad. Lo que no se puede volver a romper está en `CLAUDE.md`, apartado «Auditoría completa (25/12)».
