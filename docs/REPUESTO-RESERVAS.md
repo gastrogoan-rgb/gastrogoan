@@ -8,6 +8,9 @@
 
 **Qué no hace.** No sirve durante un partido con Cloudflare bloqueado (para eso, el segundo servidor: `docs/SEGUNDO-SERVIDOR-FAILOVER.md`). Si Cloudflare y el servidor caen a la vez, no hay repuesto.
 
+## Primera avería real: 26/12/2026, 13:11
+El servidor dio 404 con la página vacía; el repuesto entró solo y las reservas siguieron. **Causa, reproducida con los commits reales:** `gg-actualizar.sh` guarda 3 versiones, pero `cp -a` les ponía a todas la misma fecha y borraba la que estaba en uso. Seguramente es también el 404 del 30/11 (GG-011). **Arreglado** en `servidor/fase1/` (prueba en `test/failover-dns.mjs`), pero el servidor en marcha sigue con el guion viejo: hasta recrearlo, a `main` se sube con `tools/subir-a-main.sh`.
+
 ## Por qué sustituye al vigilante de GitHub
 - GitHub debía lanzarlo cada 5 minutos y lo lanza cada 2 a 10 horas (visto en sus ejecuciones del 19 al 26/12).
 - Cambia el dominio a un CNAME de Pages. Cloudflare documenta que eso da **error 522** si el dominio no está dado de alta en el proyecto de Pages. No se ha comprobado si lo está.
@@ -32,4 +35,4 @@ Cloudflare → DNS → registro `reservas` → encender la nube naranja. Esperar
 - **Pausarlo:** variable `PAUSA` = `si`. **Quitarlo:** apagar la nube, borrar la ruta y el Cron.
 
 ## Sin comprobar todavía
-El salto automático con el servidor caído de verdad (la nube se encendió a mano). La vuelta depende de que `https://5-222-10-11.sslip.io/` siga respondiendo; si no, avisa y se vuelve a mano.
+La vuelta depende de que `https://5-222-10-11.sslip.io/` siga respondiendo; si no, avisa y se vuelve a mano.

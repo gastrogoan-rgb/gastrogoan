@@ -635,12 +635,12 @@
     "servidor/fase1/Caddyfile"
    ],
    "evidencia": "Prueba del dueño (30/11)",
-   "causa": "Por investigar.",
+   "causa": "gg-actualizar.sh borraba la versión en uso: cp -a dejaba todas las carpetas con la misma fecha. Reproducido el 26/12 con los commits reales.",
    "riesgo": "Clientes del restaurante sin web de reservas.",
    "solucionPrevista": "",
-   "solucionAplicada": "",
+   "solucionAplicada": "Guion corregido en servidor/fase1 y repuesto automático. El servidor en marcha sigue con el guion viejo hasta recrearlo; mientras, tools/subir-a-main.sh.",
    "pruebas": "Vigilante de GitHub Actions activo.",
-   "estado": "EN ANÁLISIS"
+   "estado": "EN VALIDACIÓN"
   },
   {
    "id": "GG-012",
