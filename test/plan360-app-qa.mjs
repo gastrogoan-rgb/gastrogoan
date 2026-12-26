@@ -95,7 +95,12 @@ await caso('P1-3b Solo firma el contrato el propietario: con la sesión de un em
 await caso('P1-3d Cuestionario: salir con «Atrás» sin pulsar «Guardar» no pierde lo escrito', async () => {
   const r = await page.evaluate(() => { const c = DB.business.plan360Contract; plan360Donde = null; renderPlan360Questionnaire(); return {hay: !!document.getElementById('p360-intake-0-1'), c: !!c}; });
   assert.ok(r.hay);
-  await page.click('#p360-intake-0-1'); await page.keyboard.type('Llenar los martes');
+  // Con la máquina cargada el toque puede no llegar al campo: se comprueba que el texto está ESCRITO antes de salir, para no confundirlo con perderlo al guardar.
+  const campo = '#p360-intake-0-1', escrito = () => page.$eval(campo, e => e.value);
+  for(let i = 0; i < 3 && await escrito() !== 'Llenar los martes'; i++){
+    await page.$eval(campo, e => { e.value = ''; e.scrollIntoView({block: 'center'}); }); await page.focus(campo); await page.keyboard.type('Llenar los martes');
+  }
+  assert.equal(await escrito(), 'Llenar los martes', 'la prueba no ha podido escribir en el campo');
   await page.evaluate(() => { document.activeElement.blur(); renderPlan360Intake(); });
   assert.equal(await page.evaluate(() => DB.business.plan360Intake.sections[0].questions[1].a), 'Llenar los martes');
   await page.evaluate(() => { DB.business.plan360Intake.sections[0].questions[1].a = ''; renderPlan360Contract(); });

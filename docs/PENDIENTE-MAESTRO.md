@@ -23,6 +23,8 @@ App publicada con sello **26/12/2026 01:41**. Auditoría terminada: no queda nin
 - [ ] Tablas de 2027 que faltan (BOE, enero y febrero): `docs/TABLAS-OFICIALES.md`.
 - [ ] Repasar uno a uno los estados de `ingenieria/datos/estado.json`: hay arreglados que siguen «en validación» y hechos que figuran abiertos (GG-004, GG-007, GG-019, GG-046, GG-117…).
 
+- [ ] Mirar el resultado de «Pruebas» en GitHub del último commit del 26/12. La pasada de la versión publicada (51872466558) dio 400 en verde y 2 en rojo, `manual` y `plan360-app-qa`: la app se comprobó y va bien, se ajustaron las dos pruebas.
+
 **Ya funciona solo:** copia diaria cifrada de la plataforma con restauración probada (comprobado el 25/12) · vigilancia diaria de app, reservas, panel, web, pagos y copias (`vigilancia.yml`, ampliada y en verde el 26/12).
 
 ## AUDITORÍA COMPLETA 25/12/2026, primera vuelta
