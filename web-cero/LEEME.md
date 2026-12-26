@@ -344,6 +344,11 @@ Unos dos minutos, en es/ca/en. La historia: **recibes una invitación, entiendes
 - Los nombres apagados de la lista de la App van al 76 % (al 50 % no se leían) y «La garantía de Marcos» empieza debajo de «Volver».
 - Mirar notas y pausas desde la consola: `ggYoN(momento, n.º)`, `ggTr(etapa, 0-1)`.
 
+## Punto 6 del dueño (26/12): la tercera frase, con su foto
+- Frase nueva (su idea, redactada): «No creo en hacer las cosas porque siempre se han hecho de la misma forma. Creo en preguntar, probar, equivocarme y volver a construir **hasta llegar al resultado que buscamos.**» En verde va el resultado, no los verbos.
+- **Foto del dueño, él con un cliente** (`img/bn-cliente.webp`, la prepara `fotos-herramientas/cliente.py`: solo luz y recorte). Corte de cine (`YT.cli`, `#yoJ`): la foto nueva nace con su cara donde estaba la del retrato, y la cámara se aparta hasta descubrir con quién habla.
+- La nota «no salgo en la tele» entra con la segunda frase y se va antes del corte: en la foto nueva hay dos personas y señalaría mal.
+
 ## Créditos que hay que citar
 
 - `caras/burger.webp` (la hamburguesa que se monta sola): **Noto Emoji animado de Google, licencia CC BY 4.0**, recortada a hoja de fotogramas. Al publicar la web en el dominio, poner la cita en el aviso legal.

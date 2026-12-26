@@ -6,7 +6,7 @@ const YO={t:[['¿Quién','*soy?'],['Soy','*Marcos.']],
  notas:['marciano,|según mi libro','el del|delantal','no salgo|en la tele'],
  p:['Me apasionan la gastronomía, los negocios y *todo lo que pasa detrás* de ellos.',
     'Un negocio es mucho más que una buena carta: son *personas, números y decisiones* en equilibrio.',
-    'No creo en hacer las cosas porque siempre se han hecho así. Creo en *preguntar, probar, equivocarme y volver a construir.*']};
+    'No creo en hacer las cosas porque siempre se han hecho de la misma forma. Creo en preguntar, probar, equivocarme y volver a construir *hasta llegar al resultado que buscamos.*']};
 /* móvil de pie; tumbado usa el diseño ancho, y si es bajo (menos de 480) se aprieta */
 const esMo=()=>W<700&&H>W*.8,esBajo=()=>!esMo()&&H<480,/* de pie, también la tableta: el texto va debajo de él */dePie=()=>esMo()||W<H;
 const yo=$('yo'),yoT=[$('yoT'),$('yoT2')],yoN=$('yoN'),yoX=$('yoX'),yoE=$('yoE'),yoL1=yo.firstElementChild;
@@ -20,10 +20,10 @@ const yoQ=yoT.map(e=>[...e.querySelectorAll('.q')]),yoP=[...yoX.children].map(p=
 const azar=i=>(Math.sin(i*127.1+3.7)*43758.5453%1+1)%1;
 const sua=x=>{x=lim(x);return x*x*(3-2*x)};
 let yoV=0,yoS=0,yoF=1,yoNi=0,yoNt=0,yoRx=-9e3,yoRy=0,yoG={};
-/* «entra»: la cámara cruza la letra y sale ya en la foto buena, él a la derecha y el texto a la izquierda (26/12, pedido del dueño); antes salía centrada y luego se apartaba */const YT={cambia:[.05,.17],barre:[.20,.33],entra:[.35,.53],abre:[.35,.53],p:[[.57,.70],[.71,.84],[.85,1.2]]};
+/* «entra»: la cámara cruza la letra y sale ya en la foto buena, él a la derecha y el texto a la izquierda (26/12, pedido del dueño); antes salía centrada y luego se apartaba */const YT={cambia:[.05,.17],barre:[.20,.33],entra:[.35,.53],abre:[.35,.53],p:[[.57,.70],[.71,.84],[.875,1.18]],/* de su retrato a él con un cliente */cli:[.835,.895]};
 /* el retrato en blanco y negro (ya revelado en su archivo: aquí no se calcula nada) */
-const yoC=$('yoC'),yoD=$('yoD'),yc=yoC.getContext('2d'),BNM='{{BN_MARCOS}}';let yoB=null,yoBp=0,yoA=0;
-const yoRevela=()=>{if(yoBp)return;yoBp=1;const i=new Image();i.src=BNM;(i.decode?i.decode():new Promise((a,b)=>{i.onload=a;i.onerror=b})).then(()=>yoB=i).catch(()=>{yoBp=0})};setTimeout(yoRevela,3500);
+const yoC=$('yoC'),yoD=$('yoD'),yc=yoC.getContext('2d'),BNM='{{BN_MARCOS}}',yoJ=$('yoJ'),yoJi=yoJ.querySelector('img');let yoB=null,yoBp=0,yoA=0;
+const yoRevela=()=>{if(yoBp)return;yoBp=1;const i=new Image();i.src=BNM;(i.decode?i.decode():new Promise((a,b)=>{i.onload=a;i.onerror=b})).then(()=>yoB=i).catch(()=>{yoBp=0});yoJi.src='{{BN_CLIENTE}}'};setTimeout(yoRevela,3500);
 /* el encuadre final es el mismo de la etapa 12 (encuadra) */
 const yoFin=()=>[mix(.725,.5,lim((W/H-.6)/.75)),.40],borde=(c,l,t)=>lim(c,l/t/2,1-l/t/2)*t-l/2;
 /* mientras la letra crece la cara no se mueve de dentro de ella; cuando ya cabe, la cámara se aparta y enseña la cocina */
@@ -46,19 +46,24 @@ function yoMedir(){const m=esMo(),pad=M.pad,ba=esBajo();yo.style.setProperty('--
  /* las frases, en lo negro de la foto: a su lado en ancho, debajo en el móvil */
  const a=dePie(),ch=a?Math.min(W-2*pad,640):Math.min(W*.46,820);let f=a?lim(W*.062,20,40):lim(Math.max(W*.033,H*.032),19,62);yoX.style.width=ch+'px';yoX.style.left=pad+'px';yoG.pie=a?pad+74:0;
  for(let i=0;i<14;i++){yoX.style.fontSize=f+'px';if(Math.max(...[...yoX.children].map(p=>p.offsetHeight))<(a?H*.36:H-(ba?70:H*.26)))break;f*=.94}
- yoN.style.fontSize=(m?25:lim(W*.0205,24,40))+'px';foMedir()}
+ yoN.style.fontSize=(m?25:lim(W*.0205,24,40))+'px';
+ /* él con el cliente: en ancho, a la derecha; de pie, arriba, con las manos y los papeles por encima del texto */
+ const jw=a?W*1.02:Math.max(W*.52,H*.68),jh=jw*1248/816,j=yoJ.firstElementChild,jx=a?-W*.01:W-jw,jt=a?-lim((jh*.73-(H-yoG.pie-yoX.children[2].offsetHeight-14))/(jh*.18))*jh*.18:H*(ba?.31:.33)-jh*.315;j.style.cssText=`left:${jx}px;width:${jw}px;--x:${(a?0:jw*.30)}px`;yoJi.style.cssText=`top:${jt}px;height:${jh}px`;yoG.j=[jw*.352,jt+jh*.315,jx];foMedir()}
 
 function yoPinta(){const v=yoV,s=yoF,G=yoG,m=esMo(),q=yoS,cam=(q-YT.cambia[0])/(YT.cambia[1]-YT.cambia[0]),foto=yoLienzo(q,s),fuera=foto?1:0,sinF=foto?0:sua((q-YT.entra[0])/.08);
  yoT.forEach((h,n)=>{h.style.transform=`translate(${(W-G.an[n])/2}px,${G.yc}px)`;h.style.opacity=s*(1-sinF);h.style.visibility=!fuera&&(n?cam>0:cam<1)?'visible':'hidden';const L=yoQ[n];L.forEach((l,i)=>{const r=i/L.length*.5,c=n?sua((cam-.28-r*.75)/.35):1-sua((cam-r*.75)/.35),t=Math.min(n?1:E(tramo(v,.05+i*.035,.8)),c),mv=yoM[n][i],k=1-sua((q-.17)/.03);l.style.opacity=t;l.style.transform=`translate(${(mv[0]*k).toFixed(3)}em,${(mv[1]*k+(1-t)*(n||v<1.4?.42:-.42)).toFixed(3)}em)`;l.style.filter=t>.995?'':`blur(${((1-t)*.09).toFixed(3)}em)`})});
- yoP.forEach((P,i)=>{const [d,h]=YT.p[i],n=P.length,a=(q-d)/(h-d),p=yoX.children[i],sal=sua((a-.88)/.12);p.style.visibility=a>0&&a<1?'visible':'hidden';if(a<=0||a>=1)return;p.style.top=dePie()?H-G.pie-p.offsetHeight+'px':(H-p.offsetHeight)/2+'px';p.style.opacity=(1-sal)*s;const dur=i===2?.42:.50;P.forEach((w,j)=>{const u=lim((a/dur*(n+5)-j)/5);w.style.opacity=u;w.style.transform=u>=1?'':`translateY(${(1-u)*.40}em)`})});
+ yoP.forEach((P,i)=>{const [d,h]=YT.p[i],n=P.length,a=(q-d)/(h-d),p=yoX.children[i],sal=sua((a-.88)/.12);p.style.visibility=a>0&&a<1?'visible':'hidden';if(a<=0||a>=1)return;p.style.top=dePie()?H-G.pie-p.offsetHeight+'px':(H-p.offsetHeight)/2+'px';p.style.opacity=(1-sal)*s;const dur=i===2?.395:.50;P.forEach((w,j)=>{const u=lim((a/dur*(n+5)-j)/5);w.style.opacity=u;w.style.transform=u>=1?'':`translateY(${(1-u)*.40}em)`})});
  /* la nota: primero junto al nombre; después le señala a él, en el mismo sitio donde al final pondrá «sí, el mismo» */
- const el=q>YT.abre[1]-.012,nw=yoN.offsetWidth,nh=yoN.offsetHeight;yoN.classList.toggle('izq',el);yoN.classList.toggle('ft',el);if(el){yoN.style.transform=`translate(${dePie()?M.pad+6:Math.min(W*.555,W*.655-nw)}px,${dePie()?H*.085:H*.10}px) rotate(-5deg)`}else{const fz=parseFloat(yoN.style.fontSize),an=G.an[0],nx=m?W-M.pad-nw-2:Math.min((W+an)/2+fz*.6,W-M.pad-nw-fz*.5);yoN.style.transform=`translate(${nx}px,${Math.max(G.yc-nh*(m?1.98:1.75),m?44:18)}px) rotate(${m?4:9}deg)`}yoN.style.visibility=!el&&q>YT.cambia[0]+.02?'hidden':'';
+ const el=q>YT.abre[1]-.012,nw=yoN.offsetWidth,nh=yoN.offsetHeight;yoN.classList.toggle('izq',el);yoN.classList.toggle('ft',el);if(el){yoN.style.transform=`translate(${dePie()?M.pad+6:Math.min(W*.555,W*.655-nw)}px,${dePie()?H*.085:H*.10}px) rotate(-5deg)`}else{const fz=parseFloat(yoN.style.fontSize),an=G.an[0],nx=m?W-M.pad-nw-2:Math.min((W+an)/2+fz*.6,W-M.pad-nw-fz*.5);yoN.style.transform=`translate(${nx}px,${Math.max(G.yc-nh*(m?1.98:1.75),m?44:18)}px) rotate(${m?4:9}deg)`}
+ /* el corte: la cámara está sobre su cara y se aparta hasta descubrir con quién habla */
+ const w=yoJi.naturalWidth?lim((q-YT.cli[0])/(YT.cli[1]-YT.cli[0])):0;yoJ.style.visibility=w>0?'visible':'hidden';if(w>0){const z=sua(w),J=G.j,k=(1+.30*(1-z))*(1+(quieto?0:.028*Math.exp(-yoAj/6)));yoJ.style.opacity=sua(w/.6);yoJi.style.transformOrigin=`${J[0]}px ${J[1]-parseFloat(yoJi.style.top)}px`;yoJi.style.transform=`translate(${((G.c[0]-J[2]-J[0])*(1-z)).toFixed(1)}px,${((G.c[1]-J[1])*(1-z)).toFixed(1)}px) scale(${k.toFixed(4)})`}
+ yoN.style.visibility=!el&&q>YT.cambia[0]+.02||w>.3?'hidden':'';if(w>0)yoN.style.opacity=lim(1-w/.3)*s;
  yoE.style.opacity=E(tramo(v,1.5,.8))*(1-lim(q/.04))*s}
 
 /* la nota: se teclea, dibuja la flecha, espera, se va y llega otra */
 const tecla=(b,t,k)=>{const h=t.split('|').map(z=>{const c=Math.max(0,Math.min(z.length,k));k-=z.length+1;return `<span><b>${z.slice(0,c)}</b><i>${z.slice(c)}</i></span>`}).join('');if(b._t!==h){b.innerHTML=h;b._t=h}};
 const flecha=(n,f)=>n.querySelectorAll('path').forEach((p,i)=>p.style.strokeDashoffset=1-lim(f*1.5-i*.9));
-function yoNota(dt){const f=yoS>YT.abre[1]-.012?1:0;if(f!==yoNf){yoNf=f;yoNi=f;yoNt=f?-.3:0}yoNt+=dt;const t=YO.notas[f?yoNi:0],fin=t.length*.052;tecla(yoN.firstChild,t,Math.floor(yoNt/.052));const sale=f&&yoNi<YO.notas.length-1?lim((yoNt-fin-3.4)/.4):0;flecha(yoN,E(lim((yoNt-fin-.05)/.45)));yoN.style.opacity=(1-sale)*yoF;if(sale>=1&&!quieto){yoNt=-.35;yoNi++}}let yoNf=0;
+function yoNota(dt){const f=yoS>YT.abre[1]-.012?1:0;if(f!==yoNf){yoNf=f;yoNi=f;yoNt=f?-.3:0}yoNt+=dt;const t=YO.notas[f?yoNi:0],fin=t.length*.052;/* cada nota con su frase: la segunda entra con «un negocio es mucho más» */tecla(yoN.firstChild,t,Math.floor(yoNt/.052));const sale=f&&yoNi<YO.notas.length-1?yoS>YT.p[0][1]-.012?yoNs=lim(yoNs+dt/.3):yoNs=0:yoNs=0;if(f&&yoNi>1&&yoS<YT.p[0][1]-.02){yoNi=1;yoNt=fin+.6}flecha(yoN,E(lim((yoNt-fin-.05)/.45)));yoN.style.opacity=(1-sale)*yoF;if(sale>=1){yoNt=-.15;yoNi++;yoNs=0}}let yoNf=0,yoNs=0,yoAj=0;
 
 /* el cursor redondo de cuberto.com: crece sobre las letras y las invierte */
 const cu=$('cu');let cx=-99,cy=0,cs=0,cq=0;yo.addEventListener('pointerover',e=>{if(e.pointerType==='mouse')cq=e.target.closest('.q,.vl,.fm p,.pe,#foH')?1:e.target.closest('.pi,.fi,.cr,.pb')?.55:0});
@@ -71,7 +76,7 @@ function yoPaso(dt){if(sec!==0||C<R.fin)return false;
  const [a,b]=yoLee(),k=quieto?1:1-Math.exp(-dt*9);yoS+=(a-yoS)*k;foU+=(b-foU)*k;if(Math.abs(a-yoS)<.0004)yoS=a;if(Math.abs(b-foU)<.0008)foU=b;
  if(b<0){/* las letras se apartan un poco del ratón */
   if(!quieto)yoQ.forEach((L,n)=>{if(yoT[n].style.visibility==='hidden')return;const f=yoG.g;L.forEach((l,i)=>{const r=l.getBoundingClientRect(),dx=r.left+r.width/2-yoRx,dy=r.top+r.height/2-yoRy,d=Math.hypot(dx,dy)/f,p=Math.max(0,1-d/1.15)**2*.17,o=yoM[n][i];o[0]+=((d?dx/f/d:0)*p-o[0])*Math.min(1,dt*8);o[1]+=((d?dy/f/d:0)*p-o[1])*Math.min(1,dt*8)})});
-  yoA=yoS>=YT.abre[1]-.002?yoA+dt:0;yoNota(dt);yoPinta();$('volver').style.color=''}
+  yoA=yoS>=YT.abre[1]-.002?yoA+dt:0;yoAj=yoS>YT.cli[0]?yoAj+dt:0;yoNota(dt);yoPinta();$('volver').style.color=''}
  {const e=lim(1+foU*FU),f=yoL1.firstElementChild;/* la presentación se hunde mientras la cuenta atrás le pasa por encima */f.style.transform=e?`translateY(${(e*H*.55).toFixed(1)}px) scale(${(1-e*.18).toFixed(4)})`:'';f.style.opacity=1-e*.9}
  if(b>-1/FU-.1)foPinta(foU,dt);return true}
 yo.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){yoRx=e.clientX;yoRy=e.clientY}});yo.addEventListener('pointerleave',()=>{yoRx=-9e3});
