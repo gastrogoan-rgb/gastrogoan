@@ -337,6 +337,13 @@ Unos dos minutos, en es/ca/en. La historia: **recibes una invitación, entiendes
 - **Móvil tumbado** (menos de 480 px de alto, `.baj`): los tamaños de letra de móvil van siempre con `ph&&m`, nunca solo con `ph`; si no, salen gigantes o minúsculos. Los títulos del centro llevan su frase al lado (`.pa-g.dos`). Mirar 640×360 y 568×320, no solo 844×390.
 - **Pantallas de la app** (`img/app/`): sacadas otra vez el 26/12 de la app auditada (sello 26/12/2026 01:41). Los ocho menús de Le Petit Comité son reales (dicho por el dueño).
 
+## Punto 5 del dueño (26/12): entrada en «Marcos», notas y reproductor
+- **La cámara entra directa en la foto final** (él a la derecha, texto a la izquierda; en móvil, texto debajo): nunca pasa por la foto centrada (`yoLetras`/`yoLienzo` en `quien.js`).
+- **NORMA de las notas a mano: nunca letra blanca sobre una foto.** Sobre foto, la nota lleva la clase `ft` (rotulador menta de la casa y letra negra); sobre fondo liso, sin ella. Una nota nueva sobre una foto nace con `ft`. La flecha no llega a la cara ni pisa el texto.
+- **Reproductor**: adelante y atrás mueven 2 segundos (`PE_S`); si esos 2 caen en una pausa de lectura, sigue hasta que algo se mueve (un toque sin efecto parece un botón roto). Mantener pulsado sigue avanzando. Las flechas del teclado hacen lo mismo.
+- Los nombres apagados de la lista de la App van al 76 % (al 50 % no se leían) y «La garantía de Marcos» empieza debajo de «Volver».
+- Mirar notas y pausas desde la consola: `ggYoN(momento, n.º)`, `ggTr(etapa, 0-1)`.
+
 ## Créditos que hay que citar
 
 - `caras/burger.webp` (la hamburguesa que se monta sola): **Noto Emoji animado de Google, licencia CC BY 4.0**, recortada a hoja de fotogramas. Al publicar la web en el dominio, poner la cita en el aviso legal.

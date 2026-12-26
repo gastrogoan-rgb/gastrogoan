@@ -13,7 +13,7 @@ const p1Th=PA_C.ti.split(' ').map(w=>w[0]==='*'?`<span><b>${w.replace(/\*|\./g,'
 const p1V=p1El(p1Pg,'cara p1v',`<div class="pa-t gr" aria-hidden="true">${p1Th}</div>`),p1S=p1El(p1Pg,'cara',`<div class="pa-t gr">${p1Th}</div><div class="p1x ce"></div><div class="p1o"><img alt=""></div>`);paN.before(p1V,p1S);
 const [p1T,p1Su,p1O]=p1S.children,p1Im=p1O.firstChild,p1Pt=p1T.querySelector('.pto');
 /* qué es */
-const p1Yo=document.createElement('img');p1Yo.className='p1yo';p1Yo.alt='Marcos';paN.append(p1Yo);const p1T2=p1El(paN,'pa-t p1t2',p1Th),p1A=p1El(paN,'p1x p1def'),p1Ny=p1El(paN,'nota p1ny',`<div></div>${paNo.querySelector('svg').outerHTML}`);
+const p1Yo=document.createElement('img');p1Yo.className='p1yo';p1Yo.alt='Marcos';paN.append(p1Yo);const p1T2=p1El(paN,'pa-t p1t2',p1Th),p1A=p1El(paN,'p1x p1def'),p1Ny=p1El(paN,'nota ft p1ny',`<div></div>${paNo.querySelector('svg').outerHTML}`);
 /* es para ti si… */
 const paPq=[paUno(paN,'ce',paH(PA_C.pq))];
 const p1H=['#b3e2bf','#fff','#4a6352'].map((c,i)=>{const e=p1El(p1Pg,'p1h',`<div style="background:${c}"></div>`);if(i===2)e.classList.add('os');return e});paB.before(...p1H);
@@ -41,7 +41,7 @@ function p1Medir(G){const {m,ph,pie}=G,tb=m&&!ph,an=W-2*M.pad,alt=H-pie,po=(e,x,
   const y0=M.pad+(ph?34:G.baj?16:Math.max(30,H*.04)),y1=m?H-fw*.93:alt-(G.baj?0:8),an2=m?an:Math.min(W*.56,W-w*.70-xi);/* el nombre y la definición crecen juntos hasta llenar su hueco */const T=p1T2.querySelectorAll('span');for(const e of T)e.style.display='inline-block';/* antes de medir: con «right» puesto, mide la pantalla entera y la letra sale enana la primera vez */p1T2.style.right='auto';let f=m?W*.080:Math.min(W*.046,H*.085);for(let i=0;i<34;i++){p1T2.style.fontSize=f*2.05+'px';paArma(p1A,PA_C.a,an2,1e5,f,f);if(p1T2.offsetHeight+f*.30+p1A.offsetHeight<=y1-y0&&p1A._l.every(l=>l.offsetWidth<=an2+1)&&p1T2.scrollWidth<=an2+f)break;f*=.965}
   const h=p1T2.offsetHeight+f*.30+p1A.offsetHeight,y=y0+Math.max(0,(y1-y0-h)*(m?.30:.48));po(p1T2,xi,y);po(p1A,xi,y+p1T2.offsetHeight+f*.30);
   /* de dónde viene: del título grande */const a=p1T.querySelector('b').getBoundingClientRect(),b=p1T2.querySelector('b').getBoundingClientRect(),s=a.height/b.height;G.t2={s,dx:a.left-b.left,dy:a.top-b.top,ox:b.left-p1T2.getBoundingClientRect().left,oy:b.top-p1T2.getBoundingClientRect().top,una:!m};
-  {const f2=ph&&m?lim(W*.056,17,29):m?W*.044:lim(W*.025,G.baj?14:18,50);p1Ny.style.fontSize=f2+'px';tecla(p1Ny.firstChild,PA_C.yo,99);p1Ny.style.left=(m?W*.05:Math.max(G.yo.x+w*.015,xi+Math.max(...p1A._l.map(l=>l.offsetWidth))+w*.015))+'px';p1Ny.style.top=(m?H-fw*.70:H-fw*.80)+'px'}}
+  {const f2=ph&&m?lim(W*.056,17,29):m?W*.044:lim(W*.025,G.baj?14:18,50);p1Ny.style.fontSize=f2+'px';tecla(p1Ny.firstChild,PA_C.yo,99);p1Ny.style.left=(m?W*.05+f2*.2:Math.max(G.yo.x+w*.015,xi+Math.max(...p1A._l.map(l=>l.offsetWidth))+w*.015+f2*.34))+'px';p1Ny.style.top=(m?H-fw*.70:H-fw*.80)+'px'}}
  /* medidas de la letra negrita: dónde está la línea base */
  const cx=document.createElement('canvas').getContext('2d',{willReadFrequently:true}),fam=getComputedStyle(p1T).fontFamily;cx.font=`700 100px ${fam}`;const mt=cx.measureText('x'),as=mt.fontBoundingBoxAscent/100,de=mt.fontBoundingBoxDescent/100,ba=(f,lh)=>f*((lh-as-de)/2+as),an100=e=>{e.style.fontSize='100px';return e.scrollWidth/100};
  /* las cuatro hojas: asoma el canto de la anterior */
