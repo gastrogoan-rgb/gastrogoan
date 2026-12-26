@@ -32,7 +32,7 @@ const meSuelta=()=>{meQ=null};
 /* reparte un párrafo en líneas, lo más grande que quepa en an×al */
 function meArma(p,t,an,al,f,min){const w=mePal(t);p.style.width=an+'px';p.innerHTML=w.join(' ');for(let i=0;i<40;i++){p.style.fontSize=f+'px';if((p.offsetHeight<=al&&p.scrollWidth<=an+1)||f<=min)break;f*=.96}
  const s=p.querySelectorAll(':scope>span'),L=[];s.forEach((e,i)=>{if(!i||e.offsetTop>s[i-1].offsetTop+f*.4)L.push([]);L[L.length-1].push(w[i])});p.innerHTML=L.map(l=>`<span class="ml"><span>${l.join(' ').replace('<br>','')}</span></span>`).join('');p._l=[...p.querySelectorAll('.ml>span')];p._e=-1;return f}
-function meMedir(){const ph=W<700,al=W<H*1.05,o=me.getBoundingClientRect();me.style.setProperty('--alto',H+'px');meL.style.height=H*(1+MT*MU)+'px';const G=meG={ph,al,q:[],b:[]};
+function meMedir(){const al=W<H*1.05,ph=al&&W<700,o=me.getBoundingClientRect();me.style.setProperty('--alto',H+'px');meL.style.height=H*(1+MT*MU)+'px';const G=meG={ph,al,q:[],b:[]};
  /* 1 · las cuatro frases, del mismo cuerpo, centradas */
  const an=W-2*M.pad-(ph?0:W*.10);let f=ph?W*.115:lim(W*.064,40,128);for(let v=0;v<2;v++)for(let i=0;i<4;i++)f=Math.min(f,meArma(meQ8[i],ME_T[i][0],an,H*(H<440?.38:ph?.54:.52),f,20));G.f=f;
  const fd=ph?lim(W*.047,16,20):lim(W*.0215,19,38);meSp.style.fontSize=fd+'px';G.ph0=fd*2.35;

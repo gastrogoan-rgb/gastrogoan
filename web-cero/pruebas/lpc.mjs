@@ -44,7 +44,7 @@ di('la película no se mueve al elegir',await ev(()=>getComputedStyle(document.q
 di('cambiada: '+await env());
 di('en la tarjeta: '+await ev(()=>[...document.querySelectorAll('.lp-re .lp-pl')].map(e=>e.textContent).join(' · ')));
 for(const s of ['.lp-env','.lp-la7','.lp-pi7 a','.lp-re:nth-child(4) .lp-fle.de']){const r=await ve(s);di(s+' '+(r||'se pulsa'),!r)}
-await p.screenshot({path:`sal/lpc_${mo}_${L}.png`});
+await p.screenshot({path:new URL('./sal/',import.meta.url).pathname+`lpc_${mo}_${L}.png`});
 await pulsa(await p.$('#volver'));await fin();di('vuelve a la portada y se esconde',await ev(()=>document.getElementById('lp').hidden));
 await z(400);await entra();
 /* tocar el sobre lo abre sin esperar */

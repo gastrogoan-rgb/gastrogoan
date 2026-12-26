@@ -1,4 +1,7 @@
 index.html
+*.html
+!index.src.html
+sitemap.xml
 a/
 ca/
 en/

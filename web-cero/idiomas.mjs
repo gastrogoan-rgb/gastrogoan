@@ -5,7 +5,6 @@ export const IDIOMAS=['es','ca','en'];
 export const T=[
 // ── portada
 ["<html lang=\"es\">","<html lang=\"ca\">","<html lang=\"en\">"],
-["content=\"Asesoría, app y catering gastronómico.\"","content=\"Assessoria, app i càtering gastronòmic.\"","content=\"Restaurant consulting, app and catering.\""],
 ["SERV=['asesoría','app','le petit comité']","SERV=['assessoria','app','le petit comité']","SERV=['consulting','app','le petit comité']"],
 ["SEC=['Trayectoria','Mentalidad','El libro','Asesoría','App','Le Petit Comité']","SEC=['Trajectòria','Mentalitat','El llibre','Assessoria','App','Le Petit Comité']","SEC=['My story','Mindset','The book','Consulting','App','Le Petit Comité']"],
 ["<em>Sobre mí</em>","<em>Sobre mi</em>","<em>About me</em>"],
