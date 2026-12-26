@@ -1024,7 +1024,7 @@ function cobrarLicencia(licId){
     return;
   }
   const proximoPago = l.proximoPago || (l.date ? addYearsStr(l.date, 1) : '');
-  const msg = `Hola${l.name ? ' de ' + l.name : ''} 👋 Te escribimos de GastroGoan para la renovación anual de tu licencia (código ${l.value}).\n\nImporte: 100 €/año.\n${proximoPago ? 'Vencimiento: ' + proximoPago + '\n' : ''}\n¿Nos confirmas el pago cuando puedas? Gracias 🙏`;
+  const msg = `Hola${l.name ? ' de ' + l.name : ''} 👋 Te escribimos de GastroGoan para la renovación anual de tu licencia (código ${l.value}).\n\nImporte: 240 € + IVA.\n${proximoPago ? 'Vencimiento: ' + proximoPago + '\n' : ''}\nSi la contrataste con tarjeta en la web, se cobra sola ese día y no tienes que hacer nada. Si pagas de otra forma, ¿nos confirmas el pago cuando puedas? Gracias 🙏`;
   showCobrarModal(msg, email, phone);
 }
 function showCobrarModal(msg, email, phone, opts){

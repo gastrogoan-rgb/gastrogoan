@@ -4,63 +4,58 @@ subtitulo: Textos listos para WhatsApp, email y redes
 kicker: GastroGoan · Material comercial
 -->
 
-Pricing: **100 € pago único** · sin suscripción · sin comisiones · para siempre.
+Precio (26/12/2026): **300 € + IVA el primer año** (240 € de licencia y 60 € de instalación) · **240 € + IVA cada año siguiente**.
+Por local. Se renueva sola con la tarjeta y se cancela cuando se quiera. Sin comisión por reserva ni por pedido.
 Enlace de compra (Stripe): `https://buy.stripe.com/bJebJ0cKCfN19Bsc19dwc03`
+
+> **Nunca escribas «pago único» ni «para siempre»**: es una suscripción anual, y lo que se promete por escrito se puede exigir.
 
 ---
 
 ## 1. WhatsApp / DM (corto y directo)
 
-> 🍽️ ¿Cuánto pagas cada mes en apps para tu restaurante? TPV, carta QR, reservas, personal,
-> stock… suma fácil **+300 €/mes**.
+> ¿Cuánto pagas cada mes en programas para tu restaurante? TPV, carta QR, reservas, personal, stock… súmalo un momento.
 >
-> **GastroGoan** lo reúne TODO en una sola app: TPV, cocina, sala, reservas, stock, personal y
-> finanzas. Funciona offline y tus datos son tuyos.
+> **GastroGoan** lo junta todo en una sola app: TPV, cocina, sala, reservas, stock, personal y números. Sigue funcionando si se cae internet, y tus datos están en tu propia nube.
 >
-> 👉 **Un solo pago de 100 €. Sin cuotas. Para siempre.**
+> **300 € + IVA el primer año, con la instalación incluida. Después, 240 € + IVA al año.** Menos de 1 € al día, IVA incluido.
 >
-> ¿Te paso una demo de 2 minutos?
+> ¿Te la enseño en dos minutos?
 
 ---
 
-## 2. WhatsApp (con la cuenta hecha)
+## 2. WhatsApp (con la cuenta hecha por el cliente)
 
-> Haz números un momento 👇
-> 🖥️ TPV · 🛵 Delivery · 📱 Carta QR · 👥 Personal · 📅 Reservas · 📦 Stock · 💰 Economía
-> = **más de 3.600 € al año** solo en suscripciones.
+> Haz una prueba: apunta lo que pagas al mes por el TPV, la carta QR, las reservas, los horarios del equipo y el stock. Multiplícalo por doce.
 >
-> **GastroGoan = todo eso en una app, por 100 € una sola vez.**
-> Se amortiza el primer mes y es tuyo para siempre.
+> **GastroGoan hace todo eso por 300 € + IVA el primer año y 240 € + IVA los siguientes.** Sin cuotas mensuales y sin comisión por reserva ni por pedido.
 >
-> Te lo dejo funcionando hoy mismo. ¿Lo vemos?
+> ¿Me dices cuánto te sale y lo comparamos?
 
 ---
 
 ## 3. Email (asunto + cuerpo)
 
-**Asunto:** Deja de pagar 300 €/mes en apps para tu restaurante
+**Asunto:** Todo tu restaurante en una sola app
 
-> Hola [nombre],
+> Hola [nombre]:
 >
-> Cada herramienta de tu restaurante tiene su propia factura mensual: el TPV, la carta QR,
-> las reservas, la gestión de personal, el control de stock… Sumadas superan los **300 € al mes**.
+> Cada herramienta de tu restaurante tiene su propia factura: el TPV, la carta QR, las reservas, los horarios, el stock…
 >
-> **GastroGoan** reúne todo eso en una única aplicación:
+> **GastroGoan** lo reúne en una sola aplicación:
 >
-> - 🖥️ TPV completo (mesas, comandas, cierre de caja) — funciona sin internet
-> - 👨‍🍳 Cocina con escandallos y food cost real automático
-> - 📅 Reservas integradas, sin comisiones a terceros
-> - 📦 Stock con alertas de mínimos y mermas
-> - 👥 Personal, turnos y fichaje
-> - 💰 Economía y resultado en tiempo real
-> - 🏪 Multi-sucursal
+> - TPV completo: mesas, comandas y cierre de caja. Funciona sin internet.
+> - Cocina: escandallos y lo que te cuesta de verdad cada plato.
+> - Reservas y pedidos con tu propia web, sin comisiones.
+> - Stock con avisos de mínimos y mermas.
+> - Equipo: horarios y fichajes.
+> - Números: lo que ganas, mes a mes.
 >
-> Y lo mejor: **un solo pago de 100 €. Sin suscripción, sin comisiones, tuyo para siempre.**
-> Tus datos se quedan en tu dispositivo: nadie te los puede quitar.
+> **El primer año son 300 € + IVA, con la instalación incluida. Después, 240 € + IVA al año**, por local y sin cuotas mensuales. Puedes cancelar la renovación cuando quieras, y tus datos siguen siendo tuyos: están en tu propia nube.
 >
-> 👉 Comprar ahora: https://buy.stripe.com/bJebJ0cKCfN19Bsc19dwc03
+> Comprar: https://buy.stripe.com/bJebJ0cKCfN19Bsc19dwc03
 >
-> ¿Prefieres verlo antes? Te enseño una demo rápida cuando quieras.
+> ¿Prefieres verla antes? Te la enseño cuando te venga bien.
 >
 > Un saludo,
 > [tu nombre] · GastroGoan
@@ -69,40 +64,40 @@ Enlace de compra (Stripe): `https://buy.stripe.com/bJebJ0cKCfN19Bsc19dwc03`
 
 ## 4. Post para redes (Instagram / Facebook)
 
-> 🍽️ Hostelero: ¿sabes cuánto te cuestan al año todas las apps de tu restaurante?
+> Hostelero: ¿sabes cuánto te cuestan al año todos los programas de tu restaurante?
 >
-> TPV + carta QR + reservas + personal + stock + delivery = **+3.600 €/año** en suscripciones. 😮
+> TPV, carta QR, reservas, equipo, stock, reparto… **GastroGoan lo hace todo en una sola app.**
 >
-> **GastroGoan** lo hace TODO en una sola app.
-> ✅ Un pago de 100 €
-> ✅ Sin cuotas mensuales
-> ✅ Sin comisiones
-> ✅ Funciona offline
-> ✅ Tus datos son tuyos
+> 300 € + IVA el primer año, instalación incluida.  
+> 240 € + IVA los siguientes.  
+> Sin comisión por reserva ni por pedido.  
+> Funciona aunque se caiga internet.
 >
-> Tuyo para siempre. 🔗 Link en la bio.
+> Enlace en la bio.
 >
-> #hosteleria #restaurantes #tpv #gestionrestaurantes
+> \#hosteleria #restaurantes #tpv #gestionrestaurantes
 
 ---
 
 ## 5. Respuestas a objeciones frecuentes
 
-**"¿100 € y ya está? ¿No hay cuota?"**
-> Exacto. Pago único. No hay suscripción ni comisiones. La app es tuya para siempre.
+**"¿Hay cuota?"**
+> Una al año. El primer año son 300 € + IVA con la instalación, y después 240 € + IVA. No hay cuotas mensuales ni comisiones.
+
+**"¿Y si no quiero seguir?"**
+> Cancelas la renovación antes de que toque y no se te cobra más. Tus datos se quedan en tu nube, que es tuya.
 
 **"¿Necesito comprar una máquina o un TPV especial?"**
-> No. Funciona en cualquier tablet, móvil u ordenador que ya tengas, con su navegador.
+> No. Funciona en la tablet, el móvil o el ordenador que ya tengas.
 
 **"¿Y si me quedo sin internet en pleno servicio?"**
-> No pasa nada: GastroGoan funciona offline. Los datos se guardan en tu dispositivo.
+> Sigues tomando nota y cobrando en ese aparato. Cuando vuelve la conexión, los demás se ponen al día solos.
 
 **"¿Mis datos están seguros?"**
-> Sí. Se guardan en tu propio dispositivo (y en tu nube privada si la activas). Ninguna empresa
-> los controla ni te los puede quitar.
+> Están en tus aparatos y en tu propia nube de Google, a tu nombre.
 
 **"¿Sirve para varios locales?"**
-> Sí. Es multi-sucursal: cada local hereda carta, recetas y protocolos, con sus propios datos.
+> Sí. Cada local lleva su licencia, y una sucursal puede empezar con la carta, las recetas y los protocolos del primero.
 
 **"¿Es difícil de instalar?"**
-> No. Abres un archivo, pegas tu clave y empiezas. Te paso una guía paso a paso y tutoriales.
+> No. Entras en app.gastrogoan.com con tu usuario y tu código, y la app te guía paso a paso. La puesta en marcha va incluida.
