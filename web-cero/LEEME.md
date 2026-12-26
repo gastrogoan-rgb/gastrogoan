@@ -137,7 +137,7 @@ Cada paso va numerado (1, 2, 3… hasta hoy) y tiene su mundo:
 - **NORMA para los SEIS apartados (dueño): se entra y solo hay que mirar.** `pelicula.js`: el tiempo mueve el scroll según un guion por apartado (`guion0`, `guion1`: capítulos → [posición, segundos]); botones atrás / pausar-seguir / adelante; rueda, dedo o flechas y manda la persona; espacio pausa. Con «reducir movimiento» no arranca sola. Trayectoria 87 s, Mentalidad 53 s. Un apartado nuevo = su `guionN` + `peInicia(...)` + `peY()`.
 - **NORMA: la historia se cuenta en PASADO hasta llegar a hoy.**
 - **Mentalidad** (`mentalidad.js`). 1-2 copia de **minhpham.design**: la frase se enciende palabra a palabra y un círculo enseña OTRA frase debajo; aquí el círculo es el punto final verde, que crece y vuelve a ser punto; con ratón, la lente lo sigue. En la última solo cambia una palabra (único/raro). 3 copia de **mugaritz.com/about**: la página baja y se parte; al abrir un lado, su color cubre la pantalla y sale una frase a mano.
-- ⚠️ La **máquina de escribir está RESERVADA para El libro** (dueño): no usarla en otro sitio.
+- ⚠️ La **máquina de escribir** es de El libro y, desde el 26/12 y porque lo pidió el dueño, también de la hoja de Le Petit Comité. En ningún otro sitio.
 - Frases propuestas por nosotros, pendientes de su visto bueno: las cuatro de debajo de la lente, los siete pares de palabras y las dos frases a mano.
 - Pruebas (en el scratchpad de la sesión): `peli.mjs` (película y botones, pc y móvil), `pisa.mjs` (que el reproductor no pise textos, 4 tamaños), `todoreal.mjs`.
 
@@ -298,40 +298,30 @@ Una película de 2 min 27 s, función de `u` (paradas en `kt`), con el guion del
 - ⚠️ «Menos de 1 € al día, IVA incluido» = (300 + 21 %) / 365 = 0,99 €: si cambia el precio, rehacer la cuenta.
 - ⚠️ Un texto con `meLin` que deja de tocar se apaga con `meLin(e,0,0)`: si no, sus renglones quedan visibles dentro de un padre oculto.
 
-## Le Petit Comité (sección 5): la película de la invitación
+## Le Petit Comité (sección 5): la película de la invitación (guion del dueño del 26/12)
 
-Siete escenas, unos dos minutos, en es/ca/en. La historia: **recibes una invitación y acabas mandando tú otra.**
+Unos dos minutos, en es/ca/en. La historia: **recibes una invitación, entiendes qué es, ves lo que ofrece, cómo funciona y lo que ya se ha hecho, y acabas mandando tú la tuya.** Sustituye a la versión del 25/12.
 
 | Escena | Qué se ve | Fichero |
 |---|---|---|
-| 1 El sobre | Se parte el lacre, se abre la solapa y sale la tarjeta «Estás invitado» | `lpc.js` (`p1`) |
-| 2 Quiénes somos | «Un catering pequeño, a propósito.» y el plato que gira con los cuatro valores | `lpc.js` (`p2`) |
-| 3 Tres servicios | EVENTOS (se apaga la luz y se enciende la vela), CATAS (el vino sube y llena la pantalla), CHEF (la mano echa la salsa) | `lpc2.js` (`p3`) |
-| 4 Cómo funciona | La salsa dibuja un aro y el tenedor para en los tres pasos | `lpc2.js` (`p4`) |
-| 5 Celebremos… | El mismo plato vuela a una mesa para dos, que crece hasta 50 | `lpc2.js` (`mesa5`, en canvas) |
-| 6 Ocho menús | Los ocho en fila; el primero crece; cada uno con su carta. Los nombres se tocan y adelante/atrás van de uno en uno | `lpc3.js` (`p6`) |
-| 7 Ahora invitas tú | Se elige ocasión, cuántos, menú y sitio, y la invitación se escribe sola. El lacre la manda por WhatsApp | `lpc3.js` (`p7`) |
+| 1 El sobre | **Directo, sin parar en la foto**: la carta de la portada se da la vuelta y su cara ya es la mesa con el sobre (`Q.tela`, textura 28). Se parte el lacre y sale la hoja | `lpc.js` (`p1`) |
+| 2 Qué es | La hoja se llena **a máquina de escribir** (el dueño la pidió aquí también); el papel corre como el carro y vuelve en cada línea. Acaba en «Y lo hago de tres maneras:» | `lpc.js` (`teclea`) |
+| 3 Tres servicios | Uno por pantalla: EVENTOS (se hace de noche y se enciende la vela), CATAS (el vino sube), CHEF (la mano echa la salsa) | `lpc2.js` (`p3`) |
+| 4 La salsa | Transición: la salsa cae a gotas, tapa la pantalla («¿Y cómo funciona?») y al irse deja ver la mesa | `lpc2.js` (`pq`) |
+| 5 Ya sea… | «una cena para dos… vuestra boda»: la mesa crece de 2 a 50 | `lpc2.js` (`p5`, en canvas) |
+| 6 Funciona así | Un plato sube de esa mesa y en él pasan los cuatro pasos: tu carta, la propuesta, los pases, y vuelve a la mesa «con los tuyos» | `lpc2.js` (`p4`) |
+| 7 Las propuestas | «Ahora que sabes lo que es, te enseño propuestas realizadas.» Una **carta de tela verde** se abre y se pasa hoja a hoja: plato a la izquierda, menú a la derecha. Pestañas arriba; tocar la derecha pasa y la izquierda vuelve. En vertical, una sola hoja | `lpc3.js` (`p6`) |
+| 8 Ahora invitas tú | El verde de la carta llena la pantalla. La invitación se rellena tocando cada línea (lista del propio aparato) o con las flechas; el lacre o el botón la mandan por WhatsApp | `lpc3.js` (`p7`) |
 
-- **Motor**: `const lpc=(()=>{…})()`, repartido en `lpc.js` + `lpc2.js` + `lpc3.js` + `lpc9.js` (el orden importa: `lpc9.js` cierra la función). Todo es función de `u` (pantallas recorridas); los momentos están en `A` (`a b c d e s f g h h0 i z`). Cada escena se apunta en `mide`, `pinta` y `Q.guion`.
-- **Textos**: `lpc-textos.mjs`. El montaje aborta si un idioma no tiene la misma forma que el castellano. En `s7.wa`, `{0}…{3}` son lo elegido y `|` es salto de línea.
+- **Motor**: `const lpc=(()=>{…})()`, repartido en `lpc.js` + `lpc2.js` + `lpc3.js` + `lpc9.js` (el orden importa: `lpc9.js` cierra la función). Todo es función de `u` (pantallas recorridas); los momentos están en `A` (`b` se parte el lacre, `c` hoja, `t`/`te` máquina, `s` servicios, `q` salsa, `g` ya sea, `f` sube el plato, `p` pasos, `h` la frase, `k` se abre la carta, `h0` propuestas, `i` final, `z` fin). Cada escena se apunta en `mide`, `pinta` y `Q.guion`.
+- **La carta** no usa `preserve-3d`: cada hoja lleva su propia `perspective()` y se ordena con `z-index`; la cara de atrás va en espejo (`.lp-dor`). Si un menú no cabe con letra legible, se quitan los rótulos de cada pase en TODAS las páginas (`.corta`).
+- **Textos**: `lpc-textos.mjs`. El montaje aborta si un idioma no tiene la misma forma que el castellano. En `s7.wa`, `{0}…{3}` son lo elegido y `|` es salto de línea; en `s1.mq`, `|` es salto de línea.
 - **Letra a pluma**: `pluma.woff2` = Mrs Saint Delafield (licencia OFL). ⚠️ Su «ú» venía rota: la rehace `fotos-herramientas/pluma.py`.
-- **Fotos** (del dueño, 25/12): `img/lpc/`, preparadas por `fotos-herramientas/lpc.py` (sobre en piezas para poder abrirlo, llama aparte de la vela, copa que deja ver lo de detrás, platos al mismo círculo).
-- **Móvil en vertical y tumbado**: la invitación se elige en la propia tarjeta, con flechas; en ordenador, a la izquierda.
-- **Fluidez**: en la mesa de 50 no se calculan sombras; hay una redonda ya hecha y los platos se reducen fuera del hilo principal mientras se ven los servicios. Medido con el procesador ×6 más lento: el peor fotograma pasó de 892 a 36 ms.
-- **Los menús son ejemplos** y la pantalla lo dice («Son ejemplos: el tuyo se diseña desde cero»). «2 a 50 personas», «48 horas» y «toda Cataluña» son promesas del dueño, **confirmadas por él el 25/12/2026**, igual que las tres de la sección App («Sin comisión por reserva ni por pedido», «Sin límite de aparatos ni de empleados», «Funciona aunque se caiga internet»). Se quedan tal cual; si cambian, se cambian en los tres idiomas.
-- **Pruebas**: `pruebas/lpc.mjs pc|m|t [idioma]` (uso real), `pruebas/inspector.mjs W H idioma x lpc`, `pruebas/roto-lpc.mjs`, `pruebas/fluido-lpc.mjs`. En la consola: `ggLp(u)`, `ggLpA`.
+- **Fotos** (del dueño, 25/12): `img/lpc/`, preparadas por `fotos-herramientas/lpc.py`. No se ha añadido ningún objeto nuevo.
+- «2 a 50 personas», «48 horas» y «toda Cataluña» son promesas del dueño, **confirmadas por él el 25/12/2026**, igual que las tres de la sección App («Sin comisión por reserva ni por pedido», «Sin límite de aparatos ni de empleados», «Funciona aunque se caiga internet»). «Propuestas realizadas» son palabras suyas. Si algo cambia, se cambia en los tres idiomas.
+- **Pruebas**: `pruebas/lpc.mjs pc|m|t [idioma]` (uso real), `pruebas/inspector.mjs W H idioma x lpc`, `pruebas/roto-lpc.mjs`, `pruebas/fluido-lpc.mjs` (procesador ×6 más lento). En la consola: `ggLp(u)`, `ggLpA`, `ggLpM()` (propuesta abierta).
 
 ## Créditos que hay que citar
 
 - `caras/burger.webp` (la hamburguesa que se monta sola): **Noto Emoji animado de Google, licencia CC BY 4.0**, recortada a hoja de fotogramas. Al publicar la web en el dominio, poner la cita en el aviso legal.
 
-## Le Petit Comité, GUION DEL DUEÑO del 26/12 (en construcción, va detrás de la App)
-
-Palabra por palabra, ordenado:
-1. «Cuando entra se queda un momento en la foto de la portada: eso QUÍTALO, debe ir primero al sobre.»
-2. Al abrirse el sobre, **máquina de escribir**: dice lo que es Le Petit Comité, «para que nada más empezar entendamos qué es».
-3. Los **tres servicios, uno por pantalla**: 1 · Eventos, 2 · Catas y maridajes, 3 · Chef privado.
-4. Paso con **efecto de transición** → «**Cómo funciona**», explicado para cualquier formato («ya sea cumpleaños, boda, evento… funciona así y así»). «Que se entienda bien y tenga un formato de p. madre.»
-5. «Ahora que sabes lo que es Le Petit Comité, **te enseño propuestas realizadas**»: las propuestas que había en la web, tipo **carta guapa**.
-6. **CTA final** potente y guapo.
-«Haz algo inolvidable visualmente y que el mensaje capte y llegue bien.»
