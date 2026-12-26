@@ -9,8 +9,8 @@ App publicada con sello **26/12/2026 01:41**. Auditoría terminada: no queda nin
 
 **Tú, antes del primer cliente**
 - [ ] Abogado: condiciones, privacidad, Plan 360, mantenimiento, RGPD y publicidad a clientes antiguos.
-- [ ] Firebase de la plataforma: pegar `reglas/propuesta-plataforma-completa.json` (pasos en `reglas/NOTAS.md`).
-- [~] Repuesto de las reservas: instalado y probado el 26/12. Queda lo de «Por confirmar» en `docs/REPUESTO-RESERVAS.md`.
+- [~] Firebase de la plataforma: el dueño enseñó sus reglas el 26/12 y son idénticas a `reglas/propuesta-plataforma-completa.json`. Falta que confirme la prueba de uso (entrar como dueño y como empleado, sincronizar, panel). Vuelta atrás: `reglas/NOTAS.md`.
+- [x] Repuesto de las reservas: instalado, probado y terminado el 26/12 (`docs/REPUESTO-RESERVAS.md`).
 - [ ] Prueba real de recuperar el PIN por email; iPhone, iPad, impresora y cajón; enlace de compra de Stripe; devolver los 0,55 €.
 - [ ] Soporte (WhatsApp y horario), DNI en «Mis datos de coach», segunda persona con acceso.
 - [ ] Decir cómo acabó lo de Mikarma (GG-002: 4 de 15 empleados llegaron a la nube).

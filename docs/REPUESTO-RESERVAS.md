@@ -2,7 +2,7 @@
 
 **Estado 26/12/2026 (13:00): INSTALADO por el dueño** (clave, ruta y Cron puestos; `repuesto-reservas.gastrogoan.workers.dev` contestó `ok:true`) y **probado de verdad**: con la nube naranja, la web servida era idéntica a la publicada y una reserva hecha desde el móvil llegó a la app. A las 13:07 volvió sola al servidor, y UptimeRobot avisó. Gratis, y no crece con los clientes.
 
-**Por confirmar:** que el dueño ha pegado la **v3** del código (los enlaces `/casapaco` contestan 200 en vez de 404, y el TTL vuelve a 1 minuto) y que el registro `reservas` tiene TTL de 1 minuto · borrar `VIGILANTE_ACTIVO` en GitHub (paso 8). Monitor de UptimeRobot: creado, según el dueño.
+**Terminado el 26/12 (13:23):** v3 pegada, `VIGILANTE_ACTIVO` borrada, monitor de UptimeRobot creado, registro `reservas` en gris con TTL de 1 minuto y `ok:true`. Superó una avería real ese mismo día (abajo).
 
 **Qué hace.** Mira el servidor cada minuto. Si falla tres veces seguidas, pone la web de reservas desde Cloudflare, con los mismos enlaces y QR. Cuando el servidor vuelve, lo devuelve solo (tras 10 minutos). Código: `worker/repuesto-reservas-worker.js`. Prueba: `node test/repuesto-reservas.mjs`.
 
