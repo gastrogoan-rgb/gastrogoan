@@ -71,7 +71,7 @@ const cuPaso=dt=>{const f=yoRx>-9e2,k=1-Math.exp(-dt*14);if(f&&cx<-90){cx=yoRx;c
 const yoLee=()=>{const y=Peli.sc===yo?peY():yo.scrollTop,h=yoL1.offsetHeight;return [lim(y/(h-H)),(y-h)/(H*FU)]};
 /* un paso de reloj; true mientras esta página manda */
 function yoPaso(dt){if(sec!==0||C<R.fin)return false;
- if(hacia<0){if(yoV<=0)return false;yoF=Math.max(0,yoF-dt/.38);yo.style.opacity=yoF;yo.style.background='none';secf.style.visibility='hidden';if(yoF<=0){yoV=0;yoF=1;yo.style.opacity='';yo.style.background='';yo.scrollTop=0;yoS=foU=0;yoA=0;piVaciar();$('volver').style.color='';return false}return true}
+ if(hacia<0){if(yoV<=0)return false;yoF=Math.max(0,yoF-dt/.38);yo.style.opacity=yoF;yo.style.background='none';secf.style.visibility='hidden';if(yoF<=0){yoV=0;yoF=1;yo.style.opacity='';yo.style.background='';yo.scrollTop=0;yoS=foU=0;yoA=0;piVaciar();cePon(false);$('volver').style.color='';return false}return true}
  if(yoV===0){caAntes();yo.scrollTop=0;yoS=0;foU=-9;yoNi=0;yoNf=0;yoNt=-.95;yoMedir();peInicia(yo,guion0());yo.focus({preventScroll:true})}yoV+=quieto?9:dt;if(!quieto)cuPaso(dt);
  const [a,b]=yoLee(),k=quieto?1:1-Math.exp(-dt*9);yoS+=(a-yoS)*k;foU+=(b-foU)*k;if(Math.abs(a-yoS)<.0004)yoS=a;if(Math.abs(b-foU)<.0008)foU=b;
  if(b<0){/* las letras se apartan un poco del ratón */

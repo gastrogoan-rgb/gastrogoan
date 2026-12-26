@@ -349,6 +349,13 @@ Unos dos minutos, en es/ca/en. La historia: **recibes una invitación, entiendes
 - **Foto del dueño, él con un cliente** (`img/bn-cliente.webp`, la prepara `fotos-herramientas/cliente.py`: solo luz y recorte). Corte de cine (`YT.cli`, `#yoJ`): la foto nueva nace con su cara donde estaba la del retrato, y la cámara se aparta hasta descubrir con quién habla.
 - La nota «no salgo en la tele» entra con la segunda frase y se va antes del corte: en la foto nueva hay dos personas y señalaría mal.
 
+## Punto 7 del dueño (26/12): la cebolla, la flecha, el año con los mejores y la foto partida
+- **Grado medio**: su foto, animada con código (sin IA de vídeo ni créditos). `fotos-herramientas/cebolla.py` saca 60 cuadros de un bucle de 2,4 s: el cuchillo gira sobre la punta y corta, detrás saltean, saltan los trozos y sube el vapor. Vive en `img/cebolla.mp4` (390 KB) y `cebolla.webm`, con `bn-cebolla.webp` de portada. Se carga al entrar en Trayectoria, corre solo en esa etapa, se para con «pausar» y con «reducir movimiento» se queda la foto quieta. ⚠️ En un bucle así, lo que delata es el relleno detrás de la mano: si se toca `MANO`, mirar el cuadro 0 y el 6 ampliados.
+- **Grado superior**: la foto del escandallo (calculadora, libreta y portátil) DENTRO de la escalera, y sigue siendo el fondo al irse el blanco. La flecha se calcula: nace al lado de la nota y la punta cae siempre encima del punto verde del último escalón, en cualquier tamaño e idioma.
+- **«Cuando acabé mis estudios, me pasé un año trabajando con los mejores.»** (etapa 3, `lzPinta`): se apaga la luz de la escuela y se enciende la cocina, una lámpara por renglón (`.lw`: la misma foto en capas con máscara; `bomb` es el parpadeo). Luego pasan los nombres sobre esa cocina a media luz. Aquí empieza el color: hasta entonces la película va en blanco y negro.
+- **«Acabé mi formación.»**: su foto partida en diagonal. El corte de la pantalla es el de la foto (.5325 → .407 del ancho) y por ahí se abre hacia «Y entonces decidí…». En vertical, las dos mitades van una encima de otra.
+- Las fotos fijas las prepara `fotos-herramientas/etapas.py` (solo luz y recorte).
+
 ## Créditos que hay que citar
 
 - `caras/burger.webp` (la hamburguesa que se monta sola): **Noto Emoji animado de Google, licencia CC BY 4.0**, recortada a hoja de fotogramas. Al publicar la web en el dominio, poner la cita en el aviso legal.
