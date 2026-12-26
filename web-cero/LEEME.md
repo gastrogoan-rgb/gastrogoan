@@ -207,6 +207,21 @@ Cada paso va numerado (1, 2, 3… hasta hoy) y tiene su mundo:
 - **Fotos**: ChatGPT, del dueño. `fotos-herramientas/pase.py` quita la luz del acero, tapa sus manchas y calza los tres platos en el mismo círculo.
 - **Pruebas**: `pruebas/pase.mjs pc|m [idioma]` (toca piezas, sigue, botones, volver) y el inspector, que ya recorre 23 momentos de El Pase. `ggPa(u)` enseña un momento; `ggPaC` son las paradas.
 
+### El Pase, versión del 26/12 · GUION DEL DUEÑO (es el que manda; lo de abajo es historia)
+Lo dictó él entero, con este orden, y pidió «cronología lógica, sin repetir, honesto, directo y que venda». Dura unos 3 min 25 s.
+1. **`pase1.js`** · «El Pase» → **qué es**, con sus palabras («un proceso donde acompaño a dueños de negocios gastronómicos a potenciar su negocio de forma global y completa»), con su foto. Se quitaron «En un mes miro tu negocio…» y la pantalla siguiente. → «Es para ti si…»: tienes un negocio (bandeja, sin «Etc.») · sientes que puede dar más · necesitas un cambio o un apoyo real (efecto nuevo: la frase es una viga que se cae de un lado y «apoyo real» la pone recta) · le pones tiempo y dinero · tienes hambre de éxito.
+   - **Tiempo y dinero es UNA pieza de dos caras** (idea suya): reloj por delante, moneda por detrás; no para de girar y se enciende la palabra de la cara que toca. Lleva el €, no el 950: el precio es la sorpresa del final.
+2. **`pase2.js`** · tirón del mantel, «Ahora te enseño cómo lo hacemos, en tan solo 30 días». Fuera los tiquets.
+3. **Día 1** (`pase4.js` + `pase3.js`): cliente misterioso → reunión inicial → evaluación general (las cartas). **El parón**: las 32 boca arriba, negras y claras; al tocar una se encienden las que afecta (`P3J`, ⚠️ propuesta mía, la confirma él). Va con dos ejemplos y botón «Seguir».
+4. **Me voy y preparo el plan** (28 días) → **día 2**: te lo presento, masterclass de la app, team building → «en estos dos días ponemos tu negocio patas arriba» (se da la vuelta la mesa y también las palabras) «para poder ponerlo todo en orden».
+5. **Días 3 a 30**: aplicamos el plan (corren los días y la mesa se ordena), hablamos cada día, medimos y corregimos hasta alcanzar los objetivos.
+6. **`pase5.js`** · «Y ahora llega el momento en el que te estarás preguntando… ¿Cuánto cuesta esto?» → «Espera. Antes, todo lo que te llevas» (cartel con 14 cosas) → lo que no se toca, pero es real → **el precio solo, en la moneda** (950 € + IVA) → garantía y botones.
+- **`fotos-herramientas/metal.py`** (Blender) hace la moneda, el reloj y la pieza de dos caras. ⚠️ **El precio está acuñado**: si cambia, hay que volver a sacar `moneda-giro` y `moneda-precio`. `X` en `pase-textos.mjs` lo recuerda.
+- Atlas de giro: 6×6 posturas de 10°, 440 px. `paMoneda(contenedor, 's'|'d')`.
+- ⚠️ **La primera medida tiene que dar lo mismo que la segunda**: el texto de «qué es» salía enano solo la primera vez que se entraba (se medía con `right` puesto) y en las fotos de prueba no se veía, porque ahí ya se había medido dos veces. Mirar siempre también la película en marcha.
+- **Pruebas**: `inspector.mjs W H idioma '' pase` · `roto.mjs W H idioma pase 1/4` (a trozos: entera no cabe en un minuto en tamaños grandes) · `pase.mjs pc|m idioma`.
+- **Por confirmar con él**: las conexiones de las cartas, qué hay en «Biblioteca de plantillas» y «Recursos», y si la garantía es sin coste.
+
 ### El Pase, 1.ª versión: nota del dueño, 5 (24/12, tarde)
 Es potente a la vista, pero **no se entiende paso a paso ni da ganas de comprar**. Lo que pidió para llegar al 9:
 - Norma nueva: la cabeza del cliente (está en CLAUDE.md). Primero entender, después querer comprar.
