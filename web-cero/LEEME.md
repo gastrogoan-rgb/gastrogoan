@@ -4,6 +4,7 @@
 - Efecto tomado como referencia de onioncreative.studio (vídeo del dueño, 23/12). Código propio, sin librerías: malla WebGL2 en la que cada punto llega con retraso.
 - Tiempos en `G`. Para ver un instante: `ggVer(segundos)` en la consola.
 - **Las tres fotos de la entrada son del dueño** (26/12), en este orden: `img/e-asesoria`, `img/e-app` y `img/e-petit`. Las prepara `fotos-herramientas/inicio.py`, que a la de la tablet le quita el aviso «Activar Windows». Las de antes (`asesoria`, `app-oscura`, `petit`) ya no se usan.
+- **El nombre va de margen a margen, medido por la tinta** (26/12, pedido suyo: «sobra mucho espacio blanco»): la «g» toca el izquierdo y la columna del punto y los iconos el derecho, en línea con la última foto (`cabe`, `tinta`, `M.dx2` en `medir`). En el móvil, las dos líneas.
 - **La entrada no espera a tener todas las fotos** (26/12): el nombre se escribe ya y cada foto se espera justo antes de salir (`tope`, `LIS`). El logo y los servicios nacen ocultos; sin eso asomaban amontonados arriba a la izquierda con una conexión normal. Probar siempre con la red limitada.
 - Los seis huecos están vacíos a propósito: los llena el dueño. Textos provisionales: nombres de sección y la frase de la línea.
 

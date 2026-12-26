@@ -356,16 +356,19 @@ function medir(){W=todo.clientWidth;H=todo.clientHeight;D=Math.min(calidad,devic
  const m=M.movil=W<700&&H>W*1.2/* de pie; tumbado va como en ancho */,pad=M.pad=lim(W*.0125,16,24);M.fs=m?lim(W*.075,24,44):lim(W*.0275,26,60);
  srv.style.fontSize=M.fs+'px';for(const s of SV)s.w=s.v.offsetWidth-M.fs*.08;
  /* el nombre, a todo lo ancho: en una línea en pantallas anchas y en dos («gastro» / «goan.») en el móvil */
- logo.style.fontSize='100px';P1.style.transform=P2.style.transform='';const a=P1.offsetWidth/100,b=P2.offsetWidth/100,ancho=W-2*pad;
- const anN=ancho*(m?.95:.935);let fc=m?anN/(a-.02):anN/(a+b-.045);if(!m)fc=Math.min(fc,H*.62);M.fc=fc;M.a=a;M.b=b;logo.style.fontSize=fc+'px';M.alt=logo.offsetHeight;M.lt=(a+b)*fc;M.wl=(a+b-.06)*M.fs;
- M.r2=m?anN/((b-.02)*fc):1;
- const c=document.createElement('canvas').getContext('2d');c.font='400 100px SG';const t=c.measureText('gasto');M.base=(t.fontBoundingBoxAscent-t.fontBoundingBoxDescent)/200;M.sube=t.actualBoundingBoxAscent/100;M.baja=t.actualBoundingBoxDescent/100;
+ const c=document.createElement('canvas').getContext('2d'),tinta=(l,g)=>{c.font=g+' 100px SG';const x=c.measureText(l);return[-x.actualBoundingBoxLeft/100,x.actualBoundingBoxRight/100]};
+ const tr0=[logo,P1,P2,PT].map(e=>[e,e.style.transform]);tr0.forEach(([e])=>e.style.transform='');logo.style.fontSize='100px';const a=P1.offsetWidth/100,b=P2.offsetWidth/100,ancho=W-2*pad;
+ /* de margen a margen, medido por la tinta: la «g» toca el izquierdo y el punto (o el icono, si es más ancho) el derecho */
+ const rx=(e,k)=>e.getBoundingClientRect()[k]/100,x0=rx(logo,'left'),g1=rx(LL[0],'left')-x0+tinta('g',400)[0],o1=rx(LL[5],'left')-x0+tinta('o',400)[1],p2=rx(P2,'left'),g2=rx(LL[6],'left')-p2+tinta('g',700)[0],pt=rx(PT,'width'),d2=rx(PT,'right')-p2,d1=rx(PT,'right')-x0;tr0.forEach(([e,t])=>e.style.transform=t);
+ const minI=m?Math.min(31,W*.077):H<480?Math.min(34,W*.044):34,cabe=(an,k)=>{const f=an/k;return pt*f>=minI?f:(an-minI/2)/(k-pt/2)};
+ let fc=m?ancho/(o1-g1):cabe(ancho,d1-g1);if(!m)fc=Math.min(fc,H*.62);M.fc=fc;M.a=a;M.b=b;logo.style.fontSize=fc+'px';M.alt=logo.offsetHeight;M.lt=(a+b)*fc;M.wl=(a+b-.06)*M.fs;
+ M.r2=m?cabe(ancho,d2-g2)/fc:1;c.font='400 100px SG';const t=c.measureText('gasto');M.base=(t.fontBoundingBoxAscent-t.fontBoundingBoxDescent)/200;M.sube=t.actualBoundingBoxAscent/100;M.baja=t.actualBoundingBoxDescent/100;
  /* línea base de la última línea del nombre: el rabo de la g se apoya en el margen de abajo */
- const f2=m?fc*M.r2:fc,bl=H-pad-M.baja*f2,bl1=m?bl-(M.baja*fc+.585*f2+fc*.06):bl;M.bl=bl;M.yN=bl1-M.base*fc;M.dy2=bl-bl1;M.xN=pad-fc*.035;
+ const f2=m?fc*M.r2:fc,bl=H-pad-M.baja*f2,bl1=m?bl-(M.baja*fc+.585*f2+fc*.06):bl;M.bl=bl;M.yN=bl1-M.base*fc;M.dy2=bl-bl1;M.xN=(m?pad:Math.max(pad,(W-(d1-g1)*fc)/2-(pt*fc<minI?minI-pt*fc:0)/4))-g1*fc;M.dx2=-a*fc+(g1-g2*M.r2)*fc;
  const arriba=M.arriba=bl1-M.sube*fc;
  /* los dos iconos, del tamaño del punto y justo encima de él */
- {const g=[logo.style.transform,P2.style.transform,PT.style.transform];logo.style.transform=`translate3d(${M.xN}px,${M.yN-M.alt/2}px,0)`;P2.style.transform=m?`translate(${-M.a*fc}px,${M.dy2-(M.r2-1)*(M.alt/2+M.base*fc)}px) scale(${M.r2})`:'';PT.style.transform='';const q=PT.getBoundingClientRect();[logo.style.transform,P2.style.transform,PT.style.transform]=g;
-  const t=Math.min(Math.max(q.width,m?Math.min(31,W*.077):34),m?99:Math.max(24,(q.top-arriba+Math.max(26,H*.034)-9)/2.52)),h=t*.24;M.ic={t,h,dy:t+h};wa.style.gap=h+'px';for(const k of wa.children)k.style.width=k.style.height=t+'px';wa.style.transform=`translate(${Math.min(q.left+q.width/2-t/2,W-pad-t)}px,${q.top-h*1.15-2*t-h}px)`}
+ {const g=[logo.style.transform,P2.style.transform,PT.style.transform];logo.style.transform=`translate3d(${M.xN}px,${M.yN-M.alt/2}px,0)`;P2.style.transform=m?`translate(${M.dx2}px,${M.dy2-(M.r2-1)*(M.alt/2+M.base*fc)}px) scale(${M.r2})`:'';PT.style.transform='';const q=PT.getBoundingClientRect();[logo.style.transform,P2.style.transform,PT.style.transform]=g;
+  const t=Math.min(Math.max(q.width,minI),m?99:Math.max(24,(q.top-arriba+Math.max(26,H*.034)-9)/2.52)),h=t*.24;M.ic={t,h,dy:t+h};wa.style.gap=h+'px';for(const k of wa.children)k.style.width=k.style.height=t+'px';wa.style.transform=`translate(${Math.min(q.left+q.width/2-t/2,W-pad-t)}px,${q.top-h*1.15-2*t-h}px)`}
  M.c=m?Math.min(W*.5,H*.34):Math.min(W*.15,H*.34);M.g=M.fs*.42;M.punto={x:W/2,y:H/2,w:0,h:0};M.cuad={x:W/2,y:H/2,w:M.c,h:M.c};M.llena={x:W/2,y:H/2,w:W,h:H};
  /* los seis huecos, todos iguales, llenando el alto que deja el nombre; debajo de cada tres, su corchete */
  HU.forEach(e=>e.lastChild.style.fontSize=!m&&W<700?lim(W*.0185,11,13)+'px':'');const dos=m||H>W*1.02,col=M.col=dos?3:6,fil=M.fil=dos?2:1,g=m?10:Math.max(12,W*.0125),sep=dos?0:g*2.6,w=dos?(ancho-2*g)/3:(ancho-4*g-sep)/6,fsT=parseFloat(getComputedStyle(HU[0].lastChild).fontSize),et=fsT*1.9,fsC=parseFloat(getComputedStyle(COR[0].e).fontSize),cl=fsC*(m?1.5:1.95),aire=m?16:Math.max(26,H*.034),
@@ -407,7 +410,7 @@ function escena(T){
  const sP=M.fs/M.fc,sM=(M.movil?W*.8:W*.5)/M.lt,s=mix(mix(sP,sM,er),1,en),cx=(W-M.lt*sM)/2;
  const x=mix(mix(q[2]-M.fs*.035,cx,er),M.xN,en),y=mix(mix(q[3],H/2,er),M.yN,en);
  logo.style.transform=`translate3d(${x}px,${y-M.alt/2}px,0) scale(${s})`;
- if(M.movil)P2.style.transform=en>0?`translate(${-M.a*M.fc*ei}px,${(M.dy2-(M.r2-1)*(M.alt/2+M.base*M.fc))*eb2}px) scale(${mix(1,M.r2,en)})`:'';
+ if(M.movil)P2.style.transform=en>0?`translate(${M.dx2*ei}px,${(M.dy2-(M.r2-1)*(M.alt/2+M.base*M.fc))*eb2}px) scale(${mix(1,M.r2,en)})`:'';
  /* blanco solo mientras tiene foto debajo */
  const an=M.wl*mix(1,sM/sP,er),izq=W/2-mix(M.c,W,er)/2,tapa=H/2-mix(M.c,H,er)/2,dentro=cr>0?Math.min(lim((x+an*.7-izq)/(an*.5)),lim((y-tapa)/(M.fs*.5)+.3)):0,h3=M.h[M.fil>1?4:3],pie=mix(H,h3.b.y+h3.b.h/2,E(tramo(T,G.corta+.17+G.dK*.12,G.dK*.8))),lz=ko>0?lim((pie-y)/(H*.12)):dentro,tono=Math.round(lz*255);
  logo.style.color=`rgb(${tono},${tono},${tono})`;const pv=[74,99,82].map(c=>Math.round(mix(c,255,lz)));PT.style.background=`rgb(${pv})`;logo.style.pointerEvents=fin?'auto':'none';
