@@ -231,7 +231,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 <script>
 (()=>{'use strict';
 const $=i=>document.getElementById(i),IMG=[{{IMG}}],FOTOS={{{FOTOS}}},SERV=['asesoría','app','le petit comité'],SEC=['Trayectoria','Mentalidad','El libro','Asesoría','App','Le Petit Comité'];
-const FOCO=[[.42,.5],[.5,.52],[.56,.5]],GRIS=[241/255,240/255,238/255];
+const FOCO=[[.56,.62],[.57,.60],[.52,.70]],GRIS=[241/255,240/255,238/255];
 const todo=$('todo'),tela=$('tela'),srv=$('srv'),logo=$('logo'),COR=[...document.querySelectorAll('.cor')].map(e=>({e,t:e.querySelector('em')})),wa=$('wa'),idi=$('idi'),secc=$('sec'),secf=$('secf'),papel=$('papel'),tit=$('tit');
 const quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mix=(a,b,t)=>a+(b-a)*t,lim=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));

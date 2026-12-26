@@ -3,7 +3,8 @@
 - `index.src.html` + `node web-cero/build.mjs` → `index.html` (un solo fichero).
 - Efecto tomado como referencia de onioncreative.studio (vídeo del dueño, 23/12). Código propio, sin librerías: malla WebGL2 en la que cada punto llega con retraso.
 - Tiempos en `G`. Para ver un instante: `ggVer(segundos)` en la consola.
-- **Fotos provisionales**: asesoria (Pexels 31080809, en blanco y negro) y petit (la de «chef privado» de la web actual). `app-oscura.webp` es la app real (datos de demo) en una tablet hecha en 3D.
+- **Las tres fotos de la entrada son del dueño** (26/12), en este orden: `img/e-asesoria`, `img/e-app` y `img/e-petit`. Las prepara `fotos-herramientas/inicio.py`, que a la de la tablet le quita el aviso «Activar Windows». Las de antes (`asesoria`, `app-oscura`, `petit`) ya no se usan.
+- **La entrada no espera a tener todas las fotos** (26/12): el nombre se escribe ya y cada foto se espera justo antes de salir (`tope`, `LIS`). El logo y los servicios nacen ocultos; sin eso asomaban amontonados arriba a la izquierda con una conexión normal. Probar siempre con la red limitada.
 - Los seis huecos están vacíos a propósito: los llena el dueño. Textos provisionales: nombres de sección y la frase de la línea.
 
 ## Tablet de la App
