@@ -207,6 +207,18 @@ Cada paso va numerado (1, 2, 3… hasta hoy) y tiene su mundo:
 - **Fotos**: ChatGPT, del dueño. `fotos-herramientas/pase.py` quita la luz del acero, tapa sus manchas y calza los tres platos en el mismo círculo.
 - **Pruebas**: `pruebas/pase.mjs pc|m [idioma]` (toca piezas, sigue, botones, volver) y el inspector, que ya recorre 23 momentos de El Pase. `ggPa(u)` enseña un momento; `ggPaC` son las paradas.
 
+### La App, versión del 26/12 · GUION DEL DUEÑO (en construcción; sustituye a la persiana y al «día entero»)
+Orden dictado por él. Todo en la misma película (`kit*.js`), con atrás · pausar · adelante.
+0. **Entrada** igual; la palabra grande pasa de «app» a **«GastroGoan App»**.
+1. **«Hoy tu negocio está repartido en mil sitios»** con trozos reales de cada sitio (WhatsApp, email, Excel, libreta, memoria, calculadora, albarán, llamada perdida…) que se amontonan; se les pregunta cuánto ganaste ayer y contesta cada uno a su manera; se los traga una sola.
+2. **«Ven, que te enseño cómo GastroGoan App te ayuda día a día»**: el punto verde de la frase crece y se convierte en la tablet.
+3. **Pasada por la app, sin explicar**, con pantallas de verdad: acceso (propietarios / empleados) → elegir negocio → inicio con las tres áreas → cada tarjeta se abre y sale su mundo: Cocina (blanco), Sala (verde), Gestión (tinta) → la web de reservas y pedidos en el móvil.
+4. **«Ahora te enseño cómo te va a ayudar en tu día a día. (Estoy convencido)»**.
+5. **Cocina, Sala y Gestión: en qué ayuda**, no la app: lista entera a la vista, se abre una cada vez con su frase y la cámara va por la foto a donde pasa eso. Se puede tocar cualquiera.
+6. **Resumiendo, tres cosas**: recuperar tu tiempo · saber lo que ganas · poder irte a casa. Tres paneles con los colores del inicio de la app.
+7. **El precio**: el muro con todas las pantallas; se aleja y resulta que estaba dentro de las cifras «300 €». Botón, dudas y «probarla ahora» (la app de verdad, `demo/`).
+- Pantallas: `pruebas/pantallas.mjs` las saca de `demo/` y de la web pública en los tres idiomas → `img/app/<idioma>/`. Repetir cuando cambie la app.
+
 ### El Pase, versión del 26/12 · GUION DEL DUEÑO (es el que manda; lo de abajo es historia)
 Lo dictó él entero, con este orden, y pidió «cronología lógica, sin repetir, honesto, directo y que venda». Dura unos 3 min 25 s.
 1. **`pase1.js`** · «El Pase» → **qué es**, con sus palabras («un proceso donde acompaño a dueños de negocios gastronómicos a potenciar su negocio de forma global y completa»), con su foto. Se quitaron «En un mes miro tu negocio…» y la pantalla siguiente. → «Es para ti si…»: tienes un negocio (bandeja, sin «Etc.») · sientes que puede dar más · necesitas un cambio o un apoyo real (efecto nuevo: la frase es una viga que se cae de un lado y «apoyo real» la pone recta) · le pones tiempo y dinero · tienes hambre de éxito.
@@ -216,6 +228,7 @@ Lo dictó él entero, con este orden, y pidió «cronología lógica, sin repeti
 4. **Me voy y preparo el plan** (28 días) → **día 2**: te lo presento, masterclass de la app, team building → «en estos dos días ponemos tu negocio patas arriba» (se da la vuelta la mesa y también las palabras) «para poder ponerlo todo en orden».
 5. **Días 3 a 30**: aplicamos el plan (corren los días y la mesa se ordena), hablamos cada día, medimos y corregimos hasta alcanzar los objetivos.
 6. **`pase5.js`** · «Y ahora llega el momento en el que te estarás preguntando… ¿Cuánto cuesta esto?» → «Espera. Antes, todo lo que te llevas» (cartel con 14 cosas) → lo que no se toca, pero es real → **el precio solo, en la moneda** (950 € + IVA) → garantía y botones.
+   - **La garantía va sola en su pantalla** (26/12, pedido suyo), entre el precio y la última: el precio se va, él se queda con su foto. La última es «¿Empezamos?», la moneda y el botón. Textos `F` (h2, p2 = la última) y `J.g`.
 - **`fotos-herramientas/metal.py`** (Blender) hace la moneda, el reloj y la pieza de dos caras. ⚠️ **El precio está acuñado**: si cambia, hay que volver a sacar `moneda-giro` y `moneda-precio`. `X` en `pase-textos.mjs` lo recuerda.
 - Atlas de giro: 6×6 posturas de 10°, 440 px. `paMoneda(contenedor, 's'|'d')`.
 - ⚠️ **La primera medida tiene que dar lo mismo que la segunda**: el texto de «qué es» salía enano solo la primera vez que se entraba (se medía con `right` puesto) y en las fotos de prueba no se veía, porque ahí ya se había medido dos veces. Mirar siempre también la película en marcha.
