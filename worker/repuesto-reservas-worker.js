@@ -86,7 +86,10 @@ async function servirRepuesto(req, url){
   h.set('x-servido-por', 'repuesto');
   const loc = h.get('location');
   if(loc && loc.startsWith(REPUESTO)) h.set('location', loc.slice(REPUESTO.length) || '/');   // que nadie acabe en la dirección pages.dev
-  return new Response(r.body, {status: r.status, headers: h});
+  // Los enlaces de los negocios (/casapaco) no son un fichero: Pages manda la web correcta pero con código 404. El servidor contesta 200, y sin eso
+  // WhatsApp y algunos navegadores de dentro de otras apps pueden dar el enlace por roto.
+  const esLaWeb = r.status === 404 && /text\/html/i.test(h.get('content-type') || '');
+  return new Response(r.body, {status: esLaWeb ? 200 : r.status, headers: h});
 }
 
 export default {

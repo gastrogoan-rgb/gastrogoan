@@ -10,7 +10,7 @@ App publicada con sello **26/12/2026 01:41**. Auditoría terminada: no queda nin
 **Tú, antes del primer cliente**
 - [ ] Abogado: condiciones, privacidad, Plan 360, mantenimiento, RGPD y publicidad a clientes antiguos.
 - [ ] Firebase de la plataforma: pegar `reglas/propuesta-plataforma-completa.json` (pasos en `reglas/NOTAS.md`).
-- [ ] Instalar el repuesto de las reservas: `docs/REPUESTO-RESERVAS.md`.
+- [~] Repuesto de las reservas: instalado y probado el 26/12. Queda lo de «Por confirmar» en `docs/REPUESTO-RESERVAS.md`.
 - [ ] Prueba real de recuperar el PIN por email; iPhone, iPad, impresora y cajón; enlace de compra de Stripe; devolver los 0,55 €.
 - [ ] Soporte (WhatsApp y horario), DNI en «Mis datos de coach», segunda persona con acceso.
 - [ ] Decir cómo acabó lo de Mikarma (GG-002: 4 de 15 empleados llegaron a la nube).
@@ -23,7 +23,7 @@ App publicada con sello **26/12/2026 01:41**. Auditoría terminada: no queda nin
 - [ ] Tablas de 2027 que faltan (BOE, enero y febrero): `docs/TABLAS-OFICIALES.md`.
 - [ ] Repasar uno a uno los estados de `ingenieria/datos/estado.json`: hay arreglados que siguen «en validación» y hechos que figuran abiertos (GG-004, GG-007, GG-019, GG-046, GG-117…).
 
-- [ ] Mirar el resultado de «Pruebas» en GitHub del último commit del 26/12. La pasada de la versión publicada (51872466558) dio 400 en verde y 2 en rojo, `manual` y `plan360-app-qa`: la app se comprobó y va bien, se ajustaron las dos pruebas.
+- [x] «Pruebas» en GitHub del 26/12 (51877036585): todo en verde, 399. La pasada anterior, la de la versión publicada (51872466558) dio 400 en verde y 2 en rojo, `manual` y `plan360-app-qa`: la app se comprobó y va bien, se ajustaron las dos pruebas.
 
 **Ya funciona solo:** copia diaria cifrada de la plataforma con restauración probada (comprobado el 25/12) · vigilancia diaria de app, reservas, panel, web, pagos y copias (`vigilancia.yml`, ampliada y en verde el 26/12).
 

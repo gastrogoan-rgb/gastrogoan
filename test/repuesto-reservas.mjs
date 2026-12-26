@@ -18,6 +18,8 @@ async function mundo({proxied = false, servidor = 'bien', repuesto = 'bien', hac
     if(que === 'caido') throw new Error('sin conexión');
     if(que === 'error') return new Response('fallo', {status: 503});
     if(que === 'vacia') return new Response('ok', {status: 200});
+    if(que === 'negocio') return new Response(PAG, {status: 404, headers: {'content-type': 'text/html; charset=utf-8'}});
+    if(que === 'falta') return new Response('', {status: 404, headers: {'content-type': 'image/png'}});
     if(que === 'redir') return new Response(null, {status: 308, headers: {location: 'https://gastrogoan-reservas.pages.dev/otra'}});
     return new Response(PAG, {status: 200});
   };
@@ -44,6 +46,7 @@ await caso('aviso: 503 con el servidor caído, con el repuesto puesto, sin repue
   for(const m of [{servidor: 'caido'}, {proxied: true}, {repuesto: 'caido'}, {env: {PAUSA: 'si'}}, {env: {CF_API_TOKEN: ''}}, {api: 403}]) assert.equal((await est(m)).s, 503, JSON.stringify(m)); });
 await caso('la dirección pública no gasta la API en cada visita', async () => { const {x} = await est({}); const a = x.pedidas.length; await x.W.fetch(new Request('https://repuesto.x.workers.dev/'), x.E); assert.equal(x.pedidas.length, a); });
 await caso('una visita al dominio recibe la web, con su enlace entero', async () => { const x = await mundo({}); const r = await x.W.fetch(new Request('https://reservas.gastrogoan.com/bar?n=a&k=b'), x.E); assert.equal(r.status, 200); assert.equal(r.headers.get('x-servido-por'), 'repuesto'); assert.ok(x.pedidas.includes('https://gastrogoan-reservas.pages.dev/bar?n=a&k=b')); assert.ok((await r.text()).includes('GastroGoan')); });
+await caso('el enlace de un negocio (/casapaco) contesta 200, como el servidor; un fichero que falta sigue en 404', async () => { for(const [q, c] of [['negocio', 200], ['falta', 404]]){ const x = await mundo({repuesto: q}); assert.equal((await x.W.fetch(new Request('https://reservas.gastrogoan.com/casapaco'), x.E)).status, c); } });
 await caso('una redirección no saca al cliente a pages.dev', async () => { const x = await mundo({repuesto: 'redir'}); const r = await x.W.fetch(new Request('https://reservas.gastrogoan.com/x'), x.E); assert.equal(r.headers.get('location'), '/otra'); });
 await caso('el módulo solo exporta `default` (Cloudflare rechaza otra cosa)', async () => assert.deepEqual(Object.keys(await import('../worker/repuesto-reservas-worker.js')), ['default']));
 globalThis.fetch = real;
