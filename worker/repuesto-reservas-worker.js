@@ -62,7 +62,8 @@ async function vigilar(env){
   if(!reg.proxied && s === 'mal') hacer = (await responde(REPUESTO + '/')) ? true : null;
   if(reg.proxied && s === 'bien' && ahora - Date.parse(reg.modified_on) >= MIN_REPUESTO_MS) hacer = false;
   const pausa = env.PAUSA === 'si';
-  if(hacer !== null && !pausa) await cf(env, 'PATCH', `/zones/${env.ZONE_ID}/dns_records/${reg.id}`, {proxied: hacer});
+  // El TTL va siempre con el cambio: con proxy es «automático» (1) y, al quitarlo, se quedaba así (5 minutos). A 60 s el próximo salto llega antes a los clientes.
+  if(hacer !== null && !pausa) await cf(env, 'PATCH', `/zones/${env.ZONE_ID}/dns_records/${reg.id}`, {proxied: hacer, ttl: hacer ? 1 : 60});
   console.log('repuesto reservas:', JSON.stringify({servidor: s, conRepuesto: reg.proxied, cambio: hacer, pausa}));
   return {servidor: s, cambio: hacer, pausa};
 }

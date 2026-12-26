@@ -30,11 +30,11 @@ const caso = async (t, f) => { try{ await f(); console.log('✅ ' + t); }catch(e
 const cambia = (t, m, esperado) => caso(t, async () => { const x = await mundo(m); await x.pasar(); assert.deepEqual(x.cambios, esperado); });
 
 await cambia('servidor sano: no toca nada', {}, []);
-for(const s of ['caido', 'error', 'vacia']) await cambia(`servidor «${s}» 3 veces: entra el repuesto`, {servidor: s}, [{proxied: true}]);
+for(const s of ['caido', 'error', 'vacia']) await cambia(`servidor «${s}» 3 veces: entra el repuesto`, {servidor: s}, [{proxied: true, ttl: 1}]);
 await cambia('un fallo suelto no mueve nada', {servidor: ['bien', 'caido', 'bien']}, []);
 await cambia('falla dos y vuelve: no mueve nada', {servidor: ['caido', 'caido', 'bien']}, []);
 await cambia('caen los dos: no toca nada', {servidor: 'caido', repuesto: 'caido'}, []);
-await cambia('el servidor vuelve: se le devuelve', {proxied: true, hace: 11}, [{proxied: false}]);
+await cambia('el servidor vuelve: se le devuelve', {proxied: true, hace: 11}, [{proxied: false, ttl: 60}]);
 await cambia('vuelve a los 5 minutos: espera, para no ir y venir', {proxied: true, hace: 5}, []);
 await cambia('con el repuesto y el servidor a medias: sigue el repuesto', {proxied: true, servidor: ['bien', 'caido', 'bien']}, []);
 await cambia('en pausa solo mira', {servidor: 'caido', env: {PAUSA: 'si'}}, []);
