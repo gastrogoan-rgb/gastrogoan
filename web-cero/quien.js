@@ -67,7 +67,8 @@ function yoNota(dt){const f=yoS>YT.abre[1]-.012?1:0;if(f!==yoNf){yoNf=f;yoNi=f;y
 
 /* el cursor redondo de cuberto.com: crece sobre las letras y las invierte */
 const cu=$('cu');let cx=-99,cy=0,cs=0,cq=0;yo.addEventListener('pointerover',e=>{if(e.pointerType==='mouse')cq=e.target.closest('.q,.vl,.fm p,.pe,#foH')?1:e.target.closest('.pi,.fi,.cr,.pb')?.55:0});
-const cuPaso=dt=>{const f=yoRx>-9e2,k=1-Math.exp(-dt*14);if(f&&cx<-90){cx=yoRx;cy=yoRy}cx+=(yoRx-cx)*k;cy+=(yoRy-cy)*k;cs+=((f?.16+cq*.84:0)-cs)*(1-Math.exp(-dt*11));if(!f)cx=-99;cu.style.transform=`translate(${cx.toFixed(1)}px,${cy.toFixed(1)}px) translate(-50%,-50%) scale(${cs.toFixed(3)})`};
+/* se invierte con «difference»: blanco sobre la menta daba morado, así que cada fondo lleva su tono y el cursor queda en tinta */const cuCol=()=>{if(foU<=0)return'#fff';const i=foIx,d=foU-FR[13][0],fuera=!caW||cx<caW[0]||cx>caW[2]||cy<caW[1]||cy>caW[3];return i===6&&caD6>.5&&fuera&&!rtSobre(6,cx,cy)||i===11&&!caPa||i===13&&d>2.4&&!rtSobre(13,cx,cy)?'#a2d1ae':i===10&&(W<H?cy>H*.31:cx>W*.46)?'#e6ffee':'#fff'};
+const cuPaso=dt=>{const f=yoRx>-9e2,k=1-Math.exp(-dt*14);if(f&&cx<-90){cx=yoRx;cy=yoRy}cx+=(yoRx-cx)*k;cy+=(yoRy-cy)*k;cs+=((f?.16+cq*.84:0)-cs)*(1-Math.exp(-dt*11));if(!f)cx=-99;{const c=cuCol();if(cu._c!==c)cu.style.background=cu._c=c}cu.style.transform=`translate(${cx.toFixed(1)}px,${cy.toFixed(1)}px) translate(-50%,-50%) scale(${cs.toFixed(3)})`};
 const yoLee=()=>{const y=Peli.sc===yo?peY():yo.scrollTop,h=yoL1.offsetHeight;return [lim(y/(h-H)),(y-h)/(H*FU)]};
 /* un paso de reloj; true mientras esta página manda */
 function yoPaso(dt){if(sec!==0||C<R.fin)return false;

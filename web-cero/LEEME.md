@@ -356,7 +356,11 @@ Unos dos minutos, en es/ca/en. La historia: **recibes una invitación, entiendes
 - **«Acabé mi formación.»**: su foto partida en diagonal. El corte de la pantalla es el de la foto (.5325 → .407 del ancho) y por ahí se abre hacia «Y entonces decidí…». En vertical, las dos mitades van una encima de otra.
 - Las fotos fijas las prepara `fotos-herramientas/etapas.py` (solo luz y recorte).
 
-## Créditos que hay que citar
-
-- `caras/burger.webp` (la hamburguesa que se monta sola): **Noto Emoji animado de Google, licencia CC BY 4.0**, recortada a hoja de fotogramas. Al publicar la web en el dominio, poner la cita en el aviso legal.
-
+## Punto 8 del dueño (26/12): el camino, la food truck, el porqué del cierre y sus dos fotos nuevas
+- **La carretera** (`ruta.js`, lienzo propio en la tarjeta gráfica, sin vídeo ni librerías): tras «emprender mi propio camino.» la cámara baja la vista y ahí está el camino; el texto va pintado en el asfalto y al fondo crece la food truck, que se abre hasta llenar la pantalla. El cierre es el mismo viaje entero (`RTP`, 2012 → 2026) con sus fotos a los lados, y la cámara vuelve a levantar la vista hacia «Ahora cocino estrategias con sabor a éxito.».
+  - `RTX`/`RTP` son los textos (`*` negrita, `|` salto de renglón cuando no cabe). La altura de la cámara (`r.h`) se calcula para que el asfalto no pise los números de las esquinas; si aun así los roza, cada cifra elige su color (`rtSobre`).
+  - Si el móvil le quita la gráfica a la página al irse a otra app, se vuelve a montar; sin gráfica, el texto sale escrito (`.sr.sg`).
+- **Fuera la hamburguesa y la cara de apuro animadas** (el dueño las veía infantiles). La nota «hacía burgers de pxxa madre» señala las burgers que hay de verdad en la barra de su foto. No volver a meter emojis en esta historia.
+- **Etapa 9**: la frase se aparta y cuenta el porqué en tres pasos (cierre, llevar un negocio es mucho más que cocinar, ver la vida real). **Etapa 10**: «A trabajar de chef, de un país a otro.» y los años 2022 → 2026 debajo de los destinos, al paso del número grande.
+- **Fotos del aeropuerto y de «Hoy»**: venían con texto encima; se limpia con `fotos-herramientas/limpia.py` (LaMa) y se amplían y preparan con `hoy.py`. **La cara no se retoca nunca**: si no se le parece del todo, la rehace él.
+- El cursor es tinta (no granate) sobre el verde menta.
