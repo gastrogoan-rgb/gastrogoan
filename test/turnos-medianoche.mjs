@@ -50,7 +50,7 @@ await w.evaluate(datos => {
   window.__pon = (hora, fin, extra, lunesCerrado) => { __hora(hora); const d = {abierto: true, modo: 'turnos', seguido: {ini: '', fin: ''}, turnos: [{ini: '13:00', fin: '16:00'}, {ini: '20:00', fin}]};
     DB = Object.assign({}, datos); DB.business = Object.assign({}, datos.business, {horario: [lunesCerrado ? {abierto: false, modo: 'turnos', seguido: {ini: '', fin: ''}, turnos: []} : d, d, d, d, d, d, d]}, extra || {}); };
   window.__pedir = fecha => { document.querySelectorAll('.__f').forEach(x => x.remove()); const f = document.createElement('div'); f.className = '__f'; f.innerHTML = '<input id="o-date" value="' + (fecha || todayStr()) + '"><input id="o-time"><div id="o-slots"></div>'; document.body.prepend(f);
-    updateOrderSlots(); const b = [...f.querySelectorAll('#o-slots button')].map(x => x.textContent.trim().slice(-5)); return {fecha: f.querySelector('#o-date').value, hora: f.querySelector('#o-time').value, n: b.length, ultima: b[b.length - 1] || ''}; };
+    updateOrderSlots(); const b = [...f.querySelectorAll('#o-slots button:not([onclick^="pedidoDia"])')].map(x => x.textContent.trim().slice(-5)); return {fecha: f.querySelector('#o-date').value, hora: f.querySelector('#o-time').value, n: b.length, ultima: b[b.length - 1] || ''}; };
 }, semilla());
 let fallos = 0; const caso = async (n, f) => { try{ await f(); console.log('✅ ' + n); }catch(e){ fallos++; console.log('❌ ' + n + '\n   ⤷ ' + (e && e.message || e)); } };
 const ev = f => p.evaluate(f), web = f => w.evaluate(f);
