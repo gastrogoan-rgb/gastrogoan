@@ -9,7 +9,7 @@ App publicada con sello **26/12/2026 01:41**. Auditoría terminada: no queda nin
 
 **Tú, antes del primer cliente**
 - [ ] Abogado: condiciones, privacidad, Plan 360, mantenimiento, RGPD y publicidad a clientes antiguos.
-  Añadido el 26/12: contrato de licencia 1.1 (precio y renovación automática), garantía de El Pase (`/garantia-el-pase` y acuerdo del Plan 360), y dos cosas que no casan entre papeles: la cláusula 7 del contrato dice que GastroGoan NO es encargado del tratamiento y las condiciones de la web dicen que sí para una parte; y el Plan 360 habla de 28 días en la app y de 30 en la web.
+  Añadido el 26/12: contrato de licencia 1.1 (precio y renovación automática), garantía de El Pase (`/garantia-el-pase` y acuerdo del Plan 360: hasta 30 días más, una vez, con cinco condiciones a la vez; el titular de la web dice «No me voy hasta que se note» y las condiciones le ponen tope), y dos cosas que no casan entre papeles: la cláusula 7 del contrato dice que GastroGoan NO es encargado del tratamiento y las condiciones de la web dicen que sí para una parte; y el Plan 360 habla de 28 días en la app y de 30 en la web.
 - [x] Firebase de la plataforma: reglas nuevas puestas y probadas por el dueño el 26/12 (sincronización, entrada de propietario, panel y recuperar el PIN por email: todo bien, según el dueño). Vuelta atrás: `reglas/NOTAS.md`.
 - [x] Repuesto de las reservas: instalado, probado y terminado el 26/12 (`docs/REPUESTO-RESERVAS.md`).
 - [ ] Probar iPhone, iPad, impresora y cajón; enlace de compra de Stripe; devolver los 0,55 €.

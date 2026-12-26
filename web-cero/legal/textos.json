@@ -128,19 +128,23 @@
    "s": [
     [
      "Qué te garantizo",
-     "<p>Si al terminar los 30 días de El Pase no se han cumplido <b>los objetivos que acordamos al empezar</b> y no estás conforme, sigo trabajando contigo en lo que falte <b>sin cobrarte más</b>.</p><p>Es una garantía de trabajo, no de una cifra: no te prometo un número de ventas ni de beneficio, porque eso no depende solo de mí.</p>"
+     "<p>Si haces tu parte y al terminar los 30 días de El Pase falta por cumplir <b>algún objetivo de los que acordamos por escrito</b>, sigo trabajando contigo en él <b>hasta 30 días más, sin cobrarte</b>.</p><p>Es una garantía de trabajo, no de una cifra: no te prometo un número de ventas ni de beneficio, porque eso no depende solo de mí.</p>"
+    ],
+    [
+     "Qué tiene que pasar para que se aplique",
+     "<p><b>Estas cinco cosas a la vez.</b> Si falta una, no se aplica.</p><ol><li><b>Falta un objetivo.</b> Al menos uno de los que dejamos escritos el día 2 no se ha cumplido. Se ve en la reunión de cierre, comparando la medida del primer día con la del último.</li><li><b>Has hecho tu parte.</b> Las tareas del plan que os tocaban a ti y a tu equipo están hechas en su fecha, o en la nueva si la cambiamos por escrito, y los datos del negocio están al día. Se ve en la app, donde se marca cada tarea.</li><li><b>He podido trabajar.</b> Tuve acceso al local, al equipo y a los números cuando hacía falta, y las sesiones acordadas se hicieron.</li><li><b>El pago está al corriente.</b></li><li><b>No estás conforme y me lo dices a tiempo.</b> Por email o WhatsApp, en los <b>7 días siguientes a la reunión de cierre</b>, diciéndome qué objetivo falta.</li></ol>"
+    ],
+    [
+     "Tres ejemplos",
+     "<p><b>Se aplica:</b> acordamos bajar la espera del pescado de 19 a 10 minutos. Hiciste los cambios, pero el último día tarda 15. Sigo contigo.</p><p><b>No se aplica:</b> acordamos lo mismo, pero los cambios en la cocina no se hicieron.</p><p><b>Tampoco se aplica:</b> los objetivos se cumplieron, pero esperabas vender más.</p>"
     ],
     [
      "Qué objetivos cuentan",
      "<p>Los que dejamos por escrito cuando te presento el plan de acción, el día 2. Cada uno dice qué tiene que cambiar, desde dónde partimos y cómo lo vamos a medir. Si por el camino cambiamos alguno, también queda por escrito.</p>"
     ],
     [
-     "Cuándo se aplica",
-     "<p>Tienen que darse estas cuatro cosas:</p><ul><li>Has hecho tu parte: las tareas del plan en sus fechas, las sesiones acordadas y los datos del negocio al día en la app.</li><li>He podido trabajar: con acceso al local, al equipo y a los números que hacían falta.</li><li>El pago está al corriente.</li><li>Me lo pides por escrito, por email o WhatsApp, en los <b>7 días siguientes a la reunión de cierre</b>, y me dices qué objetivo falta.</li></ul>"
-    ],
-    [
-     "Qué pasa entonces",
-     "<p>Lo revisamos juntos, comparando los datos del primer día con los del último. Si falta algo, te doy un plan con fechas solo para eso y seguimos, en tu local o a distancia según haga falta.</p><p>La garantía termina cuando se cumplen esos objetivos, si dejas de hacer tu parte o si los dos decidimos parar.</p>"
+     "Qué hago yo entonces",
+     "<p>Lo revisamos juntos y te doy un plan con fechas solo para lo que falta. Seguimos en tu local o a distancia, según haga falta.</p><p>Dura <b>hasta 30 días</b> desde que te doy ese plan y se usa una sola vez. Termina antes si se cumplen los objetivos, si dejas de hacer tu parte o si los dos decidimos parar.</p>"
     ],
     [
      "Qué no cubre",
@@ -282,19 +286,23 @@
    "s": [
     [
      "Què et garanteixo",
-     "<p>Si en acabar els 30 dies d’El Pase no s’han complert <b>els objectius que vam acordar en començar</b> i no n’estàs conforme, continuo treballant amb tu en el que falti <b>sense cobrar-te més</b>.</p><p>És una garantia de feina, no d’una xifra: no et prometo un nombre de vendes ni de benefici, perquè això no depèn només de mi.</p>"
+     "<p>Si fas la teva part i en acabar els 30 dies d’El Pase falta per complir <b>algun objectiu dels que vam acordar per escrit</b>, continuo treballant-hi amb tu <b>fins a 30 dies més, sense cobrar-te</b>.</p><p>És una garantia de feina, no d’una xifra: no et prometo un nombre de vendes ni de benefici, perquè això no depèn només de mi.</p>"
+    ],
+    [
+     "Què ha de passar perquè s’apliqui",
+     "<p><b>Aquestes cinc coses alhora.</b> Si en falta una, no s’aplica.</p><ol><li><b>Falta un objectiu.</b> Almenys un dels que vam deixar escrits el dia 2 no s’ha complert. Es veu a la reunió de tancament, comparant la mesura del primer dia amb la de l’últim.</li><li><b>Has fet la teva part.</b> Les tasques del pla que us tocaven a tu i al teu equip estan fetes en la seva data, o en la nova si la vam canviar per escrit, i les dades del negoci estan al dia. Es veu a l’app, on es marca cada tasca.</li><li><b>He pogut treballar.</b> Vaig tenir accés al local, a l’equip i als números quan calia, i les sessions acordades es van fer.</li><li><b>El pagament està al corrent.</b></li><li><b>No n’estàs conforme i m’ho dius a temps.</b> Per correu o WhatsApp, en els <b>7 dies següents a la reunió de tancament</b>, dient-me quin objectiu falta.</li></ol>"
+    ],
+    [
+     "Tres exemples",
+     "<p><b>S’aplica:</b> vam acordar baixar l’espera del peix de 19 a 10 minuts. Vas fer els canvis, però l’últim dia en triga 15. Continuo amb tu.</p><p><b>No s’aplica:</b> vam acordar el mateix, però els canvis a la cuina no es van fer.</p><p><b>Tampoc no s’aplica:</b> els objectius es van complir, però esperaves vendre més.</p>"
     ],
     [
      "Quins objectius compten",
      "<p>Els que deixem per escrit quan et presento el pla d’acció, el dia 2. Cadascun diu què ha de canviar, des d’on partim i com ho mesurarem. Si pel camí en canviem algun, també queda per escrit.</p>"
     ],
     [
-     "Quan s’aplica",
-     "<p>S’han de donar aquestes quatre coses:</p><ul><li>Has fet la teva part: les tasques del pla en les seves dates, les sessions acordades i les dades del negoci al dia a l’app.</li><li>He pogut treballar: amb accés al local, a l’equip i als números que calien.</li><li>El pagament està al corrent.</li><li>M’ho demanes per escrit, per correu o WhatsApp, en els <b>7 dies següents a la reunió de tancament</b>, i em dius quin objectiu falta.</li></ul>"
-    ],
-    [
-     "Què passa llavors",
-     "<p>Ho revisem junts, comparant les dades del primer dia amb les de l’últim. Si falta alguna cosa, et dono un pla amb dates només per a això i continuem, al teu local o a distància segons calgui.</p><p>La garantia s’acaba quan es compleixen aquests objectius, si deixes de fer la teva part o si tots dos decidim parar.</p>"
+     "Què faig jo llavors",
+     "<p>Ho revisem junts i et dono un pla amb dates només per al que falta. Continuem al teu local o a distància, segons calgui.</p><p>Dura <b>fins a 30 dies</b> des que et dono aquest pla i es fa servir una sola vegada. S’acaba abans si es compleixen els objectius, si deixes de fer la teva part o si tots dos decidim parar.</p>"
     ],
     [
      "Què no cobreix",
@@ -436,19 +444,23 @@
    "s": [
     [
      "What I guarantee",
-     "<p>If, after the 30 days of The Pass, <b>the goals we agreed at the start</b> have not been met and you are not satisfied, I keep working with you on whatever is missing <b>at no extra cost</b>.</p><p>It is a guarantee of work, not of a figure: I don’t promise a number of sales or a profit, because that doesn’t depend only on me.</p>"
+     "<p>If you do your part and, after the 30 days of The Pass, <b>any of the goals we agreed in writing</b> has not been met, I keep working on it with you <b>for up to 30 more days, at no charge</b>.</p><p>It is a guarantee of work, not of a figure: I don’t promise a number of sales or a profit, because that doesn’t depend only on me.</p>"
+    ],
+    [
+     "What has to happen for it to apply",
+     "<p><b>These five things, all at once.</b> If one is missing, it doesn’t apply.</p><ol><li><b>A goal is missing.</b> At least one of those we wrote down on day 2 has not been met. We see it at the closing meeting, comparing the first day’s measurement with the last.</li><li><b>You have done your part.</b> The tasks in the plan that were down to you and your team are done on their date, or on the new one if we changed it in writing, and your business data is up to date. We see it in the app, where each task is ticked off.</li><li><b>I have been able to work.</b> I had access to the premises, the team and the numbers when I needed it, and the agreed sessions took place.</li><li><b>Payment is up to date.</b></li><li><b>You are not satisfied and you tell me in time.</b> By email or WhatsApp, within <b>7 days of the closing meeting</b>, saying which goal is missing.</li></ol>"
+    ],
+    [
+     "Three examples",
+     "<p><b>It applies:</b> we agreed to cut the wait for the fish from 19 to 10 minutes. You made the changes, but on the last day it takes 15. I carry on with you.</p><p><b>It doesn’t apply:</b> we agreed the same, but the changes in the kitchen were not made.</p><p><b>It doesn’t apply either:</b> the goals were met, but you expected to sell more.</p>"
     ],
     [
      "Which goals count",
      "<p>The ones we put in writing when I present the action plan, on day 2. Each one says what has to change, where we start from and how we will measure it. If we change any along the way, that is put in writing too.</p>"
     ],
     [
-     "When it applies",
-     "<p>These four things have to be true:</p><ul><li>You have done your part: the tasks in the plan on their dates, the agreed sessions and your business data up to date in the app.</li><li>I have been able to work: with access to the premises, the team and the numbers that were needed.</li><li>Payment is up to date.</li><li>You ask for it in writing, by email or WhatsApp, within <b>7 days of the closing meeting</b>, and tell me which goal is missing.</li></ul>"
-    ],
-    [
-     "What happens then",
-     "<p>We review it together, comparing the figures from the first day with those from the last. If something is missing, I give you a plan with dates just for that and we carry on, at your place or remotely as needed.</p><p>The guarantee ends when those goals are met, if you stop doing your part, or if we both decide to stop.</p>"
+     "What I do then",
+     "<p>We review it together and I give you a plan with dates just for what is missing. We carry on at your place or remotely, as needed.</p><p>It lasts <b>up to 30 days</b> from the day I give you that plan and can be used once. It ends earlier if the goals are met, if you stop doing your part, or if we both decide to stop.</p>"
     ],
     [
      "What it doesn’t cover",
