@@ -5,33 +5,32 @@ kicker: GastroGoan · Guía de bienvenida
 -->
 
 Gracias por confiar en GastroGoan. Acabas de sustituir un montón de apps con cuota mensual
-por **una sola aplicación que es tuya para siempre**. Aquí tienes todo para empezar en minutos.
+por **una sola aplicación**. Aquí tienes todo para empezar en minutos.
 
 ---
 
 ## 📦 Lo que has recibido
 
-1. **La aplicación** — `GastroGoan.html` (un único archivo, funciona en tablet, móvil u ordenador).
-2. **Tu usuario y tu PIN** — son **tu cuenta**. Con ellos entras desde cualquier dispositivo.
-3. **Tu código de negocio** (8 caracteres) — es la **licencia de este local**. Si algún día abres
-   otro, comprarás otro código, pero tu cuenta seguirá siendo la misma.
-4. **Esta guía de bienvenida** + la **Guía de puesta en marcha (PDF)**.
-5. **Tutoriales** para sincronizar dispositivos y para activar pedidos/reservas por QR.
-6. **Página de reservas** (`reservagastrogoan.html`) — si quieres reservas y pedidos online.
+1. **Tu usuario y tu PIN** — son **tu cuenta**. Con ellos entras desde cualquier dispositivo.
+2. **Tu código de negocio** (8 caracteres) — es la **licencia de este local**. Si algún día abres
+   otro, tendrá su propio código, pero tu cuenta seguirá siendo la misma.
+3. **Esta guía de bienvenida** y la **Guía de puesta en marcha (PDF)**.
+
+No hay nada que descargar ni que instalar: la app está en **app.gastrogoan.com** y se actualiza sola.
 
 ---
 
 ## 🚀 Empezar en 4 pasos
 
 ### Paso 1 — Abre la app
-Ábrela en tu navegador (Chrome recomendado). Después de la primera vez funciona **sin
-internet**: tus datos se guardan en tu propio dispositivo.
+Entra en **app.gastrogoan.com** con tu navegador y añádela a la pantalla de inicio. Después de la
+primera vez sigue funcionando aunque se caiga internet.
 
 ### Paso 2 — Entra con tu cuenta
 Pulsa **"Acceso Propietarios"** y escribe tu **usuario** y tu **PIN**. Da igual si escribes el
 usuario con mayúsculas o acentos, la app lo entiende igual.
 
-Te propondrá cambiar el PIN por uno de 4 cifras más fácil de recordar. Merece la pena: el
+Te propondrá cambiar el PIN por uno tuyo, de 6 a 12 letras o números. Merece la pena: el
 nuevo te vale en **todos** tus dispositivos.
 
 ### Paso 3 — Da de alta tu negocio
@@ -39,10 +38,10 @@ Verás la pantalla de negocios vacía. Pulsa **"Canjear negocio"** y escribe tu 
 caracteres**. Con eso tu local queda dado de alta.
 
 ### Paso 4 — Configura tu nube
-La app te lo pedirá sola y **es necesario para terminar**. Tiene su propio asistente que te
-guía paso a paso; también tienes el tutorial **`tutorial-nube.html`**.
+La app te lo pedirá sola y **es necesario para terminar**. Tiene su propio asistente, que te
+guía paso a paso. Si te atascas, escríbenos: la puesta en marcha va incluida.
 
-Es **gratis** (usa tu propia cuenta de Firebase) y es lo que hace que la cocina, la barra y los
+Usa tu propia cuenta de Firebase, de Google, que tiene un plan gratuito. Es lo que hace que la cocina, la barra y los
 móviles de los camareros vean lo mismo en tiempo real. Tus datos siguen siendo **solo tuyos**:
 están en tu cuenta, no en la nuestra.
 
@@ -63,9 +62,8 @@ tu negocio**. La app encuentra tu restaurante sola.
 
 ## 📱 (Opcional) Pedidos y reservas por QR
 
-¿Quieres que los clientes pidan o reserven escaneando un QR desde su mesa o desde casa?
-Publica tu app online con el tutorial **`tutorial-netlify.html`** y sube la página
-`reservagastrogoan.html` junto a ella.
+Tu web de reservas y pedidos ya está hecha. En **Mi Negocio → Reserva y pedidos online** tienes tu
+enlace y tu código QR: ponlos en tus redes, en Google, en el escaparate o en las mesas.
 
 ---
 
@@ -89,9 +87,8 @@ Publica tu app online con el tutorial **`tutorial-netlify.html`** y sube la pág
 
 ## 🔒 Tus datos son tuyos
 
-GastroGoan guarda la información **en tu dispositivo** (y en tu nube privada si la activas).
-Ninguna empresa los tiene ni te los puede quitar. Sin internet, sin caídas de servidor,
-sin sorpresas en mitad del servicio.
+GastroGoan guarda la información **en tus dispositivos y en tu propia nube**, a tu nombre.
+Son tuyos y siguen siéndolo aunque dejes de renovar.
 
 ---
 
@@ -110,9 +107,16 @@ nuevo con todos tus locales dentro. **No se pierde ningún dato.**
 
 ---
 
+## 🧾 ¿Cómo va el pago?
+
+El primer año son **300 € + IVA**, con la instalación incluida. Después, **240 € + IVA al año** por
+local. Se renueva sola con tu tarjeta y puedes cancelarla cuando quieras antes de la fecha.
+
+---
+
 ## 🏪 ¿Vas a abrir otro local?
 
-Tu cuenta es la misma para siempre. Compra otra licencia, te enviaremos **solo un código
+Tu cuenta es la misma. Compra otra licencia, te enviaremos **solo un código
 nuevo**, y lo canjeas desde el botón **"Negocios"**. Puedes abrirlo como local independiente,
 o como **sucursal**: hereda carta, recetas, proveedores y protocolos del primero.
 
@@ -122,5 +126,3 @@ o como **sucursal**: hereda carta, recetas, proveedores y protocolos del primero
 
 Tienes la **Guía de puesta en marcha (PDF)** con todo paso a paso, y dentro de la app hay un
 **Centro de ayuda**. Si te atascas, escríbenos y te echamos una mano.
-
-**¡A vender más y gestionar mejor! 🚀**

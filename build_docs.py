@@ -175,6 +175,7 @@ h2{{
 }}
 h2:first-of-type{{margin-top:2mm}}
 h2.con-paso{{padding-left:16mm;position:relative;min-height:11mm}}
+h2.con-paso~h2.con-paso{{break-before:page;margin-top:2mm}}
 h2 .paso-num{{
   position:absolute;left:0;top:-1mm;
   width:11mm;height:11mm;background:{acento};color:#fff;

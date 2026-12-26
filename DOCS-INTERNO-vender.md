@@ -11,9 +11,9 @@ kicker: GastroGoan · Uso interno
 
 ## 1. Qué vendes y a qué precio
 
-- **Producto:** GastroGoan, app de gestión integral para restaurantes (TPV + cocina + sala + reservas + stock + personal + finanzas), todo en un solo archivo que funciona offline.
-- **Precio:** **100 € pago único.** Sin suscripción, sin comisiones, del cliente para siempre.
-- **Argumento de venta:** sustituye 6-7 apps con cuota mensual (TPV, delivery, carta QR, personal, reservas, stock, economía) que suman **+300 €/mes (~3.600 €/año)**. Se amortiza el primer mes.
+- **Producto:** GastroGoan, app de gestión integral para restaurantes (TPV + cocina + sala + reservas + stock + personal + finanzas), en **app.gastrogoan.com**: no se descarga ni se instala nada y sigue funcionando si se cae internet.
+- **Precio:** **300 € + IVA el primer año** (240 € de licencia y 60 € de instalación) y **240 € + IVA cada año siguiente**, por local. Se renueva sola con la tarjeta y se cancela cuando se quiera. Sin comisiones. Nunca digas «pago único» ni «para siempre».
+- **Argumento de venta:** sustituye 6-7 programas con cuota mensual (TPV, delivery, carta QR, personal, reservas, stock, economía). Pídele que sume lo que paga él: la cuenta hecha con sus facturas convence más que una cifra tuya.
 - **Cobro:** enlace de Stripe → `https://buy.stripe.com/bJebJ0cKCfN19Bsc19dwc03`
   - **Decisión del dueño (18/12): cualquier licencia nueva cuesta 300 € + IVA** (240 € de licencia + 60 € de instalación: siempre hay algo que ver o instalar, también en un negocio nuevo de un cliente que ya tiene cuenta). El botón «Comprar licencia» del selector de negocios usa este mismo enlace. El enlace de 240 € (`3cI5kCaCubwL9Bs3uDdwc04`) ya no se usa. Si llega un pago de un cliente que YA tiene cuenta, en el generador es solo el paso 2: un código, sin cuenta nueva.
 
@@ -84,15 +84,15 @@ El PIN **no se guarda en ningún sitio**, así que no se puede «consultar». Se
 
 ## 4. Lo que SÍ se entrega al cliente
 
-| Archivo | Para qué |
+| Qué | Para qué |
 |---|---|
-| **`index.html`** (de la carpeta `dist/`) | La aplicación. Es el producto. (Puedes renombrarlo a `GastroGoan.html` al enviarlo.) |
+| **app.gastrogoan.com** | La dirección de la app. No se manda ningún archivo. |
 | **Usuario + PIN** | Su cuenta. Solo en su **primera** compra. |
 | **Código de negocio** | La licencia de ese local. **Uno por cada local** que compre. |
-| **`Guia-puesta-en-marcha-GastroGoan.pdf`** | Guía de primeros pasos. |
-| **`tutorial-nube.html`** | Cómo configurar la nube (Firebase) para sincronizar dispositivos. |
-| **`tutorial-netlify.html`** | Cómo publicar la app online para pedidos/reservas con QR. |
-| **`reservagastrogoan.html`** | Página pública de reservas/pedidos. Se sube junto a la app. **⚠️ No la renombres** — la app genera los enlaces QR usando ese nombre exacto de archivo. |
+| **`DOCS-CLIENTE-bienvenida.pdf`** | Bienvenida: qué ha recibido y cómo empezar. |
+| **`Guia-puesta-en-marcha-GastroGoan.pdf`** | Los dos pasos del alta, con preguntas frecuentes. |
+
+> **No mandes** `GastroGoan-Primeros-Pasos.pdf`, `tutorial-netlify` ni `tutorial-nube`: son de cuando la app se entregaba como archivo.
 
 > Material de marketing (catálogo, capturas) puedes enseñarlo libremente, pero **no** es parte de la entrega.
 
@@ -116,10 +116,10 @@ El PIN **no se guarda en ningún sitio**, así que no se puede «consultar». Se
 
 La app guía al cliente con pantallas en orden:
 
-1. **Acceso Propietarios** → entra con su usuario y su PIN. Se le ofrece cambiar el PIN por uno de 4 cifras; el nuevo le vale en todos sus dispositivos.
+1. **Acceso Propietarios** → entra con su usuario y su PIN. Se le ofrece cambiar el PIN por uno suyo, de 6 a 12 letras o números; el nuevo le vale en todos sus dispositivos.
 2. **Pantalla de negocios vacía** → pulsa "Canjear negocio" e introduce su código de 8 caracteres.
-3. **Configurar la nube (Firebase)** → **obligatorio**, la app no deja seguir sin ello. Tiene asistente propio. Tutorial: `tutorial-nube.html`.
-4. **Publicar online (Netlify)** → opcional; solo si quiere pedidos/reservas por QR. Tutorial: `tutorial-netlify.html`.
+3. **Configurar la nube (Firebase)** → **obligatorio**, la app no deja seguir sin ello. Tiene asistente propio, con ocho pasos.
+4. **Su web de reservas y pedidos** → ya está hecha: Mi Negocio → Reserva y pedidos online (enlace y QR). **Netlify ya no se usa.**
 5. **Tour guiado** dentro de la app.
 
 > ⚠️ El paso 3 es el único donde un cliente se puede atascar de verdad. Si te escribe agobiado, casi seguro es ahí.
@@ -129,14 +129,13 @@ La app guía al cliente con pantallas en orden:
 ## 7. Checklist de entrega (copia y pega por cada venta)
 
 ```
-[ ] Pago de 100 € recibido
+[ ] Pago de 300 € + IVA recibido
 [ ] Mirado en el generador qué le toca (botón "¿Qué le tengo que dar?")
 [ ] Cuenta creada -SOLO si es cliente nuevo- y usuario+PIN apuntados
 [ ] Código de negocio generado
 [ ] Usuario, PIN y código enviados al cliente (WhatsApp/email)
-[ ] App enviada (index.html renombrado)
-[ ] Guía de puesta en marcha (PDF) enviada
-[ ] Tutoriales de nube y Netlify enviados (si los necesita)
-[ ] reservagastrogoan.html enviado (si quiere reservas/pedidos online)
+[ ] Dirección de la app enviada (app.gastrogoan.com)
+[ ] Bienvenida y guía de puesta en marcha (PDF) enviadas
+[ ] Alta hecha juntos, si lo pide: la instalación va incluida
 [ ] Venta apuntada en el registro / CSV descargado
 ```
