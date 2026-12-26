@@ -105,7 +105,8 @@ export const T=[
 ["'Comprar':'Prerreservar'","'Comprar':'Prereservar'","'Buy':'Pre-order'"],
 ["'Hola Marcos, quiero prerreservar «Las crónicas de un chef marciano» ('","'Hola Marcos, vull prereservar «Las crónicas de un chef marciano» ('","'Hi Marcos, I’d like to pre-order “Las crónicas de un chef marciano” ('"],
 ["'Está casi a punto. Me escribes y te guardo el tuyo.'", "'Està gairebé a punt. M’escrius i et guardo el teu. Escrit en castellà.'", "'Nearly ready. Message me and I’ll keep one for you. Written in Spanish.'"],
-["'Para los que |*tampoco encajan.*'","'Per als que |*tampoc encaixen.*'","'For those who |*don’t fit in either.*'"],
+["'Se lo llevó todo. |*Menos esto.*'","'S’ho va endur tot. |*Menys això.*'","'He took everything. |*Except this.*'"],
+["Para los que tampoco encajan. ","Per als que tampoc encaixen. ","For those who don’t fit in either. "],
 ["Lo que pasa cuando alguien de otro planeta intenta trabajar en este.","El que passa quan algú d’un altre planeta intenta treballar en aquest.","What happens when someone from another planet tries to hold down a job on this one."],
 ["Para reírte, para que te pique un poco y para regalárselo a quien haya llevado un delantal.", "Per riure, perquè et piqui una mica i per regalar-lo a qui hagi portat un davantal.", "For a laugh, for the odd sting, and to give to anyone who has ever worn an apron."],
 ];
