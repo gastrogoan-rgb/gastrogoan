@@ -466,13 +466,17 @@ async function loadClientList(){
 let currentTenantId = null;
 let currentBizRef = null;
 let remoteBiz = null;
-let savingRemote = false;
+// Guardados del coach que van de camino. Lo que llegue de la nube mientras tanto puede ser anterior a lo que se acaba
+// de tocar: no sustituye la copia de la pantalla; se vuelve a mirar cuando el último ha terminado (26/12).
+let guardadosEnVuelo = 0, lecturaPendiente = false;
 let lastPushedJson = null;
 
 /* Todo el estado en memoria que pertenece a UN cliente. El borrador del acta se quedaba al cambiar de cliente: se
    apuntaba una decisión en A, se abría B y «Enviar el acta» creaba la tarea de A en el programa de B y se la enviaba a B.
    Se reinicia aquí, al abrir y al cerrar, para que ningún estado global cruce de un negocio a otro. */
+let recibirBiz = null;
 function reiniciarEstadoDeCliente(){
+  guardadosEnVuelo = 0; lecturaPendiente = false; recibirBiz = null;
   lastPushedJson = null; mantBase = null; programaBase = null; remoteBiz = null;
   actaBorrador = [];
   plan360TrabajoDiaActivo = null;
@@ -513,12 +517,13 @@ async function openClient(tenantId, name){
     if(!bizApp.auth().currentUser) await bizApp.auth().signInAnonymously();
     bizApp.database().goOnline();   // «Mi semana» la deja desconectada al terminar de leer
     currentBizRef = bizApp.database().ref('gastrogoan/tenants/' + tenantId + '/db/business');
-    currentBizRef.on('value', snap => {
+    const recibir = snap => {
       const val = snap.val();
       // Solo cuenta lo del Plan 360: si el negocio vende o cambia su
       // configuración, al coach no le afecta y no hay que tocar su pantalla.
       const huella = plan360Huella(val);
       if(huella === lastPushedJson) return; // eco de nuestro guardado, o un cambio del negocio fuera del Plan 360
+      if(guardadosEnVuelo){ lecturaPendiente = true; return; }
       const primeraCarga = lastPushedJson === null;
       lastPushedJson = huella;
       remoteBiz = plan360SanearRemoto(val || {});
@@ -539,7 +544,9 @@ async function openClient(tenantId, name){
       if(primeraCarga && p360Fase(remoteBiz) === 'mant'){ mantMesActivo = null; renderMantPage(); }
       else if(primeraCarga || document.getElementById('p360-coach-calendario')) renderClientGrid();
       else avisoCambiosDelNegocio();
-    }, err => {
+    };
+    recibirBiz = recibir;
+    currentBizRef.on('value', recibir, err => {
       console.error(err);
       document.getElementById('client-status').textContent = 'Error de conexión: ' + (err.message || err.code || 'error');
     });
@@ -713,9 +720,11 @@ function mantDiferencias(antes, ahora, ruta, nivel){
 }
 function saveRemoteBiz(){
   if(!currentBizRef || !remoteBiz) return;
+  // El guardado es de ESTE cliente aunque el coach abra otro antes de que termine: sin fijarlo aquí, lo de A se escribía en B.
+  const ref = currentBizRef, sigueAqui = () => currentBizRef === ref;
   const limpio = sinIndefinidos(remoteBiz);
   lastPushedJson = plan360Huella(limpio);
-  savingRemote = true;
+  guardadosEnVuelo++;
   // update() y SOLO las claves del Plan 360: con set() se reescribía el
   // negocio entero y, si el negocio cambiaba algo a la vez (una venta, su
   // configuración), el guardado del coach lo borraba.
@@ -730,29 +739,35 @@ function saveRemoteBiz(){
     Object.assign(cambios, mantDiferencias(mantBase, limpio.plan360Mant || {}, 'plan360Mant'));
   }
   mantBase = JSON.parse(JSON.stringify(limpio.plan360Mant || {}));
+  const baseAntes = programaBase;
   // El programa: se funde con lo que hay AHORA en la nube antes de subirlo (ver fusion3Panel). Si no se puede leer, se
   // sube como antes: perder la conexión no puede impedir guardar.
   const subir = async () => {
-    if(programaBase && cambios.plan360Program && currentBizRef){
+    if(baseAntes && cambios.plan360Program){
       try{
-        const snap = await currentBizRef.child('plan360Program').once('value');
+        const snap = await ref.child('plan360Program').once('value');
         const nube = sinIndefinidos(snap.val());
-        const mezcla = fusion3Panel(programaBase, cambios.plan360Program, nube === undefined ? null : nube);
+        const mezcla = fusion3Panel(baseAntes, cambios.plan360Program, nube === undefined ? null : nube);
         if(mezcla !== undefined && mezcla !== null){
           const cambioAjeno = stableJson(mezcla) !== stableJson(cambios.plan360Program);
           cambios.plan360Program = mezcla;
-          if(cambioAjeno){ remoteBiz.plan360Program = JSON.parse(JSON.stringify(mezcla)); plan360RepararVaciosCoach(remoteBiz); avisoCambiosDelNegocio(); }
-          lastPushedJson = plan360Huella(Object.assign({}, limpio, {plan360Program: mezcla}));
+          if(cambioAjeno && sigueAqui()){ remoteBiz.plan360Program = JSON.parse(JSON.stringify(mezcla)); plan360RepararVaciosCoach(remoteBiz); avisoCambiosDelNegocio(); }
+          if(sigueAqui()) lastPushedJson = plan360Huella(Object.assign({}, limpio, {plan360Program: mezcla}));
         }
       }catch(e){ console.warn('Sin poder leer la nube para fundir el programa: se sube tal cual', e); }
-      programaBase = JSON.parse(JSON.stringify(cambios.plan360Program));
-    }else if(cambios.plan360Program) programaBase = JSON.parse(JSON.stringify(cambios.plan360Program));
-    return currentBizRef.update(cambios);
+      if(sigueAqui()) programaBase = JSON.parse(JSON.stringify(cambios.plan360Program));
+    }else if(cambios.plan360Program && sigueAqui()) programaBase = JSON.parse(JSON.stringify(cambios.plan360Program));
+    return ref.update(cambios);
   };
   subir().catch(e => {
     console.error('Error guardando en la nube del negocio', e);
     alert('No se pudo guardar en la nube: ' + (e.message || e.code || 'error'));
-  }).finally(() => { savingRemote = false; });
+  }).finally(() => {
+    if(!sigueAqui()) return;
+    guardadosEnVuelo = Math.max(0, guardadosEnVuelo - 1);
+    // Lo que llegó mientras tanto se mira ahora, ya con todo lo mío subido: si es mi propio eco, la huella coincide y no pasa nada.
+    if(!guardadosEnVuelo && lecturaPendiente){ lecturaPendiente = false; ref.once('value').then(s => { if(sigueAqui() && recibirBiz) recibirBiz(s); }).catch(() => {}); }
+  });
 }
 /* ============================================================
    "COACH PRIVATE" — db/coachPrivate, HERMANO de db/business, no dentro.

@@ -24,6 +24,7 @@ App publicada con sello **26/12/2026 01:41**. Auditoría terminada: no queda nin
 **Web nueva** (`web-cero/`, rama `claude/beautiful-dijkstra-58bru6`, vista previa en gastrogoan-nueva.pages.dev). Es lo primero por orden del dueño (26/12). Terminada en es/ca/en y sin publicar en gastrogoan.com: espera su sí. Cómo se sube: `web-cero/LEEME.md`, «Repaso general y paso al dominio».
 - [x] **Precio corregido y publicado (26/12)**: el contrato que enlaza Stripe decía 100 € sin renovación y el mensaje de renovación del panel, 100 €/año. Ya dicen lo que se cobra (300 € + IVA el primer año, 240 € + IVA después).
 - [ ] **Garantía de El Pase en el acuerdo del Plan 360** (cláusula 5): escrita y probada en la rama; se publica con la siguiente versión de la app, cuando el dueño haya leído las condiciones.
+- [ ] **Panel del coach, dos guardados a la vez** (26/12): si se guardaba algo con el guardado anterior de camino, la pantalla podía quedarse con la copia vieja, y al cambiar de cliente en ese instante lo de uno podía ir a la ficha del otro. Corregido y probado en la rama; sale con la siguiente versión de la app y el panel (`bash deploy/actualizar.sh`, lo lanza el dueño).
 
 **Claude, después**
 - [ ] Llave por empleado (fase 2 de la puerta de acceso). **El dueño decidió el 26/12 dejarla PENDIENTE**: hacerla cuando el primer cliente lleve un mes bien y siempre antes de llegar a 10. Eliminar o desactivar a un empleado ya le impide entrar en la app; esto cubre a quien se la salte por fuera.
