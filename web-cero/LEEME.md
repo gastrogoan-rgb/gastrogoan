@@ -195,7 +195,7 @@ Cada paso va numerado (1, 2, 3… hasta hoy) y tiene su mundo:
 - **Fotos aparte**: van a `a/` con la huella en el nombre y caché para siempre; el HTML pesa ~360 KB por idioma (antes 3,9 MB). `index.html`, `a/`, `ca/` y `en/` se generan y NO se guardan en git: para verlo, `node web-cero/build.mjs`. La portada arranca con las fotos en blanco y negro; el color llega después (`colores`) y el libro al abrirlo (`liCarga`).
 - **Tumbado**: `esMo()` = móvil de pie; `esBajo()` = tumbado de menos de 480 px de alto, con sus medidas. Nunca mirar solo `W<700`.
 - **Pruebas** en `pruebas/` (servir la raíz del repo en el puerto 8950): `inspector.mjs W H idioma` recorre todas las pantallas y canta texto cortado, pisado, pequeño o bajo el reproductor; `peli.mjs apartado [m]`; `idi.mjs pc|m apartado`; `carga.mjs`. El 24/12: limpio en 22 tamaños, de 280×653 a 3440×1440.
-- Pendiente del dueño: años de Trayectoria, visto bueno a las frases, libro terminado y portada definitiva. Después: Asesoría, App, Le Petit Comité, legal y paso a gastrogoan.com (quitar `noindex` y revisar `hreflang`).
+- Pendiente del dueño: años de Trayectoria, visto bueno a las frases, libro terminado y portada definitiva. El paso a gastrogoan.com está en «Repaso general y paso al dominio».
 
 ## 24/12 · EL PASE (Asesoría): la sección más importante de la web
 - **Nombre elegido por el dueño: «El Pase».** Su orden: primero una toma de contacto escrita (qué es, para quién, objetivo) y, sin botón de por medio, sale un tiquet y empieza el show; al final lo que ganas, el precio, la garantía y el año de app incluido.
@@ -320,6 +320,17 @@ Unos dos minutos, en es/ca/en. La historia: **recibes una invitación, entiendes
 - **Fotos** (del dueño, 25/12): `img/lpc/`, preparadas por `fotos-herramientas/lpc.py`. No se ha añadido ningún objeto nuevo.
 - «2 a 50 personas», «48 horas» y «toda Cataluña» son promesas del dueño, **confirmadas por él el 25/12/2026**, igual que las tres de la sección App («Sin comisión por reserva ni por pedido», «Sin límite de aparatos ni de empleados», «Funciona aunque se caiga internet»). «Propuestas realizadas» son palabras suyas. Si algo cambia, se cambia en los tres idiomas.
 - **Pruebas**: `pruebas/lpc.mjs pc|m|t [idioma]` (uso real), `pruebas/inspector.mjs W H idioma x lpc`, `pruebas/roto-lpc.mjs`, `pruebas/fluido-lpc.mjs` (procesador ×6 más lento). En la consola: `ggLp(u)`, `ggLpA`, `ggLpM()` (propuesta abierta).
+
+## Repaso general y paso al dominio (26/12, noche)
+- **Volver sin destello**: al cerrar, `pasoRueda` pinta debajo la carta abierta (`R.fin-.002`) mientras se va el apartado. Las cartas de El libro y Asesoría se abren ya con el color de su primera pantalla (`fondoDe`, `tejer(27,…)`).
+- **Portada en móvil tumbado y ventanas casi cuadradas**: `M.movil=W<700&&H>W*1.2`. Entrada de unos 8 s; un toque o una tecla la acelera (`saltar`).
+- **Enlaces directos**: `/#asesoria`, `/ca/#app`, `/en/#consulting`… abren su apartado; `#inicio` se salta la entrada (lo usan los idiomas y las páginas legales).
+- **Páginas legales** (`legal/legal.mjs`, textos en `legal/textos.json`): nueve direcciones, las MISMAS que la web anterior, y `/gracias` (vuelta de Stripe). Enlace «legal» junto a los idiomas.
+- **Google y WhatsApp**: `SEO` y `cabeza(l)` en `build.mjs`; imagen de compartir `og/es|ca|en.jpg` (portada a 1200×630: si cambia la portada, rehacerla).
+- **Publicar**: `node build.mjs`, `node demo-web.mjs` y `node salida.mjs <carpeta vacía> vista|dominio`. `vista` va a gastrogoan-nueva.pages.dev con cada push a la rama, sin indexar. `dominio` lleva además `sitemap.xml`, `robots.txt` y `_redirects` (las direcciones de la web anterior abren su apartado).
+- ⚠️ **Al dominio, SOLO cuando el dueño diga que sí**: sustituir `deploy/web/public` por la salida `dominio` y fusionar en `main`. Antes, mirar qué más hay en `deploy/web/public` que se siga usando desde fuera.
+- ⚠️ `.gitignore`: `/ca/` y `/en/` con barra delante. Sin ella se llevaba `img/app/ca` y la publicación falló tres veces sin que nada avisara: **tras cada push, comparar la huella de la web publicada con la local**.
+- Mirado en marcha: los seis apartados enteros, en ordenador o móvil y en los tres idiomas; corren sin errores publicados. Falta probarlo en un iPhone de verdad.
 
 ## Créditos que hay que citar
 
