@@ -39,6 +39,17 @@ await caso('La fase 1 NO cambia: regenerarla da exactamente el mismo cloud-init 
   gen('servidor/fase1/generar-cloud-init.py', '--salida', salida);
   assert.equal(fs.readFileSync(salida, 'utf8'), leer('servidor/fase1/cloud-init.yaml'), 'el generador parametrizado cambió el cloud-init de la fase 1');
 });
+await caso('Actualizar el servidor 10 veces sin que cambie la web NUNCA borra la versión en uso (404 del 30/11 y del 26/12)', () => {
+  const repo = path.join(tmp, 'web'), base = path.join(tmp, 'srv'), pub = path.join(repo, 'deploy/reservas/public');
+  const git = (...a) => execFileSync('git', ['-C', repo, '-c', 'user.name=p', '-c', 'user.email=p@p', ...a]).toString().trim();
+  fs.mkdirSync(pub, { recursive: true }); fs.writeFileSync(path.join(pub, 'index.html'), 'web'); execFileSync('git', ['init', '-q', '-b', 'main', repo]);
+  for (let i = 0; i < 10; i++) {
+    fs.writeFileSync(path.join(repo, 'nota.txt'), String(i)); git('add', '-A'); git('commit', '-qm', 'n' + i);
+    execFileSync('bash', [path.join(RAIZ, 'servidor/fase1/gg-actualizar.sh')], { env: { ...process.env, GG_BASE: base, GG_REPO: 'file://' + repo }, stdio: 'ignore' });
+    assert.ok(fs.existsSync(path.join(base, 'sitios/reservas/index.html')), 'publicación ' + (i + 1) + ': el servidor se queda sin web');
+  }
+  assert.equal(fs.readdirSync(path.join(base, 'sitios/versiones')).length, 3, 'debe guardar 3 versiones');
+});
 const F2 = { h: 'servidor/fase2/cloud-init-servidor2-hetzner.yaml', o: 'servidor/fase2/cloud-init-servidor2-oracle.yaml', s1: 'servidor/fase2/cloud-init-servidor1-con-par.yaml' };
 await caso('Los cloud-init de la fase 2 están al día con sus fuentes (generar.py los regenera idénticos)', () => {
   const antes = Object.values(F2).map(leer);

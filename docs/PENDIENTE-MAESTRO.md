@@ -16,6 +16,8 @@ App publicada con sello **26/12/2026 01:41**. Auditoría terminada: no queda nin
 - [ ] Decir cómo acabó lo de Mikarma (GG-002: 4 de 15 empleados llegaron a la nube).
 - [ ] Comprobar que llegan a tu correo los avisos de fallo de GitHub Actions.
 
+- [ ] Recrear el servidor de Hetzner con el `servidor/fase1/cloud-init.yaml` corregido (juntos, sin partido; el repuesto cubre mientras). Motivo: «Primera avería real» en `docs/REPUESTO-RESERVAS.md`.
+
 **Juntos:** alta completa de un cliente de prueba · borrar la basura de la plataforma (unas 43.600 fichas públicas el 10/12) con la copia de la noche hecha.
 
 **Claude, después**
