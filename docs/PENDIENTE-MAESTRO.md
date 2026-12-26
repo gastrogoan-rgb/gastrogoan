@@ -47,29 +47,27 @@ Recorrida entera (acceso, selector, portada, Cocina, Sala, Gestión, página pú
 
 ## SEGUNDA VUELTA DE LA AUDITORÍA (25/12/2026)
 
-**En producción: sello 25/12/2026 23:41** (primera y segunda vuelta de la auditoría, recuperación solo por email, freno al PIN, tablas oficiales 2027 y entradas/salidas de caja). Vuelta atrás: revertir en `main` el commit «Publicación 25/12», o Cloudflare Pages → Deployments → Rollback.
+**En producción: sello 26/12/2026 01:41** (tanda del 26/12). Antes: 25/12/2026 23:41 (primera y segunda vuelta de la auditoría, recuperación solo por email, freno al PIN, tablas oficiales 2027 y entradas/salidas de caja). Vuelta atrás: revertir en `main` el commit «Publicación 25/12», o Cloudflare Pages → Deployments → Rollback.
 
 Código leído módulo a módulo; cada fallo se reprodujo antes de tocarlo y dejó una prueba. Reglas para no volver a romperlo: `CLAUDE.md`, «Segunda vuelta».
 
 **Tuyo, por orden de importancia:**
-- [ ] **Recuperar el acceso por email, comprobado en la app publicada.** Desde esta versión es la única puerta de un propietario que olvida su PIN. En la Firebase de la plataforma → Authentication: «Vínculo del correo electrónico» activado y `app.gastrogoan.com` en los dominios autorizados; después, una prueba real de punta a punta. El plan gratuito manda pocos enlaces al día para todos los clientes: mirar el tope. Mientras tanto, la salida es «Nuevo PIN» en el panel de licencias.
+- [x] (El dueño dice que ya está, 26/12; falta que confirme la prueba real de punta a punta.) **Recuperar el acceso por email, comprobado en la app publicada.** Desde esta versión es la única puerta de un propietario que olvida su PIN. En la Firebase de la plataforma → Authentication: «Vínculo del correo electrónico» activado y `app.gastrogoan.com` en los dominios autorizados; después, una prueba real de punta a punta. El plan gratuito manda pocos enlaces al día para todos los clientes: mirar el tope. Mientras tanto, la salida es «Nuevo PIN» en el panel de licencias.
 - [ ] **VeriFactu: consulta con un asesor** las obligaciones del FABRICANTE del programa, que tienen su propia fecha, distinta de la de los clientes. Estado: `docs/VERIFACTU_PENDIENTE.md`.
 - [ ] **Reglas de Firebase, un solo archivo**, unos 7 días después de publicar: `reglas/propuesta-plataforma-completa.json`. Pasos y vuelta atrás en `reglas/NOTAS.md`.
 - [ ] **Clientes antiguos y publicidad**: las fichas nuevas nacen sin permiso; las de antes siguen contando como si lo hubieran dado. Decídelo con el abogado (lo prudente: pedirlo otra vez).
-- [ ] Worker de pagos y puente de pedidos externos: pegar en Cloudflare la versión del repositorio si no es la que está puesta, y poner un límite de peticiones a `/stripe/pagar`.
+- [ ] Worker de pagos: pegar en Cloudflare la versión del repositorio (pasos en `worker/README.md`, «Publicarlo») y comprobar que `/version` dice 26/12/2026. El límite de peticiones ya va dentro del código. El puente de pedidos externos no hace falta hasta que haya un cliente con Glovo o Uber conectado.
 - [ ] Probar con aparatos de verdad: iPhone, iPad, impresora, cajón y un pago real de Stripe.
 
 **Comprobado en directo el 26/12 (00:05):** `app`, `reservas` y `admin` sirven lo probado, byte a byte, y la app abre también sin conexión. Única diferencia: Cloudflare («Email Address Obfuscation», ajuste del dominio) reescribe el correo de contacto de Ayuda y añade su propio guion para descifrarlo; el cliente lo ve bien, pero depende de un fichero que no es nuestro. En la próxima tanda: envolverlo en `<!--email_off-->…<!--/email_off-->` o apagar ese ajuste.
 
-**Mejoras que propongo (decides tú):**
-- [ ] Pedido web de noche, cuando hoy ya no quedan horas: el aviso rojo de abajo dice «completa los campos obligatorios» y lo que falta es elegir otro día. Que lo diga y ofrezca «Ver mañana» a un toque.
-- [ ] Señal sin pagar: hoy la reserva web se queda «pendiente» ocupando la mesa hasta que alguien la toca. Propuesta: soltarla sola a los 30 minutos y avisar al cliente.
-- [ ] Alérgenos en los extras («salsa especial», «extra de queso»): hoy no se pueden marcar.
-- [ ] Casilla opcional «quiero recibir novedades» en la web pública, sin marcar.
-- [ ] Al producir una elaboración, descontar sus ingredientes del stock (hoy solo suma la elaboración).
-- [ ] Mermas de platos terminados, no solo de ingredientes y elaboraciones.
-- [ ] Puente de pedidos externos: una clave por negocio (hoy es la misma para todos).
-- [ ] Identidad por negocio en la nube (GG-029, 054, 069-071, 076): el proyecto de seguridad grande que queda.
+**Tanda del 26/12 (hecha, con prueba cada una):**
+- [x] Señal sin pagar: suelta la mesa a los 30 min; si paga tarde, la recupera o avisa de devolverla (`test/senal-caduca.mjs`). La app tiene que estar abierta en algún aparato.
+- [x] «Ver mañana» en el pedido web de noche, casilla opcional de novedades y alérgenos en los extras (`test/extras-novedades.mjs`).
+- [x] Producir una elaboración gasta sus ingredientes; mermas de platos ya hechos (`test/stock-produccion-mermas.mjs`).
+- [x] Puente de pedidos externos: una clave por negocio (`test/puente-clave.mjs`). El puente no está desplegado; al desplegarlo, leer `worker/README.md`.
+- [x] La puerta del negocio, DORMIDA, en las reglas que pega cada cliente (`bash test/emulador/run-puerta-negocio.sh`, 13 casos). No cambia nada hasta que la app la use.
+- [ ] **Fase 2 de la puerta:** que la app cree una clave por empleado al ponerle el PIN, la presente en cada aparato y la borre al darlo de baja. Encenderla solo tras probarla con aparatos de verdad: un fallo aquí deja a un local sin sincronizar. Los negocios que ya tienen nube necesitan pegar antes las reglas nuevas.
 
 ## ESTADO 18/12/2026 (lo primero que hay que leer; manda sobre todo lo de abajo)
 

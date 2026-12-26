@@ -336,6 +336,15 @@ await caso('El Worker deriva tenantId y dueño IGUAL que la app (si se separan, 
   return '3 códigos y el nombre con tildes';
 });
 
+await caso('Los Workers solo exportan funciones: Cloudflare rechaza al desplegar cualquier otra cosa', async () => {
+  for(const f of ['pagos-worker', 'pedidos-externos-worker']) for(const [n, v] of Object.entries(await import('../worker/' + f + '.js'))) assert.ok(n === 'default' || typeof v === 'function', f + ' exporta ' + n);
+});
+await caso('/version dice qué fichero está puesto, y una ráfaga de pagos desde la misma red se frena sin tocar a los demás (26/12)', async () => {
+  const v = await worker.fetch(new Request('https://w.test/version'), {}); assert.equal(v.status, 200); assert.match((await v.json()).version, /^\d\d\/\d\d\/20\d\d$/);
+  const pagar = ip => worker.fetch(new Request('https://w.test/stripe/pagar', {method: 'POST', headers: {'content-type': 'application/json', 'cf-connecting-ip': ip}, body: '{}'}), {}).then(r => r.status);
+  for(let i = 0; i < 60; i++) assert.notEqual(await pagar('2001:db8:1:2::' + i.toString(16)), 429, 'frena antes de tiempo: ' + i);
+  assert.equal(await pagar('2001:db8:1:2::ffff'), 429); assert.notEqual(await pagar('203.0.113.7'), 429, 'frenó a otro cliente');
+});
 console.log('\n' + '═'.repeat(64));
 const fallos = res.filter(x => !x).length;
 console.log(fallos ? `❌ ${fallos} de ${res.length} fallaron` : `✅ los ${res.length} casos pasaron`);

@@ -24,6 +24,7 @@
  *  - POST /stripe/estado       lo mismo, con la prueba de propietario: ve además a nombre de quién.
  *  - POST /stripe/desconectar  deja de ofrecer el pago con tarjeta. Solo el dueño (ownerAuthKey).
  *  - POST /stripe/pagar        crea el pago (Stripe Checkout) en la cuenta del negocio.
+ *  - GET  /version              qué versión de este fichero está puesta en Cloudflare.
  *  - POST /stripe/webhook      Stripe avisa de que está pagado; se verifica la firma.
  *
  * Sustituye al puente con Redsys: su aviso de pago dependía de cómo tuviera
@@ -547,6 +548,22 @@ async function handleWebhook(req, env){
   return json({ received: true });
 }
 
+// Para saber de un vistazo qué versión hay puesta en Cloudflare: abrir https://gastro.gastrogoan.workers.dev/version en el navegador. Cambiarla con cada cambio de este fichero.
+const VERSION_WORKER = '26/12/2026';
+
+/* FRENO a quien crea pagos en ráfaga (26/12): cada llamada a /stripe/pagar abre una sesión en la cuenta de Stripe del restaurante. Va aquí y no en el panel de
+   Cloudflare porque sus límites solo se aplican a dominios propios, y este Worker vive en workers.dev. La memoria es de cada copia del Worker, así que frena al
+   que insiste, no un ataque repartido. El tope es alto a propósito: en un local lleno todos los clientes salen por la misma IP del wifi. */
+const PAGOS_TOPE = 60, PAGOS_VENTANA = 10 * 60000, _pagosPorIp = new Map();
+function pagosDeMas(req){
+  const ip = req.headers.get('cf-connecting-ip'); if(!ip) return false;
+  const k = ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip, ahora = Date.now();   // en IPv6 un solo abonado tiene millones de direcciones: se cuenta su red
+  if(_pagosPorIp.size > 5000) _pagosPorIp.clear();
+  const v = _pagosPorIp.get(k);
+  if(!v || ahora - v.desde > PAGOS_VENTANA){ _pagosPorIp.set(k, {desde: ahora, n: 1}); return false; }
+  return ++v.n > PAGOS_TOPE;
+}
+
 export default {
   async fetch(req, env){
     const url = new URL(req.url);
@@ -555,6 +572,8 @@ export default {
       if(url.pathname === '/stripe/conectar' && req.method === 'POST') return await handleConectar(req, env);
       if(url.pathname === '/stripe/estado' && (req.method === 'GET' || req.method === 'POST')) return await handleEstado(req, env, url);
       if(url.pathname === '/stripe/desconectar' && req.method === 'POST') return await handleDesconectar(req, env);
+      if(url.pathname === '/version') return json({ worker: 'pagos', version: VERSION_WORKER });
+      if(url.pathname === '/stripe/pagar' && req.method === 'POST' && pagosDeMas(req)) return json({ error: 'Demasiados intentos de pago seguidos. Espera unos minutos.' }, 429);
       if(url.pathname === '/stripe/pagar' && req.method === 'POST') return await handlePagar(req, env);
       if(url.pathname === '/stripe/webhook' && req.method === 'POST') return await handleWebhook(req, env);
       return json({ error: 'Not found' }, 404);

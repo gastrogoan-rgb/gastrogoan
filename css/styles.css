@@ -8280,3 +8280,8 @@ textarea{resize:none !important;max-width:100%;box-sizing:border-box;overflow-y:
 .cj-form .field{margin:0;min-width:0}
 .cj-form .pr-ayuda{grid-column:1/-1;margin:0}
 @media (max-width:520px){.cj-form{grid-template-columns:1fr}}
+
+/* Alérgenos de los extras (26/12) */
+.mod-algs{display:flex;flex-wrap:wrap;gap:6px}
+.mod-alg-res{display:block;font-size:12px;font-weight:400;color:var(--muted);line-height:1.35}
+.mod-alg-res.is-si{color:var(--red)}

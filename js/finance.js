@@ -3718,6 +3718,33 @@ function logStockAdjustment(type, refId, name, before, after, source){
   }
 }
 
+/* GASTAR UNA RECETA DEL ALMACÉN (26/12): lo que se lleva hacer `veces` veces una receta. Lo usan la producción de una elaboración y la merma de un plato ya
+   hecho; las ventas tienen su propio camino (discountStockForOrder, js/tpv.js) con la misma cuenta: cantidad BRUTA, con su merma, y las elaboraciones base salen
+   de su propio stock. Devuelve lo que se descontó DE VERDAD (nunca por debajo de cero), para poder deshacerlo exacto. */
+function gastarRecetaDeStock(r, veces, origen){
+  const gastado = [];
+  if(!r || !(veces > 0)) return gastado;
+  (r.ingredients || []).forEach(l => {
+    const base = l.type === 'base', item = base ? (DB.elaboraciones || []).find(e => e.recipeId === l.baseRecipeId) : getIngredient(l.ingredientId);
+    const cant = mermaBruto(l) * veces;
+    if(!item || !(cant > 0)) return;
+    const s = base ? item : getStockEntry(item.id), antes = Number(s.qty) || 0, tras = Math.max(0, Math.round((antes - cant) * 1e5) / 1e5);
+    if(tras === antes) return;
+    s.qty = tras;
+    logStockAdjustment(base ? 'elab' : 'ing', item.id, item.name, antes, tras, origen);
+    gastado.push({t: base ? 'elab' : 'ing', id: item.id, u: item.unit || '', c: Math.round((antes - tras) * 1e5) / 1e5});
+  });
+  return gastado;
+}
+function devolverRecetaAStock(gastado, origen){
+  (gastado || []).forEach(g => {
+    const item = g.t === 'elab' ? getElaboracion(g.id) : getIngredient(g.id); if(!item) return;
+    const f = unidadFactor(g.u || item.unit, item.unit); if(f == null) return;
+    const s = g.t === 'elab' ? item : getStockEntry(g.id), antes = Number(s.qty) || 0;
+    s.qty = Math.round((antes + g.c * f) * 1e5) / 1e5;
+    logStockAdjustment(g.t, g.id, item.name, antes, s.qty, origen);
+  });
+}
 function openStockLogModal(tipo, id){
   // Desde la fila de un producto solo enseña los ajustes de ESE producto.
   const log = [...(DB.stockLog||[])].filter(e => (e.area||'cocina')===currentArea() && (!tipo || (e.type === tipo && e.refId === id))).sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || ''))).reverse().slice(0, 100);   // por hora real: tras fusionar dos aparatos el orden de la lista ya no es el cronológico
@@ -3769,10 +3796,13 @@ function mermaProductos(){
     .sort((a,b) => a.name.localeCompare(b.name));
   const elabs = (DB.elaboraciones||[]).filter(e => (e.area||'cocina') === area)
     .sort((a,b) => a.name.localeCompare(b.name));
-  return {ings, elabs};
+  // Platos ya hechos que se tiran (26/12): con su escandallo, que es de donde salen el coste y los ingredientes gastados.
+  const platos = (DB.recipes || []).filter(r => !r.isBase && (r.area || 'cocina') === area && (r.ingredients || []).length).sort((a,b) => a.name.localeCompare(b.name));
+  return {ings, elabs, platos};
 }
 function mermaCosteUnidad(tipo, id){
   if(tipo === 'ing'){ const ing = getIngredient(id); return ing ? (parseFloat(ing.price)||0) : 0; }
+  if(tipo === 'plato'){ const r = getRecipe(id); return r ? (recipeCost(r) || 0) : 0; }
   const e = getElaboracion(id);
   const r = e && e.recipeId ? getRecipe(e.recipeId) : null;
   return r ? (recipeBaseCostPerUnit(r) || 0) : 0;
@@ -3788,13 +3818,23 @@ function mermaUnidadesDe(unit){
   const claveProd = Object.keys(fam).find(k => k.toLowerCase() === norm.toLowerCase());
   return Object.keys(fam).map(k => ({u: k, f: fam[k] / fam[claveProd]}));
 }
+// Lo que se tira: un producto, una elaboración o un plato ya hecho (en raciones).
+function mermaItem(tipo, id){
+  if(!id) return null;
+  if(tipo === 'plato'){ const r = getRecipe(id); return r ? {name: r.name, unit: gl({es:'raciones', ca:'racions', en:'portions'})} : null; }
+  return tipo === 'ing' ? getIngredient(id) : getElaboracion(id);
+}
+function mermaNota(tipo){
+  return tipo === 'plato' ? gl({es:'Se descuentan del stock los ingredientes de su escandallo.', ca:'Es descompten de l\'estoc els ingredients del seu escandall.', en:'The ingredients in its costing are taken out of stock.'}) : t('merma.stockNote');
+}
 function openMermaModal(sel){
-  const {ings, elabs} = mermaProductos();
+  const {ings, elabs, platos} = mermaProductos();
   const byCat = {};
   ings.forEach(i => { const c = i.category || t('label.noCategory'); (byCat[c] = byCat[c] || []).push(i); });
   const opts = Object.keys(byCat).sort((a,b) => a.localeCompare(b)).map(c =>
     `<optgroup label="${escapeHtml(ingredientCategoryLabel(c))}">${byCat[c].map(i => `<option value="ing:${i.id}">${escapeHtml(i.name)}</option>`).join('')}</optgroup>`).join('')
-    + (elabs.length ? `<optgroup label="${escapeHtml(tA('label.elaborations'))}">${elabs.map(e => `<option value="elab:${e.id}">${escapeHtml(e.name)}</option>`).join('')}</optgroup>` : '');
+    + (elabs.length ? `<optgroup label="${escapeHtml(tA('label.elaborations'))}">${elabs.map(e => `<option value="elab:${e.id}">${escapeHtml(e.name)}</option>`).join('')}</optgroup>` : '')
+    + (platos.length ? `<optgroup label="${escapeHtml(currentArea() === 'sala' ? gl({es:'Bebidas ya servidas', ca:'Begudes ja servides', en:'Drinks already made'}) : gl({es:'Platos ya hechos', ca:'Plats ja fets', en:'Dishes already made'}))}">${platos.map(r => `<option value="plato:${r.id}">${escapeHtml(r.name)}</option>`).join('')}</optgroup>` : '');
   openModal(`
     <div class="modal-header">
       <h3><i class="ti ti-trash-x"></i> ${t('merma.title')}</h3>
@@ -3832,14 +3872,14 @@ function mermaLeer(){
   const id = idStr ? Number(idStr) : null;
   const qtyEntrada = parseFloat((document.getElementById('merma-qty')||{}).value);
   const uSel = (document.getElementById('merma-unit')||{}).value || '';
-  const item0 = !id ? null : (tipo === 'ing' ? getIngredient(id) : getElaboracion(id));
+  const item0 = mermaItem(tipo, id);
   const un = item0 ? mermaUnidadesDe(item0.unit).find(x => x.u === uSel) : null;
   const factor = un ? un.f : 1;
   const qty = qtyEntrada * factor;   // en la unidad del producto
   const r = document.querySelector('input[name="merma-motivo"]:checked');
   const motivo = r ? r.value : '';
   const otro = ((document.getElementById('merma-otro')||{}).value || '').trim();
-  const item = !id ? null : (tipo === 'ing' ? getIngredient(id) : getElaboracion(id));
+  const item = mermaItem(tipo, id);
   return {tipo, id, qty, motivo, otro, item, qtyEntrada, unidadEntrada: un ? un.u : (item ? item.unit : '')};
 }
 function mermaActualizar(){
@@ -3864,9 +3904,9 @@ function mermaActualizar(){
   if(!box) return;
   if(d.item && d.qty > 0){
     const cu = mermaCosteUnidad(d.tipo, d.id);
-    box.innerHTML = `<strong style="color:var(--text)">${escapeHtml(t('merma.cost').replace('${v}', cu ? fmtMoney(cu * d.qty) : t('merma.noPrice')))}</strong> · ${escapeHtml(t('merma.stockNote'))}`;
+    box.innerHTML = `<strong style="color:var(--text)">${escapeHtml(t('merma.cost').replace('${v}', cu ? fmtMoney(cu * d.qty) : t('merma.noPrice')))}</strong> · ${escapeHtml(mermaNota(d.tipo))}`;
   } else {
-    box.textContent = t('merma.stockNote');
+    box.textContent = mermaNota(d.tipo);
   }
 }
 function guardarMerma(){
@@ -3879,11 +3919,14 @@ function guardarMerma(){
   const coste = Math.round(cu * d.qty * 100) / 100;
   if(!DB.mermas) DB.mermas = [];
   const enStock = (d.tipo === 'ing' ? getStockEntry(d.id).qty : d.item.qty) || 0;
+  // Un plato hecho no tiene stock propio: salen los ingredientes de su escandallo, y se guarda cuáles para poder anularlo exacto.
+  const gastado = d.tipo === 'plato' ? gastarRecetaDeStock(getRecipe(d.id), d.qty, 'merma') : null;
   DB.mermas.push({
     id: genId(), descontado: Math.min(Math.max(0, enStock), Math.round(d.qty * 100000) / 100000), fecha: todayStr(), hora: new Date().toTimeString().slice(0,5), createdAt: new Date().toISOString(),
     area: currentArea(), tipo: d.tipo, refId: d.id, name: d.item.name, unit: d.item.unit || '',
     qty: Math.round(d.qty * 100000) / 100000, motivo: d.motivo, motivoOtro: d.motivo === 'otro' ? d.otro : '', coste,
     ...(d.unidadEntrada && d.unidadEntrada !== d.item.unit ? {qtyEntrada: d.qtyEntrada, unidadEntrada: d.unidadEntrada} : {}),
+    ...(gastado && gastado.length ? {gastado} : {}),
     actor: (typeof currentActorName === 'function') ? currentActorName() : ''
   });
   // Lo tirado sale del stock. Nunca por debajo de cero: si el stock ya
@@ -3892,7 +3935,7 @@ function guardarMerma(){
     const s = getStockEntry(d.id);
     const before = s.qty || 0, after = Math.max(0, Math.round((before - d.qty) * 1000) / 1000);
     if(after !== before){ s.qty = after; logStockAdjustment('ing', d.id, d.item.name, before, after, 'merma'); }
-  } else {
+  } else if(d.tipo === 'elab'){
     const before = d.item.qty || 0, after = Math.max(0, Math.round((before - d.qty) * 1000) / 1000);
     if(after !== before){ d.item.qty = after; logStockAdjustment('elab', d.id, d.item.name, before, after, 'merma'); }
   }
@@ -3909,15 +3952,18 @@ async function anularMerma(id){
   const m = (DB.mermas || []).find(x => x.id === id);
   if(!m) return;
   if(geIsDateClosed(m.fecha)){ showToast(gl({es:'Ese mes ya está cerrado: la merma no se puede anular.', ca:'Aquest mes ja està tancat: la merma no es pot anul·lar.', en:'That month is already closed: the waste entry cannot be cancelled.'})); return; }
-  const item = m.tipo === 'ing' ? getIngredient(m.refId) : getElaboracion(m.refId);
+  const plato = m.tipo === 'plato', item = plato ? null : m.tipo === 'ing' ? getIngredient(m.refId) : getElaboracion(m.refId);
   const f = item ? unidadFactor(m.unit || item.unit, item.unit) : null;
   const vuelve = f == null ? 0 : Math.round((m.descontado != null ? m.descontado : m.qty) * f * 1000) / 1000;
   const que = `${m.name} · ${fmtNum(m.qty)} ${m.unit || ''}`;
-  const ok = await confirmModal(vuelve > 0
+  const ok = await confirmModal(plato && (m.gastado || []).length
+    ? gl({es:`Se anula la merma «${que}» y sus ingredientes vuelven al stock.`, ca:`S'anul·la la merma «${que}» i els seus ingredients tornen a l'estoc.`, en:`The waste entry “${que}” is cancelled and its ingredients go back to stock.`})
+    : vuelve > 0
     ? gl({es:`Se anula la merma «${que}» y vuelven al stock ${fmtNum(vuelve)} ${item.unit || ''}.`, ca:`S'anul·la la merma «${que}» i tornen a l'estoc ${fmtNum(vuelve)} ${item.unit || ''}.`, en:`The waste entry “${que}” is cancelled and ${fmtNum(vuelve)} ${item.unit || ''} go back to stock.`})
     : gl({es:`Se anula la merma «${que}». El stock no cambia.`, ca:`S'anul·la la merma «${que}». L'estoc no canvia.`, en:`The waste entry “${que}” is cancelled. Stock does not change.`}), {icon:'ti-arrow-back-up', danger:true});
   if(!ok || !(DB.mermas || []).some(x => x.id === id)) return;
   DB.mermas = DB.mermas.filter(x => x.id !== id);
+  if(plato) devolverRecetaAStock(m.gastado, 'merma-anulada');
   if(vuelve > 0){
     const s = m.tipo === 'ing' ? getStockEntry(m.refId) : item;
     const before = s.qty || 0;

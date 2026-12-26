@@ -12,6 +12,9 @@ import puppeteer from 'puppeteer-core';
 import assert from 'node:assert/strict';
 const browser = await puppeteer.launch({executablePath:'/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args:['--no-sandbox'], headless:true});
 const page = await browser.newPage();
+// Siempre a mediodía: pasada la medianoche lo de las plataformas se apunta a la noche anterior (así debe ser) y «Ventas de hoy» no lo enseña (26/12).
+await page.evaluateOnNewDocument(() => { const R = Date, m = new R(); m.setHours(12, 0, 0, 0); const off = m - R.now(); const F = function(...a){ return new.target ? (a.length ? new R(...a) : new R(R.now() + off)) : new R(R.now() + off).toString(); };
+  F.prototype = R.prototype; F.now = () => R.now() + off; F.UTC = R.UTC; F.parse = R.parse; window.Date = F; });
 const errs = []; page.on('pageerror', e => errs.push(e.message));
 await page.setRequestInterception(true);
 page.on('request', r => /firebase|firebaseio|gstatic|googleapis|qrserver/.test(r.url()) ? r.abort() : r.continue());

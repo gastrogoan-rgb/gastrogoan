@@ -54,6 +54,7 @@ cuenta lleva su `modo`): basta con volver a pulsar «Conectar con Stripe».
 1. Abre `pagos-worker.js` en GitHub → **Raw** → selecciona todo y copia.
 2. dash.cloudflare.com → **Workers y Pages** → `gastro` → **Editar código**.
 3. Selecciona todo, bórralo, pega y **Desplegar**.
+4. Abre `https://gastro.gastrogoan.workers.dev/version`: tiene que salir la misma fecha que `VERSION_WORKER` en el fichero. Si sale «Not found», sigue la versión vieja.
 
 ## Probarlo en modo pruebas (sin dinero real)
 
@@ -105,6 +106,9 @@ las cuatro fuentes posibles, en la cabecera del propio fichero. Se publica pegá
 `pedidos.gastrogoan.com`) con las variables `FIREBASE_DB_URL`, `FIREBASE_DB_SECRET` y **`PUENTE_CLAVE` (obligatoria, mínimo 16 caracteres; desde el 25/11)**: cada POST lleva la
 cabecera `x-puente-clave` con ese valor, y sin la variable el Worker responde 503 y no acepta nada. Sin clave, cualquiera con el `publicId` (impreso
 en el QR del local) podía inyectar pedidos falsos con el nombre de Glovo o Uber. Las fuentes (Make, Zapier, el Email Worker…) tienen que mandarla.
+**Una clave por negocio (26/12):** `PUENTE_CLAVE` es la maestra, solo del dueño, y ya no sirve para mandar pedidos. La de cada restaurante se pide con
+`GET /clave?publicId=…` y la cabecera `x-puente-clave: <maestra>`, y solo abre su buzón. Si se filtra una, se cambia solo esa con la variable opcional
+`PUENTE_VERSIONES` = `{"publicId": 2}`. Cambiar la maestra cambia las de TODOS.
 Pruebas: `test/pedidos-plataforma.mjs` (la parte de la app y la normalización del puente).
 ⚠️ Pendiente de comprobar con una plataforma real: el formato de cada una y su plazo para aceptar el pedido.
 

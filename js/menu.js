@@ -1274,7 +1274,7 @@ function renderPlatoModsModalHtml(secId, platoId){
     <div style="margin-bottom:12px">
       ${mods.length ? mods.map(m => `
         <div class="ge-item">
-          <span style="flex:1">${escapeHtml(tItem(m))}</span>
+          <span style="flex:1;min-width:0">${escapeHtml(tItem(m))}${modAlergResumen(m)}</span>
           <span style="font-family:monospace;font-weight:600;margin-right:10px">${m.precio ? '+'+fmtMoney(m.precio) : t('common.free')}</span>
           ${ggMenuAcciones([
             {icono:'ti-pencil', texto:t('common.edit'), fn:`startEditPlatoMod(${secId},${platoId},${m.id})`},
@@ -1291,6 +1291,7 @@ function renderPlatoModsModalHtml(secId, platoId){
       <label>${t('label.extraPrice')}</label>
       <input type="number" id="new-mod-precio" step="0.01" min="0" value="${editing?editing.precio:0}">
     </div>
+    ${modAlergenosHtml(editing)}
     <div class="modal-footer">
       ${editing ? `<button class="btn" onclick="cancelEditPlatoMod(${secId},${platoId})">${t('common.cancel')}</button>` : ''}
       <button class="btn" onclick="closeModal()">${t('common.close')}</button>
@@ -1298,13 +1299,38 @@ function renderPlatoModsModalHtml(secId, platoId){
     </div>
   `;
 }
+/* ALÉRGENOS DE UN EXTRA (26/12). «Extra de queso» o «salsa especial» no se podían marcar: el plato salía sin lácteos en cocina, en la web y en la lista de
+   la inspección aunque el extra los llevara. `allergens` = los que tiene; `alergRev` = alguien lo ha mirado (así «ninguno» no se confunde con «sin mirar»;
+   Firebase borra las listas vacías, por eso no basta con la lista). Las pastillas guardan su estado en pantalla y se leen al guardar. */
+function modAlergenosHtml(m){
+  const sel = (m && m.allergens) || [], ninguno = !!(m && m.alergRev && !sel.length);
+  const pill = (v, txt, on) => `<button type="button" class="alg-pill mod-alg${on ? ' on' : ''}" aria-pressed="${on}" data-a="${escapeHtml(v)}" onclick="modAlergToggle(this)">${escapeHtml(txt)}</button>`;
+  return `<div class="field">
+      <label>${escapeHtml(t('label.allergens'))}</label>
+      <div class="mod-algs" role="group" aria-label="${escapeHtml(t('label.allergens'))}">${ALLERGENS.map(a => pill(a, allergenLabel(a), sel.includes(a))).join('')}${pill('', gl({es:'No lleva ninguno', ca:'No en porta cap', en:'Contains none'}), ninguno)}</div>
+    </div>`;
+}
+function modAlergToggle(b){
+  const on = b.getAttribute('aria-pressed') !== 'true', todos = [...document.querySelectorAll('.mod-alg')];
+  const pon = (x, v) => { x.classList.toggle('on', v); x.setAttribute('aria-pressed', String(v)); };
+  pon(b, on);
+  if(on) todos.filter(x => b.dataset.a ? !x.dataset.a : x !== b).forEach(x => pon(x, false));   // «ninguno» y un alérgeno a la vez no puede ser
+}
+function modAlergLeer(){
+  const on = [...document.querySelectorAll('.mod-alg.on')].map(x => x.dataset.a), al = on.filter(Boolean);
+  return {allergens: al, alergRev: on.length > 0};
+}
+function modAlergResumen(m){
+  const al = (m && m.allergens) || [];
+  return `<small class="mod-alg-res${al.length ? ' is-si' : ''}">${al.length ? escapeHtml(al.map(a => allergenLabel(a)).join(', ')) : escapeHtml(m && m.alergRev ? gl({es:'Sin alérgenos', ca:'Sense al·lèrgens', en:'No allergens'}) : gl({es:'Alérgenos sin indicar', ca:'Al·lèrgens sense indicar', en:'Allergens not set'}))}</small>`;
+}
 function readModFormOrToast(){
   const nombre = (document.getElementById('new-mod-nombre').value||'').trim();
   if(!nombre){ showToast(t('msg.extraNameRequired')); return null; }
   const precioStr = document.getElementById('new-mod-precio').value;
   const precio = parseFloat((precioStr||'0').replace(',','.')) || 0;
   if(precio < 0){ showToast(t('msg.invalidPrice')); return null; }
-  return {nombre, precio};
+  return {nombre, precio, ...modAlergLeer()};
 }
 function addPlatoMod(secId, platoId){
   const data = readModFormOrToast();
@@ -2023,7 +2049,7 @@ function renderMenuOpcionModsModalHtml(grupoId, opcionId){
     <div id="menu-opcion-mods-list">
       ${mods.length ? mods.map(m => `
         <div class="ge-item">
-          <span style="flex:1;font-weight:600">${escapeHtml(m.nombre)}</span>
+          <span style="flex:1;min-width:0;font-weight:600">${escapeHtml(m.nombre)}${modAlergResumen(m)}</span>
           <span style="font-family:monospace;font-weight:600;margin-right:10px;color:var(--ink)">${m.precio ? '+'+fmtMoney(m.precio) : t('common.free')}</span>
           ${ggMenuAcciones([
             {icono:'ti-pencil', texto:t('common.edit'), fn:`startEditMenuOpcionMod(${grupoId},${opcionId},${m.id})`},
@@ -2036,6 +2062,7 @@ function renderMenuOpcionModsModalHtml(grupoId, opcionId){
       <input type="text" id="new-menu-mod-nombre" placeholder="${t('label.extraName')}" style="flex:1" value="${editing?escapeHtml(editing.nombre):''}">
       <input type="number" id="new-menu-mod-precio" placeholder="${t('common.price')}" step="0.01" min="0" style="width:90px" value="${editing?editing.precio:''}">
     </div>
+    ${modAlergenosHtml(editing)}
     <div class="modal-footer">
       ${editing ? `<button class="btn" onclick="cancelEditMenuOpcionMod(${grupoId},${opcionId})">${t('common.cancel')}</button>` : ''}
       <button class="btn" onclick="closeModal();renderMenuGrupos()">${t('common.close')}</button>
@@ -2051,7 +2078,7 @@ function addMenuOpcionMod(grupoId, opcionId){
   const g = menuEdit.grupos.find(x=>x.id===grupoId);
   const o = g.opciones.find(x=>x.id===opcionId);
   if(!o.modificadores) o.modificadores = [];
-  o.modificadores.push({id: genId(), nombre, precio});
+  o.modificadores.push({id: genId(), nombre, precio, ...modAlergLeer()});
   openModal(renderMenuOpcionModsModalHtml(grupoId, opcionId));
   setTimeout(()=>document.getElementById('new-menu-mod-nombre')?.focus(), 50);
 }
@@ -2071,7 +2098,7 @@ function saveEditMenuOpcionMod(grupoId, opcionId){
   const g = menuEdit.grupos.find(x=>x.id===grupoId);
   const o = g.opciones.find(x=>x.id===opcionId);
   const m = (o.modificadores||[]).find(x=>x.id===menuOpcionModEditId);
-  if(m) Object.assign(m, {nombre, precio});
+  if(m) Object.assign(m, {nombre, precio, ...modAlergLeer()});
   menuOpcionModEditId = null;
   openModal(renderMenuOpcionModsModalHtml(grupoId, opcionId));
 }

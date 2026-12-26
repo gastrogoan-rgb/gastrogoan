@@ -91,6 +91,7 @@ function getAllDishAllergens(){
     (m.grupos||[]).forEach(g => (g.opciones||[]).forEach(o => {
       const r = o.recipeId ? getRecipe(o.recipeId) : null;
       anotar(o.nombre || (r && r.name), lineAllergens({recipeId: o.recipeId, platoId: o.platoId}));
+      (o.modificadores || []).forEach(m => { if((m.allergens || []).length) anotar((o.nombre || (r && r.name)) + ' + ' + m.nombre, m.allergens); });
     }));
   });
   // Un plato manual de Carta sin recipeId (típicamente una bebida) no tiene
@@ -102,6 +103,7 @@ function getAllDishAllergens(){
     (c.secciones||[]).forEach(sec => (sec.platos||[]).forEach(p => {
       // Con el nombre de la CARTA, que puede no ser el del escandallo: es el que se busca cuando un cliente pregunta.
       anotar(p.nombre, platoAllergens(p));
+      (p.modificadores || []).forEach(m => { if((m.allergens || []).length) anotar(p.nombre + ' + ' + m.nombre, m.allergens); });   // lo que añade cada extra
     }));
   });
   return [...porNombre.values()].sort((a,b) => a.name.localeCompare(b.name));
@@ -167,9 +169,10 @@ function lpAlergSecciones(){
   (DB.cartas || []).forEach(c => {
     if((c.area || (isBebidaCarta(c) ? 'sala' : 'cocina')) !== area) return;
     (c.secciones || []).forEach(sec => {
-      const platos = (sec.platos || []).map(p => { const k = String(p.nombre || '').trim().toLowerCase(), r = p.recipeId ? getRecipe(p.recipeId) : null; usados.add(k); if(r) usados.add(String(r.name || '').trim().toLowerCase());
+      const platos = (sec.platos || []).flatMap(p => { const k = String(p.nombre || '').trim().toLowerCase(), r = p.recipeId ? getRecipe(p.recipeId) : null; usados.add(k); if(r) usados.add(String(r.name || '').trim().toLowerCase());
         // Por el plato, no por el nombre: rebautizado en la carta («Merluza a la romana» → «Merluza de la casa») salía «Sin alérgenos declarados» (25/12).
-        return {name: p.nombre, allergens: [...new Set([...platoAllergens(p), ...(mapa.get(k) || [])])]}; }).filter(p => p.name);
+        const extras = (p.modificadores || []).filter(m => (m.allergens || []).length).map(m => { const n = p.nombre + ' + ' + m.nombre; usados.add(n.trim().toLowerCase()); return {name: n, allergens: m.allergens}; });
+        return [{name: p.nombre, allergens: [...new Set([...platoAllergens(p), ...(mapa.get(k) || [])])]}, ...extras]; }).filter(p => p.name);
       if(platos.length) secs.push({key: c.id + ':' + sec.id, nombre: (tItem ? tItem(sec) : sec.nombre), carta: tItem ? tItem(c) : c.nombre, platos});
     });
   });
@@ -2271,7 +2274,7 @@ function distProdStockAjustar(d, ds, taskId, checked){
     const prev = d.prodStock[clave];
     if(!prev) return;
     const e = getElaboracion(prev.elabId);
-    if(e){ const antes = Number(e.qty) || 0; e.qty = Math.max(0, Math.round((antes - prev.cant) * 1000) / 1000); logStockAdjustment('elab', e.id, e.name, antes, e.qty, 'produccion'); showToast(gl({es:'Stock restado: ', ca:'Estoc restat: ', en:'Stock subtracted: '}) + e.name + ' −' + fmtNum(prev.cant) + ' ' + (e.unit || '')); }
+    if(e){ const antes = Number(e.qty) || 0; e.qty = Math.max(0, Math.round((antes - prev.cant) * 1000) / 1000); logStockAdjustment('elab', e.id, e.name, antes, e.qty, 'produccion'); devolverRecetaAStock(prev.gastado, 'produccion'); showToast(gl({es:'Stock restado: ', ca:'Estoc restat: ', en:'Stock subtracted: '}) + e.name + ' −' + fmtNum(prev.cant) + ' ' + (e.unit || '')); }
     delete d.prodStock[clave];
     return;
   }
@@ -2281,12 +2284,19 @@ function distProdStockAjustar(d, ds, taskId, checked){
   if(!tarea || tarea.prod.tipo !== 'elab') return;
   const nombre = String(tarea.prod.nombre || '').trim().toLowerCase();
   const e = (DB.elaboraciones || []).find(x => x && (x.area || 'cocina') === currentArea() && String(x.name || '').trim().toLowerCase() === nombre);
-  if(!e || !e.unit || distProdUnidadNorm(e.unit) !== distProdUnidadNorm(tarea.prod.unidad)) return;
-  const cant = Number(tarea.prod.cant) || 0; if(!(cant > 0)) return;
+  if(!e || !e.unit) return;
+  // En la unidad de la elaboración: 2 kg producidos de una salsa que se lleva en gramos son 2.000 g. Si no se puede convertir (raciones, bandejas), no se toca.
+  const fu = distProdUnidadNorm(e.unit) === distProdUnidadNorm(tarea.prod.unidad) ? 1 : unidadFactor(tarea.prod.unidad, e.unit);
+  const cant = fu == null ? 0 : Math.round((Number(tarea.prod.cant) || 0) * fu * 1000) / 1000; if(!(cant > 0)) return;
   const antesQty = Number(e.qty) || 0; e.qty = Math.round((antesQty + cant) * 1000) / 1000;
   logStockAdjustment('elab', e.id, e.name, antesQty, e.qty, 'produccion');   // en el historial de Stock, con quién lo hizo
-  d.prodStock[clave] = {elabId: e.id, cant};
-  showToast(gl({es:'Stock sumado: ', ca:'Estoc sumat: ', en:'Stock added: '}) + e.name + ' +' + fmtNum(cant) + ' ' + e.unit);
+  /* Hacer 5 L de caldo gasta huesos y verduras: hasta el 26/12 solo sumaba el caldo y las materias primas seguían en la cámara para siempre. Se descuentan
+     las del escandallo de la elaboración, en proporción a lo que rinde, y se guarda qué se gastó para devolverlo exacto al desmarcar. */
+  const rec = (e.recipeId && getRecipe(e.recipeId)) || (DB.recipes || []).find(r => r.isBase && (r.area || 'cocina') === currentArea() && String(r.name || '').trim().toLowerCase() === nombre);
+  const aRinde = rec ? (distProdUnidadNorm(e.unit) === distProdUnidadNorm(rec.baseUnit || 'L') ? 1 : unidadFactor(e.unit, rec.baseUnit || 'L')) : null, rinde = rec ? Number(rec.baseYield) || 1 : 1;
+  const gastado = aRinde == null ? [] : gastarRecetaDeStock(rec, cant * aRinde / rinde, 'produccion');
+  d.prodStock[clave] = {elabId: e.id, cant, ...(gastado.length ? {gastado} : {})};
+  showToast(gl({es:'Stock sumado: ', ca:'Estoc sumat: ', en:'Stock added: '}) + e.name + ' +' + fmtNum(cant) + ' ' + e.unit + (gastado.length ? ' · ' + gl({es:'ingredientes descontados', ca:'ingredients descomptats', en:'ingredients taken out'}) : ''));
 }
 
 /* ───────── PRODUCCIÓN en Distribución del trabajo (18/12) ─────────
@@ -3663,6 +3673,7 @@ async function setReservationStatus(id, status){
   // el punto por una sola visita, y dejaba un punto "fantasma" si el cliente
   // acababa siendo un no-show.
   r.status = status;
+  delete r.senalCaducada;   // lo decide una persona: ya no es una mesa soltada sola
   saveDB();
   if(r.publicToken && typeof syncReservationStatusForPublic === 'function') syncReservationStatusForPublic(r);
   renderReservas();

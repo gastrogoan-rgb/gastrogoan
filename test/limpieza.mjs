@@ -42,7 +42,7 @@ async function abrir(ancho){
       tareas: [{id:1, area:'Campana extractora', producto:'Desengrasante', tipo:'mensual', diaMes:dia, fecha:null, responsableId:1, zona:'cocina'},
                {id:2, area:'Suelo de cámara', producto:'', tipo:'mensual', diaMes:dia, fecha:null, responsableId:null, zona:'cocina'},
                {id:3, area:'Filtros del horno', producto:'', tipo:'puntual', diaMes:null, fecha:hoy, responsableId:null, zona:'cocina'}],
-      checksMes: {}, aperturaLog: [], cierreLog: [{id:5, fecha:hoy, hora:'23:10', responsableNombre:'Ana Pérez', area:'cocina'}],
+      checksMes: {}, aperturaLog: [], cierreLog: [{id:5, fecha: lpDiaProtocolo('cierre'), hora:'23:10', responsableNombre:'Ana Pérez', area:'cocina'}],
       temperaturas: [{id:1, fecha:hoy, hora:'09:00', equipo:'Cámara 1', tipo:'nevera', temp:'3.2', estado:'OK', responsable:'Ana', zona:'cocina'},
                      {id:2, fecha:hoy, hora:'09:05', equipo:'Congelador', tipo:'congelador', temp:'-10', estado:'NOK', responsable:'Ana', zona:'cocina'},
                      {id:3, fecha:ayer, hora:'18:00', equipo:'Barra', tipo:'nevera', temp:'4', estado:'OK', responsable:'Ana', zona:'cocina'}],
