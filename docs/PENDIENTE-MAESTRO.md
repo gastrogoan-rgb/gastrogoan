@@ -21,7 +21,15 @@ App publicada con sello **26/12/2026 01:41**. Auditoría terminada: no queda nin
 
 **Juntos:** alta completa de un cliente de prueba · borrar la basura de la plataforma (unas 43.600 fichas públicas el 10/12) con la copia de la noche hecha.
 
-**Web nueva PUBLICADA en gastrogoan.com el 30/12/2026.** Queda, del dueño: volver a pegar el guion de la agenda (`web-cero/calendario-el-pase.gs`, versión 3), prueba de compra completa juntos, y verla en un iPhone de verdad.
+**Web nueva PUBLICADA en gastrogoan.com el 30/12/2026**, con el pago de El Pase encendido (visto bueno del abogado, según el dueño). El guion de la agenda ya está en la versión 3.
+
+- [ ] ⚠️ **LO PRIMERO (el dueño lo dejó para el 31/12, «muy importante»): compra de prueba de El Pase y de la App, antes de anunciar la web.**
+  1. Stripe: cupón del 100 %, duración «una vez», con código promocional difícil y límite de 2 usos. Permitir códigos promocionales en los dos Payment Links (el 30/12 ninguno enseñaba el campo).
+  2. El Pase (Asesoría → elegir día): con dirección de Cataluña, 1.149,50 € antes del código y que pida el NIF; 0 € después. Acaba en `/reservado`; en unos 5 minutos, Día 1 y Día 2 en el calendario, un email al dueño y otro al cliente.
+  3. App: 363 € antes del código, 0 € después. Acaba en `/gracias`, se elige hora y llega la invitación con videollamada.
+  4. Limpiar: cancelar la suscripción de prueba (si no, cobra 240 € + IVA al año), borrar los eventos del calendario y desactivar el código.
+- [ ] Verla en un iPhone de verdad.
+- [ ] Stripe: desactivar el enlace antiguo de 240 €.
 
 **Web nueva** (`web-cero/`, rama `claude/beautiful-dijkstra-58bru6`, vista previa en gastrogoan-nueva.pages.dev). Es lo primero por orden del dueño (26/12). Terminada en es/ca/en y sin publicar en gastrogoan.com: espera su sí. Cómo se sube: `web-cero/LEEME.md`, «Repaso general y paso al dominio».
 - [x] **Precio corregido y publicado (26/12)**: el contrato que enlaza Stripe decía 100 € sin renovación y el mensaje de renovación del panel, 100 €/año. Ya dicen lo que se cobra (300 € + IVA el primer año, 240 € + IVA después).
