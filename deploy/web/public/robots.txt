@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /gracias
-Disallow: /gracias.html
+Disallow: /reservado
+Disallow: /demo/
 
 Sitemap: https://gastrogoan.com/sitemap.xml
