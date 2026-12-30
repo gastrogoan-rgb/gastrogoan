@@ -35,7 +35,7 @@ const s8=el(fi,'lp-c lp-os'),v8=[['mesa',.52],['d-local',.5],['d-masia',.62],['d
 mide.push(G=>{const{m,an,fp}=G;n8.style.fontSize=lim(fp*1.04,13.5,32)+'px';l8.style.fontSize=fp+'px';l8.style.width=an+'px';G.p8=l8.offsetHeight;T.s8.O.forEach((t,i)=>paArma(t8[i],t,m?an:W*.9,H*.4,m?W*.165:Math.min(W*.120,H*.24),34));G.h8=Math.max(...t8.map(h=>h.offsetHeight));G.n8=n8.offsetHeight});
 function p8(u){const a=A.d,on=u>a&&u<A.q+.50;ve(s8,on?1:0);const D=i=>a+(i?.02+i*A.dd:0);v8.forEach((v,i)=>rueda(v,on&&u>D(i)&&(i===3||u<D(i+1)+.58),u,a));if(!on)return;const{m,x,yb}=G;
  v8.forEach((v,i)=>{if(!v.on)return;const k=X(D(i),.54,u),s=i<3?X(D(i+1),.54,u):0;/* el primero tapa la foto de la boda; los demás entran de lado, y el de antes se va detrás */tapa(v.e,0,0,0,(1-k)*W);po(v.d,(1-k)*W*.40-s*W*.26,0,1.13-.09*S(D(i)+.1,1.2,u),0,1)});
- const sa=1-S(A.q-.06,.14,u),y=yb-G.p8-H*.022-G.h8;ve(so8,S(a+.24,.25,u));t8.forEach((h,i)=>linea(h,u,D(i)+.24,i<3?D(i+1)+.06:A.q-.06,x,y+G.h8-h.offsetHeight));po(n8,x,y-G.n8-H*.012,1,0,S(a+.34,.2,u)*sa);po(l8,x,yb-G.p8,1,0,S(a+.46,.2,u)*sa)}
+ const sa=1-S(A.q-.06,.14,u),y=yb-G.p8-H*.022-G.h8;ve(so8,S(a+.24,.25,u));t8.forEach((h,i)=>linea(h,u,D(i)+.24,i<3?D(i+1)+.06:A.q-.06,x,y+G.h8-h.offsetHeight));po(n8,x,y-G.n8-H*.012-(m?0:G.h8*.09),1,0,S(a+.34,.2,u)*sa);po(l8,x,yb-G.p8,1,0,S(a+.46,.2,u)*sa)}
 pinta.push(p3,p5,p8);
 Q.guion.push(U=>[U([A.s+.66,2.2],[A.s0-.26,1.3]),...[0,1,2].map(i=>U([A.s0+i*A.sd+.42,1.5],[A.s0+(i+1)*A.sd-.24,4.2])),
  ...FO9.map((_,i)=>U([A.o+.36+i*A.od+.36,i?.95:1.9],[A.o+.36+(i+1)*A.od-.06,i===NO-1?1.8:i?1.05:1.6])),

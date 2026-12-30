@@ -12,7 +12,7 @@
     ],
     [
      "Para qué sirve esta web",
-     "<p>Informar de esos servicios y permitir el contacto (WhatsApp, email e Instagram) y la compra de la App. La asesoría y los eventos se contratan con una propuesta aceptada; la App, en línea, con sus <a href=\"condiciones\">condiciones de compra</a>.</p>"
+     "<p>Informar de esos servicios y permitir el contacto (WhatsApp, email e Instagram) y la compra de la App. La App y El Pase se contratan en línea, con sus <a href=\"condiciones\">condiciones de compra</a>; los eventos y los servicios sueltos, con una propuesta aceptada.</p>"
     ],
     [
      "Propiedad intelectual",
@@ -60,7 +60,7 @@
     ],
     [
      "Quién más los ve (encargados y terceros)",
-     "<p>Solo los proveedores necesarios para funcionar: <b>Cloudflare</b> (alojamiento de esta web), <b>Stripe</b> (pagos), <b>Google</b> (correo y la base de datos de la plataforma de licencias) y <b>Meta</b> (WhatsApp e Instagram, si nos escribes por ahí). Algunos están en Estados Unidos; las transferencias se amparan en el Marco de Privacidad de Datos UE-EE. UU. o en cláusulas contractuales tipo de la Comisión Europea.</p><p>Tu gestoría o la Agencia Tributaria recibirán los datos de facturación cuando la ley lo exija.</p>"
+     "<p>Solo los proveedores necesarios para funcionar: <b>Cloudflare</b> (alojamiento de esta web), <b>Stripe</b> (pagos), <b>Google</b> (correo, calendario y la base de datos de la plataforma de licencias) y <b>Meta</b> (WhatsApp e Instagram, si nos escribes por ahí). Algunos están en Estados Unidos; las transferencias se amparan en el Marco de Privacidad de Datos UE-EE. UU. o en cláusulas contractuales tipo de la Comisión Europea.</p><p>Tu gestoría o la Agencia Tributaria recibirán los datos de facturación cuando la ley lo exija.</p>"
     ],
     [
      "Tus derechos",
@@ -140,7 +140,7 @@
     ],
     [
      "Tu Día 1",
-     "<p>Al reservar eliges el día y si voy a la comida o a la cena. La confirmación te llega por email después del pago. La hora no te la digo: voy como un cliente más.</p><p>Ese día tienes que <b>estar en tu local</b> durante el servicio que hayas elegido y al terminar, que es cuando hacemos la reunión inicial. Si no estás y no me has avisado al menos 7 días antes, <b>El Pase se anula</b>, salvo que sea por una urgencia que puedas justificar.</p><p>Si ese día no puedo, te propongo el más cercano; <b>si no te va bien, te devuelvo el dinero</b>. Si eres tú quien necesita cambiarlo, puedes hacerlo <b>una vez</b> y avisándome al menos <b>7 días antes</b>.</p><p>Por ahora solo trabajo en locales de <b>Cataluña</b>. Si el tuyo está fuera, escríbeme antes de pagar.</p>"
+     "<p>Al reservar eliges el día y si voy a la comida o a la cena. La confirmación te llega por email después del pago. La hora no te la digo: voy como un cliente más.</p><p>Ese día tienes que <b>estar en tu local</b> durante el servicio que hayas elegido y al terminar, que es cuando hacemos la reunión inicial. Si no estás y no me has avisado al menos 7 días antes, <b>El Pase se anula y pierdes el importe íntegro</b>: tengo ese día y tu plaza reservados solo para ti. La única excepción es una urgencia que puedas justificar; en ese caso buscamos otro día.</p><p>Si ese día no puedo, te propongo el más cercano; <b>si no te va bien, te devuelvo el dinero</b>. Si eres tú quien necesita cambiarlo, puedes hacerlo <b>una vez</b> y avisándome al menos <b>7 días antes</b>.</p><p>Por ahora solo trabajo en locales de <b>Cataluña</b>. Si el tuyo está fuera, escríbeme antes de pagar.</p>"
     ],
     [
      "Qué pone cada uno",
@@ -222,7 +222,7 @@
     ],
     [
      "Per a què serveix aquest web",
-     "<p>Informar d’aquests serveis i permetre el contacte (WhatsApp, correu i Instagram) i la compra de l’App. L’assessoria i els esdeveniments es contracten amb una proposta acceptada; l’App, en línia, amb les seves <a href=\"condicions\">condicions de compra</a>.</p>"
+     "<p>Informar d’aquests serveis i permetre el contacte (WhatsApp, correu i Instagram) i la compra de l’App. L’App i El Pase es contracten en línia, amb les seves <a href=\"condicions\">condicions de compra</a>; els esdeveniments i els serveis solts, amb una proposta acceptada.</p>"
     ],
     [
      "Propietat intel·lectual",
@@ -270,7 +270,7 @@
     ],
     [
      "Qui més les veu (encarregats i tercers)",
-     "<p>Només els proveïdors necessaris per funcionar: <b>Cloudflare</b> (allotjament d’aquest web), <b>Stripe</b> (pagaments), <b>Google</b> (correu i la base de dades de la plataforma de llicències) i <b>Meta</b> (WhatsApp i Instagram, si ens escrius per allà). Alguns són als Estats Units; les transferències s’emparen en el Marc de Privadesa de Dades UE-EUA o en clàusules contractuals tipus de la Comissió Europea.</p><p>La teva gestoria o l’Agència Tributària rebran les dades de facturació quan la llei ho exigeixi.</p>"
+     "<p>Només els proveïdors necessaris per funcionar: <b>Cloudflare</b> (allotjament d’aquest web), <b>Stripe</b> (pagaments), <b>Google</b> (correu, calendari i la base de dades de la plataforma de llicències) i <b>Meta</b> (WhatsApp i Instagram, si ens escrius per allà). Alguns són als Estats Units; les transferències s’emparen en el Marc de Privadesa de Dades UE-EUA o en clàusules contractuals tipus de la Comissió Europea.</p><p>La teva gestoria o l’Agència Tributària rebran les dades de facturació quan la llei ho exigeixi.</p>"
     ],
     [
      "Els teus drets",
@@ -350,7 +350,7 @@
     ],
     [
      "El teu Dia 1",
-     "<p>En reservar tries el dia i si vaig al dinar o al sopar. La confirmació t’arriba per correu després del pagament. L’hora no te la dic: vaig com un client més.</p><p>Aquell dia has de <b>ser al teu local</b> durant el servei que hagis triat i en acabar, que és quan fem la reunió inicial. Si no hi ets i no m’has avisat com a mínim 7 dies abans, <b>El Pase s’anul·la</b>, tret que sigui per una urgència que puguis justificar.</p><p>Si aquell dia no puc, et proposo el més proper; <b>si no et va bé, et torno els diners</b>. Si ets tu qui necessita canviar-lo, ho pots fer <b>una vegada</b> i avisant-me com a mínim <b>7 dies abans</b>.</p><p>De moment només treballo en locals de <b>Catalunya</b>. Si el teu és fora, escriu-me abans de pagar.</p>"
+     "<p>En reservar tries el dia i si vaig al dinar o al sopar. La confirmació t’arriba per correu després del pagament. L’hora no te la dic: vaig com un client més.</p><p>Aquell dia has de <b>ser al teu local</b> durant el servei que hagis triat i en acabar, que és quan fem la reunió inicial. Si no hi ets i no m’has avisat com a mínim 7 dies abans, <b>El Pase s’anul·la i perds l’import íntegre</b>: tinc aquell dia i la teva plaça reservats només per a tu. L’única excepció és una urgència que puguis justificar; en aquest cas busquem un altre dia.</p><p>Si aquell dia no puc, et proposo el més proper; <b>si no et va bé, et torno els diners</b>. Si ets tu qui necessita canviar-lo, ho pots fer <b>una vegada</b> i avisant-me com a mínim <b>7 dies abans</b>.</p><p>De moment només treballo en locals de <b>Catalunya</b>. Si el teu és fora, escriu-me abans de pagar.</p>"
     ],
     [
      "Què hi posa cadascú",
@@ -424,7 +424,7 @@
    "f": "legal-notice",
    "h": "Legal notice",
    "a": "Last updated: 26 December 2026",
-   "d": "Legal notice de GastroGoan.",
+   "d": "GastroGoan legal notice.",
    "s": [
     [
      "Who is behind this website",
@@ -432,7 +432,7 @@
     ],
     [
      "What this website is for",
-     "<p>To present those services and let you get in touch (WhatsApp, email and Instagram) and buy the App. Consulting and events are contracted by accepting a proposal; the App is bought online under its <a href=\"terms\">terms of purchase</a>.</p>"
+     "<p>To present those services and let you get in touch (WhatsApp, email and Instagram) and buy the App. The App and The Pass are bought online under their <a href=\"terms\">terms of purchase</a>; events and single services are contracted by accepting a proposal.</p>"
     ],
     [
      "Intellectual property",
@@ -460,7 +460,7 @@
    "f": "privacy",
    "h": "Privacy and cookies",
    "a": "Last updated: 26 December 2026",
-   "d": "Privacy and cookies de GastroGoan.",
+   "d": "Privacy and cookies at GastroGoan.",
    "s": [
     [
      "Data controller",
@@ -480,7 +480,7 @@
     ],
     [
      "Who else sees it (processors and third parties)",
-     "<p>Only the providers we need to operate: <b>Cloudflare</b> (hosting of this website), <b>Stripe</b> (payments), <b>Google</b> (email and the licence platform database) and <b>Meta</b> (WhatsApp and Instagram, if you contact us there). Some are based in the United States; transfers rely on the EU-US Data Privacy Framework or the European Commission’s standard contractual clauses.</p><p>Your accountant or the Spanish Tax Agency will receive billing data where the law requires it.</p>"
+     "<p>Only the providers we need to operate: <b>Cloudflare</b> (hosting of this website), <b>Stripe</b> (payments), <b>Google</b> (email, calendar and the licence platform database) and <b>Meta</b> (WhatsApp and Instagram, if you contact us there). Some are based in the United States; transfers rely on the EU-US Data Privacy Framework or the European Commission’s standard contractual clauses.</p><p>Your accountant or the Spanish Tax Agency will receive billing data where the law requires it.</p>"
     ],
     [
      "Your rights",
@@ -552,7 +552,7 @@
     ],
     [
      "Price and payment",
-     "<p><b>950 € + VAT, in a single payment.</b> It is not a subscription: you are not charged again for The Pass. The VAT applied is the rate in force on the invoice date.</p><p>Payment is made online by card through Stripe. You will receive the invoice at the email you give.</p>"
+     "<p><b>€950 + VAT, in a single payment.</b> It is not a subscription: you are not charged again for The Pass. The VAT applied is the rate in force on the invoice date.</p><p>Payment is made online by card through Stripe. You will receive the invoice at the email you give.</p>"
     ],
     [
      "How the contract is made",
@@ -560,7 +560,7 @@
     ],
     [
      "Your Day 1",
-     "<p>When you book you choose the day and whether I come at lunch or at dinner. The confirmation arrives by email after the payment. I don’t tell you the time: I come as just another customer.</p><p>That day you have to <b>be at your place</b> during the service you chose and afterwards, which is when we have the first meeting. If you’re not there and you haven’t told me at least 7 days before, <b>The Pass is cancelled</b>, unless it’s because of an emergency you can justify.</p><p>If I can’t make that day, I’ll suggest the closest one; <b>if it doesn’t suit you, you get your money back</b>. If it’s you who needs to change it, you can do so <b>once</b>, telling me at least <b>7 days before</b>.</p><p>For now I only work in venues in <b>Catalonia</b>. If yours is elsewhere, write to me before paying.</p>"
+     "<p>When you book you choose the day and whether I come at lunch or at dinner. The confirmation arrives by email after the payment. I don’t tell you the time: I come as just another customer.</p><p>That day you have to <b>be at your place</b> during the service you chose and afterwards, which is when we have the first meeting. If you’re not there and you haven’t told me at least 7 days before, <b>The Pass is cancelled and you lose the full amount</b>: I keep that day and your place only for you. The only exception is an emergency you can justify; in that case we find another day.</p><p>If I can’t make that day, I’ll suggest the closest one; <b>if it doesn’t suit you, you get your money back</b>. If it’s you who needs to change it, you can do so <b>once</b>, telling me at least <b>7 days before</b>.</p><p>For now I only work in venues in <b>Catalonia</b>. If yours is elsewhere, write to me before paying.</p>"
     ],
     [
      "What each of us brings",
@@ -584,7 +584,7 @@
     ],
     [
      "Maintenance, if you like",
-     "<p>When we finish you can carry on with me each month for <b>75 € + VAT a month</b>. It is optional and does not start by itself: it has its own agreement, covering what it includes, payment and cancellation, and you accept it separately if you’re interested.</p>"
+     "<p>When we finish you can carry on with me each month for <b>€75 + VAT a month</b>. It is optional and does not start by itself: it has its own agreement, covering what it includes, payment and cancellation, and you accept it separately if you’re interested.</p>"
     ],
     [
      "Governing law",
