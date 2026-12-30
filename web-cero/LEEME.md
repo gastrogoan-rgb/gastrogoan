@@ -419,3 +419,11 @@ Todas las secciones grabadas a su velocidad (una foto cada 1,5-3 s, ordenador y 
 - **Le Petit Comité, «Experiencias gastronómicas»**: el texto va ARRIBA (`G.yf`, sombra `.lp-so.fa`): abajo tapaba la flor que se posa en el plato, que es lo que cuenta el plano.
 - **Pantallas de la App**: la comanda y Comandas Cocina decían «Sin categoría» porque los pedidos de ejemplo no llevaban sección (`tanda`, `demo/sembrar.js`; también lo veía quien pulsa «Probarla ahora»). Repetidas Cocina y Sala en los tres idiomas.
 - «Tú no te preocupas de nada» y «Con los tuyos» en grande (clase `tuy`), pedidos por el dueño.
+
+## Lo que decía la web anterior y no se había traído (30/12, noche)
+El dueño pidió repasar gastrogoan.com antes de cambiarla. Se leyó entera y se compararon los mensajes uno a uno. Añadido:
+- **`hoja.js`**: un papel que sube y ocupa la pantalla. A la izquierda lo que se pregunta y a la derecha contesta, con su foto; en vertical, cada respuesta se abre en su sitio. La abren **«Antes, tengo dudas»** (App: 7 dudas, `KIT.D`) y **«Servicios sueltos»** (al final de contratar El Pase: 8 servicios, `PASE.S`). Con ella abierta, los mandos de la película se esconden y el teclado es suyo.
+- ⚠️ **`KIT.D` tiene que decir lo mismo que las condiciones de compra** (pago anual que se renueva solo, no se devuelve, datos en la nube del negocio). Si cambian, cambian las dos.
+- «El Libro de marca», en el cartel de lo que te llevas. Correo e Instagram propios en Le Petit Comité.
+- Lo que NO se trajo, a propósito: las tres opiniones de clientes (nadie ha confirmado que sean reales), «deja de regalar 300 € cada mes» (cuenta de ejemplo) y «lista en 20 minutos» (choca con la hora de configuración).
+- Prueba: `pruebas/hoja.mjs <carpeta> <idioma> 1440x900 390x780…`; las dudas también se tocan en `pruebas/kit.mjs`.
