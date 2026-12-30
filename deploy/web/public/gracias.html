@@ -1,97 +1,82 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<title>Reserva tu reunión de configuración · GastroGoan</title>
-<style>
-  @font-face{font-family:"Schibsted Grotesk";font-weight:400;font-display:swap;src:url(fonts/schibsted-grotesk-400-normal.woff2) format("woff2")}
-  @font-face{font-family:"Schibsted Grotesk";font-weight:600;font-display:swap;src:url(fonts/schibsted-grotesk-600-normal.woff2) format("woff2")}
-  @font-face{font-family:"IBM Plex Mono";font-weight:400;font-display:swap;src:url(fonts/ibm-plex-mono-400-normal.woff2) format("woff2")}
-  :root{--paper:#FAF8F4;--surface:#fff;--ink:#1C1A17;--muted:#5E5A52;--olive:#4A5D4E;--olive-l:#E7EEE8;--line:#E3DFD6;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
-  *{box-sizing:border-box}
-  html{-webkit-text-size-adjust:100%}
-  body{margin:0;background:var(--paper);color:var(--ink);font-family:"Schibsted Grotesk",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.55}
-  main{max-width:680px;margin:0 auto;padding:32px 20px 56px}
-  .marca{font-size:20px;letter-spacing:-.01em;margin:0 0 36px}
-  .marca b{font-weight:600}.marca i{font-style:normal;color:var(--olive)}
-
-  /* Dónde estás: pago hecho → reservar hora (lo que falta) → reunión */
-  .pasos{list-style:none;margin:0 0 28px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-  .pasos li{border-top:3px solid var(--line);padding-top:8px;font-size:13px;line-height:1.3;color:var(--muted)}
-  .pasos .n{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
-  .pasos .hecho{border-top-color:var(--olive);color:var(--ink)}
-  .pasos .ahora{border-top-color:var(--olive);color:var(--ink);font-weight:600}
-  .pasos .hecho .n{color:var(--olive)}
-
-  h1{font-size:clamp(28px,6.4vw,42px);line-height:1.12;letter-spacing:-.02em;margin:0 0 12px;font-weight:600;text-wrap:balance}
-  .sub{font-size:18px;color:var(--muted);margin:0 0 28px;max-width:52ch}
-
-  .reserva{background:var(--olive);color:#fff;padding:26px 22px 24px;margin:0 0 32px}
-  .reserva .rot{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.85;margin:0 0 8px}
-  .reserva h2{font-size:22px;line-height:1.25;margin:0 0 8px;font-weight:600}
-  .reserva p{margin:0 0 20px;opacity:.92}
-  .boton{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 24px;background:#fff;color:var(--ink);text-decoration:none;font-weight:600;font-size:17px;border-radius:3px}
-  .boton:hover{background:var(--olive-l)}
-  .boton:focus-visible{outline:3px solid #fff;outline-offset:3px}
-  .reserva .nota{margin:14px 0 0;font-size:14px;opacity:.88}
-
-  h3{font-size:13px;font-family:var(--mono);font-weight:400;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
-  .bloque{margin:0 0 28px}
-  .bloque p{margin:0;color:var(--muted)}
-  ul{margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
-  li.fila{padding:11px 0;border-bottom:1px solid var(--line);color:var(--ink)}
-  .pie{margin-top:36px;font-size:14px;color:var(--muted)}
-  @media (max-width:420px){.pasos li{font-size:12px}.reserva{padding:22px 18px}}
-</style>
-</head>
-<body>
-<main>
-  <p class="marca"><span>gastro</span><b>goan</b><i>.</i></p>
-
-  <ol class="pasos" aria-label="Tu progreso">
-    <li class="hecho"><span class="n">Hecho</span>Pago recibido</li>
-    <li class="ahora"><span class="n">Ahora</span>Reserva tu hora</li>
-    <li><span class="n">Después</span>Reunión de configuración</li>
-  </ol>
-
-  <h1>Tu pago está hecho. Falta reservar la hora de configuración.</h1>
-  <p class="sub">Sin esta reunión no podemos dar de alta tu negocio ni dejar la app lista. Elige el día y la hora que mejor te vengan.</p>
-
-  <section class="reserva">
-    <p class="rot">Reunión inicial · 1 hora · videollamada</p>
-    <h2>Reserva ahora tu hora de configuración</h2>
-    <p>En esa hora damos de alta tu restaurante, lo configuramos contigo y te enseñamos a usar la app.</p>
-    <a class="boton" href="https://calendar.app.google/QShhWZbiJg97SntA6" target="_blank" rel="noopener">Elegir día y hora</a>
-    <p class="nota">Recibirás la confirmación por correo, con el enlace de la videollamada.</p>
-  </section>
-
-  <section class="bloque">
-    <h3>Qué hacemos en la reunión</h3>
-    <ul>
-      <li class="fila">Damos de alta tu negocio en GastroGoan.</li>
-      <li class="fila">Cargamos tu carta, tu horario y tus mesas.</li>
-      <li class="fila">Te enseñamos cómo se usa, para que salgas sabiendo manejarla.</li>
-    </ul>
-  </section>
-
-  <section class="bloque">
-    <h3>Ten a mano</h3>
-    <ul>
-      <li class="fila">Tu carta con los precios.</li>
-      <li class="fila">El horario del local y el plano de mesas.</li>
-      <li class="fila">El nombre de las personas que usarán la app.</li>
-      <li class="fila">Un ordenador, una tablet o un móvil con internet.</li>
-    </ul>
-  </section>
-
-  <section class="bloque">
-    <h3>Tu factura</h3>
-    <p>Te llega por correo desde Stripe. La renovación anual se cobra sola y recibirás la factura cada año.</p>
-  </section>
-
-  <p class="pie">¿No puedes elegir hora o algo no funciona? Responde al correo de la factura y lo resolvemos.</p>
-</main>
-</body>
-</html>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Pago recibido · GastroGoan</title><link rel="icon" href="favicon.ico" sizes="48x48"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icono-180.png"><style>@font-face{font-family:SG;font-weight:400;font-display:swap;src:url(a/schibsted-grotesk-400-normal-8edb9c80.woff2) format('woff2')}@font-face{font-family:SG;font-weight:700;font-display:swap;src:url(a/schibsted-grotesk-700-normal-bf5d8d8a.woff2) format('woff2')}
+:root{--pad:clamp(16px,4vw,64px)}*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:#111;font:400 17px/1.55 SG,system-ui,sans-serif;letter-spacing:-.012em;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-underline-offset:.18em;text-decoration-thickness:1px}a:hover{color:#4a6352}:focus-visible{outline:2px solid #4a6352;outline-offset:3px}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px var(--pad)}
+.lo{display:inline-flex;align-items:center;min-height:44px;font-size:clamp(24px,2.4vw,34px);letter-spacing:-.055em;text-decoration:none;line-height:1}.lo i{font-style:normal;color:#4a6352}.lo:hover{color:#111}
+.id{display:flex;gap:4px;font-size:16px}.id a{display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:44px;color:#716c65;text-decoration:none}.id a[aria-current]{color:#111;font-weight:700}
+main{padding:clamp(40px,8vh,96px) var(--pad) clamp(56px,10vh,120px);max-width:1360px}
+h1{margin:0;font-weight:400;font-size:clamp(38px,6.6vw,104px);line-height:.98;letter-spacing:-.055em;text-wrap:balance}h1 b{font-weight:700}h1 i{font-style:normal;color:#4a6352}
+.act{margin:18px 0 0;color:#716c65}
+.ot{display:flex;flex-wrap:wrap;gap:6px 28px;margin:clamp(28px,5vh,52px) 0 clamp(28px,5vh,56px)}.ot a{display:inline-flex;align-items:center;min-height:44px;color:#716c65;text-decoration:none;border-bottom:2px solid transparent}.ot a:hover{color:#4a6352}.ot a[aria-current]{color:#111;font-weight:700;border-color:#b3e2bf}
+section{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px clamp(24px,5vw,80px);padding:clamp(22px,3.4vh,34px) 0;border-top:1px solid #ddd}
+h2,section h3{margin:0;font-size:clamp(19px,1.5vw,23px);line-height:1.2;letter-spacing:-.03em;text-wrap:balance}.gr{margin:clamp(44px,9vh,96px) 0 clamp(18px,3vh,30px);font-size:clamp(30px,4vw,60px);line-height:1;letter-spacing:-.05em;scroll-margin-top:24px}.gr i{font-style:normal;color:#4a6352}.pt+.gr{margin-top:clamp(20px,4vh,40px)}.pt{display:flex;flex-wrap:wrap;gap:10px}.pt a{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:99px;background:#b3e2bf;font-weight:700;text-decoration:none;transition:background .15s}.pt a:hover,.pt a:focus-visible{background:#4a6352;color:#fff}section>div{max-width:68ch}p{margin:0 0 .8em;text-wrap:pretty}p:last-child{margin:0}section ul,section ol{margin:0;padding:0 0 0 1.15em}section ol{padding-left:1.45em}
+section li{margin:0 0 .45em;text-wrap:pretty}section li:last-child{margin:0}section li::marker{color:#4a6352}section ul+p,section ol+p{margin-top:.8em}
+@media (max-width:760px){section{grid-template-columns:1fr}}@media print{header .id,.ot{display:none}main{padding:0}}
+.pa{display:flex;flex-wrap:wrap;gap:8px 26px;list-style:none;margin:0 0 clamp(28px,5vh,52px);padding:0;color:#716c65}.pa li:first-child{color:#4a6352}.pa li:nth-child(2){color:#111;font-weight:700}[hidden]{display:none!important}
+.hecha .pa li:nth-child(2){color:#4a6352;font-weight:400}.hecha .pa li:last-child{color:#111;font-weight:700}
+h1{max-width:13em;font-size:clamp(36px,5.6vw,88px)}.su{max-width:46ch;margin:22px 0 0;font-size:clamp(18px,1.6vw,23px);line-height:1.4}
+.re{display:block;margin:clamp(30px,5vh,56px) 0;padding:clamp(24px,4vw,56px);background:#b3e2bf;border:0}.re h2{font-weight:400;font-size:clamp(28px,3.6vw,56px);line-height:1.04;letter-spacing:-.05em}.re h2 b{font-weight:700}.re p{max-width:52ch;margin:14px 0 0}
+.bo{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 32px;border:0;border-radius:99px;background:#111;color:#fff;font:700 18px/1.2 SG,system-ui,sans-serif;letter-spacing:-.02em;text-align:center;text-decoration:none;cursor:pointer;transition:background .2s}.bo:hover,.bo:focus-visible{background:#4a6352;color:#fff}.bo:disabled{background:rgba(17,17,17,.14);color:rgba(17,17,17,.62);cursor:default}.bo[aria-busy=true]{opacity:.6;cursor:progress}
+.bs{display:flex;flex-wrap:wrap;align-items:center;gap:8px 26px;margin:26px 0 0}.ln{min-height:44px;padding:0;border:0;background:none;color:#111;font:700 17px/1.2 SG,system-ui,sans-serif;text-decoration:underline;text-underline-offset:.2em;cursor:pointer}.ln:hover{color:#4a6352}
+.re .ag{max-width:none}.ag>div{min-width:0}.ag{display:grid;grid-template-columns:minmax(0,27em) minmax(0,1fr);gap:22px clamp(28px,5vw,88px);margin-top:clamp(20px,3.4vh,34px)}
+.me{display:flex;align-items:center;min-height:44px}.me strong{flex:1;font-size:20px;letter-spacing:-.03em}.me button{width:44px;height:44px;border:0;border-radius:99px;background:none;cursor:pointer}.me button:hover{background:rgba(17,17,17,.09)}.me button:disabled{opacity:.28;background:none;cursor:default}.me svg{width:22px;fill:none;stroke:#111;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.ds,.dd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));justify-items:center}.ds i{font-style:normal;font-size:14px;line-height:30px;color:#2f4637}.dd button{width:46px;max-width:100%;height:44px;border:0;border-radius:99px;background:none;color:#111;font:700 17px/1 SG,system-ui,sans-serif;font-variant-numeric:tabular-nums;cursor:pointer;transition:background .15s}.dd button:hover{background:rgba(17,17,17,.09)}.dd button:disabled{color:rgba(17,17,17,.42);font-weight:400;background:none;cursor:default}.dd button[aria-pressed=true]{background:#111;color:#fff}
+.ho p{margin:0;min-height:44px;display:flex;align-items:center;font-size:20px;font-weight:700;letter-spacing:-.03em}.ho div{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:6px;max-width:520px}.ho div button{min-height:46px;border:0;border-radius:99px;background:#fff;color:#111;font:700 17px/1 SG,system-ui,sans-serif;cursor:pointer;transition:background .15s}.ho div button:hover{background:#e9f6ec}.ho div button[aria-pressed=true]{background:#111;color:#fff}.ho small{display:block;margin-top:12px;font-size:15px;color:#2f4637}
+.av{font-weight:700}ul.li{margin:0;padding:0;list-style:none}ul.li li{padding:.32em 0}
+@media (max-width:1000px){.ag{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){.ho div{grid-template-columns:repeat(4,1fr)}.bs .bo{width:100%}.re{margin-left:calc(var(--pad)*-1);margin-right:calc(var(--pad)*-1);padding:28px var(--pad)}}
+@media (max-width:359px){.ho div{grid-template-columns:repeat(3,1fr)}}
+</style></head><body>
+<header><a class="lo" href="./#inicio" aria-label="gastrogoan"><span>gastro</span><b>goan</b><i>.</i></a><nav class="id" aria-label="Idioma"><a href="#" lang="es" data-i="es">es</a><a href="#" lang="ca" data-i="ca">ca</a><a href="#" lang="en" data-i="en">en</a></nav></header>
+<main lang="es" data-l="es"><ol class="pa"><li>Hecho: pago recibido</li><li>Ahora: elige tu hora</li><li>Después: la reunión</li></ol><h1>Tu pago está hecho. <b>Ahora, tu hora<i>.</i></b></h1><p class="su">En esa reunión damos de alta tu negocio y dejamos la app lista. Elige el día y la hora que mejor te vengan.</p>
+<section class="re" aria-live="polite"><h2>Elige tu <b>hora de puesta en marcha.</b></h2><p class="q">Una hora, por videollamada. Damos de alta tu restaurante, lo configuramos contigo y te enseñamos a usar la app.</p>
+<div class="ag" hidden><div class="ca"><div class="me"><strong></strong><button type="button" aria-label="Meses anteriores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" aria-label="Meses siguientes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="ds" aria-hidden="true"><i>L</i><i>M</i><i>X</i><i>J</i><i>V</i><i>S</i><i>D</i></div><div class="dd"></div></div><div class="ho"><p></p><div></div><small>Hora peninsular</small></div></div>
+<p class="av" role="alert" hidden></p><div class="bs"><button type="button" class="bo rs" hidden>Elige una hora</button><a class="bo go" href="https://calendar.app.google/QShhWZbiJg97SntA6" target="_blank" rel="noopener">Elegir día y hora</a><a class="bo wa" href="https://wa.me/34622390245?text=Hola%20Marcos%2C%20ya%20he%20comprado%20la%20App%20y%20quiero%20buscar%20hora%20para%20la%20puesta%20en%20marcha.%20Mi%20negocio%20es%3A%20" target="_blank" rel="noopener" hidden>Escribir por WhatsApp</a><button type="button" class="ln cb" hidden>Cambiar la hora</button></div><p class="n">La invitación te llega por email, con el enlace de la videollamada.</p></section>
+<section><h2>Qué hacemos en la reunión</h2><div><ul class="li"><li>Damos de alta tu negocio en GastroGoan.</li><li>Cargamos tu carta, tu horario y tus mesas.</li><li>Te enseñamos cómo se usa, para que salgas sabiendo manejarla.</li></ul></div></section>
+<section><h2>Ten a mano</h2><div><ul class="li"><li>Tu carta con los precios.</li><li>El horario del local y el plano de mesas.</li><li>El nombre de las personas que usarán la app.</li><li>Un ordenador, una tablet o un móvil con internet.</li></ul></div></section>
+<section><h2>Tu factura</h2><div><p>Te llega por correo desde Stripe. La renovación anual se cobra sola y recibirás la factura cada año.</p></div></section>
+<section><h2>¿Algo no va?</h2><div><p>Si no puedes elegir hora o algo no funciona, responde al correo de la factura y lo resolvemos.</p></div></section></main>
+<main lang="ca" data-l="ca" hidden><ol class="pa"><li>Fet: pagament rebut</li><li>Ara: tria la teva hora</li><li>Després: la reunió</li></ol><h1>El teu pagament està fet. <b>Ara, la teva hora<i>.</i></b></h1><p class="su">En aquesta reunió donem d’alta el teu negoci i deixem l’app a punt. Tria el dia i l’hora que et vagin millor.</p>
+<section class="re" aria-live="polite"><h2>Tria la teva <b>hora de posada en marxa.</b></h2><p class="q">Una hora, per videotrucada. Donem d’alta el teu restaurant, el configurem amb tu i t’ensenyem a fer servir l’app.</p>
+<div class="ag" hidden><div class="ca"><div class="me"><strong></strong><button type="button" aria-label="Mesos anteriors"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" aria-label="Mesos següents"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="ds" aria-hidden="true"><i>Dl</i><i>Dt</i><i>Dc</i><i>Dj</i><i>Dv</i><i>Ds</i><i>Dg</i></div><div class="dd"></div></div><div class="ho"><p></p><div></div><small>Hora peninsular</small></div></div>
+<p class="av" role="alert" hidden></p><div class="bs"><button type="button" class="bo rs" hidden>Tria una hora</button><a class="bo go" href="https://calendar.app.google/QShhWZbiJg97SntA6" target="_blank" rel="noopener">Triar dia i hora</a><a class="bo wa" href="https://wa.me/34622390245?text=Hola%20Marcos%2C%20ja%20he%20comprat%20l%E2%80%99App%20i%20vull%20buscar%20hora%20per%20a%20la%20posada%20en%20marxa.%20El%20meu%20negoci%20%C3%A9s%3A%20" target="_blank" rel="noopener" hidden>Escriure per WhatsApp</a><button type="button" class="ln cb" hidden>Canviar l’hora</button></div><p class="n">La invitació t’arriba per correu, amb l’enllaç de la videotrucada.</p></section>
+<section><h2>Què fem a la reunió</h2><div><ul class="li"><li>Donem d’alta el teu negoci a GastroGoan.</li><li>Carreguem la teva carta, el teu horari i les teves taules.</li><li>T’ensenyem com es fa servir, perquè en surtis sabent-la portar.</li></ul></div></section>
+<section><h2>Tingues a mà</h2><div><ul class="li"><li>La teva carta amb els preus.</li><li>L’horari del local i el plànol de taules.</li><li>El nom de les persones que faran servir l’app.</li><li>Un ordinador, una tauleta o un mòbil amb internet.</li></ul></div></section>
+<section><h2>La teva factura</h2><div><p>T’arriba per correu des de Stripe. La renovació anual es cobra sola i rebràs la factura cada any.</p></div></section>
+<section><h2>Alguna cosa no va?</h2><div><p>Si no pots triar hora o alguna cosa no funciona, respon al correu de la factura i ho resolem.</p></div></section></main>
+<main lang="en" data-l="en" hidden><ol class="pa"><li>Done: payment received</li><li>Now: pick your time</li><li>Next: the meeting</li></ol><h1>Your payment is done. <b>Now, your time<i>.</i></b></h1><p class="su">In that meeting we set up your business and leave the app ready. Pick the day and time that suit you best.</p>
+<section class="re" aria-live="polite"><h2>Pick your <b>set-up time.</b></h2><p class="q">One hour, by video call. We set up your restaurant with you and show you how to use the app.</p>
+<div class="ag" hidden><div class="ca"><div class="me"><strong></strong><button type="button" aria-label="Earlier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" aria-label="Later"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="ds" aria-hidden="true"><i>Mo</i><i>Tu</i><i>We</i><i>Th</i><i>Fr</i><i>Sa</i><i>Su</i></div><div class="dd"></div></div><div class="ho"><p></p><div></div><small>Madrid time</small></div></div>
+<p class="av" role="alert" hidden></p><div class="bs"><button type="button" class="bo rs" hidden>Pick a time</button><a class="bo go" href="https://calendar.app.google/QShhWZbiJg97SntA6" target="_blank" rel="noopener">Pick day and time</a><a class="bo wa" href="https://wa.me/34622390245?text=Hi%20Marcos%2C%20I%E2%80%99ve%20bought%20the%20App%20and%20I%E2%80%99d%20like%20to%20find%20a%20time%20for%20the%20set-up.%20My%20business%20is%3A%20" target="_blank" rel="noopener" hidden>Write on WhatsApp</a><button type="button" class="ln cb" hidden>Change the time</button></div><p class="n">The invitation arrives by email, with the video call link.</p></section>
+<section><h2>What we do in the meeting</h2><div><ul class="li"><li>We set up your business in GastroGoan.</li><li>We load your menu, your opening hours and your tables.</li><li>We show you how it works, so you leave knowing how to run it.</li></ul></div></section>
+<section><h2>Have to hand</h2><div><ul class="li"><li>Your menu with prices.</li><li>Your opening hours and table plan.</li><li>The names of the people who’ll use the app.</li><li>A computer, tablet or phone with internet.</li></ul></div></section>
+<section><h2>Your invoice</h2><div><p>It arrives by email from Stripe. The yearly renewal is charged automatically and you’ll get the invoice each year.</p></div></section>
+<section><h2>Something not working?</h2><div><p>If you can’t pick a time or something doesn’t work, reply to the invoice email and we’ll sort it out.</p></div></section></main>
+<script>const AG="https://script.google.com/macros/s/AKfycbzc9lkUi55kR1RI4hKeuIU6NdZY8eJHQmFZ6KNQC3GPKTREdejeoVE-3I2O-oEQJMTgSg/exec",T={"es":{"b":"Reservar {f}","pi":"Elige una hora","ca":"Buscando mis huecos…","no":"No veo ningún hueco libre en los próximos 30 días. <b>Escríbeme y lo buscamos.</b>","oc":"Esa hora se acaba de ocupar. Elige otra.","fa":"No se ha podido reservar. Prueba otra vez o escríbeme.","ta":"Faltan menos de 12 horas: para cambiarla, escríbeme.","ok":"Nos vemos el <b>{f}.</b>","ok2":"Te ha llegado la invitación por email. Si no la ves, mira en el correo no deseado.","me":"Entrar en la videollamada","cb":"Cambiar la hora","dj":"Dejarla como está","h1":"Tu pago está hecho. <b>Ahora, tu hora<i>.</i></b>","h2":"Todo listo<i>.</i> <b>Nos vemos pronto<i>.</i></b>","titulo":"Pago recibido · GastroGoan","re":["Elige tu <b>hora de puesta en marcha.</b>","Una hora, por videollamada. Damos de alta tu restaurante, lo configuramos contigo y te enseñamos a usar la app.","La invitación te llega por email, con el enlace de la videollamada."]},"ca":{"b":"Reservar {f}","pi":"Tria una hora","ca":"Buscant els meus forats…","no":"No veig cap forat lliure en els propers 30 dies. <b>Escriu-me i el busquem.</b>","oc":"Aquesta hora s’acaba d’ocupar. Tria’n una altra.","fa":"No s’ha pogut reservar. Torna-ho a provar o escriu-me.","ta":"Falten menys de 12 hores: per canviar-la, escriu-me.","ok":"Ens veiem el <b>{f}.</b>","ok2":"T’ha arribat la invitació per correu. Si no la veus, mira al correu brossa.","me":"Entrar a la videotrucada","cb":"Canviar l’hora","dj":"Deixar-la com està","h1":"El teu pagament està fet. <b>Ara, la teva hora<i>.</i></b>","h2":"Tot a punt<i>.</i> <b>Ens veiem aviat<i>.</i></b>","titulo":"Pagament rebut · GastroGoan","re":["Tria la teva <b>hora de posada en marxa.</b>","Una hora, per videotrucada. Donem d’alta el teu restaurant, el configurem amb tu i t’ensenyem a fer servir l’app.","La invitació t’arriba per correu, amb l’enllaç de la videotrucada."]},"en":{"b":"Book {f}","pi":"Pick a time","ca":"Looking for my free slots…","no":"I can’t see any free slot in the next 30 days. <b>Write to me and we’ll find one.</b>","oc":"That time has just been taken. Pick another one.","fa":"It couldn’t be booked. Try again or write to me.","ta":"It’s less than 12 hours away: to change it, write to me.","ok":"See you on <b>{f}.</b>","ok2":"The invitation is in your email. If you can’t see it, check your spam folder.","me":"Join the video call","cb":"Change the time","dj":"Leave it as it is","h1":"Your payment is done. <b>Now, your time<i>.</i></b>","h2":"All set<i>.</i> <b>See you soon<i>.</i></b>","titulo":"Payment received · GastroGoan","re":["Pick your <b>set-up time.</b>","One hour, by video call. We set up your restaurant with you and show you how to use the app.","The invitation arrives by email, with the video call link."]}};
+/* elegir la hora: los huecos los da la agenda de Marcos y la reserva la hace ella */
+const sid=(new URLSearchParams(location.search).get('s')||''),ls={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
+let L=T[ls.get('gg_l')]?ls.get('gg_l'):'es',H=null,cita=null,dia='',hora='',pag=0,cambia=false,av='',busca=false,manda=false;
+const Q=(s,e)=>(e||document.querySelector('main[data-l="'+L+'"]')).querySelector(s),F=(d,o)=>new Intl.DateTimeFormat(L==='en'?'en-GB':L,{timeZone:'UTC',...o}).format(new Date(d+'T12:00Z')),mas=(d,n)=>{const x=new Date(d+'T12:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)},may=s=>s[0].toUpperCase()+s.slice(1),largo=(d,h)=>F(d,{weekday:'long',day:'numeric',month:'long'})+', '+h;
+function pinta(){const t=T[L],m=Q('.re').parentNode,dias=H?Object.keys(H):[],fija=cita&&!cambia;
+ document.querySelectorAll('main').forEach(e=>e.hidden=e!==m);document.documentElement.lang=L;document.title=t.titulo;document.querySelectorAll('.id a').forEach(a=>a.dataset.i===L?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'));
+ m.classList.toggle('hecha',!!fija);Q('h1').innerHTML=fija?t.h2:t.h1;Q('.su').hidden=!!cita;
+ const c=cita&&cita.i.split(' ');Q('.re h2').innerHTML=fija?t.ok.replace('{f}',largo(c[0],c[1])):H&&!dias.length?t.no:t.re[0];Q('.re .q').innerHTML=fija?t.ok2:busca?t.ca:t.re[1];Q('.re .q').hidden=!!(H&&!dias.length&&!fija);
+ const lista=!fija&&dias.length>0;Q('.ag').hidden=!lista;Q('.rs').hidden=!lista;Q('.go').hidden=busca||!!H&&!fija||fija&&!cita.meet;Q('.wa').hidden=!(H&&!dias.length&&!fija||av==='fa'||av==='ta');Q('.cb').hidden=!cita;Q('.cb').textContent=cambia?t.dj:t.cb;Q('.n').hidden=!lista;
+ const go=Q('.go');go._h=go._h||[go.href,go.textContent];[go.href,go.textContent]=fija&&cita.meet?[cita.meet,t.me]:go._h;
+ const a=Q('.av');a.hidden=!av;a.textContent=av?t[av]:'';if(!lista)return;
+ const l0=mas(dias[0],-(new Date(dias[0]+'T12:00Z').getUTCDay()+6)%7),fin=dias[dias.length-1],p0=mas(l0,pag*21),p1=mas(p0,20);
+ const M=d=>F(d,{month:'long'}),A=d=>F(d,{month:'long',year:'numeric'});Q('.me strong').textContent=may(p0.slice(0,7)===p1.slice(0,7)?A(p1):M(p0)+' – '+A(p1));const[an,si]=m.querySelectorAll('.me button');an.disabled=!pag;si.disabled=p1>=fin;
+ const dd=Q('.dd');if(!dd.children.length)dd.innerHTML='<button type="button"></button>'.repeat(21);[...dd.children].forEach((b,i)=>{const d=mas(p0,i);b._d=d;b.textContent=+d.slice(8);b.disabled=!H[d];b.setAttribute('aria-label',F(d,{weekday:'long',day:'numeric',month:'long'}));b.setAttribute('aria-pressed',d===dia)});
+ Q('.ho p').textContent=may(F(dia,{weekday:'long',day:'numeric',month:'long'}));const ho=Q('.ho div'),hs=H[dia]||[];if(ho._k!==dia+hs){ho._k=dia+hs;ho.innerHTML=hs.map(h=>'<button type="button">'+h+'</button>').join('')}[...ho.children].forEach(b=>b.setAttribute('aria-pressed',b.textContent===hora));
+ const rs=Q('.rs');rs.disabled=!hora;rs.setAttribute('aria-busy',manda);rs.textContent=hora?t.b.replace('{f}',F(dia,{weekday:'short',day:'numeric',month:'short'}).replace(/[.,]/g,'')+', '+hora):t.pi}
+function pon(r){if(r.cita!==undefined)cita=r.cita;if(r.horas){H=r.horas;const k=Object.keys(H);if(!H[dia]){dia=k[0]||'';pag=0;hora=''}if(!(H[dia]||[]).includes(hora))hora=''}}
+const pide=(o,ms)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);return fetch(AG+(o?'':'?s='+encodeURIComponent(sid)),{credentials:'omit',signal:c.signal,...(o?{method:'POST',body:JSON.stringify({...o,s:sid,l:L})}:{})}).then(r=>r.json()).finally(()=>clearTimeout(t))};
+function mira(){if(!AG||!/^cs_/.test(sid))return Promise.resolve();busca=!H;pinta();return pide(null,2e4).then(r=>{if(r.ok)pon(r)}).catch(()=>{}).then(()=>{busca=false;pinta()})}
+document.addEventListener('click',e=>{const b=e.target.closest('button,.id a');if(!b)return;if(b.dataset.i){e.preventDefault();L=b.dataset.i;ls.set('gg_l',L);pinta();return}if(manda)return;
+ if(b.closest('.me'))pag+=b.previousElementSibling.tagName==='BUTTON'?1:-1;else if(b.closest('.dd')){dia=b._d;hora=(H[dia]||[]).includes(hora)?hora:'';av=''}else if(b.closest('.ho')){hora=b.textContent;av=''}
+ else if(b.matches('.cb')){cambia=!cambia;av='';if(cambia&&!H){mira();return}}
+ else if(b.matches('.rs')){manda=true;av='';pinta();pide({pon:dia+' '+hora},4e4).then(r=>{pon(r);if(r.ok){cambia=false;H=null;hora=''}else av={hora:'oc',tarde:'ta'}[r.no]||'fa'}).catch(()=>{/* puede haberse guardado aunque no llegara la respuesta: se mira antes de decir que no */const q=dia+' '+hora;return pide(null,2e4).then(r=>{if(r.ok)pon(r);if(r.cita&&r.cita.i===q){cambia=false;H=null}else av='fa'}).catch(()=>{av='fa'})}).then(()=>{manda=false;pinta();if(cita&&!cambia&&!av)Q('.re').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});return}
+ pinta()});
+pinta();mira();
+</script></body></html>

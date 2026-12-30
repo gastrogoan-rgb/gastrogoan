@@ -1,8 +1,44 @@
-# Cabeceras de seguridad de la web comercial (GG-043). Sin CSP a propósito por ahora: las páginas se montan con JavaScript propio y enlaces de pago externos;
-# una política mal afinada las dejaría en blanco. Las demás cabeceras no afectan al contenido.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Strict-Transport-Security: max-age=31536000
   X-Frame-Options: SAMEORIGIN
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+/
+  Cache-Control: no-cache
+/ca/
+  Cache-Control: no-cache
+/en/
+  Cache-Control: no-cache
+/demo/
+  Cache-Control: no-cache
+/aviso-legal
+  Cache-Control: no-cache
+/privacidad
+  Cache-Control: no-cache
+/condiciones
+  Cache-Control: no-cache
+/avis-legal
+  Cache-Control: no-cache
+/privacitat
+  Cache-Control: no-cache
+/condicions
+  Cache-Control: no-cache
+/legal-notice
+  Cache-Control: no-cache
+/privacy
+  Cache-Control: no-cache
+/terms
+  Cache-Control: no-cache
+/garantia-el-pase
+  Cache-Control: no-cache
+/garantia-del-pase
+  Cache-Control: no-cache
+/the-pass-guarantee
+  Cache-Control: no-cache
+/gracias
+  Cache-Control: no-cache
+/reservado
+  Cache-Control: no-cache
+/a/*
+  Cache-Control: public, max-age=31536000, immutable
