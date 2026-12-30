@@ -380,3 +380,17 @@ Dijo que el libro estaba muy bien, pero que la última página era «muy como el
 - **Imágenes** (todas salen de su misma foto `p-vuelta.webp`): `noche.webp` (la playa sin él y sin luz, ensanchada a los lados), `luz.webp` (solo lo que añade el haz), `socram.webp` (él, recortado) con `fotos-herramientas/playa-1.py` y `playa-2.py`; `contra-es|ca|en.webp` con `fotos-herramientas/contra.py`, sobre la tela de la tapa.
 - Si cambia el precio no hay que tocar la contraportada: solo está en el botón (`LI.precio`).
 - Descartado antes de empezar: cerrar el libro otra vez en la mesa con más objetos. Es lo que ya había.
+
+## Punto 11 del dueño (27-30/12): El Pase, vuelta entera
+Encargo escrito en `ENCARGO-PASE.md`. Orden de los ficheros en `pase.js` (cabecera). Lo nuevo:
+- **Notas sobre foto** (`fina` y `fiPx` en `quien.js`, `.nota.ft`): un punto en lo que se señala, un hilo y dos líneas. Las usan Trayectoria, Mentalidad y El Pase.
+- **Fotos** (`fotos-herramientas/pase2/`): todas con el mismo revelado. La cara del dueño NO se retoca. Textos de pizarra, plan, libreta, portátil y tableta los pinta la web: salen en los tres idiomas y se cambian en `pase-textos.mjs`.
+- **Día 1 con horas** (`PA_T`, `.hor`): 14:00, 17:00 y 18:30; día 2, 10:00, 11:30 y 17:00. Faltan por confirmar.
+- **Cartas** sobre el pase de acero; las dos manos (`CV`) antes del parón.
+- **Patas arriba → en orden**: una sola sala con máscara por zonas (`patas-m`), las cosas caen y se van.
+- **Días 3 a 30** (`pase6.js`): el mes corre por el acero. `P6D` = día y qué toca; las notas de antes son las de la evaluación.
+- **Medir y corregir** (`p6Pant`, `p6Dia`): la pantalla se dibuja en un lienzo y se pega en perspectiva; cada objetivo cumplido enciende una lámpara. Cifras de EJEMPLO.
+- **Precio** en un plato, sin moneda. **Garantía** con la tableta (`p5Curva`).
+- **Contratar** (`p5Cita`): calendario de tres semanas desde dentro de cinco días, comida o cena. El botón abre WhatsApp con la fecha; cuando haya enlace de Stripe de 950 € + IVA, va en `PA_PAGO` (`pase5.js`).
+- Pruebas: `pruebas/momentos.mjs` (instantes sueltos en una hoja), `pase.mjs`, `inspector.mjs W H idioma - pase`, `roto.mjs`. El inspector siempre avisa de «Necesitas un cambio» (se cruzan a propósito) y de «patas arriba» (está girado).
+- Ya no se usan, y no se publican: `mesa7`, `mesaA/B/M/S`, `moneda-precio`.
