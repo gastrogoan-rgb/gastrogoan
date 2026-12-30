@@ -397,7 +397,7 @@ Encargo escrito en `ENCARGO-PASE.md`. Orden de los ficheros en `pase.js` (cabece
 - **Días 3 a 30** (`pase6.js`): el mes corre por el acero. `P6D` = día y qué toca; las notas de antes son las de la evaluación.
 - **Medir y corregir** (`p6Pant`, `p6Dia`): la pantalla se dibuja en un lienzo y se pega en perspectiva; cada objetivo cumplido enciende una lámpara. Cifras de EJEMPLO.
 - **Precio** en un plato, sin moneda. **Garantía** con la tableta (`p5Curva`).
-- **Contratar** (`p5Cita`): calendario de tres semanas desde dentro de cinco días, comida o cena. No se paga en la web (decisión del dueño, 30/12): WhatsApp con la fecha escrita, o llamar; se firma y se paga por transferencia. Las horas del día 1 y 2 son de ejemplo y lo dicen.
+- **Contratar** (`p5Cita`): calendario de tres semanas desde dentro de cinco días, comida o cena. (⚠️ cambiado el 30/12 por la tarde: ahora SÍ se paga, ver «Asesoría · retoques del 30/12».) Antes no se pagaba en la web: WhatsApp con la fecha escrita, o llamar; se firma y se paga por transferencia. Las horas del día 1 y 2 son de ejemplo y lo dicen.
 - Pruebas: `pruebas/momentos.mjs` (instantes sueltos en una hoja), `pase.mjs`, `inspector.mjs W H idioma - pase`, `roto.mjs`. El inspector siempre avisa de «Necesitas un cambio» (se cruzan a propósito) y de «patas arriba» (está girado).
 - Ya no se usan, y no se publican: `mesa7`, `mesaA/B/M/S`, `moneda-precio`.
 
@@ -443,3 +443,11 @@ Lo que pidió el dueño: la flecha de «marciano» al «soy»; ninguna nota apun
 ## Mentalidad y El libro · retoques del 30/12
 - **Mentalidad** (al dueño le mola tal cual: no rehacer, solo afinar). En las etiquetas verdes de dos mitades pesa la suya («Donde otros veían un plato, **yo veía un negocio.**», `meEt`). En la lista doble, la pareja del centro va a plena tinta y el resto más flojo (la máscara de `meU`): se leen de una en una, los dos lados a la vez.
 - **El libro**: el título se equivoca con «humano» (`LI_H`; ca «humà», en «human chef»), se borra y pone «marciano.». Al final baja, enseña la contraportada y **vuelve a la portada** (`LZ.vu`), algo ladeada para que se vean las hojas; el botón sale ahí.
+
+## Asesoría · retoques del 30/12 (mandan sobre el punto 11)
+- **Tiempo y dinero** (`pase1.js`, `p1Ng`/`p1Fl`): cada vez que sale la cara de la moneda se dibuja una flecha hasta «tu negocio». Se entiende que el dinero lo pone en SU negocio.
+- **Hambre de éxito → plan** (`pase2.js`): el plato se va hacia abajo con su mantel. No acaba encima del plan.
+- **Precio** (`pase5.js`): centrado, «Todo esto, por» y debajo el plato con «950 € + IVA». Sin el total con IVA (lo pidió el dueño). El «+ IVA» se queda siempre.
+- **¿Empezamos?**: 1 eliges tu Día 1 · 2 haces el pago · 3 el plan se pone en marcha. «Reservar mi Día 1» lleva a **Stripe** con el día puesto en `client_reference_id` (`dia1_2027-01-12_cena`; se ve en la ficha del pago). El enlace va en `X.pago` (`pase-textos.mjs`): **vacío = abre WhatsApp** con el día escrito, para que nunca haya un botón muerto.
+- **Después de pagar**: `reservado.html` (textos en `legal/reservado.json`, tres idiomas en una página, no indexada). Enseña el día que eligió (lo recuerda `localStorage.gg_dia1`) y un botón de WhatsApp ya escrito. Si pagó desde otro aparato, le pide el día.
+- Para encenderlo: enlace de pago en Stripe de 950 € + IVA, pago único, con el NIF y el nombre del negocio como datos obligatorios, aceptación de condiciones y vuelta a `https://gastrogoan.com/reservado`.

@@ -30,7 +30,7 @@ const p2Gi=u=>{const t=lim((u-P2S)/.50);return t<=0?0:t>=1?Math.PI:Math.PI*(1-Ma
 const p2Golpe=u=>{if(quieto||u<P2C||u>HJ)return 0;let s=0;for(const[n,a]of P2V){const t=u-P2C-a-.20;if(t>0&&t<.34)s+=Math.sin(t*64)*Math.exp(-t*13)*(n==='silla'?13:n==='cafe'||n==='carpeta'||n==='libreta'?3:1.2)}return s};
 function p2Pinta(u,ea,eo,ei){const G=paM,P=G.p2;
  /* el tirón del mantel */{const t=lim((u-KG-.04)/.36);G.tiro=t>0?t*t*H*1.3:0;p1Fo.style.opacity=Math.min(1,t*5)}
- /* el plato se queda un momento y se lo llevan */if(u>=KG-.12){const q=ea(KG+.12,.42),w=u-KG-.05,s=ei(KG+.60,.36),x=mix(P.X,P.x,q)+s*W*.85,y=mix(P.Y,P.y,q)-s*H*.05,r=(w>0?Math.sin(w*34)*.09*Math.exp(-w*6):0)+s*.7;p1P.style.transform=`translate(${(x-P.X).toFixed(1)}px,${(y-P.Y+(w>0?Math.sin(w*40)*7*Math.exp(-w*7):0)).toFixed(1)}px) rotate(${r.toFixed(3)}rad) scale(${(mix(P.D,P.d,q)/P.D).toFixed(4)})`}p1P.style.opacity=1;
+ /* el plato se va con su mantel: no acaba encima del plan (30/12, lo pidió el dueño) */if(u>=KG-.12)p1P.style.transform=G.tiro>0?`translate(0,${G.tiro.toFixed(1)}px) rotate(${(G.tiro/H*.10).toFixed(3)}rad)`:'';p1P.style.opacity=1;
  const d=u>KG&&u<HA+.4,s=lim((u-HA+.02)/.22);meLin(p2a,d?lim((u-KG-.72)/.46):0,s);meLin(p2z,d?lim((u-KG-1.20)/.40):0,s)}
 /* la forma del mantel mientras se lo llevan: el centro va por delante y los picos se quedan */
 const p2Mantel=()=>{const G=paM,t=lim(G.tiro/(H*1.3)),b=G.L4+G.tiro,A=Math.sin(Math.min(1,t*1.6)*Math.PI)*H*.13,p=[];for(let i=0;i<=28;i++){const x=i/28,c=2*x-1;p.push(`${(x*100).toFixed(1)}% ${(b-A*c*c+Math.sin(x*21+t*7)*A*.10).toFixed(1)}px`)}return`polygon(${p.join()},100% 110%,0% 110%)`};
