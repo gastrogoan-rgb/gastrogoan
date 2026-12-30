@@ -1,6 +1,11 @@
-/* EL PASE · la agenda de la web (Google Apps Script, en la cuenta de Google de Marcos. Gratis).
-   1 · doGet: le dice a la web SOLO qué días no se pueden elegir. Nunca nombres, títulos ni horas de tu calendario.
-   2 · apuntarPagos (cada 5 minutos): cuando alguien paga El Pase en Stripe, apunta su Día 1 y su Día 2 en tu calendario y te avisa por email.
+/* LA AGENDA DE GASTROGOAN.COM (Google Apps Script, en la cuenta de Google de Marcos. Gratis).
+   EL PASE
+   1 · Le dice a la web SOLO qué días no se pueden elegir. Nunca nombres, títulos ni horas de tu calendario.
+   2 · Cada 5 minutos mira si alguien ha pagado El Pase en Stripe: apunta su Día 1 y su Día 2 en tu calendario y te avisa por email.
+   LA APP
+   3 · Cuando alguien compra la App te avisa por email. En gastrogoan.com/gracias el cliente elige la hora de su puesta en marcha entre tus huecos:
+       se apunta sola en tu calendario, con videollamada de Meet, y Google le manda la invitación.
+   4 · Si a las 24 horas no ha elegido hora, te avisa para que le escribas.
 
    CÓMO SE USA, en tu Google Calendar de siempre:
    · Cualquier cosa apuntada al mediodía quita la comida de ese día; por la noche, quita la cena. Un evento de todo el día quita el día entero.
@@ -9,14 +14,19 @@
    · Si con alguno sigues más de 30 días (la garantía), pon el día 31 otro evento «El Pase · sigue · su negocio».
 
    ⚠️ La clave de Stripe NO va aquí: va en Configuración del proyecto → Propiedades de la secuencia de comandos, con el nombre STRIPE.
-   Tiene que ser una clave restringida (rk_…) que solo pueda LEER «Checkout Sessions». */
-const TZ = 'Europe/Madrid';
+   Tiene que ser una clave restringida (rk_…) que solo pueda LEER «Checkout Sessions».
+   ⚠️ En «Servicios» (menú de la izquierda) tiene que estar añadido «Google Calendar API», con el nombre Calendar. */
+const TZ = 'Europe/Madrid', WEB = 'https://gastrogoan.com';
 const MAX = 3;        // clientes a la vez
 const DURA = 30;      // días que ocupa cada uno
 const HASTA = 130;    // días que se miran hacia delante
 const FRANJA = {c: [12 * 60 + 30, 16 * 60 + 30], n: [19 * 60 + 30, 23 * 60 + 30]}; // comida y cena del Día 1, en minutos
 const DIA2 = [9 * 60 + 30, 18 * 60 + 30];                                          // el Día 2 está allí todo el día
 const PRECIO = 95000; // 950,00 € sin IVA, en céntimos
+/* las horas a las que puede EMPEZAR la puesta en marcha de la App (dura una): domingo, lunes … sábado */
+const LV = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18], HORAS = [[], LV, LV, LV, LV, LV, [9, 10, 11, 12]];
+const AVISO = 12, DIAS_APP = 30; // con cuántas horas de antelación, y cuántos días se enseñan
+const FIESTAS = ' 01-01 01-06 05-01 06-24 08-15 09-11 10-12 11-01 12-06 12-08 12-25 12-26 ';
 
 /* ── fechas, siempre como 'aaaa-mm-dd' ── */
 const suma = (s, n) => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -59,7 +69,8 @@ function noPuedo_(A, dia) {
 }
 
 /* ── lo que pregunta la web ── */
-function doGet() {
+function doGet(e) {
+  if (e && e.parameter && e.parameter.s) return app_(e.parameter.s);
   let r;
   try {
     const ca = CacheService.getScriptCache(); r = ca.get('agenda');
@@ -69,21 +80,86 @@ function doGet() {
       r = JSON.stringify({ok: 1, no}); ca.put('agenda', r, 120);
     }
   } catch (e) { console.error(e); r = '{"ok":0}'; }
-  return ContentService.createTextOutput(r).setMimeType(ContentService.MimeType.JSON);
+  return sale_(r);
+}
+const sale_ = r => ContentService.createTextOutput(typeof r === 'string' ? r : JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
+
+/* ── la puesta en marcha de la App ── */
+/* solo quien acaba de pagar: la dirección de vuelta de Stripe lleva el número de su compra, y se comprueba */
+function compra_(id) {
+  if (!/^cs_(live|test)_[A-Za-z0-9]{10,200}$/.test(id || '')) return null;
+  const ca = CacheService.getScriptCache(), k = 'c' + id.slice(-60), v = ca.get(k); if (v) return JSON.parse(v);
+  const malas = +(ca.get('malas') || 0); if (malas > 60) throw new Error('demasiados números inventados seguidos');
+  const r = stripe_('/' + id), s = r.ok ? r.j : null;
+  if (!s || s.status !== 'complete' || s.mode !== 'subscription' || !/^(paid|no_payment_required)$/.test(s.payment_status) || s.created < Date.now() / 1000 - 90 * 86400) { ca.put('malas', String(malas + 1), 600); return null; }
+  const o = {id, email: (s.customer_details || {}).email || '', ...datos_(s)}; ca.put(k, JSON.stringify(o), 1200); return o;
+}
+function cita_(id) {
+  const x = (Calendar.Events.list('primary', {privateExtendedProperty: 'ggs=' + id, showDeleted: false, singleEvents: true, timeMin: new Date(Date.now() - 36e5).toISOString()}).items || [])[0];
+  return x ? {ev: x.id, i: Utilities.formatDate(new Date(x.start.dateTime), TZ, 'yyyy-MM-dd HH:mm'), meet: x.hangoutLink || ''} : null;
+}
+function huecos_() {
+  const hoy = diaDe(new Date()), A = leerAgenda_(hoy), desde = Date.now() + AVISO * 36e5, o = {};
+  for (let n = 0; n <= DIAS_APP; n++) {
+    const d = suma(hoy, n); if (FIESTAS.includes(' ' + d.slice(5) + ' ')) continue;
+    const l = HORAS[new Date(d + 'T12:00:00Z').getUTCDay()].filter(h => !pisa_(A, d, [h * 60, h * 60 + 60])).map(h => ('0' + h).slice(-2) + ':00').filter(h => fecha(d, h).getTime() >= desde);
+    if (l.length) o[d] = l;
+  }
+  return o;
+}
+function app_(id) {
+  try {
+    const c = compra_(id); if (!c) return sale_({ok: 0, no: 'compra'});
+    const q = cita_(id); return sale_({ok: 1, cita: q && {i: q.i, meet: q.meet}, horas: huecos_()});
+  } catch (e) { console.error(e); return sale_({ok: 0}); }
+}
+const TITULO = {es: 'Puesta en marcha de GastroGoan', ca: 'Posada en marxa de GastroGoan', en: 'Setting up GastroGoan'};
+const TEN = {es: 'Ten a mano tu carta con precios, el horario del local, el plano de mesas y los nombres de tu equipo.\nPara cambiar la hora: ', ca: 'Tingues a mà la carta amb preus, l’horari del local, el plànol de taules i els noms del teu equip.\nPer canviar l’hora: ', en: 'Have your priced menu, opening hours, table plan and team names to hand.\nTo change the time: '};
+/* reservar o cambiar la hora. De uno en uno: dos personas no pueden coger la misma */
+function doPost(e) {
+  const ll = LockService.getScriptLock();
+  try {
+    const p = JSON.parse(e.postData.contents), c = compra_(p.s); if (!c) return sale_({ok: 0, no: 'compra'});
+    if (!ll.tryLock(15000)) return sale_({ok: 0});
+    const m = /^(\d{4}-\d\d-\d\d) (\d\d:00)$/.exec(p.pon || ''), H = huecos_(), q = cita_(c.id);
+    if (q && fecha(...q.i.split(' ')).getTime() < Date.now() + AVISO * 36e5) return sale_({ok: 0, no: 'tarde', cita: {i: q.i, meet: q.meet}});
+    if (!m || !(H[m[1]] || []).includes(m[2])) return sale_({ok: 0, no: 'hora', cita: q && {i: q.i, meet: q.meet}, horas: H});
+    const l = TITULO[p.l] ? p.l : 'es', a = fecha(m[1], m[2]), hora = d => ({dateTime: d.toISOString(), timeZone: TZ}), cuando = {start: hora(a), end: hora(new Date(a.getTime() + 36e5))};
+    if (q) Calendar.Events.patch(cuando, 'primary', q.ev, {sendUpdates: 'all'});
+    else Calendar.Events.insert({...cuando, summary: TITULO[l] + ' · ' + c.neg, description: TEN[l] + WEB + '/gracias?s=' + c.id, attendees: c.email ? [{email: c.email}] : [], extendedProperties: {private: {ggs: c.id}}, reminders: {useDefault: false, overrides: [{method: 'popup', minutes: 30}]},
+      conferenceData: {createRequest: {requestId: Utilities.getUuid(), conferenceSolutionKey: {type: 'hangoutsMeet'}}}}, 'primary', {conferenceDataVersion: 1, sendUpdates: 'all'});
+    CacheService.getScriptCache().remove('agenda');
+    const n = cita_(c.id);
+    correo_((q ? 'Ha cambiado la hora: ' : 'Puesta en marcha reservada: ') + c.neg, Utilities.formatDate(a, TZ, 'dd/MM/yyyy') + ' a las ' + m[2] + (n && n.meet ? '\nVideollamada: ' + n.meet : '') + '\n\n' + c.txt);
+    return sale_({ok: 1, cita: n ? {i: n.i, meet: n.meet} : {i: m[0], meet: ''}});
+  } catch (x) { console.error(x); return sale_({ok: 0}); } finally { try { ll.releaseLock(); } catch (x) {} }
 }
 
 /* ── los pagos ── */
-function sesiones_(desde) {
+function stripe_(ruta) {
   const k = (PropertiesService.getScriptProperties().getProperty('STRIPE') || '').trim();
   if (!/^rk_(live|test)_/.test(k)) throw new Error('Falta la clave restringida de Stripe (rk_…) en las propiedades, con el nombre STRIPE. Las que empiezan por sk_ no valen: pueden hacer de todo.');
+  const r = UrlFetchApp.fetch('https://api.stripe.com/v1/checkout/sessions' + ruta, {headers: {Authorization: 'Bearer ' + k}, muteHttpExceptions: true}), n = r.getResponseCode();
+  if (n === 404) return {ok: false};
+  if (n !== 200) throw new Error('Stripe ha contestado ' + n + '. Revisa que la clave pueda leer «Checkout Sessions».');
+  return {ok: true, j: JSON.parse(r.getContentText())};
+}
+function sesiones_(desde) {
   const o = []; let tras = '';
   for (let i = 0; i < 10; i++) {
-    const r = UrlFetchApp.fetch('https://api.stripe.com/v1/checkout/sessions?limit=100&status=complete&created%5Bgte%5D=' + desde + (tras && '&starting_after=' + tras), {headers: {Authorization: 'Bearer ' + k}, muteHttpExceptions: true});
-    if (r.getResponseCode() !== 200) throw new Error('Stripe ha contestado ' + r.getResponseCode() + '. Revisa que la clave pueda leer «Checkout Sessions».');
-    const j = JSON.parse(r.getContentText()); o.push(...j.data);
+    const j = stripe_('?limit=100&status=complete&created%5Bgte%5D=' + desde + (tras && '&starting_after=' + tras)).j; o.push(...j.data);
     if (!j.has_more || !j.data.length) break; tras = j.data[j.data.length - 1].id;
   }
   return o;
+}
+const correo_ = (a, t) => MailApp.sendEmail(Session.getEffectiveUser().getEmail(), a, t);
+/* los datos de quien ha pagado, limpios */
+function datos_(s) {
+  const c = s.customer_details || {}, dir = c.address || {}, lim = t => String(t == null ? '' : t).replace(/<[^>]*>/g, '').replace(/[<>\s]+/g, ' ').trim().slice(0, 200);
+  const campos = (s.custom_fields || []).map(f => [lim(f.label && f.label.custom), lim(f[f.type] && f[f.type].value)]), esNeg = f => /negoci|business|local/i.test(f[0]);
+  const neg = (campos.find(esNeg) || [])[1] || lim(c.name) || 'cliente nuevo';
+  const txt = [['Negocio', neg], ['Nombre', lim(c.name)], ['Teléfono', lim(c.phone)], ['Email', lim(c.email)], ['Dirección', [dir.line1, dir.line2, dir.postal_code, dir.city].map(lim).filter(Boolean).join(', ')], ['NIF', (c.tax_ids || []).map(t => lim(t.value)).join(', ')], ...campos.filter(f => !esNeg(f)), ['Pagado', (s.amount_total / 100).toFixed(2).replace('.', ',') + ' ' + ((s.currency || 'eur') === 'eur' ? '€' : s.currency.toUpperCase())]].filter(x => x[1]).map(x => x.join(': ')).join('\n');
+  const cp = lim(dir.postal_code); return {neg, txt, fuera: !!cp && !(/^(08|17|25|43)\d{3}$/.test(cp) && (dir.country || 'ES') === 'ES')};
 }
 function apuntarPagos() {
   const ll = LockService.getScriptLock(); if (!ll.tryLock(5000)) return;
@@ -92,23 +168,20 @@ function apuntarPagos() {
     let mal = null;
     /* lo que ya se apuntó no se repite, aunque borres el evento */
     for (const s of sesiones_(ahora - 8 * 86400).reverse()) {
-      if (hechos[s.id] || s.payment_status !== 'paid' || s.mode !== 'payment') continue;
-      const con = /^dia1_/.test(s.client_reference_id || ''); if (!con && s.amount_subtotal !== PRECIO) continue; // una licencia de la App
-      try { apuntar_(s); } catch (e) { mal = e; continue; } // uno que falle no para a los demás, y se reintenta
+      if (hechos[s.id] || !/^(paid|no_payment_required)$/.test(s.payment_status)) continue;
+      const app = s.mode === 'subscription'; if (!app && !/^dia1_/.test(s.client_reference_id || '') && s.amount_subtotal !== PRECIO) continue; // otra cosa (el libro, por ejemplo)
+      try { if (app) appVendida_(s, P); else apuntar_(s); } catch (e) { mal = e; continue; } // uno que falle no para a los demás, y se reintenta
       hechos[s.id] = ahora;
       for (const id in hechos) if (hechos[id] < ahora - 20 * 86400) delete hechos[id];
       P.setProperty('HECHOS', JSON.stringify(hechos)); CacheService.getScriptCache().remove('agenda');
     }
+    sinHora_(P);
     if (mal) throw mal; // Google te avisa por email de que algo ha fallado
   } finally { ll.releaseLock(); }
 }
 function apuntar_(s) {
   const hoy = diaDe(new Date()), m = /^dia1_(\d{4}-\d\d-\d\d)_(comida|cena)$/.exec(s.client_reference_id || '');
-  const c = s.customer_details || {}, dir = c.address || {}, lim = t => String(t == null ? '' : t).replace(/<[^>]*>/g, '').replace(/[<>\s]+/g, ' ').trim().slice(0, 200);
-  const campos = (s.custom_fields || []).map(f => [lim(f.label && f.label.custom), lim(f[f.type] && f[f.type].value)]);
-  const neg = (campos.find(f => /negoci|business|local/i.test(f[0])) || [])[1] || lim(c.name) || 'cliente nuevo';
-  const datos = [['Negocio', neg], ['Nombre', lim(c.name)], ['Teléfono', lim(c.phone)], ['Email', lim(c.email)], ['Dirección', [dir.line1, dir.line2, dir.postal_code, dir.city].map(lim).filter(Boolean).join(', ')], ['NIF', (c.tax_ids || []).map(t => lim(t.value)).join(', ')], ['Pagado', (s.amount_total / 100).toFixed(2).replace('.', ',') + ' €']].filter(x => x[1]).map(x => x.join(': ')).join('\n');
-  const correo = (a, t) => MailApp.sendEmail(Session.getEffectiveUser().getEmail(), a, t);
+  const {neg, txt: datos, fuera} = datos_(s), correo = correo_;
   /* el día viene en la dirección de Stripe y cualquiera puede cambiarlo: solo vale uno que exista y que la web ofrezca */
   let dia = '', cena, ojo = '';
   try { dia = m ? suma(m[1], 0) : ''; } catch (e) {}
@@ -119,14 +192,31 @@ function apuntar_(s) {
   const cal = CalendarApp.getDefaultCalendar();
   cal.createEvent('El Pase · ' + ojo + 'Día 1 · ' + neg, fecha(dia, cena ? '20:30' : '13:30'), fecha(dia, cena ? '23:00' : '16:00'), {description: datos});
   cal.createEvent('Día 2 de El Pase · ' + neg, fecha(suma(dia, 1), '10:00'), fecha(suma(dia, 1), '18:00'), {description: datos});
-  correo((ojo ? 'REVISAR EL DÍA · ' : '') + 'El Pase vendido: ' + neg, (ojo ? 'Ojo: cuando ha entrado el pago, ese día ya estaba ocupado o tenías tres clientes. Escríbele y busca otro.\n\n' : '') + 'Día 1: ' + Utilities.formatDate(fecha(dia, '12:00'), TZ, 'dd/MM/yyyy') + ', en la ' + m[2] + '. Ya está en tu calendario.\n\n' + datos);
+  correo((ojo ? 'REVISAR EL DÍA · ' : '') + 'El Pase vendido: ' + neg, (ojo ? 'Ojo: cuando ha entrado el pago, ese día ya estaba ocupado o tenías tres clientes. Escríbele y busca otro.\n\n' : '') + 'Día 1: ' + Utilities.formatDate(fecha(dia, '12:00'), TZ, 'dd/MM/yyyy') + ', en la ' + m[2] + '. Ya está en tu calendario.\n\n' + (fuera ? 'OJO: la dirección de facturación es de fuera de Cataluña. Pregúntale dónde está el local.\n\n' : '') + datos);
 }
 
-/* ── se pulsa UNA vez, al montarlo ── */
+/* la App: te avisa al venderse y, si a las 24 horas no ha elegido hora, otra vez */
+function appVendida_(s, P) {
+  const d = datos_(s), pe = JSON.parse(P.getProperty('SIN_HORA') || '{}'); let q = null; try { q = cita_(s.id); } catch (e) {}
+  correo_('App vendida: ' + d.neg, d.txt + '\n\n' + (q ? 'Ya ha elegido hora: ' + q.i + '. Está en tu calendario.' : 'Todavía no ha elegido la hora de su puesta en marcha. Puede hacerlo aquí:\n' + WEB + '/gracias?s=' + s.id) + '\n\nLo que te toca: crear su cuenta y su código en el panel antes de la reunión.');
+  if (!q) { pe[s.id] = Math.floor(Date.now() / 1000); P.setProperty('SIN_HORA', JSON.stringify(pe)); }
+}
+function sinHora_(P) {
+  const pe = JSON.parse(P.getProperty('SIN_HORA') || '{}'), ya = Date.now() / 1000 - 86400; let toca = false;
+  for (const id in pe) if (pe[id] < ya) {
+    toca = true; delete pe[id]; if (cita_(id)) continue;
+    const c = compra_(id); if (c) correo_('Sin hora todavía: ' + c.neg, 'Compró la App hace un día y no ha elegido la hora de su puesta en marcha. Mándale este enlace:\n' + WEB + '/gracias?s=' + id + '\n\n' + c.txt);
+  }
+  if (toca) P.setProperty('SIN_HORA', JSON.stringify(pe));
+}
+
+/* ── se pulsa al montarlo y cada vez que se cambia el programa ── */
 function instalar() {
+  if (typeof Calendar === 'undefined') throw new Error('Falta un paso: en «Servicios», a la izquierda, pulsa + y añade «Google Calendar API».');
+  Calendar.Events.list('primary', {maxResults: 1});
   const r = JSON.parse(doGet().getContent()); if (!r.ok) throw new Error('No he podido leer tu calendario.');
   sesiones_(Math.floor(Date.now() / 1000) - 86400); // si la clave no vale, lo dice aquí
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'apuntarPagos').forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('apuntarPagos').timeBased().everyMinutes(5).create();
-  console.log('Listo. Días que ahora no se pueden elegir: ' + (Object.keys(r.no).join(', ') || 'ninguno'));
+  console.log('Listo. Días que ahora no se pueden elegir: ' + (Object.keys(r.no).join(', ') || 'ninguno') + '. Huecos para la App en los próximos días: ' + Object.values(huecos_()).reduce((n, l) => n + l.length, 0));
 }

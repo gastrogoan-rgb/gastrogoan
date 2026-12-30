@@ -1,7 +1,216 @@
-{"titulo":"Pago recibido · GastroGoan","h1":"Tu pago está hecho. <b>Falta reservar la hora<i>.</i></b>","sub":"Sin esta reunión no podemos dar de alta tu negocio ni dejar la app lista. Elige el día y la hora que mejor te vengan.",
-"cal":"https://calendar.app.google/QShhWZbiJg97SntA6",
-"re":["Reserva ahora tu <b>hora de configuración.</b>","Una hora, por videollamada. Damos de alta tu restaurante, lo configuramos contigo y te enseñamos a usar la app.","Recibirás la confirmación por correo, con el enlace de la videollamada."],
-"s":[["Qué hacemos en la reunión",["Damos de alta tu negocio en GastroGoan.","Cargamos tu carta, tu horario y tus mesas.","Te enseñamos cómo se usa, para que salgas sabiendo manejarla."]],
-["Ten a mano",["Tu carta con los precios.","El horario del local y el plano de mesas.","El nombre de las personas que usarán la app.","Un ordenador, una tablet o un móvil con internet."]],
-["Tu factura","Te llega por correo desde Stripe. La renovación anual se cobra sola y recibirás la factura cada año."],
-["¿Algo no va?","Si no puedes elegir hora o algo no funciona, responde al correo de la factura y lo resolvemos."]]}
+{
+ "cal": "https://calendar.app.google/QShhWZbiJg97SntA6",
+ "es": {
+  "titulo": "Pago recibido · GastroGoan",
+  "h1": "Tu pago está hecho. <b>Ahora, tu hora<i>.</i></b>",
+  "sub": "En esa reunión damos de alta tu negocio y dejamos la app lista. Elige el día y la hora que mejor te vengan.",
+  "re": [
+   "Elige tu <b>hora de puesta en marcha.</b>",
+   "Una hora, por videollamada. Damos de alta tu restaurante, lo configuramos contigo y te enseñamos a usar la app.",
+   "La invitación te llega por email, con el enlace de la videollamada."
+  ],
+  "s": [
+   [
+    "Qué hacemos en la reunión",
+    [
+     "Damos de alta tu negocio en GastroGoan.",
+     "Cargamos tu carta, tu horario y tus mesas.",
+     "Te enseñamos cómo se usa, para que salgas sabiendo manejarla."
+    ]
+   ],
+   [
+    "Ten a mano",
+    [
+     "Tu carta con los precios.",
+     "El horario del local y el plano de mesas.",
+     "El nombre de las personas que usarán la app.",
+     "Un ordenador, una tablet o un móvil con internet."
+    ]
+   ],
+   [
+    "Tu factura",
+    "Te llega por correo desde Stripe. La renovación anual se cobra sola y recibirás la factura cada año."
+   ],
+   [
+    "¿Algo no va?",
+    "Si no puedes elegir hora o algo no funciona, responde al correo de la factura y lo resolvemos."
+   ]
+  ],
+  "pr": [
+   "Hecho: pago recibido",
+   "Ahora: elige tu hora",
+   "Después: la reunión"
+  ],
+  "b0": "Elegir día y hora",
+  "b": "Reservar {f}",
+  "am": "Meses anteriores",
+  "si": "Meses siguientes",
+  "d": [
+   "L",
+   "M",
+   "X",
+   "J",
+   "V",
+   "S",
+   "D"
+  ],
+  "hp": "Hora peninsular",
+  "pi": "Elige una hora",
+  "ca": "Buscando mis huecos…",
+  "no": "No veo ningún hueco libre en los próximos 30 días. <b>Escríbeme y lo buscamos.</b>",
+  "wa": "Hola Marcos, ya he comprado la App y quiero buscar hora para la puesta en marcha. Mi negocio es: ",
+  "wt": "Escribir por WhatsApp",
+  "oc": "Esa hora se acaba de ocupar. Elige otra.",
+  "fa": "No se ha podido reservar. Prueba otra vez o escríbeme.",
+  "ta": "Faltan menos de 12 horas: para cambiarla, escríbeme.",
+  "ok": "Nos vemos el <b>{f}.</b>",
+  "ok2": "Te ha llegado la invitación por email. Si no la ves, mira en el correo no deseado.",
+  "me": "Entrar en la videollamada",
+  "cb": "Cambiar la hora",
+  "dj": "Dejarla como está",
+  "v": "Volver",
+  "h2": "Todo listo<i>.</i> <b>Nos vemos pronto<i>.</i></b>"
+ },
+ "ca": {
+  "titulo": "Pagament rebut · GastroGoan",
+  "pr": [
+   "Fet: pagament rebut",
+   "Ara: tria la teva hora",
+   "Després: la reunió"
+  ],
+  "h1": "El teu pagament està fet. <b>Ara, la teva hora<i>.</i></b>",
+  "h2": "Tot a punt<i>.</i> <b>Ens veiem aviat<i>.</i></b>",
+  "sub": "En aquesta reunió donem d’alta el teu negoci i deixem l’app a punt. Tria el dia i l’hora que et vagin millor.",
+  "re": [
+   "Tria la teva <b>hora de posada en marxa.</b>",
+   "Una hora, per videotrucada. Donem d’alta el teu restaurant, el configurem amb tu i t’ensenyem a fer servir l’app.",
+   "La invitació t’arriba per correu, amb l’enllaç de la videotrucada."
+  ],
+  "b0": "Triar dia i hora",
+  "b": "Reservar {f}",
+  "am": "Mesos anteriors",
+  "si": "Mesos següents",
+  "d": [
+   "Dl",
+   "Dt",
+   "Dc",
+   "Dj",
+   "Dv",
+   "Ds",
+   "Dg"
+  ],
+  "hp": "Hora peninsular",
+  "pi": "Tria una hora",
+  "ca": "Buscant els meus forats…",
+  "no": "No veig cap forat lliure en els propers 30 dies. <b>Escriu-me i el busquem.</b>",
+  "wa": "Hola Marcos, ja he comprat l’App i vull buscar hora per a la posada en marxa. El meu negoci és: ",
+  "wt": "Escriure per WhatsApp",
+  "oc": "Aquesta hora s’acaba d’ocupar. Tria’n una altra.",
+  "fa": "No s’ha pogut reservar. Torna-ho a provar o escriu-me.",
+  "ta": "Falten menys de 12 hores: per canviar-la, escriu-me.",
+  "ok": "Ens veiem el <b>{f}.</b>",
+  "ok2": "T’ha arribat la invitació per correu. Si no la veus, mira al correu brossa.",
+  "me": "Entrar a la videotrucada",
+  "cb": "Canviar l’hora",
+  "dj": "Deixar-la com està",
+  "v": "Torna",
+  "s": [
+   [
+    "Què fem a la reunió",
+    [
+     "Donem d’alta el teu negoci a GastroGoan.",
+     "Carreguem la teva carta, el teu horari i les teves taules.",
+     "T’ensenyem com es fa servir, perquè en surtis sabent-la portar."
+    ]
+   ],
+   [
+    "Tingues a mà",
+    [
+     "La teva carta amb els preus.",
+     "L’horari del local i el plànol de taules.",
+     "El nom de les persones que faran servir l’app.",
+     "Un ordinador, una tauleta o un mòbil amb internet."
+    ]
+   ],
+   [
+    "La teva factura",
+    "T’arriba per correu des de Stripe. La renovació anual es cobra sola i rebràs la factura cada any."
+   ],
+   [
+    "Alguna cosa no va?",
+    "Si no pots triar hora o alguna cosa no funciona, respon al correu de la factura i ho resolem."
+   ]
+  ]
+ },
+ "en": {
+  "titulo": "Payment received · GastroGoan",
+  "pr": [
+   "Done: payment received",
+   "Now: pick your time",
+   "Next: the meeting"
+  ],
+  "h1": "Your payment is done. <b>Now, your time<i>.</i></b>",
+  "h2": "All set<i>.</i> <b>See you soon<i>.</i></b>",
+  "sub": "In that meeting we set up your business and leave the app ready. Pick the day and time that suit you best.",
+  "re": [
+   "Pick your <b>set-up time.</b>",
+   "One hour, by video call. We set up your restaurant with you and show you how to use the app.",
+   "The invitation arrives by email, with the video call link."
+  ],
+  "b0": "Pick day and time",
+  "b": "Book {f}",
+  "am": "Earlier",
+  "si": "Later",
+  "d": [
+   "Mo",
+   "Tu",
+   "We",
+   "Th",
+   "Fr",
+   "Sa",
+   "Su"
+  ],
+  "hp": "Madrid time",
+  "pi": "Pick a time",
+  "ca": "Looking for my free slots…",
+  "no": "I can’t see any free slot in the next 30 days. <b>Write to me and we’ll find one.</b>",
+  "wa": "Hi Marcos, I’ve bought the App and I’d like to find a time for the set-up. My business is: ",
+  "wt": "Write on WhatsApp",
+  "oc": "That time has just been taken. Pick another one.",
+  "fa": "It couldn’t be booked. Try again or write to me.",
+  "ta": "It’s less than 12 hours away: to change it, write to me.",
+  "ok": "See you on <b>{f}.</b>",
+  "ok2": "The invitation is in your email. If you can’t see it, check your spam folder.",
+  "me": "Join the video call",
+  "cb": "Change the time",
+  "dj": "Leave it as it is",
+  "v": "Back",
+  "s": [
+   [
+    "What we do in the meeting",
+    [
+     "We set up your business in GastroGoan.",
+     "We load your menu, your opening hours and your tables.",
+     "We show you how it works, so you leave knowing how to run it."
+    ]
+   ],
+   [
+    "Have to hand",
+    [
+     "Your menu with prices.",
+     "Your opening hours and table plan.",
+     "The names of the people who’ll use the app.",
+     "A computer, tablet or phone with internet."
+    ]
+   ],
+   [
+    "Your invoice",
+    "It arrives by email from Stripe. The yearly renewal is charged automatically and you’ll get the invoice each year."
+   ],
+   [
+    "Something not working?",
+    "If you can’t pick a time or something doesn’t work, reply to the invoice email and we’ll sort it out."
+   ]
+  ]
+ }
+}

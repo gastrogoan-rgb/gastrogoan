@@ -27,3 +27,5 @@ let k4Ap=null;function k4Abre(){if(k4Ap)return;Peli.on=false;document.documentEl
 function k4Cierra(){if(!k4Ap)return;k4Ap.remove();k4Ap=null;document.documentElement.classList.remove('k4-on');const b=k4B.querySelector('button');if(!ka.hidden)b.focus({preventScroll:true})}
 {const[p,d]=k4B.querySelectorAll('button');p.addEventListener('click',k4Abre);d.addEventListener('click',()=>hjAbre({...KX.D,w:KX.P2.w,x:KX.P2.x,F:['s0','g6','r1','g7','s7','g5','s3'].map(k=>K5[k])},d))}addEventListener('keydown',e=>{if(k4Ap&&e.key==='Escape'){e.stopImmediatePropagation();k4Cierra()}},true);
 const k4Guion=(U,q)=>[U([kt.r1-.10,2.2],[kt.r1-.10,1.4],...[0,1,2].flatMap(i=>[[kt.rc+i*kt.rs+.52,1.0],[kt.rc+i*kt.rs+.52,2.3]]),[kt.r2,.4],[kt.r2,.6]),U([kt.lz-.02,1.3],[kt.l1,2.7,.3],[kt.z,3.0,.2],[kt.z,2.0])];
+/* en qué idioma compra: la página de después de pagar (/gracias) sale en el mismo */
+document.addEventListener('click',e=>{if(e.target.closest('a[href*="buy.stripe.com"]'))try{localStorage.setItem('gg_l',document.documentElement.lang||'es')}catch{}},true);
