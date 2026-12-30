@@ -394,3 +394,11 @@ Encargo escrito en `ENCARGO-PASE.md`. Orden de los ficheros en `pase.js` (cabece
 - **Contratar** (`p5Cita`): calendario de tres semanas desde dentro de cinco días, comida o cena. El botón abre WhatsApp con la fecha; cuando haya enlace de Stripe de 950 € + IVA, va en `PA_PAGO` (`pase5.js`).
 - Pruebas: `pruebas/momentos.mjs` (instantes sueltos en una hoja), `pase.mjs`, `inspector.mjs W H idioma - pase`, `roto.mjs`. El inspector siempre avisa de «Necesitas un cambio» (se cruzan a propósito) y de «patas arriba» (está girado).
 - Ya no se usan, y no se publican: `mesa7`, `mesaA/B/M/S`, `moneda-precio`.
+
+## Punto 12 del dueño (27-30/12): la App, tarjeta que cambia, una foto por punto y repaso
+- **«Mejor una sola que lo sepa todo»**: la tarjeta negra pasa por cinco cosas (lo ganado ayer, el pedido, el stock, el turno y la cena de 22). Textos en `KX.r` (`kit-textos.mjs`); si se añade una, el guion se alarga solo (`kt.dn`, `kt.ds`). Son EJEMPLOS y lo dice la tarjeta.
+- **Cocina, Sala y Gestión**: una foto por punto (`k3Pide`, `.k3x` en `kit3.js`). Las de cada área se piden al acercarse, no al abrir la web.
+- **«Resumiendo, tres cosas»** (`kit4.js`): cada columna con su foto (reloj, móvil con el panel, en casa).
+- **Origen**: 28 fotos de Pexels (licencia: uso comercial, sin citar autor; no se pueden revender tal cual ni dar a entender que quien sale recomienda la app). Los números de cada foto están en `fotos-herramientas/app25.py`, que las recorta, les da el mismo color y mete en las pantallas capturas de la app de verdad. Uso: `python3 fotos-herramientas/app25.py originales salida [nombres]`. Las originales se bajan de `images.pexels.com/photos/ID/pexels-photo-ID.jpeg?w=2000`.
+- Arreglado: al girar el móvil en «tres cosas» las columnas desaparecían (`cssText` borraba la visibilidad).
+- Pruebas: `SECC=app pruebas/momentos.mjs`, `inspector.mjs W H idioma - app`, `roto.mjs W H idioma app 1/3`, `kit.mjs pc|m idioma toques|pelicula`. A 320 px el inspector avisa de letra de 10-11 px dentro de los dibujos de WhatsApp: son dibujo, no texto que haya que leer.
