@@ -78,10 +78,14 @@
   },
   {
    "f": "condiciones",
-   "h": "Condiciones de compra de la App",
-   "a": "Última actualización: 26 de diciembre de 2026",
-   "d": "Condiciones de compra de la App de GastroGoan.",
+   "h": "Condiciones de compra",
+   "a": "Última actualización: 30 de diciembre de 2026",
+   "d": "Condiciones de compra de la App GastroGoan y de El Pase.",
    "s": [
+    [
+     "#app",
+     "La App GastroGoan"
+    ],
     [
      "Qué compras",
      "<p>Una <b>licencia anual de uso de la App GastroGoan</b> para <b>un negocio</b> (un local). Incluye todas las herramientas de la App, todas las actualizaciones que publiquemos mientras la licencia esté en vigor y ayuda por WhatsApp y email. Cada local adicional necesita su propia licencia.</p><p>La App la usan negocios: se contrata como empresario o profesional, para la actividad de tu negocio.</p>"
@@ -117,13 +121,61 @@
     [
      "Cambios y ley aplicable",
      "<p>Podemos actualizar estas condiciones; los cambios se aplican desde la siguiente renovación y te los comunicaremos antes. El contrato se rige por la ley española y, para cualquier conflicto, son competentes los juzgados del domicilio del titular.</p><p>¿Dudas? Escríbenos a <a href=\"mailto:gastrogoan@gmail.com\">gastrogoan@gmail.com</a> o al WhatsApp +34 622 390 245.</p>"
+    ],
+    [
+     "#el-pase",
+     "El Pase"
+    ],
+    [
+     "Qué contratas",
+     "<p>El Pase es un <b>proceso de asesoría de 30 días</b> para <b>un negocio</b> gastronómico (un local). Incluye:</p><ul><li><b>Día 1:</b> visita como cliente misterioso, reunión inicial y evaluación en 32 puntos.</li><li><b>Día 2:</b> plan de acción, masterclass de la App y una sesión con tu equipo.</li><li><b>Hasta el día 30:</b> sesiones en tu local, sesiones online, grupo de WhatsApp y la reunión de cierre.</li><li><b>Además:</b> un año de la App GastroGoan, la biblioteca de plantillas, los recursos y tu Libro de marca.</li></ul><p>Lo que no está en esta lista se acuerda aparte. El año de App se usa con las condiciones de la App que tienes arriba y no se renueva solo.</p><p>Se contrata como empresario o profesional, para la actividad de tu negocio.</p>"
+    ],
+    [
+     "Precio y pago",
+     "<p><b>950 € + IVA, en un solo pago.</b> No es una suscripción: no se te vuelve a cobrar nada por El Pase. El IVA aplicable es el vigente en la fecha de la factura.</p><p>El pago se hace en línea con tarjeta a través de Stripe. Recibirás la factura en el email que indiques.</p>"
+    ],
+    [
+     "Cómo se contrata",
+     "<p>El contrato se celebra por medios electrónicos y es válido sin firma (art. 23 de la Ley 34/2002). Al pagar, marcas la casilla de aceptación de estas condiciones; Stripe guarda la fecha y la hora. Puedes guardarlas o imprimirlas.</p><p>El día 2 dejamos por escrito el plan de acción y los objetivos que acordemos. Son parte de lo contratado.</p>"
+    ],
+    [
+     "Tu Día 1",
+     "<p>Al reservar eliges el día y si voy a la comida o a la cena. Te lo confirmo después del pago. La hora no te la digo: voy como un cliente más.</p><p>Si ese día no puedo, te propongo el más cercano; <b>si no te va bien, te devuelvo el dinero</b>. Si eres tú quien necesita cambiarlo, escríbeme y buscamos otro.</p>"
+    ],
+    [
+     "Qué pone cada uno",
+     "<p><b>Yo:</b> mi experiencia y mis herramientas, el plan adaptado a tu negocio, comunicación durante todo el proceso y seguimiento de los resultados.</p><p><b>Tú:</b> información correcta y a tiempo, acceso al local, al equipo y a los números, participar en las reuniones y sesiones, y aplicar los cambios que acordemos.</p>"
+    ],
+    [
+     "Garantía y responsabilidad",
+     "<p>Si haces tu parte y al terminar los 30 días falta algún objetivo de los que acordamos por escrito, sigo contigo hasta 30 días más, sin cobrarte. Cuándo se aplica y cuándo no está en la <a href=\"garantia-el-pase\">garantía de El Pase</a>, que forma parte de estas condiciones.</p><p>No prometo una cifra de ventas ni de beneficio. Salvo dolo o culpa grave, mi responsabilidad total está limitada al importe que hayas pagado por El Pase.</p>"
+    ],
+    [
+     "Si quieres dejarlo",
+     "<p>Puedes parar El Pase cuando quieras, por escrito. En ese caso <b>el importe pagado no se devuelve</b>.</p>"
+    ],
+    [
+     "Confidencialidad",
+     "<p>Lo que me cuentes de tu negocio (números, recetas, proveedores, equipo) no se lo cuento a nadie ni lo uso para otra cosa. Tú haces lo mismo con lo que yo te enseñe. Esto vale durante El Pase y <b>un año después</b>.</p><p>No entra lo que ya era público, lo que ya se sabía antes o lo que obligue a contar la ley o un juez. Los datos personales se tratan según la normativa de protección de datos (ver <a href=\"privacidad\">privacidad</a>).</p>"
+    ],
+    [
+     "Los materiales",
+     "<p>Las plantillas, el método y los documentos siguen siendo de GastroGoan. Tú recibes tu copia para usarla dentro de tu negocio, no para venderla ni pasarla a otros.</p>"
+    ],
+    [
+     "Mantenimiento, si quieres",
+     "<p>Al acabar puedes seguir conmigo cada mes por <b>75 € + IVA al mes</b>. Es opcional y no empieza solo: tiene su propio acuerdo, con lo que incluye, el pago y la baja, y lo aceptas aparte si te interesa.</p>"
+    ],
+    [
+     "Ley aplicable",
+     "<p>El contrato se rige por la ley española. Si hay algún desacuerdo, primero intentamos arreglarlo hablando; si no se puede, con una mediación y, en último caso, en los juzgados y tribunales de Barcelona.</p><p>¿Dudas? Escríbeme a <a href=\"mailto:gastrogoan@gmail.com\">gastrogoan@gmail.com</a> o al WhatsApp +34 622 390 245.</p>"
     ]
    ]
   },
   {
    "f": "garantia-el-pase",
    "h": "Garantía de El Pase",
-   "a": "Última actualización: 26 de diciembre de 2026",
+   "a": "Última actualización: 30 de diciembre de 2026",
    "d": "Condiciones de la garantía de El Pase, el proceso de 30 días de GastroGoan.",
    "s": [
     [
@@ -152,7 +204,7 @@
     ],
     [
      "El resto de condiciones",
-     "<p>El Pase se contrata como empresario o profesional, para la actividad de tu negocio. El precio, el pago, la confidencialidad y la baja están en el acuerdo de servicios que lees y firmas antes de empezar.</p><p>¿Dudas? Mi email y mi WhatsApp están en el <a href=\"aviso-legal\">aviso legal</a>.</p>"
+     "<p>El Pase se contrata como empresario o profesional, para la actividad de tu negocio. El precio, el pago, la confidencialidad y la baja están en las <a href=\"condiciones#el-pase\">condiciones de El Pase</a>, que aceptas al pagar.</p><p>¿Dudas? Mi email y mi WhatsApp están en el <a href=\"aviso-legal\">aviso legal</a>.</p>"
     ]
    ]
   }
@@ -236,10 +288,14 @@
   },
   {
    "f": "condicions",
-   "h": "Condicions de compra de l’App",
-   "a": "Darrera actualització: 26 de desembre de 2026",
-   "d": "Condicions de compra de l’App de GastroGoan.",
+   "h": "Condicions de compra",
+   "a": "Darrera actualització: 30 de desembre de 2026",
+   "d": "Condicions de compra de l’App GastroGoan i d’El Pase.",
    "s": [
+    [
+     "#app",
+     "L’App GastroGoan"
+    ],
     [
      "Què compres",
      "<p>Una <b>llicència anual d’ús de l’App GastroGoan</b> per a <b>un negoci</b> (un local). Inclou totes les eines de l’App, totes les actualitzacions que publiquem mentre la llicència sigui vigent i ajuda per WhatsApp i correu. Cada local addicional necessita la seva pròpia llicència.</p><p>L’App la fan servir negocis: es contracta com a empresari o professional, per a l’activitat del teu negoci.</p>"
@@ -275,13 +331,61 @@
     [
      "Canvis i llei aplicable",
      "<p>Podem actualitzar aquestes condicions; els canvis s’apliquen des de la renovació següent i te’ls comunicarem abans. El contracte es regeix per la llei espanyola i, per a qualsevol conflicte, són competents els jutjats del domicili del titular.</p><p>Dubtes? Escriu-nos a <a href=\"mailto:gastrogoan@gmail.com\">gastrogoan@gmail.com</a> o al WhatsApp +34 622 390 245.</p>"
+    ],
+    [
+     "#el-pase",
+     "El Pase"
+    ],
+    [
+     "Què contractes",
+     "<p>El Pase és un <b>procés d’assessoria de 30 dies</b> per a <b>un negoci</b> gastronòmic (un local). Inclou:</p><ul><li><b>Dia 1:</b> visita com a client misteriós, reunió inicial i avaluació en 32 punts.</li><li><b>Dia 2:</b> pla d’acció, masterclass de l’App i una sessió amb el teu equip.</li><li><b>Fins al dia 30:</b> sessions al teu local, sessions en línia, grup de WhatsApp i la reunió de tancament.</li><li><b>A més:</b> un any de l’App GastroGoan, la biblioteca de plantilles, els recursos i el teu Llibre de marca.</li></ul><p>El que no és en aquesta llista s’acorda a part. L’any d’App es fa servir amb les condicions de l’App que tens a dalt i no es renova sol.</p><p>Es contracta com a empresari o professional, per a l’activitat del teu negoci.</p>"
+    ],
+    [
+     "Preu i pagament",
+     "<p><b>950 € + IVA, en un sol pagament.</b> No és una subscripció: no se’t torna a cobrar res per El Pase. L’IVA aplicable és el vigent en la data de la factura.</p><p>El pagament es fa en línia amb targeta a través de Stripe. Rebràs la factura al correu que indiquis.</p>"
+    ],
+    [
+     "Com es contracta",
+     "<p>El contracte se celebra per mitjans electrònics i és vàlid sense signatura (art. 23 de la Llei 34/2002). En pagar, marques la casella d’acceptació d’aquestes condicions; Stripe en desa la data i l’hora. Les pots desar o imprimir.</p><p>El dia 2 deixem per escrit el pla d’acció i els objectius que acordem. Són part del que has contractat.</p>"
+    ],
+    [
+     "El teu Dia 1",
+     "<p>En reservar tries el dia i si vaig al dinar o al sopar. T’ho confirmo després del pagament. L’hora no te la dic: vaig com un client més.</p><p>Si aquell dia no puc, et proposo el més proper; <b>si no et va bé, et torno els diners</b>. Si ets tu qui necessita canviar-lo, escriu-me i en busquem un altre.</p>"
+    ],
+    [
+     "Què hi posa cadascú",
+     "<p><b>Jo:</b> la meva experiència i les meves eines, el pla adaptat al teu negoci, comunicació durant tot el procés i seguiment dels resultats.</p><p><b>Tu:</b> informació correcta i a temps, accés al local, a l’equip i als números, participar en les reunions i sessions, i aplicar els canvis que acordem.</p>"
+    ],
+    [
+     "Garantia i responsabilitat",
+     "<p>Si fas la teva part i en acabar els 30 dies falta algun objectiu dels que vam acordar per escrit, continuo amb tu fins a 30 dies més, sense cobrar-te. Quan s’aplica i quan no és a la <a href=\"garantia-del-pase\">garantia d’El Pase</a>, que forma part d’aquestes condicions.</p><p>No prometo una xifra de vendes ni de benefici. Excepte dol o culpa greu, la meva responsabilitat total està limitada a l’import que hagis pagat per El Pase.</p>"
+    ],
+    [
+     "Si ho vols deixar",
+     "<p>Pots aturar El Pase quan vulguis, per escrit. En aquest cas <b>l’import pagat no es torna</b>.</p>"
+    ],
+    [
+     "Confidencialitat",
+     "<p>El que m’expliquis del teu negoci (números, receptes, proveïdors, equip) no ho explico a ningú ni ho faig servir per a res més. Tu fas el mateix amb el que jo t’ensenyi. Això val durant El Pase i <b>un any després</b>.</p><p>No hi entra el que ja era públic, el que ja se sabia abans o el que obligui a explicar la llei o un jutge. Les dades personals es tracten segons la normativa de protecció de dades (vegeu <a href=\"privacitat\">privacitat</a>).</p>"
+    ],
+    [
+     "Els materials",
+     "<p>Les plantilles, el mètode i els documents continuen sent de GastroGoan. Tu reps la teva còpia per fer-la servir dins del teu negoci, no per vendre-la ni passar-la a altres.</p>"
+    ],
+    [
+     "Manteniment, si vols",
+     "<p>En acabar pots continuar amb mi cada mes per <b>75 € + IVA al mes</b>. És opcional i no comença sol: té el seu propi acord, amb el que inclou, el pagament i la baixa, i l’acceptes a part si t’interessa.</p>"
+    ],
+    [
+     "Llei aplicable",
+     "<p>El contracte es regeix per la llei espanyola. Si hi ha algun desacord, primer intentem arreglar-ho parlant; si no es pot, amb una mediació i, en últim cas, als jutjats i tribunals de Barcelona.</p><p>Tens dubtes? Escriu-me a <a href=\"mailto:gastrogoan@gmail.com\">gastrogoan@gmail.com</a> o al WhatsApp +34 622 390 245.</p>"
     ]
    ]
   },
   {
    "f": "garantia-del-pase",
    "h": "Garantia d’El Pase",
-   "a": "Darrera actualització: 26 de desembre de 2026",
+   "a": "Darrera actualització: 30 de desembre de 2026",
    "d": "Condicions de la garantia d’El Pase, el procés de 30 dies de GastroGoan.",
    "s": [
     [
@@ -310,7 +414,7 @@
     ],
     [
      "La resta de condicions",
-     "<p>El Pase es contracta com a empresari o professional, per a l’activitat del teu negoci. El preu, el pagament, la confidencialitat i la baixa són a l’acord de serveis que llegeixes i signes abans de començar.</p><p>Tens dubtes? El meu correu i el meu WhatsApp són a l’<a href=\"avis-legal\">avís legal</a>.</p>"
+     "<p>El Pase es contracta com a empresari o professional, per a l’activitat del teu negoci. El preu, el pagament, la confidencialitat i la baixa són a les <a href=\"condicions#el-pase\">condicions d’El Pase</a>, que acceptes en pagar.</p><p>Tens dubtes? El meu correu i el meu WhatsApp són a l’<a href=\"avis-legal\">avís legal</a>.</p>"
     ]
    ]
   }
@@ -394,10 +498,14 @@
   },
   {
    "f": "terms",
-   "h": "App terms of purchase",
-   "a": "Last updated: 26 December 2026",
-   "d": "App terms of purchase de GastroGoan.",
+   "h": "Terms of purchase",
+   "a": "Last updated: 30 December 2026",
+   "d": "Terms of purchase for the GastroGoan App and The Pass.",
    "s": [
+    [
+     "#app",
+     "The GastroGoan App"
+    ],
     [
      "What you are buying",
      "<p>An <b>annual licence to use the GastroGoan App</b> for <b>one business</b> (one venue). It includes every tool in the App, every update we release while the licence is active, and help by WhatsApp and email. Each additional venue needs its own licence.</p><p>The App is for businesses: it is bought as a business or professional, for your business activity.</p>"
@@ -433,13 +541,61 @@
     [
      "Changes and governing law",
      "<p>We may update these terms; changes apply from the next renewal and we will tell you beforehand. The contract is governed by Spanish law and, for any dispute, the courts of the owner’s registered address have jurisdiction.</p><p>Questions? Write to <a href=\"mailto:gastrogoan@gmail.com\">gastrogoan@gmail.com</a> or WhatsApp +34 622 390 245.</p>"
+    ],
+    [
+     "#el-pase",
+     "The Pass"
+    ],
+    [
+     "What you are buying",
+     "<p>The Pass is a <b>30-day advisory process</b> for <b>one food business</b> (one location). It includes:</p><ul><li><b>Day 1:</b> a mystery-customer visit, the first meeting and a 32-point assessment.</li><li><b>Day 2:</b> the action plan, a masterclass on the App and a session with your team.</li><li><b>Up to day 30:</b> sessions at your place, online sessions, a WhatsApp group and the closing meeting.</li><li><b>Plus:</b> one year of the GastroGoan App, the template library, the resources and your Brand book.</li></ul><p>Anything not on this list is agreed separately. The year of the App is used under the App terms above and does not renew by itself.</p><p>It is contracted as a business or professional, for the activity of your business.</p>"
+    ],
+    [
+     "Price and payment",
+     "<p><b>950 € + VAT, in a single payment.</b> It is not a subscription: you are not charged again for The Pass. The VAT applied is the rate in force on the invoice date.</p><p>Payment is made online by card through Stripe. You will receive the invoice at the email you give.</p>"
+    ],
+    [
+     "How the contract is made",
+     "<p>The contract is made electronically and is valid without a signature (art. 23 of Spanish Law 34/2002). When you pay, you tick the box accepting these terms; Stripe keeps the date and time. You can save or print them.</p><p>On day 2 we put the action plan and the goals we agree in writing. They are part of what you have bought.</p>"
+    ],
+    [
+     "Your Day 1",
+     "<p>When you book you choose the day and whether I come at lunch or at dinner. I confirm it after the payment. I don’t tell you the time: I come as just another customer.</p><p>If I can’t make that day, I’ll suggest the closest one; <b>if it doesn’t suit you, you get your money back</b>. If it’s you who needs to change it, write to me and we’ll find another.</p>"
+    ],
+    [
+     "What each of us brings",
+     "<p><b>Me:</b> my experience and my tools, the plan adapted to your business, communication throughout the process and follow-up of the results.</p><p><b>You:</b> correct information on time, access to the premises, the team and the numbers, taking part in the meetings and sessions, and applying the changes we agree.</p>"
+    ],
+    [
+     "Guarantee and liability",
+     "<p>If you do your part and after the 30 days any of the goals we agreed in writing is missing, I carry on with you for up to 30 more days, at no charge. When it applies and when it doesn’t is in <a href=\"the-pass-guarantee\">The Pass guarantee</a>, which is part of these terms.</p><p>I don’t promise a sales or profit figure. Except for wilful misconduct or gross negligence, my total liability is limited to the amount you have paid for The Pass.</p>"
+    ],
+    [
+     "If you want to stop",
+     "<p>You can stop The Pass whenever you like, in writing. In that case <b>the amount paid is not refunded</b>.</p>"
+    ],
+    [
+     "Confidentiality",
+     "<p>What you tell me about your business (numbers, recipes, suppliers, team) I tell no one and use for nothing else. You do the same with what I show you. This applies during The Pass and for <b>one year afterwards</b>.</p><p>It does not cover what was already public, what was already known or what the law or a judge requires to be disclosed. Personal data is handled under data protection law (see <a href=\"privacy\">privacy</a>).</p>"
+    ],
+    [
+     "The materials",
+     "<p>The templates, the method and the documents remain the property of GastroGoan. You get your copy to use inside your business, not to sell or pass on.</p>"
+    ],
+    [
+     "Maintenance, if you like",
+     "<p>When we finish you can carry on with me each month for <b>75 € + VAT a month</b>. It is optional and does not start by itself: it has its own agreement, covering what it includes, payment and cancellation, and you accept it separately if you’re interested.</p>"
+    ],
+    [
+     "Governing law",
+     "<p>The contract is governed by Spanish law. If we disagree, we first try to sort it out by talking; if that fails, through mediation and, as a last resort, in the courts of Barcelona.</p><p>Questions? Write to me at <a href=\"mailto:gastrogoan@gmail.com\">gastrogoan@gmail.com</a> or on WhatsApp +34 622 390 245.</p>"
     ]
    ]
   },
   {
    "f": "the-pass-guarantee",
    "h": "The Pass guarantee",
-   "a": "Last updated: 26 December 2026",
+   "a": "Last updated: 30 December 2026",
    "d": "Terms of the guarantee of The Pass, GastroGoan’s 30-day process.",
    "s": [
     [
@@ -468,7 +624,7 @@
     ],
     [
      "All other terms",
-     "<p>The Pass is contracted as a business or professional, for the activity of your business. Price, payment, confidentiality and cancellation are in the service agreement you read and sign before we start.</p><p>Questions? My email and WhatsApp are in the <a href=\"legal-notice\">legal notice</a>.</p>"
+     "<p>The Pass is contracted as a business or professional, for the activity of your business. Price, payment, confidentiality and cancellation are in <a href=\"terms#el-pase\">The Pass terms</a>, which you accept when you pay.</p><p>Questions? My email and WhatsApp are in the <a href=\"legal-notice\">legal notice</a>.</p>"
     ]
    ]
   }
