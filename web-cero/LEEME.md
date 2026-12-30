@@ -427,3 +427,5 @@ El dueño pidió repasar gastrogoan.com antes de cambiarla. Se leyó entera y se
 - «El Libro de marca», en el cartel de lo que te llevas. Correo e Instagram propios en Le Petit Comité.
 - Lo que NO se trajo, a propósito: las tres opiniones de clientes (nadie ha confirmado que sean reales), «deja de regalar 300 € cada mes» (cuenta de ejemplo) y «lista en 20 minutos» (choca con la hora de configuración).
 - Prueba: `pruebas/hoja.mjs <carpeta> <idioma> 1440x900 390x780…`; las dudas también se tocan en `pruebas/kit.mjs`.
+
+- **Contacto de la portada**: correo y teléfono. El teléfono (`.tlw`) se alarga y deja elegir llamar o WhatsApp: con el ratón al pasar, con el dedo al tocar. Los demás ficheros sacan el número y el icono de `#wa a[href*="wa.me"]`: no quitar ese enlace. Prueba: `pruebas/contacto.mjs <carpeta> <idioma> 1440x900 390x780`.
