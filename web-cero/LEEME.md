@@ -402,3 +402,10 @@ Encargo escrito en `ENCARGO-PASE.md`. Orden de los ficheros en `pase.js` (cabece
 - **Origen**: 28 fotos de Pexels (licencia: uso comercial, sin citar autor; no se pueden revender tal cual ni dar a entender que quien sale recomienda la app). Los números de cada foto están en `fotos-herramientas/app25.py`, que las recorta, les da el mismo color y mete en las pantallas capturas de la app de verdad. Uso: `python3 fotos-herramientas/app25.py originales salida [nombres]`. Las originales se bajan de `images.pexels.com/photos/ID/pexels-photo-ID.jpeg?w=2000`.
 - Arreglado: al girar el móvil en «tres cosas» las columnas desaparecían (`cssText` borraba la visibilidad).
 - Pruebas: `SECC=app pruebas/momentos.mjs`, `inspector.mjs W H idioma - app`, `roto.mjs W H idioma app 1/3`, `kit.mjs pc|m idioma toques|pelicula`. A 320 px el inspector avisa de letra de 10-11 px dentro de los dibujos de WhatsApp: son dibujo, no texto que haya que leer.
+
+## Punto 13 del dueño (30/12): Le Petit Comité, formato nuevo (PROPUESTO, pendiente de su sí)
+Dijo que es «lo peor que hay en la web» y pidió buscar un formato nuevo en webs de referencia. Miradas en marcha: We Are Ona, Mugaritz, Pinch Food Design, Laila Gohar, Steinbeisser, Alchemist, Bompas & Parr. Todas enseñan la cena de verdad, a toda pantalla y con pocas palabras; la nuestra, papelería.
+- **Idea: «Falta la tuya»**. Una fachada de noche. Se encienden ventanas y en cada una hay una cena suya: la cámara entra, cuenta esa noche y sale a la siguiente. Al final queda una ventana a oscuras, la del cliente, que se enciende con lo que elige y se manda por WhatsApp (o se llama).
+- **Prueba en vídeo** hecha con `fotos-herramientas/lpc2/fachada.py` (monta la fachada con Pexels 32674473) y `prueba-video.py` (la noche, la luz y la cámara). Interiores de prueba: Pexels 6555015 (amigos), 8775093 (cata), 3171204 (pareja). Candidatas: 15964967 y 20281151 (boda), 3938891 (cumpleaños).
+- Si tiene fotos reales de sus cenas, van antes que las de Pexels.
+- Sustituiría al guion del 26/12 (sobre, máquina de escribir, carta de propuestas). No se quita nada hasta que diga que sí.
