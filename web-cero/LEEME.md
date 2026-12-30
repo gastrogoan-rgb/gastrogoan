@@ -391,7 +391,7 @@ Encargo escrito en `ENCARGO-PASE.md`. Orden de los ficheros en `pase.js` (cabece
 - **Días 3 a 30** (`pase6.js`): el mes corre por el acero. `P6D` = día y qué toca; las notas de antes son las de la evaluación.
 - **Medir y corregir** (`p6Pant`, `p6Dia`): la pantalla se dibuja en un lienzo y se pega en perspectiva; cada objetivo cumplido enciende una lámpara. Cifras de EJEMPLO.
 - **Precio** en un plato, sin moneda. **Garantía** con la tableta (`p5Curva`).
-- **Contratar** (`p5Cita`): calendario de tres semanas desde dentro de cinco días, comida o cena. El botón abre WhatsApp con la fecha; cuando haya enlace de Stripe de 950 € + IVA, va en `PA_PAGO` (`pase5.js`).
+- **Contratar** (`p5Cita`): calendario de tres semanas desde dentro de cinco días, comida o cena. No se paga en la web (decisión del dueño, 30/12): WhatsApp con la fecha escrita, o llamar; se firma y se paga por transferencia. Las horas del día 1 y 2 son de ejemplo y lo dicen.
 - Pruebas: `pruebas/momentos.mjs` (instantes sueltos en una hoja), `pase.mjs`, `inspector.mjs W H idioma - pase`, `roto.mjs`. El inspector siempre avisa de «Necesitas un cambio» (se cruzan a propósito) y de «patas arriba» (está girado).
 - Ya no se usan, y no se publican: `mesa7`, `mesaA/B/M/S`, `moneda-precio`.
 

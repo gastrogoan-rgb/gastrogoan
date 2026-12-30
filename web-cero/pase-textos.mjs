@@ -5,11 +5,11 @@ const N='\u00a0';
 export const PASE={
 es:{
  C:{ti:'El *Pase.*',su:'Proceso de transformación de negocios *gastronómicos.*',a:`Es un proceso donde acompaño a dueños de negocios gastronómicos a *potenciar su negocio* de forma *global y completa.*`,yo:'soy Marcos,|en esto desde 2012',pq:'Es para ti *si…*',h1:'Tienes un negocio *gastronómico.*',li:['Bar','Cafetería','Restaurante','Catering','Hotel'],m:['Sientes que puede','dar más'],n:['Necesitas','un¦cambio','o un¦apoyo real'],h3:`Te${N}comprometes con${N}el${N}cambio y${N}le${N}pones *tiempo${N}y${N}dinero.*`,h4:'Tienes *hambre* de *éxito.*',t1:'Ahora te enseño *cómo lo hacemos*',t2:'en tan solo *30 días.*',d:'Día',ds:'Días 3 a 30'},
- T:[['Día *1.*','<span class="hor"><span><b>14:00</b><i>Cliente misterioso</i></span><span><b>17:00</b><i>Reunión inicial</i></span><span><b>18:30</b><i>Evaluación general</i></span></span>',''],
+ T:[['Día *1.*','<span class="hor"><span><b>14:00</b><i>Cliente misterioso</i></span><span><b>17:00</b><i>Reunión inicial</i></span><span><b>18:30</b><i>Evaluación general</i></span></span>','Horas de ejemplo: cada negocio tiene las suyas'],
   ['Cliente *misterioso.*','Voy a tu local sin avisar y vivo tu comida y tu servicio como un cliente más.','Día 1, 14:00'],
   ['Reunión § *inicial.*','Me cuentas qué está pasando y lo cruzamos con lo que he visto. Y acordamos a dónde quieres llegar.','Día 1, 17:00'],
   ['Me voy y preparo § *tu plan de acción.*','28 días, con cada cambio en su sitio. Lo urgente, primero.','Después del día 1'],
-  ['Te lo presento y § *lo ponemos en marcha.*','Marcamos juntos qué se hace, quién y cuándo.','Día 2, 10:00'],
+  ['Te lo presento y § *lo ponemos en marcha.*','Marcamos juntos qué se hace, quién y cuándo.','Día 2, 10:00 (hora de ejemplo)'],
   [`Masterclass § *de${N}la${N}app.*`,'Tú y tu equipo salís sabiendo llevar el negocio con ella.','Día 2, 11:30'],
   ['Team § *building.*','Una sesión con todo tu equipo, para que empujéis hacia el mismo sitio.','Día 2, 17:00'],
   [`En estos dos días ponemos tu negocio *patas${N}arriba*`,'',''],
@@ -37,16 +37,16 @@ es:{
  /* garantía dictada por el dueño (24/12) y precisada el 26/12: sin coste, hasta 30 días más, si falta un objetivo y el cliente ha hecho su parte; condiciones (legal/textos.json). Lo marcado en p2 enlaza con ellas */
  F:{e:'La garantía de Marcos',h:`No me voy *hasta${N}que${N}se${N}note.*`,dec:',',g:['Tus objetivos','lo que acordamos','Sigo contigo','sin cobrarte'],
   h2:'*¿Empezamos?*',cu:'garantia-el-pase',p:'Si haces tu parte y a los 30 días falta algún objetivo de los que acordamos, *sigo contigo hasta 30 días más, sin cobrarte.*',
-  pa:[['Eliges tu Día 1','El día en el que empezamos.'],['Pagas','950 € + IVA, y firmamos el acuerdo.'],['Voy a tu local','Sin decirte la hora: soy un cliente más.']],
+  pa:[['Eliges tu Día 1','El día en el que empezamos.'],['Lo cerramos','Firmamos el acuerdo y pagas por transferencia: 950 € + IVA.'],['Voy a tu local','Sin decirte la hora: soy un cliente más.']],
   c:{d:['L','M','X','J','V','S','D'],s:['Comida','Cena'],en:['en la comida','en la cena'],an:'Semanas anteriores',si:'Semanas siguientes',e:'¿Qué día empezamos?',o:'¿Comida o cena?',h:'La hora no te la digo.'},
-  yo:'voy yo,|en persona',b:'Elige tu Día 1',b2:'Reservar mi Día 1',d:'Antes, tengo dudas',m:'Si ese día no puedo, te propongo el más cercano. Y al acabar, si quieres, seguimos cada mes: '+X.mant.replace(' ',N)+N+'+'+N+'IVA.',wb:'Hola Marcos, quiero empezar El Pase en mi negocio. Mi Día 1: {f}, {s}. Pásame el acuerdo y el enlace de pago.',wd:'Hola Marcos, tengo dudas sobre El Pase.'}},
+  yo:'voy yo,|en persona',b:'Elige tu Día 1',b2:'Reservar por WhatsApp',d:'o llámame:',m:'Si ese día no puedo, te propongo el más cercano. Y al acabar, si quieres, seguimos cada mes: '+X.mant.replace(' ',N)+N+'+'+N+'IVA.',wb:'Hola Marcos, quiero empezar El Pase en mi negocio. Mi Día 1: {f}, {s}. Pásame el acuerdo y los datos para la transferencia.'}},
 ca:{
  C:{ti:'El *Pase.*',su:'Procés de transformació de negocis *gastronòmics.*',a:`És un procés on acompanyo propietaris de negocis gastronòmics a *potenciar el seu negoci* de manera *global i completa.*`,yo:'soc en Marcos,|en això des del 2012',pq:'És per a tu *si…*',h1:'Tens un negoci *gastronòmic.*',li:['Bar','Cafeteria','Restaurant','Càtering','Hotel'],m:['Sents que pot','donar més'],n:['Necessites','un¦canvi','o un¦suport real'],h3:`Et${N}compromets amb${N}el${N}canvi i${N}hi${N}poses *temps${N}i${N}diners.*`,h4:'Tens *gana* d’*èxit.*',t1:'Ara t’ensenyo *com ho fem*',t2:'en només *30 dies.*',d:'Dia',ds:'Dies 3 a 30'},
- T:[['Dia *1.*','<span class="hor"><span><b>14:00</b><i>Client misteriós</i></span><span><b>17:00</b><i>Reunió inicial</i></span><span><b>18:30</b><i>Avaluació general</i></span></span>',''],
+ T:[['Dia *1.*','<span class="hor"><span><b>14:00</b><i>Client misteriós</i></span><span><b>17:00</b><i>Reunió inicial</i></span><span><b>18:30</b><i>Avaluació general</i></span></span>','Hores d’exemple: cada negoci té les seves'],
   ['Client *misteriós.*','Vaig al teu local sense avisar i visc la teva cuina i el teu servei com un client més.','Dia 1, 14:00'],
   ['Reunió § *inicial.*','M’expliques què està passant i ho creuem amb el que he vist. I acordem on vols arribar.','Dia 1, 17:00'],
   ['Me’n vaig i preparo § *el teu pla d’acció.*','28 dies, amb cada canvi al seu lloc. El que és urgent, primer.','Després del dia 1'],
-  ['T’el presento i § *el posem en marxa.*','Marquem junts què es fa, qui i quan.','Dia 2, 10:00'],
+  ['T’el presento i § *el posem en marxa.*','Marquem junts què es fa, qui i quan.','Dia 2, 10:00 (hora d’exemple)'],
   [`Masterclass § *de${N}l’app.*`,'Tu i el teu equip en sortiu sabent portar el negoci amb ella.','Dia 2, 11:30'],
   ['Team § *building.*','Una sessió amb tot el teu equip, perquè empenyeu cap al mateix lloc.','Dia 2, 17:00'],
   [`En aquests dos dies posem el teu negoci *potes${N}enlaire*`,'',''],
@@ -74,16 +74,16 @@ ca:{
  /* garantía dictada por el dueño (24/12) y precisada el 26/12: sin coste, hasta 30 días más, si falta un objetivo y el cliente ha hecho su parte; condiciones (legal/textos.json). Lo marcado en p2 enlaza con ellas */
  F:{e:'La garantia d’en Marcos',h:`No me’n vaig *fins${N}que${N}es${N}noti.*`,dec:',',g:['Els teus objectius','el que vam acordar','Continuo amb tu','sense cobrar-te'],
   h2:'*Comencem?*',cu:'../garantia-del-pase',p:'Si fas la teva part i als 30 dies falta algun objectiu dels que vam acordar, *continuo amb tu fins a 30 dies més, sense cobrar-te.*',
-  pa:[['Tries el teu Dia 1','El dia en què comencem.'],['Pagues','950 € + IVA, i signem l’acord.'],['Vaig al teu local','Sense dir-te l’hora: soc un client més.']],
+  pa:[['Tries el teu Dia 1','El dia en què comencem.'],['Ho tanquem','Signem l’acord i pagues per transferència: 950 € + IVA.'],['Vaig al teu local','Sense dir-te l’hora: soc un client més.']],
   c:{d:['Dl','Dt','Dc','Dj','Dv','Ds','Dg'],s:['Dinar','Sopar'],en:['al dinar','al sopar'],an:'Setmanes anteriors',si:'Setmanes següents',e:'Quin dia comencem?',o:'Dinar o sopar?',h:'L’hora no te la dic.'},
-  yo:'hi vaig jo,|en persona',b:'Tria el teu Dia 1',b2:'Reservar el meu Dia 1',d:'Abans, tinc dubtes',m:'Si aquell dia no puc, et proposo el més proper. I en acabar, si vols, continuem cada mes: '+X.mant.replace(' ',N)+N+'+'+N+'IVA.',wb:'Hola Marcos, vull començar El Pase al meu negoci. El meu Dia 1: {f}, {s}. Passa’m l’acord i l’enllaç de pagament.',wd:'Hola Marcos, tinc dubtes sobre El Pase.'}},
+  yo:'hi vaig jo,|en persona',b:'Tria el teu Dia 1',b2:'Reservar per WhatsApp',d:'o truca’m:',m:'Si aquell dia no puc, et proposo el més proper. I en acabar, si vols, continuem cada mes: '+X.mant.replace(' ',N)+N+'+'+N+'IVA.',wb:'Hola Marcos, vull començar El Pase al meu negoci. El meu Dia 1: {f}, {s}. Passa’m l’acord i les dades per a la transferència.'}},
 en:{
  C:{ti:'The *Pass.*',su:'A transformation process for *food businesses.*',a:`It’s a process where I work alongside food business owners to *build up their business* as a whole, *from every side.*`,yo:'I’m Marcos,|in this since 2012',pq:'It’s for you *if…*',h1:'You run a *food business.*',li:['Bar','Café','Restaurant','Catering','Hotel'],m:['You feel it can','do more'],n:['You need','a¦change','or¦real support'],h3:`You’re${N}committed to${N}the${N}change and${N}you’ll${N}put${N}in *time${N}and${N}money.*`,h4:'You’re *hungry* for *success.*',t1:'Now I’ll show you *how we do it*',t2:'in just *30 days.*',d:'Day',ds:'Days 3 to 30'},
- T:[['Day *1.*','<span class="hor"><span><b>14:00</b><i>Mystery customer</i></span><span><b>17:00</b><i>First meeting</i></span><span><b>18:30</b><i>Full assessment</i></span></span>',''],
+ T:[['Day *1.*','<span class="hor"><span><b>14:00</b><i>Mystery customer</i></span><span><b>17:00</b><i>First meeting</i></span><span><b>18:30</b><i>Full assessment</i></span></span>','Example times: every business has its own'],
   ['Mystery *customer.*','I come to your place unannounced and experience your food and service like any other customer.','Day 1, 14:00'],
   ['First § *meeting.*','You tell me what’s going on and we set it against what I’ve seen. And we agree where you want to get to.','Day 1, 17:00'],
   ['I go and prepare § *your action plan.*','28 days, with every change in its place. Urgent things first.','After day 1'],
-  ['I walk you through it and § *we get it moving.*','Together we mark what gets done, by whom and when.','Day 2, 10:00'],
+  ['I walk you through it and § *we get it moving.*','Together we mark what gets done, by whom and when.','Day 2, 10:00 (example time)'],
   [`App § *masterclass.*`,'You and your team leave knowing how to run the business with it.','Day 2, 11:30'],
   ['Team § *building.*','A session with your whole team, so you all pull in the same direction.','Day 2, 17:00'],
   [`In these two days we turn your business *upside${N}down*`,'',''],
@@ -111,7 +111,7 @@ en:{
  /* garantía dictada por el dueño (24/12) y precisada el 26/12: sin coste, hasta 30 días más, si falta un objetivo y el cliente ha hecho su parte; condiciones (legal/textos.json). Lo marcado en p2 enlaza con ellas */
  F:{e:'Marcos’s guarantee',h:`I don’t leave *until${N}it${N}shows.*`,dec:'.',g:['Your goals','what we agreed','I carry on with you','at no charge'],
   h2:'*Shall we start?*',cu:'../the-pass-guarantee',p:'If you do your part and after 30 days any of the goals we agreed is missing, *I carry on with you for up to 30 more days, at no charge.*',
-  pa:[['You pick your Day 1','The day we start.'],['You pay','950 € + VAT, and we sign the agreement.'],['I come to your place','I won’t say what time: I’m just another customer.']],
+  pa:[['You pick your Day 1','The day we start.'],['We settle it','We sign the agreement and you pay by bank transfer: 950 € + VAT.'],['I come to your place','I won’t say what time: I’m just another customer.']],
   c:{d:['Mo','Tu','We','Th','Fr','Sa','Su'],s:['Lunch','Dinner'],en:['at lunch','at dinner'],an:'Earlier weeks',si:'Later weeks',e:'Which day do we start?',o:'Lunch or dinner?',h:'I won’t tell you the time.'},
-  yo:'I come|in person',b:'Pick your Day 1',b2:'Book my Day 1',d:'I have questions first',m:'If I can’t make that day, I’ll suggest the closest one. And afterwards, if you like, we carry on monthly: '+X.mant.replace(' ',N)+N+'+'+N+'VAT.',wb:'Hi Marcos, I want to start The Pass in my business. My Day 1: {f}, {s}. Please send me the agreement and the payment link.',wd:'Hi Marcos, I have some questions about The Pass.'}}
+  yo:'I come|in person',b:'Pick your Day 1',b2:'Book on WhatsApp',d:'or call me:',m:'If I can’t make that day, I’ll suggest the closest one. And afterwards, if you like, we carry on monthly: '+X.mant.replace(' ',N)+N+'+'+N+'VAT.',wb:'Hi Marcos, I want to start The Pass in my business. My Day 1: {f}, {s}. Please send me the agreement and the bank details for the transfer.'}}
 };
