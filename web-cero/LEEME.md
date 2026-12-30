@@ -310,13 +310,16 @@ Dos minutos y medio en es/ca/en, con **vídeo de verdad a toda pantalla** y poca
 | a · e | «Le Petit Comité» sobre el emplatado y su lema, «Una mesa, muchas historias.»: suben cinco mesas distintas, una por historia | `lpc.js` (`p1`) |
 | b | Una ventana redonda abre la flor: «Experiencias gastronómicas.» y qué es la empresa | `lpc.js` |
 | s · s0 | Tres puertas con su vídeo (eventos, catas, chef privado); se abre una detrás de otra. Se tocan | `lpc2.js` (`reparto`, `p3`) |
-| o | Las ocasiones: la última puerta se estrecha y deja sitio; la foto empuja a la anterior y el número corre 2 → 8 → 14 → 28 → 50 | `lpc2.js` (`p5`) |
+| o | «¿Qué celebramos?»: nueve ocasiones (las de su web de antes más boda, comida en familia y «otra»). Corren solas y **se tocan**: lista grande en el ordenador, fichas en el móvil; la foto empuja a la anterior y el número corre. «Quiero celebrarlo» lleva a la reserva con la ocasión escrita (`Q.pide`) | `lpc2.js` (`p5`) |
 | d | Dónde: tu casa, tu local, una masía, donde tú elijas; cada sitio con SU imagen | `lpc2.js` (`p8`) |
 | q · c0 · c9 | «De la idea a la mesa» en una sola pantalla: los tres pasos se encienden según avanza el chat (marcado «Ejemplo»). El cliente teclea y envía; Marcos contesta tras los tres puntitos y manda la propuesta | `lpc4.js` (`p4`) |
+| g | El último mensaje («Hecho. Tú no te preocupes de nada.») se despega del teléfono, llena la pantalla y de ahí salen los cortes | `lpc4.js` (`gl4`) |
 | w3 · w4 | Cuatro cortes (Compro · **Preparo**, no «Cocino» · Sirvo · Y recojo) y el brindis | `lpc4.js` |
 | h · h0 | La frase **bordada en el mantel** y las ocho propuestas: pestañas, flechas y tocar el plato. La boda es una tarta, no un plato | `lpc3.js` (`p6`) |
-| i · z | «Tu próxima experiencia empieza aquí. Reserva tu fecha.»: se elige evento / catas / chef privado y lo demás se escribe libre, con ejemplos; WhatsApp o correo, ya redactado | `lpc3.js` (`p7`) |
+| i · z | «Tu próxima experiencia empieza aquí. Reserva tu fecha.»: se elige evento / catas / chef privado y lo demás se escribe libre, con ejemplos, más un hueco para notas («¿Algo más?»); WhatsApp o correo, ya redactado | `lpc3.js` (`p7`) |
 
+- **Una pantalla escondida lleva `inert`** (`ve`, en `lpc.js`): lo de dentro se marca visible por su cuenta y, sin eso, se comía los toques de la que estaba delante al llegar de un salto.
+- **Ocasiones**: `fotos-herramientas/lpc-ocasiones.py` (pedida 5911310, aniversario 3171837, familia 8841435, otra 10811000).
 - **Bordado**: `fotos-herramientas/bordado.mjs` (dibuja las letras) y `bordado.py` (las cose con hilo, puntada a puntada) → `img/lpc/b/bordado-<idioma>[-mo].webp`. Va dentro del vídeo del mantel con `mix-blend-mode:multiply`: la sombra de la ventana le pasa por encima. **Si cambia la frase (`s6.ti`), hay que volver a coserla**; el reparto por renglones (`ho6`) depende de su interlineado (161,2 px).
 - **Sitios y tarta**: `fotos-herramientas/lpc-tarta.py` (Pexels: tarta 31243101, local 17023023 y 34672243, masía 36713231, mar 5864611 y 5864590).
 - **Formulario**: escribir para la película (`focusin`, `pointerdown`) y, con el teclado del móvil abierto, no se recoloca nada (`index.src.html`, `anR`). El correo se lee del enlace que ya hay en la página: no se escribe en el código. Si no cabe entero, `.ap` lo aprieta.
@@ -407,4 +410,4 @@ Encargo escrito en `ENCARGO-PASE.md`. Orden de los ficheros en `pase.js` (cabece
 - Pruebas: `SECC=app pruebas/momentos.mjs`, `inspector.mjs W H idioma - app`, `roto.mjs W H idioma app 1/3`, `kit.mjs pc|m idioma toques|pelicula`. A 320 px el inspector avisa de letra de 10-11 px dentro de los dibujos de WhatsApp: son dibujo, no texto que haya que leer.
 
 ## Punto 13 del dueño (30/12): Le Petit Comité, película de vídeo
-«Es lo peor que hay en la web». Se le propuso «Falta la tuya» (una fachada con ventanas) y la rechazó. Pidió: presentación, los tres servicios, cómo funciona y para qué ocasiones, y el catálogo interactivo; «el mismo estilo de página estilo vídeo pero en un formato más fino», que dé confianza a quien contrata un catering. Hecho; ver «Le Petit Comité (sección 5)». **2.ª vuelta, mismo día** («esto es otra cosa… la base es buena»): sus diez correcciones, hechas; el orden de la tabla es el suyo.
+«Es lo peor que hay en la web». Se le propuso «Falta la tuya» (una fachada con ventanas) y la rechazó. Pidió: presentación, los tres servicios, cómo funciona y para qué ocasiones, y el catálogo interactivo; «el mismo estilo de página estilo vídeo pero en un formato más fino», que dé confianza a quien contrata un catering. Hecho; ver «Le Petit Comité (sección 5)». **2.ª vuelta, mismo día** («esto es otra cosa… la base es buena»): sus diez correcciones, hechas; el orden de la tabla es el suyo. **3.ª vuelta, misma tarde**: el chef sin repetir lo mismo arriba y abajo (también las catas), el teléfono más al centro, el último mensaje que enlaza, notas en la reserva y las ocasiones interactivas.

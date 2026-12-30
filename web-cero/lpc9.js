@@ -1,5 +1,5 @@
 /* ── entrar y salir, como las demás ── */
-let lV=0,lO=1,lP=0;const osc=u=>u<A.h+.30||u>A.i+.10;
+let lV=0,lO=1,lP=0;const osc=u=>(u<A.h+.30&&!(u>A.g+.30&&u<A.w3+.12))||u>A.i+.10;
 const todoP=(u,dt)=>{ti+=dt;Q.ti=ti;for(const f of pinta)f(u,dt);const o=osc(u);if(lp._o!==o){lp._o=o;secc.classList.toggle('lpo',o)}},guion=()=>{const U=(...h)=>h.map(([u,s,f])=>[u*MU,s,f]);return[...(Q.guion||[]).flatMap(f=>f(U))]};
 /* tocar lleva la película al momento que toca y sigue (o se queda ahí, si se está eligiendo) */Q.salta=(u,q)=>{Peli.t=peT(u*MU);Peli.on=!q;Peli.par=!!q;if(q)lp.scrollTop=u*H*MU};
 return{Q,medir,todoP,guion,carga,paso(dt){if(sec===5)carga();if(sec!==5||C<R.fin){lp.hidden=true;return false}
