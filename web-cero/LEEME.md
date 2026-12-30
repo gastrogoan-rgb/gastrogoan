@@ -313,7 +313,7 @@ Dos minutos y medio en es/ca/en, con **vídeo de verdad a toda pantalla** y poca
 | o | «¿Qué celebramos?»: nueve ocasiones (las de su web de antes más boda, comida en familia y «otra»). Corren solas y **se tocan**: lista grande en el ordenador, fichas en el móvil; la foto empuja a la anterior y el número corre. «Quiero celebrarlo» lleva a la reserva con la ocasión escrita (`Q.pide`) | `lpc2.js` (`p5`) |
 | d | Dónde: tu casa, tu local, una masía, donde tú elijas; cada sitio con SU imagen | `lpc2.js` (`p8`) |
 | q · c0 · c9 | «De la idea a la mesa» en una sola pantalla: los tres pasos se encienden según avanza el chat (marcado «Ejemplo»). El cliente teclea y envía; Marcos contesta tras los tres puntitos y manda la propuesta | `lpc4.js` (`p4`) |
-| g | El último mensaje («Hecho. Tú no te preocupes de nada.») se despega del teléfono, llena la pantalla y de ahí salen los cortes | `lpc4.js` (`gl4`) |
+| g | El último mensaje («Hecho. Tú no te preocupas de nada.») se despega del teléfono, llena la pantalla y de ahí salen los cortes | `lpc4.js` (`gl4`) |
 | w3 · w4 | Cuatro cortes (Compro · **Preparo**, no «Cocino» · Sirvo · Y recojo) y el brindis | `lpc4.js` |
 | h · h0 | La frase **bordada en el mantel** y las ocho propuestas: pestañas, flechas y tocar el plato. La boda es una tarta, no un plato | `lpc3.js` (`p6`) |
 | i · z | «Tu próxima experiencia empieza aquí. Reserva tu fecha.»: se elige evento / catas / chef privado y lo demás se escribe libre, con ejemplos, más un hueco para notas («¿Algo más?»); WhatsApp o correo, ya redactado | `lpc3.js` (`p7`) |
@@ -411,3 +411,11 @@ Encargo escrito en `ENCARGO-PASE.md`. Orden de los ficheros en `pase.js` (cabece
 
 ## Punto 13 del dueño (30/12): Le Petit Comité, película de vídeo
 «Es lo peor que hay en la web». Se le propuso «Falta la tuya» (una fachada con ventanas) y la rechazó. Pidió: presentación, los tres servicios, cómo funciona y para qué ocasiones, y el catálogo interactivo; «el mismo estilo de página estilo vídeo pero en un formato más fino», que dé confianza a quien contrata un catering. Hecho; ver «Le Petit Comité (sección 5)». **2.ª vuelta, mismo día** («esto es otra cosa… la base es buena»): sus diez correcciones, hechas; el orden de la tabla es el suyo. **3.ª vuelta, misma tarde**: el chef sin repetir lo mismo arriba y abajo (también las catas), el teléfono más al centro, el último mensaje que enlaza, notas en la reserva y las ocasiones interactivas.
+
+## Repaso global viéndola en marcha (30/12, tarde)
+Todas las secciones grabadas a su velocidad (una foto cada 1,5-3 s, ordenador y móvil) y miradas una a una. Lo que salió:
+- **El Pase, títulos bajo foto**: todos comparten cuerpo (`fz.b`) y el horario del Día 1 los encogía: en 1886×796 iban a 38 px y ahora a 72. El horario (`class="hor"`) va aparte (`fz.bh`). Al añadir un título largo a un grupo, medir en una pantalla apaisada.
+- **El Pase, final en pantallas pequeñas**: el calendario se cortaba en 568×320 y el titular en 320×568 (inglés); la nota de abajo no pasa por debajo de los mandos (`--fm`). Las cartas acaban por encima de los mandos.
+- **Le Petit Comité, «Experiencias gastronómicas»**: el texto va ARRIBA (`G.yf`, sombra `.lp-so.fa`): abajo tapaba la flor que se posa en el plato, que es lo que cuenta el plano.
+- **Pantallas de la App**: la comanda y Comandas Cocina decían «Sin categoría» porque los pedidos de ejemplo no llevaban sección (`tanda`, `demo/sembrar.js`; también lo veía quien pulsa «Probarla ahora»). Repetidas Cocina y Sala en los tres idiomas.
+- «Tú no te preocupas de nada» y «Con los tuyos» en grande (clase `tuy`), pedidos por el dueño.

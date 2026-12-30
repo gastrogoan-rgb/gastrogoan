@@ -6,7 +6,7 @@ const mio=i=>i%2===0&&i<8||i===9,/* quien escribe es el cliente: sus mensajes va
  b4=MS.map((t,i)=>{const e=el(co4,(mio(i)?'mi':'ot')+(t?'':' do'));if(t)e.innerHTML=`<span>${t}</span>`;else{const f=im(e,'o-cumple');f.className='lp-mv-f';el(e,'',`<b>${T.s4.pr}</b><span>${T.s4.pd}</span>`)}return e}),pt4=el(co4,'lp-mv-p','<i></i><i></i><i></i>'),
  pie4=el(mv4,'lp-mv-i','<span></span><u></u>'),in4=pie4.firstChild,en4=pie4.lastChild;en4.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-5 16-3.500-6.500z"/></svg>';
 /* «Tú no te preocupes de nada»: ese mensaje crece hasta llenar la pantalla, y de ahí salen los cuatro tajos */const gl4=el(s4,'lp-c lp-gl'),gh4=el(gl4,'lp-h','','h3');
-const V4=[['mercado',.40],['prepara',.62],['sirve',.52],['limpia',.48]].map(([k,q])=>{const v=plano(s4,k,q,true),so=el(v.e,'lp-so ba'),w=el(v.e,'lp-h lp-ve','','h3');return{v,w}}),v5=plano(s4,'brindis',.46),so5=el(v5.e,'lp-so'),t45=texto(v5.e);
+const V4=[['mercado',.40],['prepara',.62],['sirve',.52],['limpia',.48]].map(([k,q])=>{const v=plano(s4,k,q,true),so=el(v.e,'lp-so ba'),w=el(v.e,'lp-h lp-ve','','h3');return{v,w}}),v5=plano(s4,'brindis',.46),so5=el(v5.e,'lp-so'),t45=texto(v5.e,'tuy');
 mide.push(G=>{const{m,baj,mini,an,fp,x,yb}=G;n4.style.fontSize=lim(fp*1.04,13.5,32)+'px';
  /* el teléfono: en el ordenador, entero a la derecha; en el móvil, la conversación ocupa lo que queda */
  const y0=m?M.pad+44:0,wt=m?an:W*(baj?.40:.42);paArma(q4,T.s4.q,wt,H*(m?.12:.30),m?W*.108:Math.min(W*.070,H*.135),22);
@@ -16,7 +16,7 @@ mide.push(G=>{const{m,baj,mini,an,fp,x,yb}=G;n4.style.fontSize=lim(fp*1.04,13.5,
  G.ps=ps4.map(p=>[p.offsetTop,p.offsetHeight]);
  V4.forEach((v,i)=>{paArma(v.w,'*'+T.s4.V[i]+'*',m?an:W*.9,H*.4,m?W*.215:Math.min(W*.180,H*.36),40);v.h=v.w.offsetHeight});
  paArma(gh4,T.s4.na,m?an:W*.80,H*.5,m?W*.150:Math.min(W*.098,H*.180),28);G.gw=gh4.offsetWidth;G.gh=gh4.offsetHeight;gh4.style.transformOrigin='0 0';gh4._k=null;
- compon(t45,T.s4.fi[0],T.s4.fi[1],m?an:W*.60,H*(m?.28:.50),m?W*.150:Math.min(W*.086,H*.155),26)});
+ compon(t45,T.s4.fi[0],T.s4.fi[1],m?an:W*.60,H*(m?.28:.50),m?W*.150:Math.min(W*.086,H*.155),26,/* «Con los tuyos» es la mitad de la frase: que se vea */m?W*.094:Math.min(W*.052,H*.094))});
 function p4(u){const a=A.q,on=u>a-.001&&u<A.h+.60;ve(s4,on?1:0);const u4=on&&u<A.g+.46;rueda(v4,u4,u,a);V4.forEach((v,i)=>{const k=A.w3+i*A.wd;rueda(v.v,on&&u>k-(i?0:.6)&&u<k+A.wd+(i<3?.26:.50),u,k)});rueda(v5,on&&u>A.w4,u,A.w4);if(!on)return;const{m,x,yb}=G;
  for(const e of[so4,n4,q4,li4,mv4])if(!u4)ve(e,0);
  if(u4){/* telón: la cocina se abre desde el centro */const k=X(a,.42,u);tapa(v4.e,(1-k)*H/2,0,(1-k)*H/2,0);po(v4.d,0,0,1.14-.10*S(a,4,u),0,1);ve(so4,k);

@@ -14,7 +14,7 @@ function p6Imprime(K,m){const Kg=lim(H*(m?.30:.36)/420*Math.min(devicePixelRatio
  p6Pant(m)}
 /* ── medidas ── */
 function p6Medir(G){const {m,ph,baj}=G,tb=m&&!ph,x=G.sc(8);{const hc=m?Math.min(H*.40,W*.80):H*(baj?.40:.415),v=G.v6={x,hc,wc:hc/1.4,y:m?-H*.17:-H*(baj?.115:.137)};v.gx=Math.max(v.wc*1.34,m?W*.50:0);
-  const fd=m?W*(tb?.085:.112):H*(baj?.115:.098);p6d.style.fontSize=fd+'px';p6d.style.top=(m?M.pad+(ph?22:16):baj?6:M.pad*.9)+'px';const an=Math.min(W-2*M.pad,m?1e4:W*.62),yl=H/2+v.y+hc/2+H*(m?.035:.030);p6l.style.cssText=`width:${an}px;left:${(W-an)/2}px;top:${yl}px`;p6l._k=null;p6l._v=p6m._v=null;p6m.style.cssText=`width:${an}px;left:${(W-an)/2}px;top:${yl+10}px;font-size:${lim(W*.0105,12.5,20)}px`}
+  const fd=m?W*(tb?.085:.112):H*(baj?.115:.098);p6d.style.fontSize=fd+'px';p6d.style.top=(m?M.pad+(ph?22:16):baj?6:M.pad*.9)+'px';const an=Math.min(W-2*M.pad,m?1e4:W*.62),yl=H/2+v.y+hc/2+H*(m?.035:.030);p6l.style.cssText=`width:${an}px;left:${(W-an)/2}px;top:${yl}px`;p6l._k=null;p6l._v=p6m._v=null;p6m.style.cssText=`width:${an}px;left:${(W-an)/2}px;top:${yl+10}px;font-size:${lim(W*.0105,12.5,20)}px;display:${baj?'none':''}`}
  /* el portátil: el centro de su pantalla, y cuánto hay que acercarse para estar dentro */
  {const w=m?H*.62*16/9:Math.max(W*1.05,H*1.03*16/9),h=w*9/16,f=G.pc={x:0,y:0,w,h},c=p6Q.reduce((a,q)=>[a[0]+q[0]/4,a[1]+q[1]/4],[0,0]);f.x=G.sc(9)+(m?(.5-c[0])*w:lim((.5-c[0])*w,-(w-W*1.01)/2,(w-W*1.01)/2));f.y=Math.max(Math.min(-H/2+H*(m?.335:baj?.36:.375)-(c[1]-.5)*h,-H/2+h/2),H*(m?.0:.42)-h/2);
   const X=f.x+(c[0]-.5)*w,Y=f.y+(c[1]-.5)*h,sw=w*.2775,sh=h*.375;G.zc={x:X,y:Y,sx:W/2,sy:H*(m?.36:.475),s:m?W*.97/sw:Math.min(W*.90/sw,H*.93/sh)}}}
