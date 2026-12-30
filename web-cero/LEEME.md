@@ -429,3 +429,13 @@ El dueño pidió repasar gastrogoan.com antes de cambiarla. Se leyó entera y se
 - Prueba: `pruebas/hoja.mjs <carpeta> <idioma> 1440x900 390x780…`; las dudas también se tocan en `pruebas/kit.mjs`.
 
 - **Contacto de la portada**: correo y teléfono. El teléfono (`.tlw`) se alarga y deja elegir llamar o WhatsApp: con el ratón al pasar, con el dedo al tocar. Los demás ficheros sacan el número y el icono de `#wa a[href*="wa.me"]`: no quitar ese enlace. Prueba: `pruebas/contacto.mjs <carpeta> <idioma> 1440x900 390x780`.
+
+## Trayectoria · retoques del 30/12 (mandan sobre los puntos 7 y 8 de arriba)
+Lo que pidió el dueño: la flecha de «marciano» al «soy»; ninguna nota apuntando a su oreja; un vídeo de cortar cebolla de verdad; toda la formación seguida (medio, superior, máster, cursos) y luego las prácticas, con Noma; y un camino mucho mejor que el verde.
+- **Orden de etapas**: 1 medio · 2 superior · 3 máster · 4 cursos · 5 prácticas · 6 emprender… `k` es la etapa en `FO`, `FL` (duración), `BG`, `EN` y `ETI`, y también en `RTP`; los textos traducidos de `idiomas.mjs` van por texto exacto. Prácticas pasa de 2017 a **2018** (después del máster): pendiente de que el dueño confirme el año.
+- **Máster**: la mesa de números que se ve dentro de la escalera se queda de fondo y el título sale al momento. Fuera la lluvia de cifras y el texto que se descifraba.
+- **Cebolla**: metraje real (Pexels 4252283), en blanco y negro (`fotos-herramientas/cebolla.py`), en ancho y de pie. Se carga el que toca.
+- **Camino** (`ruta.js` + `fotos-herramientas/camino.py`): carretera de verdad (Pexels 7895574) enderezada para que la calzada caiga SIEMPRE en el mismo sitio y sin su línea amarilla. Encima, un lienzo transparente pinta solo las letras y las rayas. `RTM` son las medidas de cada vídeo (horizonte, apertura, distancia): si se cambia el vídeo hay que volver a medirlas. El vídeo ajusta su velocidad a la de las letras (`rtCorre`).
+- **Food truck**: `truck-suelta.webp` es su foto recortada con el MISMO encuadre que `truck.webp` (`truck-suelta.py`); por eso, al llegar, el patio aparece alrededor sin que ella se mueva.
+- **Cierre**: el mismo camino, con las fotos en vallas a los lados, y al anochecer la frase.
+- **Notas**: apuntan al delantal, al pecho o al hombro. Nunca a la cara. En pantallas muy bajas, «sí, el mismo» no sale (pisaba el titular).
