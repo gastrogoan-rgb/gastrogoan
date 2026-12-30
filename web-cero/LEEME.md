@@ -432,10 +432,14 @@ El dueño pidió repasar gastrogoan.com antes de cambiarla. Se leyó entera y se
 
 ## Trayectoria · retoques del 30/12 (mandan sobre los puntos 7 y 8 de arriba)
 Lo que pidió el dueño: la flecha de «marciano» al «soy»; ninguna nota apuntando a su oreja; un vídeo de cortar cebolla de verdad; toda la formación seguida (medio, superior, máster, cursos) y luego las prácticas, con Noma; y un camino mucho mejor que el verde.
-- **Orden de etapas**: 1 medio · 2 superior · 3 máster · 4 cursos · 5 prácticas · 6 emprender… `k` es la etapa en `FO`, `FL` (duración), `BG`, `EN` y `ETI`, y también en `RTP`; los textos traducidos de `idiomas.mjs` van por texto exacto. Prácticas pasa de 2017 a **2018** (después del máster): pendiente de que el dueño confirme el año.
+- **Orden de etapas**: 1 medio · 2 superior · 3 máster · 4 cursos · 5 prácticas · 6 emprender… `k` es la etapa en `FO`, `FL` (duración), `BG`, `EN` y `ETI`, y también en `RTP`; los textos traducidos de `idiomas.mjs` van por texto exacto. Prácticas pasa de 2017 a **2018**, confirmado por el dueño.
 - **Máster**: la mesa de números que se ve dentro de la escalera se queda de fondo y el título sale al momento. Fuera la lluvia de cifras y el texto que se descifraba.
 - **Cebolla**: metraje real (Pexels 4252283), en blanco y negro (`fotos-herramientas/cebolla.py`), en ancho y de pie. Se carga el que toca.
 - **Camino** (`ruta.js` + `fotos-herramientas/camino.py`): carretera de verdad (Pexels 7895574) enderezada para que la calzada caiga SIEMPRE en el mismo sitio y sin su línea amarilla. Encima, un lienzo transparente pinta solo las letras y las rayas. `RTM` son las medidas de cada vídeo (horizonte, apertura, distancia): si se cambia el vídeo hay que volver a medirlas. El vídeo ajusta su velocidad a la de las letras (`rtCorre`).
 - **Food truck**: `truck-suelta.webp` es su foto recortada con el MISMO encuadre que `truck.webp` (`truck-suelta.py`); por eso, al llegar, el patio aparece alrededor sin que ella se mueva.
 - **Cierre**: el mismo camino, con las fotos en vallas a los lados, y al anochecer la frase.
 - **Notas**: apuntan al delantal, al pecho o al hombro. Nunca a la cara. En pantallas muy bajas, «sí, el mismo» no sale (pisaba el titular).
+
+## Mentalidad y El libro · retoques del 30/12
+- **Mentalidad** (al dueño le mola tal cual: no rehacer, solo afinar). En las etiquetas verdes de dos mitades pesa la suya («Donde otros veían un plato, **yo veía un negocio.**», `meEt`). En la lista doble, la pareja del centro va a plena tinta y el resto más flojo (la máscara de `meU`): se leen de una en una, los dos lados a la vez.
+- **El libro**: el título se equivoca con «humano» (`LI_H`; ca «humà», en «human chef»), se borra y pone «marciano.». Al final baja, enseña la contraportada y **vuelve a la portada** (`LZ.vu`), algo ladeada para que se vean las hojas; el botón sale ahí.

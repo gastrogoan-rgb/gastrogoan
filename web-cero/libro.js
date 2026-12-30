@@ -2,13 +2,13 @@
    La tapa se abre, una máquina de escribir cuenta el libro SOBRE el papel (con tachones: así corrige una máquina) y las hojas pasan solas.
    Cada página contesta UNA pregunta de quien mira (qué es, quién es él, dónde cae, qué le pasa, por qué leerlo) y se llena entera.
    El final (27/12, «haz algo más guay para cerrar»): se entra en la última lámina y la foto cobra vida. El haz se lleva a Socram con su maleta, se apaga,
-   y vuelve para dejar el libro justo donde estaba él. El libro se da la vuelta y el mensaje está estampado en la contraportada (el dueño quitó la revelación Socram/Marcos).
+   y vuelve para dejar el libro justo donde estaba él. El libro se da la vuelta y el mensaje está estampado en la contraportada (el dueño quitó la revelación Socram/Marcos); da la otra media vuelta y se queda la portada, con el botón (30/12).
    Cuando esté a la venta: poner el enlace de pago en LI.compra y el botón pasa de prerreservar a comprar. */
 const LI={precio:'22,90 €',compra:''/* https://buy.stripe.com/… */};
 const li=$('li'),liL=li.firstElementChild,liT=$('liT'),liG=$('liG'),liPl=[...li.querySelectorAll('.pla')],liF=$('liF'),liH=$('liH'),liX=$('liX'),liB=$('liB'),liN=$('liN'),liS=$('liS'),
- L0=3.1,LP=1.6,LE=L0+LP*4+1.1,LT=LE+7.7,
+ L0=3.1,LP=1.6,LE=L0+LP*4+1.1,LT=LE+10.2,
  /* el final, contado desde LE: entrar en la foto, el haz se lo lleva, a oscuras las dos frases, vuelve el haz y baja el libro, media vuelta, botón */
- LZ={en:1,va:[1.16,2.56],no:2.58,t1:2.80,t2:3.42,tx:4.22,si:4.46,ba:[4.52,5.95],gi:[6.15,7.15],bo:7.02};
+ LZ={en:1,va:[1.16,2.56],no:2.58,t1:2.80,t2:3.42,tx:4.22,si:4.46,ba:[4.52,5.95],gi:[6.15,7.15],vu:[8.35,9.45],bo:9.10};
 /* ~así~ = lo escribe y lo tacha (con _ si son dos palabras) */
 /* cada página: [título impreso, lo que teclea la máquina] */
 const LI_P=[
@@ -19,9 +19,9 @@ const LI_P=[
  ['Y entonces lo lees tú.','Si trabajas en hostelería, te vas a reír. Y a ratos te va a picar, porque sales. Si no, vas a mirar distinto a quien te sirve la mesa. Él vuelve a su mundo con la maleta llena de costumbres ~raras~ terrícolas. Tú te quedas en este. Pero ya no lo ves igual.']
 ],LI_S=LI_P.map(p=>p[1]),LI_C=['Socram','Su planeta','El sur de España','Barcelona, en pleno servicio','De vuelta a casa'];
 $('liA').textContent='Las crónicas de un chef marciano, de Marcos González Anguiano. '+liS.textContent+' '+LI_P.map(p=>p[0]+' '+p[1].replace(/~[^~]*~ /g,'')).join(' ');
-/* el título se teclea, se equivoca y se corrige */
-const LI_T=[['Te presento ','mi libro.'],['Las crónicas de un chef ','marciano.']],
- liK=(()=>{const a=[],pon=(f,s)=>a.push([f,s]);let s='';for(const c of LI_T[0].join('')){s+=c;pon(0,s)}for(let i=0;i<17;i++)pon(0,s);while(s){s=s.slice(0,-2);pon(0,s)}for(let i=0;i<3;i++)pon(1,'');for(const c of LI_T[1][0]){s+=c;pon(1,s)}for(const c of 'normal'){s+=c;pon(1,s)}for(let i=0;i<9;i++)pon(1,s);for(let i=0;i<6;i++){s=s.slice(0,-1);pon(1,s)}for(let i=0;i<3;i++)pon(1,s);for(const c of LI_T[1][1]){s+=c;pon(1,s)}return a})();
+/* el título se teclea, se equivoca y se corrige: «humano»… «marciano.» */
+const LI_H='humano',LI_T=[['Te presento ','mi libro.'],['Las crónicas de un chef ','marciano.']],
+ liK=(()=>{const a=[],pon=(f,s)=>a.push([f,s]);let s='';for(const c of LI_T[0].join('')){s+=c;pon(0,s)}for(let i=0;i<17;i++)pon(0,s);while(s){s=s.slice(0,-2);pon(0,s)}for(let i=0;i<3;i++)pon(1,'');for(const c of LI_T[1][0]){s+=c;pon(1,s)}for(const c of LI_H){s+=c;pon(1,s)}for(let i=0;i<14;i++)pon(1,s);for(let i=0;i<LI_H.length;i++){s=s.slice(0,-1);pon(1,s)}for(let i=0;i<3;i++)pon(1,s);for(const c of LI_T[1][1]){s+=c;pon(1,s)}return a})();
 let liV=0,liO=1,liPo=0,liM=null,liTi=0;const liR={x:0,y:0,sx:0,sy:0,g:0,m:0};
 li.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){liR.x=e.clientX/W*2-1;liR.y=e.clientY/H*2-1}});
 liB.textContent=(LI.compra?'Comprar':'Prerreservar')+' · '+LI.precio;liB.href=LI.compra||document.querySelector('#wa a[href*="wa.me"]').href.split('?')[0]+'?text='+encodeURIComponent('Hola Marcos, quiero prerreservar «Las crónicas de un chef marciano» ('+LI.precio+').');liN.textContent=LI.compra?'':'Está casi a punto. Me escribes y te guardo el tuyo.';
@@ -158,9 +158,9 @@ function liFin(c,z,G){const P=G.pl,zo=1+.045*sua((z-LZ.en)/3.2),/* la cámara se
  /* el haz: aprieta al levantarlo, se recoge hacia arriba de golpe y vuelve a caer con el libro */
  const off=sua((z-LZ.no)/.10),on=sua((z-LZ.si)/.13);let hz=1+.28*sua((z-LZ.va[0])/.3)*(1-off),bajo=mix(1200,20,off);if(on>0){bajo=mix(20,1200,on);hz=1.06}const mur=z>LZ.no&&on<=0?0:1;
  /* el libro: baja dando una vuelta, enseña la tapa, y media vuelta hasta la contraportada */
- let li3=null;if(z>LZ.ba[0]){const t=oq((z-LZ.ba[0])/(LZ.ba[1]-LZ.ba[0])),t2=sua((z-LZ.ba[0])/(LZ.ba[1]-LZ.ba[0])),q=mix(t,t2,.45),gi=sua((z-LZ.gi[0])/(LZ.gi[1]-LZ.gi[0])),y0=fy+46*k,S=P.S*mix(.045,1,Math.pow(q,1.25))*(1-.09*Math.sin(Math.PI*gi)),y=mix(y0,P.cy,q)+Math.sin(liTi*.9)*P.hl*.006*q;
-  if(z<=LZ.gi[1]){liR.m=0;liR.g*=.84;if(Math.abs(liR.g)<.002)liR.g=0}else if(!liR.ag)liR.g+=((liR.m||0)-liR.g)*.09;
-  c=[.5,0,.05+Math.sin(liTi*.7)*.018+liR.sy*.10,-.028+Math.sin(liTi*.5)*.010-.05*(1-q),S,P.cx-W/2,H/2-y,5.6*(1-t)-Math.PI*gi+(liR.sx*-.20+Math.sin(liTi*.6)*.05)*q+liR.g];li3=[P.hl/HP*.5*S/P.S,y+P.hl*.5*S/P.S,q]}
+ let li3=null;if(z>LZ.ba[0]){const t=oq((z-LZ.ba[0])/(LZ.ba[1]-LZ.ba[0])),t2=sua((z-LZ.ba[0])/(LZ.ba[1]-LZ.ba[0])),q=mix(t,t2,.45),g1=sua((z-LZ.gi[0])/(LZ.gi[1]-LZ.gi[0])),g2=sua((z-LZ.vu[0])/(LZ.vu[1]-LZ.vu[0])),gi=g1+g2,y0=fy+46*k,S=P.S*mix(.045,1,Math.pow(q,1.25))*(1-.09*Math.abs(Math.sin(Math.PI*gi))),y=mix(y0,P.cy,q)+Math.sin(liTi*.9)*P.hl*.006*q;
+  if(z<=LZ.gi[1]||g2>0&&g2<1){liR.m=0;liR.g*=.84;if(Math.abs(liR.g)<.002)liR.g=0}else if(!liR.ag)liR.g+=((liR.m||0)-liR.g)*.09;
+  c=[.5,0,.05+Math.sin(liTi*.7)*.018+liR.sy*.10,-.028+Math.sin(liTi*.5)*.010-.05*(1-q),S,P.cx-W/2,H/2-y,5.6*(1-t)-Math.PI*gi+.40*g2+(liR.sx*-.20+Math.sin(liTi*.6)*.05)*q+liR.g];li3=[P.hl/HP*.5*S/P.S,y+P.hl*.5*S/P.S,q]}
  return[c,{Q,r,so,hz,bajo,mur,li3,al:sua(z/.14)}]}
 /* girar el libro con el dedo o el ratón: se queda en la cara más cercana */
 li.addEventListener('pointerdown',e=>{if(!li.classList.contains('coge')||e.target.closest('a,button'))return;liR.ag={x:e.clientX,g:liR.g,id:e.pointerId}});
@@ -212,7 +212,7 @@ function liDib(c,ap,hj,ft,u,sp,b,cu=false){/* cu: cuelga del haz, encima de la p
  if(ap>.985){g.uniform3f(GU.uH,k,vu,Math.max(-.2,-s0));liLado(0,zi+(hj?0:.004),zg,k,I(Math.min(LN,hj)))}
  else if(ap>.02){const q=mix(CT*1.5+GR,CT*.5,sua((ap-.42)/.5));g.uniform3f(GU.uH,.6,0,0);/* pegada a la tapa: se pinta encima, y solo la cara que mira hacia aquí */g.disable(g.DEPTH_TEST);g.enable(g.CULL_FACE);liHoja(ap,q,.997,HP,.0012,.10,liTx.guarda,I(fin?LN:0),12,null,s=>liPer(0,s,zi+.004,zg,k),CT*.5+.004,true);g.enable(g.DEPTH_TEST);g.disable(g.CULL_FACE)}
  /* hoja en el aire */if(ft>0){g.uniform3f(GU.uH,.5,0,0);liHoja(ft,zg,1,HP,.0012,.42,D(hj),I(hj+1),26,s=>liPer(1,s,zd,zg,k)+.002,s=>liPer(0,s,zi+.0022,zg,k)+.002)}}
-const guion2=()=>{const U=(...h)=>h.map(([u,s])=>[u*MU,s]),mv=W<H*1.05;return[U([1,7.0],[1,.35],[1.97,3.6],[1.97,2.6]),U(...(mv?[[L0+.03,2.8],[L0+.03,1.6],[L0+.32,.9]]:[[L0+.30,2.9]]),[L0+1.0,LO[0].length/33],[L0+1.0,1.7]),...[1,2,3,4].map(i=>{const b=L0+LP*i;return U(...(mv?[[b+.03,1.9],[b+.03,1.4],[b+.32,.9]]:[[b+.30,2.2]]),[b+1.0,LO[i].length/33],[b+1.0,i===LN?2.3:1.7])}),U([LE+1.02,3.2],[LE+1.14,1.1]),U([LE+2.58,4.4,.3],[LE+2.72,.9]),U([LE+3.2,.9],[LE+3.32,.7],[LE+3.80,.9],[LE+4.18,1.5]),U([LE+4.5,.7],[LE+5.95,3.4],[LE+6.12,1.2]),U([LE+7.2,2.5],[LE+7.7,.9],[LE+7.7,1.6])]};
+const guion2=()=>{const U=(...h)=>h.map(([u,s])=>[u*MU,s]),mv=W<H*1.05;return[U([1,7.3],[1,.35],[1.97,3.6],[1.97,2.6]),U(...(mv?[[L0+.03,2.8],[L0+.03,1.6],[L0+.32,.9]]:[[L0+.30,2.9]]),[L0+1.0,LO[0].length/33],[L0+1.0,1.7]),...[1,2,3,4].map(i=>{const b=L0+LP*i;return U(...(mv?[[b+.03,1.9],[b+.03,1.4],[b+.32,.9]]:[[b+.30,2.2]]),[b+1.0,LO[i].length/33],[b+1.0,i===LN?2.3:1.7])}),U([LE+1.02,3.2],[LE+1.14,1.1]),U([LE+2.58,4.4,.3],[LE+2.72,.9]),U([LE+3.2,.9],[LE+3.32,.7],[LE+3.80,.9],[LE+4.18,1.5]),U([LE+4.5,.7],[LE+5.95,3.4],[LE+6.12,1.2]),U([LE+7.2,2.5],[LE+7.7,.9],[LE+7.7,2.6]),U([LE+9.5,2.7],[LE+10.2,1.0],[LE+10.2,2.0])]};
 function liPaso(dt){if(sec!==2||C<R.fin){li.hidden=true;return false}
  if(hacia<0){if(liV<=0){li.hidden=true;return false}liO=Math.max(0,liO-dt/.35);li.style.opacity=liO;if(liO<=0){$('volver').style.color='';liT._co='';liV=0;liO=1;li.scrollTop=0;li.hidden=true;return false}return true}
  li.hidden=false;if(liV===0){li.scrollTop=0;liPo=0;liPg.forEach(p=>p&&(p.n>0)&&liTeclea(p,0));liMedir();peInicia(li,guion2());li.focus({preventScroll:true})}liV+=dt;
