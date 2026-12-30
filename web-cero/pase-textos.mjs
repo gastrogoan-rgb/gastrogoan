@@ -3,7 +3,7 @@
 /* pago: el enlace de pago de Stripe de El Pase (950 € + IVA, un solo pago). Con enlace, «Reservar» lleva a pagar y el día elegido viaja con el pago; vacío, abre WhatsApp con el día escrito. Al pagar, Stripe tiene que volver a gastrogoan.com/reservado
    ⚠️ si cambia el precio, cambia también el SEO de build.mjs, los tres pa[1] de abajo y el enlace de Stripe */
 /* cal: la dirección del programa que lee el Google Calendar de Marcos (calendario-el-pase.gs, acaba en /exec). Vacía, se pueden elegir todos los días */
-const X={precio:'950',mant:'75 €',pago:'',cal:''};
+const X={precio:'950',mant:'75 €',pago:''/* al publicar en gastrogoan.com: https://buy.stripe.com/3cI6oGbGy1WbeVM7KTdwc05 */,cal:'https://script.google.com/macros/s/AKfycbzc9lkUi55kR1RI4hKeuIU6NdZY8eJHQmFZ6KNQC3GPKTREdejeoVE-3I2O-oEQJMTgSg/exec'};
 const N='\u00a0';
 export const PASE={
 es:{
