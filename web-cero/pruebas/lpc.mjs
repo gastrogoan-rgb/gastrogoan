@@ -1,4 +1,4 @@
-// Le Petit Comité: entrar de verdad, los vídeos, las puertas, el catálogo, el mensaje de WhatsApp y llamar, salir y volver. uso: lpc.mjs pc|m|t [idioma]   (t = móvil tumbado)
+// Le Petit Comité: entrar de verdad, los vídeos, las puertas, el catálogo, el formulario (WhatsApp y correo), salir y volver. uso: lpc.mjs pc|m|t [idioma]   (t = móvil tumbado)
 import {createRequire} from 'node:module';
 const pp=createRequire('/home/user/gastrogoan/')('puppeteer-core');
 const mo=process.argv[2],m=mo!=='pc',L=process.argv[3]||'es',P=process.env.PUERTO||8950;
@@ -31,12 +31,15 @@ if(mo!=='t'){await pulsa((await p.$$('.lp-ta button'))[5]);await z(1600);di('toc
 if(mo==='pc'){const c=await cu();await (await p.$$('.lp-fx'))[0].click();await z(1400);di('la flecha vuelve: '+await cu(),await cu()===c-1)}
 /* contacto */
 await a('z',-.05,2200);
-const env=()=>ev(()=>decodeURIComponent(document.querySelector('.lp-env').href.split('text=')[1]).replace(/\n/g,' / ')),e0=await env();di('mensaje de salida: '+e0);
-for(let k=0;k<3;k++){await pulsa((await p.$$('.lp-cn button'))[1]);await z(60)}await pulsa((await p.$$('.lp-cn button'))[0]);
-await p.select('#lp7o','3');await p.select('#lp7m','4');await p.select('#lp7l','1');await z(600);{const e=await env();di('cambiado: '+e,e!==e0&&/14/.test(e))}
-di('la película no se mueve al elegir',await ev(()=>getComputedStyle(document.querySelector('.lp-fo7')).visibility==='visible'));
-{const t=await ev(()=>[document.querySelector('.lp-tel').href,document.querySelector('.lp-tel').textContent]);di('llamar: '+t.join(' · '),/^tel:\+34\d{9}$/.test(t[0]))}
-for(const s of ['.lp-env','.lp-tel','#lp7o','.lp-cn button:last-of-type']){const r=await ve(s);di(s+' '+(r||'se pulsa'),!r)}
+const lee=()=>ev(()=>[...document.querySelectorAll('.lp-env')].map(e=>e.href)),txt=h=>decodeURIComponent(h.split('text=')[1]).replace(/\n/g,' / '),e0=await lee();di('mensaje de salida: '+txt(e0[0]),!/undefined|NaN/.test(txt(e0[0])));
+{const y=()=>ev(()=>[document.getElementById('lp').scrollTop,document.querySelector('.lp-fo7').getBoundingClientRect().top].join()),y0=await y(),pl=()=>ev(()=>document.getElementById('lp70').placeholder),p0=await pl();
+await pulsa((await p.$$('.lp-op button'))[1]);await z(200);di('se elige formato',await ev(()=>document.querySelectorAll('.lp-op button')[1].getAttribute('aria-checked')==='true'));di('y cambia el ejemplo',await pl()!==p0);
+for(const [i,t] of ['cata de cinco vinos','mis 40 años','14 personas','20 de febrero','mi casa, en Gavà'].entries()){await pulsa(await p.$('#lp7'+i));await p.keyboard.type(t);await z(60)}
+await z(300);const e=await lee(),w=txt(e[0]);di('escrito: '+w,/cata de cinco vinos/.test(w)&&/mis 40 años/.test(w)&&/14 personas/.test(w)&&/20 de febrero/.test(w)&&/Gavà/.test(w));
+di('WhatsApp a su número',/^https:\/\/wa\.me\/34\d{9}\?text=/.test(e[0]));const c=new URL(e[1]);di('correo con asunto y lo mismo',c.protocol==='mailto:'&&/@/.test(c.pathname)&&!!c.searchParams.get('subject')&&/Gavà/.test(c.searchParams.get('body'))&&/40 años/.test(c.searchParams.get('body')));
+di('nada se mueve al escribir ('+y0+' → '+await y()+')',y0===await y());di('la película espera',await ev(()=>!ggPeli.on))}
+await ev(()=>document.activeElement.blur());await z(500);
+for(const s of ['.lp-env','.lp-env.co','#lp70','#lp74','.lp-op button:last-of-type']){const r=await ve(s);di(s+' '+(r||'se pulsa'),!r)}
 await p.screenshot({path:new URL('./sal/',import.meta.url).pathname+`lpc_${mo}_${L}.png`});
 await pulsa(await p.$('#volver'));await fin();di('vuelve a la portada y se esconde',await ev(()=>document.getElementById('lp').hidden));
 di('al salir se paran los vídeos',await ev(()=>[...document.querySelectorAll('#lp video')].every(v=>v.paused)));

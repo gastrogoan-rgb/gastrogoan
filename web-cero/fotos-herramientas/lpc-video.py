@@ -14,7 +14,7 @@ P={
 'chef':('39498953',3.45,5.9,.62,.62,''),
 'linea':('39498950',7.6,8.0,.8,.52,''),
 'mercado':('2016738',0,3.7,1,.40,'eq=brightness=-.06:contrast=1.04:saturation=.84,colorbalance=rm=.03:bm=-.05'),
-'fuego':('8626672',.3,5.4,1,.42,'colorbalance=rm=.05:bm=-.06:rs=.02:bs=-.02'),
+'prepara':('8625875',.2,5.2,1,.62,'eq=brightness=.02:contrast=1.06:saturation=1.05,colorbalance=rm=.05:bm=-.06:rs=.02:bs=-.02'),
 'sirve':('5765844',0,3.7,1,.52,'eq=brightness=-.06:contrast=1.05:saturation=.90'),
 'limpia':('5780549',10.7,3.9,1,.48,'eq=brightness=-.03:saturation=.80'),
 'brindis':('8279995',.1,6.6,1,.46,'eq=brightness=-.05:contrast=1.05:saturation=.84'),
@@ -27,9 +27,10 @@ def ff(*a):
     if r.returncode:sys.exit(' '.join(a)[-400:]+'\n'+r.stderr[-800:])
 def plano(O,S,n):
     i,a,d,v,cx,co=P[n];F=.5;t=d/v
-    for m,(w,h) in{'':(1600,900),'-mo':(720,1280) if n!='luz' else (900,1160)}.items():   # el plato, en el móvil, tiene que caber entero
+    for m,(w,h) in{'':(1600,900),'-mo':(720,1280) if n!='luz' else (900,1600)}.items():   # la mesa (luz) se rodó desde arriba: de pie se gira, y la tela queda arriba para el bordado
+        gira='transpose=2,' if m and n=='luz' else 'crop=2720:1530:1120:250,' if n=='prepara' else ''
         rec=f"crop=w='min(iw,ih*{w}/{h})':h=ih:x='(iw-ow)*{cx}':y=0," if m else ''
-        base=f"setpts=(PTS-STARTPTS)/{v},fps=25,{rec}scale={w}:{h}:flags=lanczos,setsar=1,"+(co+',' if co else '')+TODO+',format=yuv420p'
+        base=f"setpts=(PTS-STARTPTS)/{v},fps=25,{gira}{rec}scale={w}:{h}:flags=lanczos,setsar=1,"+(co+',' if co else '')+TODO+',format=yuv420p'
         # el último medio segundo se funde con el primero: el bucle no salta
         fc=f"[0:v]{base},split[x][y];[x]trim=start={F},setpts=PTS-STARTPTS[p];[y]trim=duration={F},setpts=PTS-STARTPTS[q];[p][q]xfade=transition=fade:duration={F}:offset={t-2*F:.3f}[o]"
         T=f'{S}/{n}{m}.tmp.mp4'

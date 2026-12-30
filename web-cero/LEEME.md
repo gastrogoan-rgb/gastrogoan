@@ -303,21 +303,27 @@ Una película de 2 min 27 s, función de `u` (paradas en `kt`), con el guion del
 
 ## Le Petit Comité (sección 5): la película de vídeo (guion del dueño del 30/12)
 
-Dos minutos en es/ca/en, con **vídeo de verdad a toda pantalla** y pocas palabras. Orden dictado por el dueño: quién es · los tres servicios · cómo funciona y para qué ocasiones · el catálogo, que se toca · contacto. Sustituye al sobre y la carta de tela (26/12) y a la idea de las ventanas (30/12), **las dos rechazadas: no volver a ellas**, ni a letra a mano.
+Dos minutos y medio en es/ca/en, con **vídeo de verdad a toda pantalla** y pocas palabras. Orden dictado por el dueño en la 2.ª vuelta (30/12): qué es · los tres formatos · para qué ocasión · dónde · cómo funciona, en un chat · lo que ya se ha hecho (se toca) · reservar. **Primero toda la información y después el cómo.** Rechazados y no se vuelve a ellos: el sobre y la carta de tela (26/12), las ventanas (30/12) y la letra a mano.
 
 | Momento (`A`) | Qué se ve | Fichero |
 |---|---|---|
-| a · b · c | «Le Petit Comité» sobre el emplatado; una ventana redonda abre la flor («Pequeño, a propósito») y una cortina, la mesa («En tu casa, en tu local o donde tú digas») | `lpc.js` |
-| s0 | Tres puertas con su vídeo; se abre una detrás de otra. Se tocan | `lpc2.js` (`reparto`) |
-| q · w1 · w2 · w3 · w4 | «¿Y cómo funciona?»: el chat (marcado «Ejemplo»), la propuesta, «Me encargo de todo» con cuatro cortes (Compro · Cocino · Sirvo · Y recojo) y el brindis | `lpc2.js` (`p4`) |
-| o | Las ocasiones: la foto empuja a la anterior y el número corre 2 → 8 → 14 → 28 → 50 | `lpc2.js` (`p5`) |
-| h · h0 | Las ocho propuestas: pestañas, flechas y tocar el plato | `lpc3.js` (`p6`) |
-| i · z | Contacto: ficha con lo que celebra, cuántos, qué y dónde; WhatsApp con el mensaje escrito, o llamar | `lpc3.js` (`p7`) |
+| a · e | «Le Petit Comité» sobre el emplatado y su lema, «Una mesa, muchas historias.»: suben cinco mesas distintas, una por historia | `lpc.js` (`p1`) |
+| b | Una ventana redonda abre la flor: «Experiencias gastronómicas.» y qué es la empresa | `lpc.js` |
+| s · s0 | Tres puertas con su vídeo (eventos, catas, chef privado); se abre una detrás de otra. Se tocan | `lpc2.js` (`reparto`, `p3`) |
+| o | Las ocasiones: la última puerta se estrecha y deja sitio; la foto empuja a la anterior y el número corre 2 → 8 → 14 → 28 → 50 | `lpc2.js` (`p5`) |
+| d | Dónde: tu casa, tu local, una masía, donde tú elijas; cada sitio con SU imagen | `lpc2.js` (`p8`) |
+| q · c0 · c9 | «De la idea a la mesa» en una sola pantalla: los tres pasos se encienden según avanza el chat (marcado «Ejemplo»). El cliente teclea y envía; Marcos contesta tras los tres puntitos y manda la propuesta | `lpc4.js` (`p4`) |
+| w3 · w4 | Cuatro cortes (Compro · **Preparo**, no «Cocino» · Sirvo · Y recojo) y el brindis | `lpc4.js` |
+| h · h0 | La frase **bordada en el mantel** y las ocho propuestas: pestañas, flechas y tocar el plato. La boda es una tarta, no un plato | `lpc3.js` (`p6`) |
+| i · z | «Tu próxima experiencia empieza aquí. Reserva tu fecha.»: se elige evento / catas / chef privado y lo demás se escribe libre, con ejemplos; WhatsApp o correo, ya redactado | `lpc3.js` (`p7`) |
 
-- **Motor**: `lpc.js` + `lpc2.js` + `lpc3.js` + `lpc9.js` son UNA función (el orden importa). Todo depende de `u`. `plano(padre,clave,encuadre,re)` = foto fija + vídeo mudo en bucle encima; `rueda()` lo carga una pantalla antes y solo corre mientras se ve (3 a la vez como mucho). Con «reducir movimiento», o si el navegador no deja reproducir, queda la foto.
-- **Vídeos**: `img/lpc/v/<clave>.mp4` (1920×1080), `-mo.mp4` (móvil de pie), `.webm` (repuesto pequeño; es el que ven las pruebas, porque su Chromium no lleva h264) y la foto fija. Los hace `fotos-herramientas/lpc-video.py` desde Pexels (uso comercial libre): plato 39453091, flor 39498946, mesa 8279991, eventos 3196064, catas 8764784, chef 39498953, linea 39498950, mercado 2016738, fuego 8626672, sirve 5765844, limpia 5780549, brindis 8279995, luz 39498943, cena 8279994. Fotos de las ocasiones (`lpc-ocasiones.py`): 3171204, 8775093, 6555015, 3938891, 20281151. **Si el dueño tiene vídeo de sus cenas, va antes que Pexels.**
+- **Bordado**: `fotos-herramientas/bordado.mjs` (dibuja las letras) y `bordado.py` (las cose con hilo, puntada a puntada) → `img/lpc/b/bordado-<idioma>[-mo].webp`. Va dentro del vídeo del mantel con `mix-blend-mode:multiply`: la sombra de la ventana le pasa por encima. **Si cambia la frase (`s6.ti`), hay que volver a coserla**; el reparto por renglones (`ho6`) depende de su interlineado (161,2 px).
+- **Sitios y tarta**: `fotos-herramientas/lpc-tarta.py` (Pexels: tarta 31243101, local 17023023 y 34672243, masía 36713231, mar 5864611 y 5864590).
+- **Formulario**: escribir para la película (`focusin`, `pointerdown`) y, con el teclado del móvil abierto, no se recoloca nada (`index.src.html`, `anR`). El correo se lee del enlace que ya hay en la página: no se escribe en el código. Si no cabe entero, `.ap` lo aprieta.
+- **Motor**: `lpc.js` + `lpc2.js` + `lpc4.js` + `lpc3.js` + `lpc9.js` son UNA función (el orden importa). Todo depende de `u`. `plano(padre,clave,encuadre,re)` = foto fija + vídeo mudo en bucle encima; `rueda()` lo carga una pantalla antes y solo corre mientras se ve (3 a la vez como mucho). Con «reducir movimiento», o si el navegador no deja reproducir, queda la foto.
+- **Vídeos**: `img/lpc/v/<clave>.mp4` (1920×1080), `-mo.mp4` (móvil de pie), `.webm` (repuesto pequeño; es el que ven las pruebas, porque su Chromium no lleva h264) y la foto fija. Los hace `fotos-herramientas/lpc-video.py` desde Pexels (uso comercial libre): plato 39453091, flor 39498946, mesa 8279991, eventos 3196064, catas 8764784, chef 39498953, linea 39498950, mercado 2016738, prepara 8625875, sirve 5765844, limpia 5780549, brindis 8279995, luz 39498943, cena 8279994. Fotos de las ocasiones (`lpc-ocasiones.py`): 3171204, 8775093, 6555015, 3938891, 20281151. **Si el dueño tiene vídeo de sus cenas, va antes que Pexels.**
 - ⚠️ Una capa que va por encima de otras (`c5`, el fondo de las ocasiones) se esconde ella sola cuando no toca: si no, tapa toda la película.
-- **Textos**: `lpc-textos.mjs`. En `s7.wa`, `{0}…{3}` son lo elegido y `|` es salto de línea.
+- **Textos**: `lpc-textos.mjs`.
 - «2 a 50 personas», «48 horas» y «toda Cataluña» son promesas del dueño, **confirmadas el 25/12/2026**, igual que las tres de la sección App («Sin comisión por reserva ni por pedido», «Sin límite de aparatos ni de empleados», «Funciona aunque se caiga internet»).
 - **Pruebas**: `pruebas/lpc.mjs pc|m|t [idioma]` (uso real), `inspector.mjs W H idioma - lpc`, `roto-lpc.mjs`, `fluido-lpc.mjs`. En la consola: `ggLp(u)`, `ggLpA`, `ggLpM()`.
 
@@ -401,4 +407,4 @@ Encargo escrito en `ENCARGO-PASE.md`. Orden de los ficheros en `pase.js` (cabece
 - Pruebas: `SECC=app pruebas/momentos.mjs`, `inspector.mjs W H idioma - app`, `roto.mjs W H idioma app 1/3`, `kit.mjs pc|m idioma toques|pelicula`. A 320 px el inspector avisa de letra de 10-11 px dentro de los dibujos de WhatsApp: son dibujo, no texto que haya que leer.
 
 ## Punto 13 del dueño (30/12): Le Petit Comité, película de vídeo
-«Es lo peor que hay en la web». Se le propuso «Falta la tuya» (una fachada con ventanas) y la rechazó. Pidió: presentación, los tres servicios, cómo funciona y para qué ocasiones, y el catálogo interactivo; «el mismo estilo de página estilo vídeo pero en un formato más fino», que dé confianza a quien contrata un catering. Hecho; ver «Le Petit Comité (sección 5)».
+«Es lo peor que hay en la web». Se le propuso «Falta la tuya» (una fachada con ventanas) y la rechazó. Pidió: presentación, los tres servicios, cómo funciona y para qué ocasiones, y el catálogo interactivo; «el mismo estilo de página estilo vídeo pero en un formato más fino», que dé confianza a quien contrata un catering. Hecho; ver «Le Petit Comité (sección 5)». **2.ª vuelta, mismo día** («esto es otra cosa… la base es buena»): sus diez correcciones, hechas; el orden de la tabla es el suyo.
