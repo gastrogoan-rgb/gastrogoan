@@ -1,9 +1,146 @@
-{"es":{"titulo":"Reservado · El Pase","pr":["Hecho: día elegido","Hecho: pago recibido","Ahora: el plan se pone en marcha"],"h1":"Reservado. El plan <b>se pone en marcha<i>.</i></b>","dia":"Tu Día 1: <b>{f}, {s}.</b>","sin":"Escríbeme qué día has elegido y lo dejo apuntado.","t":["en la comida","en la cena"],
-"re":["Dime que ya está <b>por WhatsApp.</b>","Así te confirmo el día y lo dejamos preparado.","Escribir a Marcos"],"wa":"Hola Marcos, ya he pagado El Pase. Mi Día 1: {f}, {s}. Mi negocio es: ","wa0":"Hola Marcos, ya he pagado El Pase. Mi Día 1 es el: . Mi negocio es: ",
-"s":[["Qué pasa ahora",["Te confirmo el día.","El Día 1 aparezco en tu local, sin decirte la hora.","El día 2 te presento el plan y dejamos escritos los objetivos."]],["Si ese día no puedo","Te propongo el más cercano. Si no te va bien, te devuelvo el dinero."],["Tu factura","Te la mando por correo."]],"v":"Volver"},
-"ca":{"titulo":"Reservat · El Pase","pr":["Fet: dia triat","Fet: pagament rebut","Ara: el pla es posa en marxa"],"h1":"Reservat. El pla <b>es posa en marxa<i>.</i></b>","dia":"El teu Dia 1: <b>{f}, {s}.</b>","sin":"Escriu-me quin dia has triat i el deixo apuntat.","t":["al dinar","al sopar"],
-"re":["Digue’m que ja està <b>per WhatsApp.</b>","Així et confirmo el dia i ho deixem preparat.","Escriure a en Marcos"],"wa":"Hola Marcos, ja he pagat El Pase. El meu Dia 1: {f}, {s}. El meu negoci és: ","wa0":"Hola Marcos, ja he pagat El Pase. El meu Dia 1 és el: . El meu negoci és: ",
-"s":[["Què passa ara",["Et confirmo el dia.","El Dia 1 apareixo al teu local, sense dir-te l’hora.","El dia 2 et presento el pla i deixem escrits els objectius."]],["Si aquell dia no puc","Et proposo el més proper. Si no et va bé, et torno els diners."],["La teva factura","Te l’envio per correu."]],"v":"Torna"},
-"en":{"titulo":"Booked · The Pass","pr":["Done: day picked","Done: payment received","Now: the plan gets going"],"h1":"Booked. The plan <b>gets going<i>.</i></b>","dia":"Your Day 1: <b>{f}, {s}.</b>","sin":"Write to me with the day you picked and I’ll note it down.","t":["at lunch","at dinner"],
-"re":["Tell me it’s done <b>on WhatsApp.</b>","I’ll confirm the day and we’ll get it all ready.","Write to Marcos"],"wa":"Hi Marcos, I’ve paid for The Pass. My Day 1: {f}, {s}. My business is: ","wa0":"Hi Marcos, I’ve paid for The Pass. My Day 1 is: . My business is: ",
-"s":[["What happens now",["I confirm the day.","On Day 1 I turn up at your place, without telling you the time.","On day 2 I present the plan and we write down the goals."]],["If I can’t make that day","I’ll suggest the closest one. If it doesn’t suit you, you get your money back."],["Your invoice","I’ll email it to you."]],"v":"Back"}}
+{
+ "es": {
+  "titulo": "Reservado · El Pase",
+  "pr": [
+   "Hecho: día elegido",
+   "Hecho: pago recibido",
+   "Ahora: el plan se pone en marcha"
+  ],
+  "h1": "Reservado. El plan <b>se pone en marcha<i>.</i></b>",
+  "dia": "Tu Día 1: <b>{f}, {s}.</b>",
+  "sin": "Te escribo para confirmarte tu Día 1.",
+  "t": [
+   "en la comida",
+   "en la cena"
+  ],
+  "d": [
+   "durante la comida",
+   "durante la cena",
+   "durante el servicio"
+  ],
+  "re": [
+   "Iré a tu local como <b>cliente misterioso.</b>",
+   "No sabrás a qué hora llego. Al terminar me presento, nos sentamos y empieza El Pase."
+  ],
+  "ojo": [
+   "Tienes que estar.",
+   "Necesito que ese día estés en tu local <b>{d} y al terminar</b>. Si no estás y no me has avisado al menos 7 días antes, <b>El Pase se anula.</b>"
+  ],
+  "n": "No tienes que escribirme: tu reserva me llega sola, y a ti te llega la confirmación por email.",
+  "s": [
+   [
+    "Qué pasa ahora",
+    [
+     "El Día 1 aparezco en tu local y, al terminar, hacemos la reunión inicial.",
+     "El Día 2 te presento el plan y dejamos escritos los objetivos.",
+     "Hasta el día 30 lo hacemos juntos."
+    ]
+   ],
+   [
+    "¿Necesitas cambiar el día?",
+    "Puedes hacerlo una vez, avisándome al menos 7 días antes. <a href=\"{wa}\" target=\"_blank\" rel=\"noopener\">Escríbeme por WhatsApp</a>. Si soy yo quien no puede, te propongo el más cercano; si no te va bien, te devuelvo el dinero."
+   ],
+   [
+    "Tu factura",
+    "Te la mando por correo."
+   ]
+  ],
+  "wa": "Hola Marcos, he reservado El Pase y necesito cambiar mi Día 1. Mi negocio es: "
+ },
+ "ca": {
+  "titulo": "Reservat · El Pase",
+  "pr": [
+   "Fet: dia triat",
+   "Fet: pagament rebut",
+   "Ara: el pla es posa en marxa"
+  ],
+  "h1": "Reservat. El pla <b>es posa en marxa<i>.</i></b>",
+  "dia": "El teu Dia 1: <b>{f}, {s}.</b>",
+  "sin": "T’escric per confirmar-te el teu Dia 1.",
+  "t": [
+   "al dinar",
+   "al sopar"
+  ],
+  "d": [
+   "durant el dinar",
+   "durant el sopar",
+   "durant el servei"
+  ],
+  "re": [
+   "Vindré al teu local com a <b>client misteriós.</b>",
+   "No sabràs a quina hora arribo. En acabar em presento, seiem i comença El Pase."
+  ],
+  "ojo": [
+   "Hi has de ser.",
+   "Necessito que aquell dia siguis al teu local <b>{d} i en acabar</b>. Si no hi ets i no m’has avisat com a mínim 7 dies abans, <b>El Pase s’anul·la.</b>"
+  ],
+  "n": "No cal que m’escriguis: la teva reserva m’arriba sola, i a tu t’arriba la confirmació per correu.",
+  "s": [
+   [
+    "Què passa ara",
+    [
+     "El Dia 1 apareixo al teu local i, en acabar, fem la reunió inicial.",
+     "El Dia 2 et presento el pla i deixem escrits els objectius.",
+     "Fins al dia 30 ho fem junts."
+    ]
+   ],
+   [
+    "Necessites canviar el dia?",
+    "Ho pots fer una vegada, avisant-me com a mínim 7 dies abans. <a href=\"{wa}\" target=\"_blank\" rel=\"noopener\">Escriu-me per WhatsApp</a>. Si soc jo qui no pot, et proposo el més proper; si no et va bé, et torno els diners."
+   ],
+   [
+    "La teva factura",
+    "Te l’envio per correu."
+   ]
+  ],
+  "wa": "Hola Marcos, he reservat El Pase i necessito canviar el meu Dia 1. El meu negoci és: "
+ },
+ "en": {
+  "titulo": "Booked · The Pass",
+  "pr": [
+   "Done: day picked",
+   "Done: payment received",
+   "Now: the plan gets going"
+  ],
+  "h1": "Booked. The plan <b>gets going<i>.</i></b>",
+  "dia": "Your Day 1: <b>{f}, {s}.</b>",
+  "sin": "I’ll write to you to confirm your Day 1.",
+  "t": [
+   "at lunch",
+   "at dinner"
+  ],
+  "d": [
+   "during lunch",
+   "during dinner",
+   "during service"
+  ],
+  "re": [
+   "I’ll come to your place as a <b>mystery guest.</b>",
+   "You won’t know what time I arrive. When I finish I introduce myself, we sit down and The Pass begins."
+  ],
+  "ojo": [
+   "You have to be there.",
+   "I need you at your place that day <b>{d} and afterwards</b>. If you’re not there and you haven’t told me at least 7 days before, <b>The Pass is cancelled.</b>"
+  ],
+  "n": "There’s no need to write to me: your booking reaches me on its own, and you get the confirmation by email.",
+  "s": [
+   [
+    "What happens now",
+    [
+     "On Day 1 I turn up at your place and, when I finish, we have the first meeting.",
+     "On Day 2 I present the plan and we put the goals in writing.",
+     "Until day 30 we do it together."
+    ]
+   ],
+   [
+    "Need to change the day?",
+    "You can do it once, telling me at least 7 days before. <a href=\"{wa}\" target=\"_blank\" rel=\"noopener\">Write to me on WhatsApp</a>. If I’m the one who can’t make it, I’ll suggest the closest day; if it doesn’t suit you, you get your money back."
+   ],
+   [
+    "Your invoice",
+    "I’ll email it to you."
+   ]
+  ],
+  "wa": "Hi Marcos, I’ve booked The Pass and I need to change my Day 1. My business is: "
+ }
+}

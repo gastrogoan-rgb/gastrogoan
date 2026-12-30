@@ -1,7 +1,8 @@
 /* LA AGENDA DE GASTROGOAN.COM (Google Apps Script, en la cuenta de Google de Marcos. Gratis).
    EL PASE
    1 · Le dice a la web SOLO qué días no se pueden elegir. Nunca nombres, títulos ni horas de tu calendario.
-   2 · Cada 5 minutos mira si alguien ha pagado El Pase en Stripe: apunta su Día 1 y su Día 2 en tu calendario y te avisa por email.
+   2 · Cada 5 minutos mira si alguien ha pagado El Pase en Stripe: apunta su Día 1 y su Día 2 en tu calendario,
+       te avisa por email y le manda a él la confirmación.
    LA APP
    3 · Cuando alguien compra la App te avisa por email. En gastrogoan.com/gracias el cliente elige la hora de su puesta en marcha entre tus huecos:
        se apunta sola en tu calendario, con videollamada de Meet, y Google le manda la invitación.
@@ -77,7 +78,7 @@ function doGet(e) {
     if (!r) {
       const hoy = diaDe(new Date()), A = leerAgenda_(hoy), no = {};
       for (let i = 0; i <= HASTA; i++) { const d = suma(hoy, i), k = noPuedo_(A, d); if (k) no[d] = k; }
-      r = JSON.stringify({ok: 1, no}); ca.put('agenda', r, 120);
+      r = JSON.stringify({ok: 1, v: 3, no}); ca.put('agenda', r, 120);
     }
   } catch (e) { console.error(e); r = '{"ok":0}'; }
   return sale_(r);
@@ -152,10 +153,13 @@ function sesiones_(desde) {
   }
   return o;
 }
-const correo_ = (a, t) => MailApp.sendEmail(Session.getEffectiveUser().getEmail(), a, t);
+/* si un email falla (Google tiene un tope al día), no se pierde lo apuntado ni se apunta dos veces */
+const manda_ = o => { try { MailApp.sendEmail({name: 'Marcos · GastroGoan', ...o}); } catch (e) { console.error(e); } };
+const correo_ = (a, t) => manda_({to: Session.getEffectiveUser().getEmail(), subject: a, body: t});
 /* los datos de quien ha pagado, limpios */
+const lim_ = t => String(t == null ? '' : t).replace(/<[^>]*>/g, '').replace(/[<>\s]+/g, ' ').trim().slice(0, 200);
 function datos_(s) {
-  const c = s.customer_details || {}, dir = c.address || {}, lim = t => String(t == null ? '' : t).replace(/<[^>]*>/g, '').replace(/[<>\s]+/g, ' ').trim().slice(0, 200);
+  const c = s.customer_details || {}, dir = c.address || {}, lim = lim_;
   const campos = (s.custom_fields || []).map(f => [lim(f.label && f.label.custom), lim(f[f.type] && f[f.type].value)]), esNeg = f => /negoci|business|local/i.test(f[0]);
   const neg = (campos.find(esNeg) || [])[1] || lim(c.name) || 'cliente nuevo';
   const txt = [['Negocio', neg], ['Nombre', lim(c.name)], ['Teléfono', lim(c.phone)], ['Email', lim(c.email)], ['Dirección', [dir.line1, dir.line2, dir.postal_code, dir.city].map(lim).filter(Boolean).join(', ')], ['NIF', (c.tax_ids || []).map(t => lim(t.value)).join(', ')], ...campos.filter(f => !esNeg(f)), ['Pagado', (s.amount_total / 100).toFixed(2).replace('.', ',') + ' ' + ((s.currency || 'eur') === 'eur' ? '€' : s.currency.toUpperCase())]].filter(x => x[1]).map(x => x.join(': ')).join('\n');
@@ -180,7 +184,7 @@ function apuntarPagos() {
   } finally { ll.releaseLock(); }
 }
 function apuntar_(s) {
-  const hoy = diaDe(new Date()), m = /^dia1_(\d{4}-\d\d-\d\d)_(comida|cena)$/.exec(s.client_reference_id || '');
+  const hoy = diaDe(new Date()), m = /^dia1_(\d{4}-\d\d-\d\d)_(comida|cena)(?:_(es|ca|en))?$/.exec(s.client_reference_id || '');
   const {neg, txt: datos, fuera} = datos_(s), correo = correo_;
   /* el día viene en la dirección de Stripe y cualquiera puede cambiarlo: solo vale uno que exista y que la web ofrezca */
   let dia = '', cena, ojo = '';
@@ -193,6 +197,16 @@ function apuntar_(s) {
   cal.createEvent('El Pase · ' + ojo + 'Día 1 · ' + neg, fecha(dia, cena ? '20:30' : '13:30'), fecha(dia, cena ? '23:00' : '16:00'), {description: datos});
   cal.createEvent('Día 2 de El Pase · ' + neg, fecha(suma(dia, 1), '10:00'), fecha(suma(dia, 1), '18:00'), {description: datos});
   correo((ojo ? 'REVISAR EL DÍA · ' : '') + 'El Pase vendido: ' + neg, (ojo ? 'Ojo: cuando ha entrado el pago, ese día ya estaba ocupado o tenías tres clientes. Escríbele y busca otro.\n\n' : '') + 'Día 1: ' + Utilities.formatDate(fecha(dia, '12:00'), TZ, 'dd/MM/yyyy') + ', en la ' + m[2] + '. Ya está en tu calendario.\n\n' + (fuera ? 'OJO: la dirección de facturación es de fuera de Cataluña. Pregúntale dónde está el local.\n\n' : '') + datos);
+  /* y al cliente, su confirmación. Si el día no puede ser, no: le escribes tú */
+  const para = lim_((s.customer_details || {}).email); if (!ojo && para) manda_({to: para, ...confirma_(dia, cena, m[3] || (s.locale === 'en' ? 'en' : 'es'))});
+}
+const SEM = {es: 'domingo lunes martes miércoles jueves viernes sábado', ca: 'diumenge dilluns dimarts dimecres dijous divendres dissabte', en: 'Sunday Monday Tuesday Wednesday Thursday Friday Saturday'};
+const MES = {es: 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre', ca: 'de gener|de febrer|de març|d’abril|de maig|de juny|de juliol|d’agost|de setembre|d’octubre|de novembre|de desembre', en: 'January February March April May June July August September October November December'};
+function confirma_(dia, cena, l) {
+  const d = new Date(dia + 'T12:00:00Z'), w = SEM[l].split(' ')[d.getUTCDay()], n = d.getUTCDate(), M = MES[l].split(l === 'ca' ? '|' : ' ')[d.getUTCMonth()], c = cena ? 1 : 0, k = WEB + '/' + {es: 'condiciones', ca: 'condicions', en: 'terms'}[l] + '#el-pase';
+  if (l === 'ca') return {subject: 'El Pase, reservat: ' + w + ' ' + n + ' ' + M, body: 'Reservat. El pla es posa en marxa.\n\nEl teu Dia 1: ' + w + ', ' + n + ' ' + M + ', ' + ['al dinar', 'al sopar'][c] + '.\n\nVindré al teu local com a client misteriós. No sabràs a quina hora arribo. En acabar em presento, seiem i comença El Pase.\n\nHI HAS DE SER. Necessito que aquell dia siguis al teu local durant ' + ['el dinar', 'el sopar'][c] + ' i en acabar. Si no hi ets i no m’has avisat com a mínim 7 dies abans, El Pase s’anul·la.\n\nSi necessites canviar el dia, respon a aquest correu. Ho pots fer una vegada.\nLes condicions que has acceptat: ' + k + '\n\nMarcos\nGastroGoan'};
+  if (l === 'en') return {subject: 'The Pass, booked: ' + w + ' ' + n + ' ' + M, body: 'Booked. The plan gets going.\n\nYour Day 1: ' + w + ' ' + n + ' ' + M + ', ' + ['at lunch', 'at dinner'][c] + '.\n\nI’ll come to your place as a mystery guest. You won’t know what time I arrive. When I finish I introduce myself, we sit down and The Pass begins.\n\nYOU HAVE TO BE THERE. I need you at your place that day during ' + ['lunch', 'dinner'][c] + ' and afterwards. If you’re not there and you haven’t told me at least 7 days before, The Pass is cancelled.\n\nIf you need to change the day, reply to this email. You can do it once.\nThe terms you accepted: ' + k + '\n\nMarcos\nGastroGoan'};
+  return {subject: 'El Pase, reservado: ' + w + ' ' + n + ' de ' + M, body: 'Reservado. El plan se pone en marcha.\n\nTu Día 1: ' + w + ', ' + n + ' de ' + M + ', ' + ['en la comida', 'en la cena'][c] + '.\n\nIré a tu local como cliente misterioso. No sabrás a qué hora llego. Al terminar me presento, nos sentamos y empieza El Pase.\n\nTIENES QUE ESTAR. Necesito que ese día estés en tu local durante ' + ['la comida', 'la cena'][c] + ' y al terminar. Si no estás y no me has avisado al menos 7 días antes, El Pase se anula.\n\nSi necesitas cambiar el día, responde a este email. Puedes hacerlo una vez.\nLas condiciones que has aceptado: ' + k + '\n\nMarcos\nGastroGoan'};
 }
 
 /* la App: te avisa al venderse y, si a las 24 horas no ha elegido hora, otra vez */
