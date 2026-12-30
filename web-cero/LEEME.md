@@ -301,28 +301,25 @@ Una película de 2 min 27 s, función de `u` (paradas en `kt`), con el guion del
 - ⚠️ «Menos de 1 € al día, IVA incluido» = (300 + 21 %) / 365 = 0,99 €: si cambia el precio, rehacer la cuenta.
 - ⚠️ Un texto con `meLin` que deja de tocar se apaga con `meLin(e,0,0)`: si no, sus renglones quedan visibles dentro de un padre oculto.
 
-## Le Petit Comité (sección 5): la película de la invitación (guion del dueño del 26/12)
+## Le Petit Comité (sección 5): la película de vídeo (guion del dueño del 30/12)
 
-Unos dos minutos, en es/ca/en. La historia: **recibes una invitación, entiendes qué es, ves lo que ofrece, cómo funciona y lo que ya se ha hecho, y acabas mandando tú la tuya.** Sustituye a la versión del 25/12.
+Dos minutos en es/ca/en, con **vídeo de verdad a toda pantalla** y pocas palabras. Orden dictado por el dueño: quién es · los tres servicios · cómo funciona y para qué ocasiones · el catálogo, que se toca · contacto. Sustituye al sobre y la carta de tela (26/12) y a la idea de las ventanas (30/12), **las dos rechazadas: no volver a ellas**, ni a letra a mano.
 
-| Escena | Qué se ve | Fichero |
+| Momento (`A`) | Qué se ve | Fichero |
 |---|---|---|
-| 1 El sobre | **Directo, sin parar en la foto**: la carta de la portada se da la vuelta y su cara ya es la mesa con el sobre (`Q.tela`, textura 28). Se parte el lacre y sale la hoja | `lpc.js` (`p1`) |
-| 2 Qué es | La hoja se llena **a máquina de escribir** (el dueño la pidió aquí también); el papel corre como el carro y vuelve en cada línea. Acaba en «Y lo hago de tres maneras:» | `lpc.js` (`teclea`) |
-| 3 Tres servicios | Uno por pantalla: EVENTOS (se hace de noche y se enciende la vela), CATAS (el vino sube), CHEF (la mano echa la salsa) | `lpc2.js` (`p3`) |
-| 4 La salsa | Transición: la salsa cae a gotas, tapa la pantalla («¿Y cómo funciona?») y al irse deja ver la mesa | `lpc2.js` (`pq`) |
-| 5 Ya sea… | «una cena para dos… vuestra boda»: la mesa crece de 2 a 50 | `lpc2.js` (`p5`, en canvas) |
-| 6 Funciona así | Un plato sube de esa mesa y en él pasan los cuatro pasos: tu carta, la propuesta, los pases, y vuelve a la mesa «con los tuyos» | `lpc2.js` (`p4`) |
-| 7 Las propuestas | «Ahora que sabes lo que es, te enseño propuestas realizadas.» Una **carta de tela verde** se abre y se pasa hoja a hoja: plato a la izquierda, menú a la derecha. Pestañas arriba; tocar la derecha pasa y la izquierda vuelve. En vertical, una sola hoja | `lpc3.js` (`p6`) |
-| 8 Ahora invitas tú | El verde de la carta llena la pantalla. La invitación se rellena tocando cada línea (lista del propio aparato) o con las flechas; el lacre o el botón la mandan por WhatsApp | `lpc3.js` (`p7`) |
+| a · b · c | «Le Petit Comité» sobre el emplatado; una ventana redonda abre la flor («Pequeño, a propósito») y una cortina, la mesa («En tu casa, en tu local o donde tú digas») | `lpc.js` |
+| s0 | Tres puertas con su vídeo; se abre una detrás de otra. Se tocan | `lpc2.js` (`reparto`) |
+| q · w1 · w2 · w3 · w4 | «¿Y cómo funciona?»: el chat (marcado «Ejemplo»), la propuesta, «Me encargo de todo» con cuatro cortes (Compro · Cocino · Sirvo · Y recojo) y el brindis | `lpc2.js` (`p4`) |
+| o | Las ocasiones: la foto empuja a la anterior y el número corre 2 → 8 → 14 → 28 → 50 | `lpc2.js` (`p5`) |
+| h · h0 | Las ocho propuestas: pestañas, flechas y tocar el plato | `lpc3.js` (`p6`) |
+| i · z | Contacto: ficha con lo que celebra, cuántos, qué y dónde; WhatsApp con el mensaje escrito, o llamar | `lpc3.js` (`p7`) |
 
-- **Motor**: `const lpc=(()=>{…})()`, repartido en `lpc.js` + `lpc2.js` + `lpc3.js` + `lpc9.js` (el orden importa: `lpc9.js` cierra la función). Todo es función de `u` (pantallas recorridas); los momentos están en `A` (`b` se parte el lacre, `c` hoja, `t`/`te` máquina, `s` servicios, `q` salsa, `g` ya sea, `f` sube el plato, `p` pasos, `h` la frase, `k` se abre la carta, `h0` propuestas, `i` final, `z` fin). Cada escena se apunta en `mide`, `pinta` y `Q.guion`.
-- **La carta** no usa `preserve-3d`: cada hoja lleva su propia `perspective()` y se ordena con `z-index`; la cara de atrás va en espejo (`.lp-dor`). Si un menú no cabe con letra legible, se quitan los rótulos de cada pase en TODAS las páginas (`.corta`).
-- **Textos**: `lpc-textos.mjs`. El montaje aborta si un idioma no tiene la misma forma que el castellano. En `s7.wa`, `{0}…{3}` son lo elegido y `|` es salto de línea; en `s1.mq`, `|` es salto de línea.
-- **Letra a pluma**: `pluma.woff2` = Mrs Saint Delafield (licencia OFL). ⚠️ Su «ú» venía rota: la rehace `fotos-herramientas/pluma.py`.
-- **Fotos** (del dueño, 25/12): `img/lpc/`, preparadas por `fotos-herramientas/lpc.py`. No se ha añadido ningún objeto nuevo.
-- «2 a 50 personas», «48 horas» y «toda Cataluña» son promesas del dueño, **confirmadas por él el 25/12/2026**, igual que las tres de la sección App («Sin comisión por reserva ni por pedido», «Sin límite de aparatos ni de empleados», «Funciona aunque se caiga internet»). «Propuestas realizadas» son palabras suyas. Si algo cambia, se cambia en los tres idiomas.
-- **Pruebas**: `pruebas/lpc.mjs pc|m|t [idioma]` (uso real), `pruebas/inspector.mjs W H idioma x lpc`, `pruebas/roto-lpc.mjs`, `pruebas/fluido-lpc.mjs` (procesador ×6 más lento). En la consola: `ggLp(u)`, `ggLpA`, `ggLpM()` (propuesta abierta).
+- **Motor**: `lpc.js` + `lpc2.js` + `lpc3.js` + `lpc9.js` son UNA función (el orden importa). Todo depende de `u`. `plano(padre,clave,encuadre,re)` = foto fija + vídeo mudo en bucle encima; `rueda()` lo carga una pantalla antes y solo corre mientras se ve (3 a la vez como mucho). Con «reducir movimiento», o si el navegador no deja reproducir, queda la foto.
+- **Vídeos**: `img/lpc/v/<clave>.mp4` (1920×1080), `-mo.mp4` (móvil de pie), `.webm` (repuesto pequeño; es el que ven las pruebas, porque su Chromium no lleva h264) y la foto fija. Los hace `fotos-herramientas/lpc-video.py` desde Pexels (uso comercial libre): plato 39453091, flor 39498946, mesa 8279991, eventos 3196064, catas 8764784, chef 39498953, linea 39498950, mercado 2016738, fuego 8626672, sirve 5765844, limpia 5780549, brindis 8279995, luz 39498943, cena 8279994. Fotos de las ocasiones (`lpc-ocasiones.py`): 3171204, 8775093, 6555015, 3938891, 20281151. **Si el dueño tiene vídeo de sus cenas, va antes que Pexels.**
+- ⚠️ Una capa que va por encima de otras (`c5`, el fondo de las ocasiones) se esconde ella sola cuando no toca: si no, tapa toda la película.
+- **Textos**: `lpc-textos.mjs`. En `s7.wa`, `{0}…{3}` son lo elegido y `|` es salto de línea.
+- «2 a 50 personas», «48 horas» y «toda Cataluña» son promesas del dueño, **confirmadas el 25/12/2026**, igual que las tres de la sección App («Sin comisión por reserva ni por pedido», «Sin límite de aparatos ni de empleados», «Funciona aunque se caiga internet»).
+- **Pruebas**: `pruebas/lpc.mjs pc|m|t [idioma]` (uso real), `inspector.mjs W H idioma - lpc`, `roto-lpc.mjs`, `fluido-lpc.mjs`. En la consola: `ggLp(u)`, `ggLpA`, `ggLpM()`.
 
 ## Repaso general y paso al dominio (26/12, noche)
 - **Volver sin destello**: al cerrar, `pasoRueda` pinta debajo la carta abierta (`R.fin-.002`) mientras se va el apartado. Las cartas de El libro y Asesoría se abren ya con el color de su primera pantalla (`fondoDe`, `tejer(27,…)`).
@@ -403,9 +400,5 @@ Encargo escrito en `ENCARGO-PASE.md`. Orden de los ficheros en `pase.js` (cabece
 - Arreglado: al girar el móvil en «tres cosas» las columnas desaparecían (`cssText` borraba la visibilidad).
 - Pruebas: `SECC=app pruebas/momentos.mjs`, `inspector.mjs W H idioma - app`, `roto.mjs W H idioma app 1/3`, `kit.mjs pc|m idioma toques|pelicula`. A 320 px el inspector avisa de letra de 10-11 px dentro de los dibujos de WhatsApp: son dibujo, no texto que haya que leer.
 
-## Punto 13 del dueño (30/12): Le Petit Comité, formato nuevo (PROPUESTO, pendiente de su sí)
-Dijo que es «lo peor que hay en la web» y pidió buscar un formato nuevo en webs de referencia. Miradas en marcha: We Are Ona, Mugaritz, Pinch Food Design, Laila Gohar, Steinbeisser, Alchemist, Bompas & Parr. Todas enseñan la cena de verdad, a toda pantalla y con pocas palabras; la nuestra, papelería.
-- **Idea: «Falta la tuya»**. Una fachada de noche. Se encienden ventanas y en cada una hay una cena suya: la cámara entra, cuenta esa noche y sale a la siguiente. Al final queda una ventana a oscuras, la del cliente, que se enciende con lo que elige y se manda por WhatsApp (o se llama).
-- **Prueba en vídeo** hecha con `fotos-herramientas/lpc2/fachada.py` (monta la fachada con Pexels 32674473) y `prueba-video.py` (la noche, la luz y la cámara). Interiores de prueba: Pexels 6555015 (amigos), 8775093 (cata), 3171204 (pareja). Candidatas: 15964967 y 20281151 (boda), 3938891 (cumpleaños).
-- Si tiene fotos reales de sus cenas, van antes que las de Pexels.
-- Sustituiría al guion del 26/12 (sobre, máquina de escribir, carta de propuestas). No se quita nada hasta que diga que sí.
+## Punto 13 del dueño (30/12): Le Petit Comité, película de vídeo
+«Es lo peor que hay en la web». Se le propuso «Falta la tuya» (una fachada con ventanas) y la rechazó. Pidió: presentación, los tres servicios, cómo funciona y para qué ocasiones, y el catálogo interactivo; «el mismo estilo de página estilo vídeo pero en un formato más fino», que dé confianza a quien contrata un catering. Hecho; ver «Le Petit Comité (sección 5)».
