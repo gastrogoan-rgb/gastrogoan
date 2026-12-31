@@ -26,7 +26,7 @@ const DIA2 = [9 * 60 + 30, 18 * 60 + 30];                                       
 const PRECIO = 95000; // 950,00 € sin IVA, en céntimos
 /* las horas a las que puede EMPEZAR la puesta en marcha de la App (dura una): domingo, lunes … sábado */
 const LV = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18], HORAS = [[], LV, LV, LV, LV, LV, [9, 10, 11, 12]];
-const AVISO = 12, DIAS_APP = 30; // con cuántas horas de antelación, y cuántos días se enseñan
+const AVISO = 48, DIAS_APP = 30; // con cuántas horas de antelación, y cuántos días se enseñan
 const FIESTAS = ' 01-01 01-06 05-01 06-24 08-15 09-11 10-12 11-01 12-06 12-08 12-25 12-26 ';
 
 /* ── fechas, siempre como 'aaaa-mm-dd' ── */
@@ -82,7 +82,7 @@ function doGet(e) {
     if (!r) {
       const hoy = diaDe(new Date()), A = leerAgenda_(hoy), no = {};
       for (let i = 0; i <= HASTA; i++) { const d = suma(hoy, i), k = noPuedo_(A, d); if (k) no[d] = k; }
-      r = JSON.stringify({ok: 1, v: 7, no}); ca.put('agenda', r, 120);
+      r = JSON.stringify({ok: 1, v: 8, no}); ca.put('agenda', r, 120);
     }
   } catch (e) { console.error(e); r = '{"ok":0}'; }
   return sale_(r);
@@ -120,6 +120,17 @@ function app_(id) {
 }
 const TITULO = {es: 'Puesta en marcha de GastroGoan', ca: 'Posada en marxa de GastroGoan', en: 'Setting up GastroGoan'};
 const TEN = {es: 'Ten a mano tu carta con precios, el horario del local, el plano de mesas y los nombres de tu equipo.\nPara cambiar la hora: ', ca: 'Tingues a mà la carta amb preus, l’horari del local, el plànol de taules i els noms del teu equip.\nPer canviar l’hora: ', en: 'Have your priced menu, opening hours, table plan and team names to hand.\nTo change the time: '};
+/* al cliente de la App: su hora confirmada (además de la invitación de Google) o, si ha comprado sin elegirla, el enlace para hacerlo */
+const APP = {
+  es: {h: 'Puesta en marcha de GastroGoan: ', a: ', a las ', r: 'Tu puesta en marcha: ', d: ' (hora de España). Dura una hora, por videollamada.', m: 'Entra aquí: ', t: 'TEN A MANO\n- Tu carta, con precios.\n- El horario del local.\n- El plano de mesas.\n- Los nombres de tu equipo.\n- Un ordenador o una tablet, y una cuenta de Google de la que sepas la contraseña.', c: 'Si necesitas cambiar la hora, puedes hacerlo aquí hasta 48 horas antes: ', s: 'GastroGoan: elige la hora de tu puesta en marcha', x: 'Ya tienes GastroGoan. Falta una cosa: elegir cuándo la ponemos en marcha juntos. Es una hora, por videollamada.\n\nElige tu hora aquí: '},
+  ca: {h: 'Posada en marxa de GastroGoan: ', a: ', a les ', r: 'La teva posada en marxa: ', d: ' (hora d’Espanya). Dura una hora, per videotrucada.', m: 'Entra aquí: ', t: 'TINGUES A MÀ\n- La teva carta, amb preus.\n- L’horari del local.\n- El plànol de taules.\n- Els noms del teu equip.\n- Un ordinador o una tauleta, i un compte de Google del qual sàpigues la contrasenya.', c: 'Si necessites canviar l’hora, ho pots fer aquí fins a 48 hores abans: ', s: 'GastroGoan: tria l’hora de la teva posada en marxa', x: 'Ja tens GastroGoan. Falta una cosa: triar quan la posem en marxa junts. És una hora, per videotrucada.\n\nTria la teva hora aquí: '},
+  en: {h: 'Setting up GastroGoan: ', a: ', at ', r: 'Your set-up session: ', d: ' (Spanish time). It takes one hour, by video call.', m: 'Join here: ', t: 'HAVE TO HAND\n- Your menu, with prices.\n- Your opening hours.\n- Your table plan.\n- Your team’s names.\n- A computer or tablet, and a Google account whose password you know.', c: 'If you need to change the time, you can do it here up to 48 hours before: ', s: 'GastroGoan: pick the time for your set-up', x: 'GastroGoan is yours. One thing left: picking when we set it up together. It takes one hour, by video call.\n\nPick your time here: '}};
+function appCliente_(para, l, id, cita) {
+  if (!para) return; const t = APP[l], url = WEB + '/gracias?s=' + id, fin = '\n\nMarcos\nGastroGoan';
+  if (!cita) return manda_({to: para, subject: t.s, body: t.x + url + '\n\n' + t.t + fin});
+  const [d, h] = cita.i.split(' '), f = diaTxt_(d, l) + t.a + h;
+  manda_({to: para, subject: t.h + f, body: t.r + f + t.d + (cita.meet ? '\n' + t.m + cita.meet : '') + '\n\n' + t.t + '\n\n' + t.c + url + fin});
+}
 /* reservar o cambiar la hora. De uno en uno: dos personas no pueden coger la misma */
 function doPost(e) {
   const ll = LockService.getScriptLock();
@@ -136,7 +147,8 @@ function doPost(e) {
     CacheService.getScriptCache().remove('agenda');
     const n = cita_(c.id);
     correo_((q ? 'Ha cambiado la hora: ' : 'Puesta en marcha reservada: ') + c.neg, Utilities.formatDate(a, TZ, 'dd/MM/yyyy') + ' a las ' + m[2] + (n && n.meet ? '\nVideollamada: ' + n.meet : '') + '\n\n' + c.txt);
-    return sale_({ok: 1, cita: n ? {i: n.i, meet: n.meet} : {i: m[0], meet: ''}});
+    const nueva = n ? {i: n.i, meet: n.meet} : {i: m[0], meet: ''}; appCliente_(c.email, l, c.id, nueva);
+    return sale_({ok: 1, cita: nueva});
   } catch (x) { console.error(x); return sale_({ok: 0}); } finally { try { ll.releaseLock(); } catch (x) {} }
 }
 
@@ -224,6 +236,7 @@ function confirma_(dia, cena, l) {
 function appVendida_(s, P) {
   const d = datos_(s), pe = JSON.parse(P.getProperty('SIN_HORA') || '{}'); let q = null; try { q = cita_(s.id); } catch (e) {}
   correo_('App vendida: ' + d.neg, d.txt + '\n\n' + (q ? 'Ya ha elegido hora: ' + q.i + '. Está en tu calendario.' : 'Todavía no ha elegido la hora de su puesta en marcha. Puede hacerlo aquí:\n' + WEB + '/gracias?s=' + s.id) + '\n\nLo que te toca: crear su cuenta y su código en el panel antes de la reunión.');
+  if (!q) appCliente_(lim_((s.customer_details || {}).email), (/^(es|ca|en)/.exec(s.locale || '') || ['es'])[0], s.id, null);
   if (!q) { pe[s.id] = Math.floor(Date.now() / 1000); P.setProperty('SIN_HORA', JSON.stringify(pe)); }
 }
 function sinHora_(P) {
