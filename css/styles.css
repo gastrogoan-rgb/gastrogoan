@@ -7329,6 +7329,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--olive)}
 .p360-prueba-mini{flex:none;width:56px;height:56px;padding:0;border:1px solid var(--border);background:#fff;cursor:pointer;border-radius:3px;overflow:hidden}
 .p360-prueba-mini img{width:100%;height:100%;object-fit:cover;display:block}
 /* Servicio terminado: todo se ve, nada se edita (25/11). */
+/* El botón «Abrir El Pase» (js/pase-datos.js): texto a un lado y botón al otro; en el móvil, uno debajo del otro */
+.pase-acceso{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;margin-bottom:14px}
+.pase-acceso h3{margin:0 0 3px}.pase-acceso p{margin:0;color:var(--muted)}.pase-acceso .btn{flex:none;min-height:44px!important;padding:0 20px}
+@media(max-width:560px){.pase-acceso{flex-direction:column;align-items:stretch}}
 .p360-solo-lectura{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px;background:var(--cream,#F1EFE9);border-color:var(--ink)}
 .p360-solo-lectura > i{font-size:22px;flex:none;margin-top:1px}
 .p360-solo-lectura strong{display:block;margin-bottom:2px}

@@ -5063,7 +5063,7 @@ function apuntarVentaPagoOnline(order){
     total, subtotal, descuentoPct, descuentoImporte, descuentoMotivo: '', descuentoResponsableNombre: '', propina,
     tableId: null, pax: null, tipo: order.tipo, express: false, clienteNombre: order.clienteNombre || '', clientId: order.clientId || null,
     camareroId: null, metodoPago: 'Online', pagos: [{label: t('label.paidOnline'), amount: total, metodoPago: 'Online'}],
-    items: buildSaleItemsForOrder(order), pagoOnlineAnticipado: true, tiempos: (typeof entTiemposDeOrder === 'function' ? entTiemposDeOrder(order) : null) || undefined};
+    items: buildSaleItemsForOrder(order), pagoOnlineAnticipado: true, tiempos: (typeof entTiemposDeOrder === 'function' ? entTiemposDeOrder(order) : null) || undefined, origenCaptacion: order.origenCaptacion || undefined};
   applyDeliveryCommission(order, sale);
   if(!Array.isArray(DB.sales)) DB.sales = [];
   numerarTicket(sale);
@@ -5250,7 +5250,7 @@ function finalizeCharge(orderId, opts){
   // en UTC — la venta caía en el día (y el mes) anterior y no aparecía en
   // Ventas, mientras la comisión sí (1/10).
   const saleDate = (order.pagado && order.pagoFecha && amountDue <= 0.001) ? diaLocalDe(order.pagoFecha) : todayStr();
-  const sale = {id: ventaRehecha ? ventaRehechaId(order) : order.id, date: saleDate, createdAt: new Date().toISOString(), total, subtotal, descuentoPct, descuentoImporte, descuentoMotivo: order.descuentoMotivo||'', descuentoResponsableNombre: order.descuentoResponsableNombre||'', propina, tableId: order.tableId, pax: order.pax||null, tipo: order.tipo||'mesa', express: order.express||false, clienteNombre: order.clienteNombre||'', clientId: order.clientId||null, camareroId: order.camareroId||null, metodoPago, pagos, items: buildSaleItemsForOrder(order), tiempos: (typeof entTiemposDeOrder === 'function' ? entTiemposDeOrder(order) : null) || undefined};
+  const sale = {id: ventaRehecha ? ventaRehechaId(order) : order.id, date: saleDate, createdAt: new Date().toISOString(), total, subtotal, descuentoPct, descuentoImporte, descuentoMotivo: order.descuentoMotivo||'', descuentoResponsableNombre: order.descuentoResponsableNombre||'', propina, tableId: order.tableId, pax: order.pax||null, tipo: order.tipo||'mesa', express: order.express||false, clienteNombre: order.clienteNombre||'', clientId: order.clientId||null, camareroId: order.camareroId||null, metodoPago, pagos, items: buildSaleItemsForOrder(order), tiempos: (typeof entTiemposDeOrder === 'function' ? entTiemposDeOrder(order) : null) || undefined, origenCaptacion: order.origenCaptacion || undefined};
   if(modoCompl){
     // Segundo ticket: solo lo añadido. El original (con su número, su IVA y su envío a VeriFactu) queda tal cual.
     const s1 = (DB.sales || []).find(x => x && x.id === order.id);
@@ -5780,7 +5780,7 @@ function finalizeSplitOrder(orderId){
     tableId: order.tableId, pax: order.pax||null, tipo: order.tipo||'mesa', express: order.express||false,
     clienteNombre: order.clienteNombre||'', clientId: order.clientId||null, camareroId: order.camareroId||null,
     metodoPago: metodos.length===1?metodos[0]:'Dividido',
-    pagos, items: buildSaleItemsForOrder(order), tiempos: (typeof entTiemposDeOrder === 'function' ? entTiemposDeOrder(order) : null) || undefined
+    pagos, items: buildSaleItemsForOrder(order), tiempos: (typeof entTiemposDeOrder === 'function' ? entTiemposDeOrder(order) : null) || undefined, origenCaptacion: order.origenCaptacion || undefined
   };
   estamparSenalEnVenta(order, sale);
   // Los vales solo se gastan ahora, al cerrar la cuenta entera (si se cancela el reparto no se ha tocado ninguno).

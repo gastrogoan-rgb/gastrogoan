@@ -349,6 +349,7 @@ lanzar; node test/ventanas-accesibles.mjs > "$SALIDA/ventanas-accesibles.txt" 2>
 lanzar; node test/web-salida.mjs > "$SALIDA/websalida.txt" 2>&1 & P197=$!
 lanzar; node test/entregas.mjs > "$SALIDA/entregas.txt" 2>&1 & P198=$!
 lanzar; node test/entregas-veracidad.mjs > "$SALIDA/entregasver.txt" 2>&1 & P199=$!
+lanzar; node test/pase-datos.mjs            > "$SALIDA/pasedatos.txt"  2>&1 & PPASE=$!
 lanzar; node test/sw-reservas.mjs > "$SALIDA/swreservas.txt" 2>&1 & P200=$!
 lanzar; node test/sw-app-offline.mjs > "$SALIDA/swappoff.txt" 2>&1 & P201=$!
 lanzar; node test/sw-externo.mjs > "$SALIDA/swexterno.txt" 2>&1 & PSWEXT=$!
@@ -684,6 +685,7 @@ espera $P196 "Cambios sin guardar en TODA la app: ventanas, formularios, pantall
 espera $P197 "Web pública de pedidos: avisa al cerrar con el carrito a medias, no al ir a pagar" "$SALIDA/websalida.txt" "la web de pedidos avisa al salir"
 espera $P198 "Para llevar y delivery: alarma, modo ocupado, En camino, ventana prometida, empaquetado, monedero, pedido por teléfono, avisos del cliente, web (repetir, alérgenos, pausas)" "$SALIDA/entregas.txt" "fase 1 y 2 .lo hecho. funcionan"
 espera $P199 "Veracidad del seguimiento: estados, ventana, llegada estimada y latido son hechos reales, no relleno" "$SALIDA/entregasver.txt" "es veraz"
+espera $PPASE "El Pase: lo que la app deja en la nube para su interfaz, con las cuentas a mano (días, turnos, meses, platos, agenda), sin datos de clientes y sin parar la pantalla" "$SALIDA/pasedatos.txt" "Sin errores"
 espera $P200 "La web de reservas abre sin red tras la primera visita (bloqueos de LaLiga)" "$SALIDA/swreservas.txt" "abre sin red tras la primera visita"
 espera $P201 "La app abre sin red una vez instalada (bloqueos de LaLiga)" "$SALIDA/swappoff.txt" "abre sin red una vez instalada"
 espera $PSWEXT "El service worker no intercepta lo ajeno (SDK de Firebase) y la CSP lo permite: sin esto, tras la 2.ª carga todo caía en «falta de conexión»" "$SALIDA/swexterno.txt" "los 5 casos pasaron"
