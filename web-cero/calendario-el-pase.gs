@@ -63,9 +63,12 @@ function lleno_(A, dia) {
   for (let i = 0; i < DURA; i++) { const t = suma(dia, i); if (A.altas.filter(s => s <= t && t < suma(s, DURA)).length >= MAX) return true; }
   return false;
 }
+/* El Pase es de lunes a viernes: el Día 2 es el siguiente laborable (de un viernes, el lunes) */
+const semana_ = s => new Date(s + 'T12:00:00Z').getUTCDay();
+const dia2_ = s => suma(s, semana_(s) === 5 ? 3 : 1);
 /* 'c' = no hay comida · 'n' = no hay cena · 'cn' = ese día, nada */
 function noPuedo_(A, dia) {
-  if (lleno_(A, dia) || pisa_(A, suma(dia, 1), DIA2)) return 'cn';
+  if (semana_(dia) % 6 === 0 || lleno_(A, dia) || pisa_(A, dia2_(dia), DIA2)) return 'cn';
   return ['c', 'n'].filter(k => pisa_(A, dia, FRANJA[k])).join('');
 }
 
@@ -78,7 +81,7 @@ function doGet(e) {
     if (!r) {
       const hoy = diaDe(new Date()), A = leerAgenda_(hoy), no = {};
       for (let i = 0; i <= HASTA; i++) { const d = suma(hoy, i), k = noPuedo_(A, d); if (k) no[d] = k; }
-      r = JSON.stringify({ok: 1, v: 3, no}); ca.put('agenda', r, 120);
+      r = JSON.stringify({ok: 1, v: 4, no}); ca.put('agenda', r, 120);
     }
   } catch (e) { console.error(e); r = '{"ok":0}'; }
   return sale_(r);
@@ -195,7 +198,7 @@ function apuntar_(s) {
   const A = leerAgenda_(hoy); if (noPuedo_(A, dia).includes(cena ? 'n' : 'c')) ojo = 'REVISAR · ';
   const cal = CalendarApp.getDefaultCalendar();
   cal.createEvent('El Pase · ' + ojo + 'Día 1 · ' + neg, fecha(dia, cena ? '20:30' : '13:30'), fecha(dia, cena ? '23:00' : '16:00'), {description: datos});
-  cal.createEvent('Día 2 de El Pase · ' + neg, fecha(suma(dia, 1), '10:00'), fecha(suma(dia, 1), '18:00'), {description: datos});
+  cal.createEvent('Día 2 de El Pase · ' + neg, fecha(dia2_(dia), '10:00'), fecha(dia2_(dia), '18:00'), {description: datos});
   correo((ojo ? 'REVISAR EL DÍA · ' : '') + 'El Pase vendido: ' + neg, (ojo ? 'Ojo: cuando ha entrado el pago, ese día ya estaba ocupado o tenías tres clientes. Escríbele y busca otro.\n\n' : '') + 'Día 1: ' + Utilities.formatDate(fecha(dia, '12:00'), TZ, 'dd/MM/yyyy') + ', en la ' + m[2] + '. Ya está en tu calendario.\n\n' + (fuera ? 'OJO: la dirección de facturación es de fuera de Cataluña. Pregúntale dónde está el local.\n\n' : '') + datos);
   /* y al cliente, su confirmación. Si el día no puede ser, no: le escribes tú */
   const para = lim_((s.customer_details || {}).email); if (!ojo && para) manda_({to: para, ...confirma_(dia, cena, m[3] || (s.locale === 'en' ? 'en' : 'es'))});

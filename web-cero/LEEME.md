@@ -397,7 +397,7 @@ Encargo escrito en `ENCARGO-PASE.md`. Orden de los ficheros en `pase.js` (cabece
 - **Días 3 a 30** (`pase6.js`): el mes corre por el acero. `P6D` = día y qué toca; las notas de antes son las de la evaluación.
 - **Medir y corregir** (`p6Pant`, `p6Dia`): la pantalla se dibuja en un lienzo y se pega en perspectiva; cada objetivo cumplido enciende una lámpara. Cifras de EJEMPLO.
 - **Precio** en un plato, sin moneda. **Garantía** con la tableta (`p5Curva`).
-- **Contratar** (`p5Cita`): calendario de tres semanas desde dentro de cinco días y de lunes a jueves (31/12, dicho por el dueño: El Pase es de lunes a viernes; como el Día 2 es el siguiente, un Día 1 en viernes caería en sábado), comida o cena. (⚠️ cambiado el 30/12 por la tarde: ahora SÍ se paga, ver «Asesoría · retoques del 30/12».) Antes no se pagaba en la web: WhatsApp con la fecha escrita, o llamar; se firma y se paga por transferencia. Las horas del día 1 y 2 son de ejemplo y lo dicen.
+- **Contratar** (`p5Cita`): calendario de tres semanas desde dentro de cinco días y de lunes a viernes (31/12, dicho por el dueño: si el Día 1 es viernes, el Día 2 es el lunes; lo apunta el guion, `dia2_`), comida o cena. (⚠️ cambiado el 30/12 por la tarde: ahora SÍ se paga, ver «Asesoría · retoques del 30/12».) Antes no se pagaba en la web: WhatsApp con la fecha escrita, o llamar; se firma y se paga por transferencia. Las horas del día 1 y 2 son de ejemplo y lo dicen.
 - Pruebas: `pruebas/momentos.mjs` (instantes sueltos en una hoja), `pase.mjs`, `inspector.mjs W H idioma - pase`, `roto.mjs`. El inspector siempre avisa de «Necesitas un cambio» (se cruzan a propósito) y de «patas arriba» (está girado).
 - Ya no se usan, y no se publican: `mesa7`, `mesaA/B/M/S`, `moneda-precio`.
 
