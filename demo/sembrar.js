@@ -349,8 +349,11 @@
      lo peor que puede salir en un vídeo de venta, y encima contando algo que
      no es cierto de la app real. */
   if(typeof recordSyncError === 'function') window.recordSyncError = () => {};
-  const verde = () => { try{ updateSyncBadge('online'); }catch(e){} };
-  verde(); setInterval(verde, 1500);
+  /* Se repintaba en verde cada 1,5 s, y entre medias un reintento lo dejaba en rojo un instante (lo cazaba la
+     batería con la máquina cargada, y se habría visto en un vídeo). Ahora cualquier estado se pinta en verde. */
+  const pintaNube = updateSyncBadge;
+  window.updateSyncBadge = () => pintaNube('online');
+  updateSyncBadge();
 
   await saveDB();
 
