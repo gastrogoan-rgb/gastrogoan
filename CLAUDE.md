@@ -1972,3 +1972,15 @@ Plan y estado punto a punto en `reports/plan-sala-gestion-18-11.md`. Cada una sa
 
 - **Repuesto de la web de reservas** (`worker/repuesto-reservas-worker.js`, `docs/REPUESTO-RESERVAS.md`): solo cambia `proxied` del registro A, nunca borra ni crea registros. No volver al CNAME de Pages (error 522 si el dominio no está dado de alta). Prueba: `test/repuesto-reservas.mjs`.
 - **⚠️ A `main` se sube SOLO con `tools/subir-a-main.sh "mensaje" fichero...`** (26/12). El servidor de reservas en marcha borra la versión en uso si `deploy/reservas/public/` no cambia en varias publicaciones seguidas (404 real el 26/12; lo tapó el repuesto). El guion renueva `version-servidor.txt` en cada subida. Al publicar la app entera, incluir ese paso igual. Deja de hacer falta cuando se recree el servidor con `servidor/fase1/cloud-init.yaml`, ya corregido.
+
+## El Pase ↔ la app (31/12, `js/pase-datos.js`)
+
+El Pase (antes Plan 360) tiene interfaz propia, `el-pase.pages.dev`. Orden del dueño: **el máximo de casillas se rellena solo desde la app**; a mano, solo lo que la app no puede saber.
+- **La app deja un resumen en `tenants/{id}/pase/app`** (hermano de `db`: sin reglas nuevas, sin coste para GastroGoan, los aparatos viejos ni lo ven) y la interfaz escribe SOLO en `pase/tu`. Cada rama la escribe uno.
+- **Mismas funciones que la app, nunca una cuenta aparte.** Una cifra nueva para El Pase se saca de donde ya la calcula la app.
+- **Un campo que falta es «no se sabe», nunca un 0.** Nada de clientes (ni nombres ni teléfonos); del equipo, solo quién está de vacaciones, nunca una baja.
+- Solo en negocios con El Pase (`paseActivo`), solo lo que cambia, y **en pasos cortos con descanso** (`pasePasos`, dentro de `conVentasEnCache`): con 20.000 ventas, hecho de una vez, paraba la pantalla 1,4 s.
+- Se abre desde Gestión → Plan 360° → «Abrir El Pase»: la llave va detrás de `#`, no llega a ningún servidor, y la interfaz la quita de la dirección. Tras 8 h sin usarla se cierra, como la app.
+- ⚠️ **El código de la interfaz y el método NO van en este repositorio (es público).** Si se activa la puerta por aparato (`accesos/{id}/activo`), hay que darle su llave a la interfaz o dejará de leer.
+- En Firebase, claves `d0`…`d6` y no `0`…`6`: los números los convierte en lista.
+- Pruebas: `test/pase-datos.mjs` (en `todo.sh`) y `VN_TEST=pase-nube.mjs bash test/emulador/run-ventas.sh` (con `PASE_WEB=<carpeta>` prueba también la interfaz).
