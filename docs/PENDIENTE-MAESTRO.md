@@ -24,14 +24,14 @@ App publicada con sello **26/12/2026 01:41**. Auditoría terminada: no queda nin
 **Web nueva PUBLICADA en gastrogoan.com el 30/12/2026**, con el pago de El Pase encendido (visto bueno del abogado, según el dueño). 
 
 - [x] **Compra de prueba de El Pase y de la App, HECHA el 31/12**: pago, 1.149,50 € y NIF, calendario, avisos y Meet, bien. De ahí salió: reservar siempre lleva a Stripe, El Pase de lunes a viernes con una semana de margen, un cliente por día, cambios con 48 h, puesta en marcha con 48 h y sin sábados, y emails al cliente con qué tener preparado.
-- [ ] Pegar en Google el guion **versión 9** (sin sábados). Se comprueba con `"v":9` en la dirección de la agenda.
-- [ ] Limpiar la prueba: cancelar la suscripción de «el barrio», borrar los eventos del 7 y el 8 de enero y la cita del 4, y desactivar el código de descuento.
+- [ ] Pegar en Google el guion **versión 10**. La 9 está puesta y funciona; la 10 solo añade que el email de la App salga en catalán a quien compra desde la web en catalán. Se comprueba con `"v":10` en la dirección de la agenda.
+- [ ] Limpiar la prueba (el dueño la da por hecha el 31/12, pero ese mismo día la agenda seguía cerrando del 6 al 8 de enero: mirar si quedan los eventos del 7 y el 8): cancelar la suscripción de «el barrio», borrar los eventos del 7 y el 8 de enero y la cita del 4, y desactivar el código de descuento.
 - [ ] Decirle al abogado que el aviso para cambiar el Día 1 pasa de 7 días a 48 horas.
 - [ ] Verla en un iPhone de verdad.
 - [ ] Stripe: desactivar el enlace antiguo de 240 €.
 
 **Web y app, lo que cuelga de ellas** (cómo se vuelve a publicar la web: `web-cero/LEEME.md`, «PUBLICADA en gastrogoan.com»):
-- [ ] **Antes del primer cliente de El Pase**: publicar la app. En la rama ya no se firma el acuerdo antiguo (28 días, 250 €, dos pagos): la app y el panel enlazan las condiciones de la web, que se aceptan al pagar (31/12). Falta la batería, el emulador y `bash deploy/actualizar.sh` (lo lanza el dueño). Por decidir: el calendario del programa sigue contando 28 días y la web vende 30.
+- [ ] **Antes del primer cliente de El Pase**: publicar la app. En la rama ya no se firma el acuerdo antiguo (28 días, 250 €, dos pagos): la app y el panel enlazan las condiciones de la web, que se aceptan al pagar (31/12). Falta la batería, el emulador y `bash deploy/actualizar.sh` (lo lanza el dueño). **Decidido el 31/12: el programa pasa a 30 días** en la app y en el panel (los que ya estén en marcha con 28 acaban en 28; si el Día 1 es viernes, el Día 2 es el lunes). A medias: falta aplicarlo y adaptar sus pruebas. La web ya vende 30.
 - [x] **Precio corregido y publicado (26/12)**: el contrato que enlaza Stripe decía 100 € sin renovación y el mensaje de renovación del panel, 100 €/año. Ya dicen lo que se cobra (300 € + IVA el primer año, 240 € + IVA después).
 - [ ] **Garantía de El Pase en el acuerdo del Plan 360** (cláusula 5): escrita y probada en la rama; se publica con la siguiente versión de la app, cuando el dueño haya leído las condiciones.
 - [ ] **Panel del coach, dos guardados a la vez** (26/12): si se guardaba algo con el guardado anterior de camino, la pantalla podía quedarse con la copia vieja, y al cambiar de cliente en ese instante lo de uno podía ir a la ficha del otro. Corregido y probado en la rama; sale con la siguiente versión de la app y el panel (`bash deploy/actualizar.sh`, lo lanza el dueño).
