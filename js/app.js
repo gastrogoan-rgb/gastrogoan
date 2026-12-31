@@ -6184,6 +6184,7 @@ function plan360IniciarSoloLectura(){
 function renderPlan360(){
   plan360IniciarSoloLectura();
   if(isGestionLocked('plan360')){ denyGestionAccess(); return; }
+  paseAccesoPintar();   // el botón «Abrir El Pase» (js/pase-datos.js), encima de todo
   ensurePlan360Program();
   if(!DB.business.plan360WelcomeShown){ renderPlan360Welcome(false); return; }
   renderPlan360Grid();

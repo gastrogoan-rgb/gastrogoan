@@ -5405,6 +5405,9 @@ const MANUAL_CHAPTERS = [
 <p><strong>Plan 360°</strong> es tu acompañamiento con un coach de GastroGoan: un programa de 30 días con visitas presenciales, tareas para tu negocio y objetivos pactados. Después puede continuar con el <strong>Mantenimiento</strong>: un mes tipo con entregas de tu coach y tareas para ti. Aquí ves todo lo que te toca, marcas lo que haces y le contestas a tu coach, que lo ve al momento.</p>
 <p>Está en <strong>Gestión → Plan 360°</strong> y <strong>solo aparece si tu coach lo ha activado</strong> para tu negocio. Es del propietario: un empleado no entra.</p>
 
+<h4>Abrir El Pase</h4>
+<p>Arriba del todo tienes el botón <strong>Abrir El Pase</strong>: tu agenda, tu plan, tus números y el antes y después, en una pantalla aparte. Se rellena sola con lo que ya haces en la app: ventas, reservas, equipo, compras y pagos. Tras 8 horas sin usarla se cierra, igual que la app, y se vuelve a abrir desde este botón.</p>
+
 <h4>La pantalla principal</h4>
 <ul>
 <li>Arriba, el resumen del <strong>Tu programa, día a día</strong>: <strong>Día del programa</strong>, <strong>Tareas completadas</strong> y <strong>Objetivos cumplidos</strong>, con una barra de avance.</li>
@@ -5474,6 +5477,9 @@ const MANUAL_CHAPTERS = [
 <p><strong>Pla 360°</strong> és el teu acompanyament amb un coach de GastroGoan: un programa de 30 dies amb visites presencials, tasques per al teu negoci i objectius pactats. Després pot continuar amb el <strong>Manteniment</strong>: un mes tipus amb lliuraments del teu coach i tasques per a tu. Aquí veus tot el que et toca, marques el que fas i contestes al teu coach, que ho veu a l'instant.</p>
 <p>És a <strong>Gestió → Pla 360°</strong> i <strong>només apareix si el teu coach l'ha activat</strong> per al teu negoci. És del propietari: un empleat no hi entra.</p>
 
+<h4>Obrir El Pase</h4>
+<p>A dalt de tot tens el botó <strong>Obrir El Pase</strong>: la teva agenda, el teu pla, els teus números i l'abans i després, en una pantalla a part. S'omple sola amb el que ja fas a l'app: vendes, reserves, equip, compres i pagaments. Després de 8 hores sense fer-la servir es tanca, igual que l'app, i es torna a obrir des d'aquest botó.</p>
+
 <h4>La pantalla principal</h4>
 <ul>
 <li>A dalt, el resum del <strong>El teu programa, dia a dia</strong>: <strong>Dia del programa</strong>, <strong>Tasques completades</strong> i <strong>Objectius complerts</strong>, amb una barra d'avanç.</li>
@@ -5542,6 +5548,9 @@ const MANUAL_CHAPTERS = [
     en:`<h3>What it is and what it's for</h3>
 <p><strong>Plan 360°</strong> is your coaching with a GastroGoan coach: a 30-day program with in-person visits, tasks for your business and agreed goals. It can then continue as <strong>Maintenance</strong>: a typical month with deliveries from your coach and tasks for you. Here you see everything that's yours to do, tick what you've done and reply to your coach, who sees it straight away.</p>
 <p>It's under <strong>Management → Plan 360°</strong> and <strong>only appears if your coach has activated it</strong> for your business. It's for the owner: an employee can't enter.</p>
+
+<h4>Open El Pase</h4>
+<p>At the very top you have the <strong>Open El Pase</strong> button: your calendar, your plan, your numbers and the before and after, on a separate screen. It fills itself in with what you already do in the app: sales, bookings, team, purchases and payments. After 8 hours without use it closes, just like the app, and you open it again from this button.</p>
 
 <h4>The main screen</h4>
 <ul>
