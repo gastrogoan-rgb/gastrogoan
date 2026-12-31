@@ -39,7 +39,7 @@ const esPase = t => /^\s*el pase\b/i.test(t || '');
 /* ── lo que hay apuntado ── */
 function leerAgenda_(hoy) {
   const desde = fecha(suma(hoy, -DURA), '00:00'), hasta = fecha(suma(hoy, HASTA + DURA + 2), '00:00');
-  const ocupa = {}, altas = [];
+  const ocupa = {}, altas = [], pase = {};
   const pon = (dia, a, b) => (ocupa[dia] = ocupa[dia] || []).push([a, b]);
   let cals = CalendarApp.getAllOwnedCalendars().filter(c => !c.isHidden());
   if (!cals.length) cals = [CalendarApp.getDefaultCalendar()];
@@ -52,10 +52,11 @@ function leerAgenda_(hoy) {
     if (esPase(e.getTitle())) altas.push(ini);
     if (todo) { const fin = diaDe(e.getAllDayEndDate()); for (let d = ini; d < fin; d = suma(d, 1)) pon(d, 0, 1440); continue; }
     if (String(e.getTransparency()) === 'TRANSPARENT') continue;
+    if (/^\s*(día 2 de )?el pase\b/i.test(e.getTitle() || '')) pase[ini] = 1; // un cliente por día: ese día, entero
     const fin = diaDe(e.getEndTime());
     for (let d = ini; d <= fin; d = suma(d, 1)) pon(d, d === ini ? minDe(e.getStartTime()) : 0, d === fin ? minDe(e.getEndTime()) : 1440);
   }
-  return {ocupa, altas};
+  return {ocupa, altas, pase};
 }
 const pisa_ = (A, dia, [a, b]) => (A.ocupa[dia] || []).some(([x, y]) => x < b && y > a);
 /* si empieza ese día, ¿habría algún momento con más de MAX a la vez? */
@@ -68,7 +69,7 @@ const semana_ = s => new Date(s + 'T12:00:00Z').getUTCDay();
 const dia2_ = s => suma(s, semana_(s) === 5 ? 3 : 1);
 /* 'c' = no hay comida · 'n' = no hay cena · 'cn' = ese día, nada */
 function noPuedo_(A, dia) {
-  if (semana_(dia) % 6 === 0 || lleno_(A, dia) || pisa_(A, dia2_(dia), DIA2)) return 'cn';
+  if (semana_(dia) % 6 === 0 || lleno_(A, dia) || A.pase[dia] || A.pase[dia2_(dia)] || pisa_(A, dia2_(dia), DIA2)) return 'cn';
   return ['c', 'n'].filter(k => pisa_(A, dia, FRANJA[k])).join('');
 }
 
@@ -81,7 +82,7 @@ function doGet(e) {
     if (!r) {
       const hoy = diaDe(new Date()), A = leerAgenda_(hoy), no = {};
       for (let i = 0; i <= HASTA; i++) { const d = suma(hoy, i), k = noPuedo_(A, d); if (k) no[d] = k; }
-      r = JSON.stringify({ok: 1, v: 6, no}); ca.put('agenda', r, 120);
+      r = JSON.stringify({ok: 1, v: 7, no}); ca.put('agenda', r, 120);
     }
   } catch (e) { console.error(e); r = '{"ok":0}'; }
   return sale_(r);
@@ -163,10 +164,11 @@ const correo_ = (a, t) => manda_({to: Session.getEffectiveUser().getEmail(), sub
 const lim_ = t => String(t == null ? '' : t).replace(/<[^>]*>/g, '').replace(/[<>\s]+/g, ' ').trim().slice(0, 200);
 function datos_(s) {
   const c = s.customer_details || {}, dir = c.address || {}, lim = lim_;
-  const campos = (s.custom_fields || []).map(f => [lim(f.label && f.label.custom), lim(f[f.type] && f[f.type].value)]), esNeg = f => /negoci|business|local/i.test(f[0]);
+  const campos = (s.custom_fields || []).map(f => [lim(f.label && f.label.custom), lim(f[f.type] && f[f.type].value)]), esDir = f => /direcci|adreça|address/i.test(f[0]), esNeg = f => /negoci|business|local/i.test(f[0]) && !esDir(f);
   const neg = (campos.find(esNeg) || [])[1] || lim(c.name) || 'cliente nuevo';
   const txt = [['Negocio', neg], ['Nombre', lim(c.name)], ['Teléfono', lim(c.phone)], ['Email', lim(c.email)], ['Dirección', [dir.line1, dir.line2, dir.postal_code, dir.city].map(lim).filter(Boolean).join(', ')], ['NIF', (c.tax_ids || []).map(t => lim(t.value)).join(', ')], ...campos.filter(f => !esNeg(f)), ['Pagado', (s.amount_total / 100).toFixed(2).replace('.', ',') + ' ' + ((s.currency || 'eur') === 'eur' ? '€' : s.currency.toUpperCase())]].filter(x => x[1]).map(x => x.join(': ')).join('\n');
-  const cp = lim(dir.postal_code); return {neg, txt, fuera: !!cp && !(/^(08|17|25|43)\d{3}$/.test(cp) && (dir.country || 'ES') === 'ES')};
+  /* dónde está el local: manda la dirección del negocio; si no lleva código postal, la de facturación */
+  const cp = ((((campos.find(esDir) || [])[1] || '').match(/\b\d{5}\b/g) || []).pop()) || lim(dir.postal_code); return {neg, txt, fuera: !!cp && !(/^(08|17|25|43)\d{3}$/.test(cp) && (dir.country || 'ES') === 'ES')};
 }
 function apuntarPagos() {
   const ll = LockService.getScriptLock(); if (!ll.tryLock(5000)) return;
@@ -199,7 +201,7 @@ function apuntar_(s) {
   const cal = CalendarApp.getDefaultCalendar();
   cal.createEvent('El Pase · ' + ojo + 'Día 1 · ' + neg, fecha(dia, cena ? '20:30' : '13:30'), fecha(dia, cena ? '23:00' : '16:00'), {description: datos});
   cal.createEvent('Día 2 de El Pase · ' + neg, fecha(dia2_(dia), '10:00'), fecha(dia2_(dia), '18:00'), {description: datos});
-  correo((ojo ? 'REVISAR EL DÍA · ' : '') + 'El Pase vendido: ' + neg, (ojo ? 'Ojo: cuando ha entrado el pago, ese día ya estaba ocupado o tenías tres clientes. Escríbele y busca otro.\n\n' : '') + 'Día 1: ' + Utilities.formatDate(fecha(dia, '12:00'), TZ, 'dd/MM/yyyy') + ', en la ' + m[2] + '. Ya está en tu calendario.\n\n' + (fuera ? 'OJO: la dirección de facturación es de fuera de Cataluña. Pregúntale dónde está el local.\n\n' : '') + datos);
+  correo((ojo ? 'REVISAR EL DÍA · ' : '') + 'El Pase vendido: ' + neg, (ojo ? 'Ojo: cuando ha entrado el pago, ese día ya estaba ocupado o tenías tres clientes. Escríbele y busca otro.\n\n' : '') + 'Día 1: ' + Utilities.formatDate(fecha(dia, '12:00'), TZ, 'dd/MM/yyyy') + ', en la ' + m[2] + '. Ya está en tu calendario.\n\n' + (fuera ? 'OJO: la dirección es de fuera de Cataluña. Pregúntale dónde está el local.\n\n' : '') + datos);
   /* y al cliente, su confirmación. Si el día no puede ser, no: le escribes tú */
   const para = lim_((s.customer_details || {}).email); if (!ojo && para) manda_({to: para, ...confirma_(dia, cena, m[3] || (s.locale === 'en' ? 'en' : 'es'))});
 }
