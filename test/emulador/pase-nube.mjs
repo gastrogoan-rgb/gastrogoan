@@ -97,6 +97,10 @@ if(process.env.PASE_WEB){
   ok('Al volver, los dos aparatos tienen lo mismo y lo borrado no vuelve', a === 't2,t3' && b === 't2,t3', `${a} / ${b}`);
   await Q.page.reload({waitUntil: 'load'}); await w(1200);
   ok('Al recargar sigue conectado, sin volver a abrirlo desde la app', await Q.page.evaluate(() => EP.nube.conectada() && EP.nube.nombre() === 'Casa Prueba'));
+  await Q.page.evaluate(() => { localStorage.setItem('elpase.visto.v1', String(Date.now() - 9 * 36e5)); }); await Q.page.reload({waitUntil: 'load'}); await w(500);
+  ok('Tras 8 horas sin usarlo se cierra y no deja nada del negocio en el aparato', await Q.page.evaluate(() => !EP.nube.conectada() && EP.nube.cerrada() && EP.nube.lee('agenda') == null && !/gestor|Casa Prueba|conexi/.test(JSON.stringify({...localStorage}))));
+  await Q.page.goto('about:blank'); await Q.page.goto(U + '/' + llave, {waitUntil: 'load'});
+  ok('Y se vuelve a abrir desde la app con todo', await hasta(() => Q.page.evaluate(() => EP.nube.conectada() && !EP.nube.cerrada() && !!((EP.nube.lee('agenda') || {}).items || {}).t2)));
   ok('Un enlace roto no rompe nada', await (async () => { const Z = await pase(); await Z.page.goto(U + '/#abre=esto-no-es-una-llave', {waitUntil: 'load'}); await w(400); return !(await Z.page.evaluate(() => EP.nube.conectada())) && !Z.errs.length; })());
   ok('Sin errores en la interfaz', !P.errs.length && !Q.errs.length, [...P.errs, ...Q.errs].slice(0, 3).join(' | '));
   sv.close();

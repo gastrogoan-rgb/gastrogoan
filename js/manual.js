@@ -5406,7 +5406,7 @@ const MANUAL_CHAPTERS = [
 <p>Está en <strong>Gestión → Plan 360°</strong> y <strong>solo aparece si tu coach lo ha activado</strong> para tu negocio. Es del propietario: un empleado no entra.</p>
 
 <h4>Abrir El Pase</h4>
-<p>Arriba del todo tienes el botón <strong>Abrir El Pase</strong>: tu agenda, tu plan, tus números y el antes y después, en una pantalla aparte. Se rellena sola con lo que ya haces en la app: ventas, reservas, equipo, compras y pagos. Al abrirla desde aquí ese aparato queda conectado, y no hace falta volver a entrar. No la abras en un aparato que no sea tuyo.</p>
+<p>Arriba del todo tienes el botón <strong>Abrir El Pase</strong>: tu agenda, tu plan, tus números y el antes y después, en una pantalla aparte. Se rellena sola con lo que ya haces en la app: ventas, reservas, equipo, compras y pagos. Tras 8 horas sin usarla se cierra, igual que la app, y se vuelve a abrir desde este botón.</p>
 
 <h4>La pantalla principal</h4>
 <ul>
@@ -5478,7 +5478,7 @@ const MANUAL_CHAPTERS = [
 <p>És a <strong>Gestió → Pla 360°</strong> i <strong>només apareix si el teu coach l'ha activat</strong> per al teu negoci. És del propietari: un empleat no hi entra.</p>
 
 <h4>Obrir El Pase</h4>
-<p>A dalt de tot tens el botó <strong>Obrir El Pase</strong>: la teva agenda, el teu pla, els teus números i l'abans i després, en una pantalla a part. S'omple sola amb el que ja fas a l'app: vendes, reserves, equip, compres i pagaments. En obrir-la des d'aquí aquest aparell queda connectat, i no cal tornar a entrar. No l'obris en un aparell que no sigui teu.</p>
+<p>A dalt de tot tens el botó <strong>Obrir El Pase</strong>: la teva agenda, el teu pla, els teus números i l'abans i després, en una pantalla a part. S'omple sola amb el que ja fas a l'app: vendes, reserves, equip, compres i pagaments. Després de 8 hores sense fer-la servir es tanca, igual que l'app, i es torna a obrir des d'aquest botó.</p>
 
 <h4>La pantalla principal</h4>
 <ul>
@@ -5550,7 +5550,7 @@ const MANUAL_CHAPTERS = [
 <p>It's under <strong>Management → Plan 360°</strong> and <strong>only appears if your coach has activated it</strong> for your business. It's for the owner: an employee can't enter.</p>
 
 <h4>Open El Pase</h4>
-<p>At the very top you have the <strong>Open El Pase</strong> button: your calendar, your plan, your numbers and the before and after, on a separate screen. It fills itself in with what you already do in the app: sales, bookings, team, purchases and payments. Once opened from here, that device stays connected and you do not have to sign in again. Do not open it on a device that is not yours.</p>
+<p>At the very top you have the <strong>Open El Pase</strong> button: your calendar, your plan, your numbers and the before and after, on a separate screen. It fills itself in with what you already do in the app: sales, bookings, team, purchases and payments. After 8 hours without use it closes, just like the app, and you open it again from this button.</p>
 
 <h4>The main screen</h4>
 <ul>
