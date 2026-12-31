@@ -24,7 +24,7 @@ App publicada con sello **26/12/2026 01:41**. Auditoría terminada: no queda nin
 **Web nueva PUBLICADA en gastrogoan.com el 30/12/2026**, con el pago de El Pase encendido (visto bueno del abogado, según el dueño). 
 
 - [x] **Compra de prueba de El Pase y de la App, HECHA el 31/12**: pago, 1.149,50 € y NIF, calendario, avisos y Meet, bien. De ahí salió: reservar siempre lleva a Stripe, El Pase de lunes a viernes con una semana de margen, un cliente por día, cambios con 48 h, puesta en marcha con 48 h y sin sábados, y emails al cliente con qué tener preparado.
-- [ ] Pegar en Google el guion **versión 10**. La 9 está puesta y funciona; la 10 solo añade que el email de la App salga en catalán a quien compra desde la web en catalán. Se comprueba con `"v":10` en la dirección de la agenda.
+- [x] Guion de Google **versión 10** puesto y contestando en vivo (31/12): el email al cliente sale en el idioma de la web donde compró, en la App y en El Pase.
 - [ ] Limpiar la prueba (el dueño la da por hecha el 31/12, pero ese mismo día la agenda seguía cerrando del 6 al 8 de enero: mirar si quedan los eventos del 7 y el 8): cancelar la suscripción de «el barrio», borrar los eventos del 7 y el 8 de enero y la cita del 4, y desactivar el código de descuento.
 - [ ] Decirle al abogado que el aviso para cambiar el Día 1 pasa de 7 días a 48 horas.
 - [ ] Verla en un iPhone de verdad.
