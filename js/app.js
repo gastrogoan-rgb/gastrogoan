@@ -7633,13 +7633,10 @@ function renderPlan360Questionnaire(){
     </div>
   `;
 }
-/* ---- Contrato + RGPD: se lee y se firma en el sitio (firma electrónica
-   simple: nombre + DNI + fecha, sobre el texto exacto aceptado). No es una
-   firma digital certificada, pero es una aceptación electrónica válida —
-   suficiente para un contrato de servicios de este importe.
-   Es su propia pantalla (como la carta de bienvenida), no un bloque más
-   suelto dentro de Documentación inicial: un contrato entero de un tirón
-   ahí mezclado con lo demás no queda profesional. */
+/* ---- Condiciones de El Pase: se aceptan al PAGAR en gastrogoan.com (casilla de Stripe), así que aquí no se firma nada aparte
+   (31/12: el acuerdo antiguo decía 28 días y 250 € y no cuadraba con ellas). El texto vive SOLO en la web, para que no haya dos.
+   Quien firmó el acuerdo antiguo lo sigue viendo tal cual lo firmó (c.signedText). ---- */
+const PLAN360_CONDICIONES_URL = {es:'https://gastrogoan.com/condiciones#el-pase', ca:'https://gastrogoan.com/condicions#el-pase', en:'https://gastrogoan.com/terms#el-pase'};
 function renderPlan360Contract(){
   document.getElementById('plan360-content').innerHTML = `
     <button class="btn btn-sm btn-back" onclick="renderPlan360Intake()"><i class="ti ti-arrow-left"></i> <span>${escapeHtml(t('common.back'))}</span></button>
@@ -7649,10 +7646,8 @@ function renderPlan360Contract(){
 }
 function plan360ContractSectionHtml(){
   const c = DB.business.plan360Contract || {};
-  // Firmado, se enseña el texto que se firmó (guardado al firmar), no el
-  // de la versión actual de la app: si el contrato cambia, el firmado no.
-  const texto = (c.signedAt && c.signedText) || plan360FillTemplate(PLAN360_CONTRACT_TEXT, c);
   if(c.signedAt){
+    const texto = c.signedText || '';
     return `<div class="card" style="margin-top:14px">
       <div class="p360-txt p360-txt-box" style="margin-bottom:10px">${plan360TextoHtml(texto)}</div>
       <div class="card" style="background:var(--green-l);border-color:var(--green)">
@@ -7662,32 +7657,9 @@ function plan360ContractSectionHtml(){
       <button class="btn btn-sm" style="margin-top:10px" onclick="plan360PrintContract()"><i class="ti ti-printer"></i> ${escapeHtml(t('plan360.contractPrint'))}</button>
     </div>`;
   }
-  // Sin precio o forma de pago (los pacta el coach, no se tocan desde
-  // aquí) no se puede firmar: si no, se firma un contrato con el precio
-  // en blanco, y eso no vale como acuerdo de servicios.
-  const coachListo = !!plan360CoachDatos();
-  const listoParaFirmar = !!(c.precio && c.formaPago) && coachListo && !plan360SoloLectura();
-  return `<div class="card" style="margin-top:14px">
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-      <div class="field" style="flex:1;min-width:200px"><label>${escapeHtml(t('plan360.contractName'))}</label><input id="p360-c-nombre" value="${escapeHtml(c.clienteNombre || '')}" oninput="plan360ContratoVivo()" onchange="plan360SaveContractFields()"></div>
-      <div class="field" style="flex:1;min-width:140px"><label>${escapeHtml(t('plan360.contractNIF'))}</label><input id="p360-c-nif" value="${escapeHtml(c.clienteNIF || '')}" oninput="plan360ContratoVivo()" onchange="plan360SaveContractFields()"></div>
-    </div>
-    <div class="field"><label>${escapeHtml(t('plan360.contractAddress'))}</label><input id="p360-c-direccion" value="${escapeHtml(c.clienteDireccion || '')}" oninput="plan360ContratoVivo()" onchange="plan360SaveContractFields()"></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-      <div class="field" style="flex:1;min-width:160px"><label>${escapeHtml(t('plan360.contractPrice'))}</label><div style="min-height:46px;display:flex;align-items:center;padding:0 11px;border:1px solid var(--border);background:var(--cream, #F1EFE9);color:var(--muted)">${escapeHtml(c.precio || '—')}</div></div>
-      <div class="field" style="flex:1;min-width:160px"><label>${escapeHtml(t('plan360.contractPayment'))}</label><div style="min-height:46px;display:flex;align-items:center;padding:0 11px;border:1px solid var(--border);background:var(--cream, #F1EFE9);color:var(--muted)">${escapeHtml(c.formaPago || '—')}</div></div>
-    </div>
-    <p class="view-subtitle" style="margin:-4px 0 10px">${escapeHtml(t('plan360.priceLockedHint'))}</p>
-    <div id="p360-contrato-texto" class="p360-txt p360-txt-box" style="margin-bottom:14px">${plan360TextoHtml(texto)}</div>
-    ${!coachListo ? `<div class="card" id="p360-coach-pendiente" style="background:var(--amber-l);border-color:var(--amber);margin-bottom:14px"><i class="ti ti-user-edit"></i> ${escapeHtml(gl({es:'Tu coach completará sus datos antes de la firma. Cuando lo haga, podrás firmar aquí mismo.', ca:'El teu coach completarà les seves dades abans de la signatura. Quan ho faci, podràs signar aquí mateix.', en:'Your coach will complete their details before signing. Once done, you will be able to sign right here.'}))}</div>` : ''}
-    ${!(c.precio && c.formaPago) ? `<div class="card" style="background:var(--amber-l);border-color:var(--amber);margin-bottom:14px"><i class="ti ti-alert-triangle"></i> ${escapeHtml(t('plan360.signBlockedNoPrice'))}</div>` : ''}
-    <div style="font-weight:600;margin-bottom:6px">${escapeHtml(t('plan360.signHere'))}</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-      <div class="field" style="flex:1;min-width:180px"><label>${escapeHtml(t('plan360.signName'))}</label><input id="p360-sign-name" value="${escapeHtml(c.clienteNombre || '')}" oninput="this.dataset.tocado='1'" ${listoParaFirmar ? '' : 'disabled'}></div>
-      <div class="field" style="flex:1;min-width:140px"><label>${escapeHtml(t('plan360.signDNI'))}</label><input id="p360-sign-dni" value="${escapeHtml(c.clienteNIF || '')}" oninput="this.dataset.tocado='1'" ${listoParaFirmar ? '' : 'disabled'}></div>
-    </div>
-    <button class="btn btn-primary" onclick="plan360SignContract()" ${listoParaFirmar ? '' : 'disabled'}>${escapeHtml(t('plan360.signSubmit'))}</button>
-    <p class="view-subtitle" style="margin-top:8px">${escapeHtml(t('plan360.signLegalNote'))}</p>
+  return `<div class="card" id="p360-condiciones" style="margin-top:14px">
+    <p style="margin:0 0 12px">${escapeHtml(gl({es:'Aquí no hay nada que firmar: las condiciones de El Pase se aceptan al pagar. Puedes leerlas cuando quieras.', ca:'Aquí no hi ha res a signar: les condicions d\'El Pase s\'accepten en pagar. Les pots llegir quan vulguis.', en:'There is nothing to sign here: The Pass terms are accepted when you pay. You can read them whenever you like.'}))}</p>
+    <a class="btn btn-primary" href="${gl(PLAN360_CONDICIONES_URL)}" target="_blank" rel="noopener"><i class="ti ti-file-text"></i> ${escapeHtml(gl({es:'Leer las condiciones', ca:'Llegir les condicions', en:'Read the terms'}))}</a>
   </div>`;
 }
 // Ventana aparte con el texto ya rellenado + el bloque de firma, para que
@@ -7696,7 +7668,7 @@ function plan360ContractSectionHtml(){
 function plan360PrintContract(){
   const c = DB.business.plan360Contract || {};
   if(!c.signedAt) return;
-  plan360ImprimirFirmado(t('plan360.contract'), c.signedText || plan360FillTemplate(PLAN360_CONTRACT_TEXT, c), c);
+  plan360ImprimirFirmado(t('plan360.contract'), c.signedText || '', c);
 }
 function plan360ImprimirFirmado(titulo, texto, c){
   const win = window.open('', '_blank', 'width=700,height=800');
@@ -7708,51 +7680,6 @@ function plan360ImprimirFirmado(titulo, texto, c){
     </body></html>`);
   win.document.close();
   ggEsperarYImprimir(win);
-}
-// El texto del contrato se rehace MIENTRAS se escribe (nombre, NIF, domicilio) y la firma ya sale con esos mismos datos:
-// antes había que pulsar «Actualizar datos del contrato» (si no, el texto seguía con «________») y volver a teclear nombre y
-// DNI en «Firma aquí» — lo mismo dos veces. No se guarda en cada tecla (saveDB es caro): eso lo hace el onchange.
-// Los campos de la firma solo se siguen si la persona no los ha tocado a mano (firmar con otro nombre es legítimo).
-function plan360ContratoVivo(){
-  const val = id => ((document.getElementById(id) || {}).value || '').trim();
-  const c = Object.assign({}, DB.business.plan360Contract || {}, {clienteNombre: val('p360-c-nombre'), clienteNIF: val('p360-c-nif'), clienteDireccion: val('p360-c-direccion')});
-  const caja = document.getElementById('p360-contrato-texto');
-  if(caja) caja.innerHTML = plan360TextoHtml(plan360FillTemplate(PLAN360_CONTRACT_TEXT, c));
-  [['p360-sign-name', c.clienteNombre], ['p360-sign-dni', c.clienteNIF]].forEach(([id, v]) => {
-    const el = document.getElementById(id);
-    if(el && !el.dataset.tocado) el.value = v;
-  });
-}
-// El precio y la forma de pago NO se tocan desde aquí: los pacta el coach,
-// no se editan desde la app del negocio (solo se ven, en gris). Se cambian
-// exclusivamente desde admin-panel/plan360.html.
-function plan360SaveContractFields(){
-  if(plan360SoloLecturaAviso()) return;   // servicio terminado: solo se mira
-  const c = DB.business.plan360Contract;
-  c.clienteNombre = (document.getElementById('p360-c-nombre').value || '').trim();
-  c.clienteNIF = (document.getElementById('p360-c-nif').value || '').trim();
-  c.clienteDireccion = (document.getElementById('p360-c-direccion').value || '').trim();
-  saveDB();
-}
-function plan360SignContract(){
-  if(plan360SoloLecturaAviso()) return;   // servicio terminado: solo se mira
-  // Firmar obliga al negocio: solo desde la sesión del propietario, como el contrato de mantenimiento. Un encargado que ha entrado en Gestión con el PIN no puede.
-  if(!plan360EsOwner()){ showToast(gl({es:'Solo el propietario puede firmar el contrato. Entra por «Acceso propietario».', ca:'Només el propietari pot signar el contracte. Entra per «Accés propietari».', en:'Only the owner can sign the contract. Sign in through “Owner access”.'})); return; }
-  const c = DB.business.plan360Contract || {};
-  if(!c.precio || !c.formaPago){ showToast(t('plan360.signBlockedNoPrice')); return; }
-  if(!plan360CoachDatos()){ showToast(gl({es:'Tu coach completará sus datos antes de la firma.', ca:'El teu coach completarà les seves dades abans de la signatura.', en:'Your coach will complete their details before signing.'})); return; }
-  const name = (document.getElementById('p360-sign-name').value || '').trim();
-  const dni = (document.getElementById('p360-sign-dni').value || '').trim();
-  if(!name || !dni){ showToast(t('plan360.signMissing')); return; }
-  plan360SaveContractFields();
-  c.signedName = name;
-  c.signedDNI = dni;
-  c.signedAt = Date.now();
-  c.signedText = plan360FillTemplate(PLAN360_CONTRACT_TEXT, c);
-  saveDB();
-  plan360PingActivity();
-  showToast(t('plan360.saved'));
-  renderPlan360Contract();
 }
 function savePlan360Intake(){
   if(plan360SoloLecturaAviso()) return;   // servicio terminado: solo se mira

@@ -40,13 +40,12 @@ const page = await abrir(1280);
 
 // ── P1-2 duración
 const dur = await page.evaluate(() => ({
-  carta: PLAN360_WELCOME_TEXT, contrato: PLAN360_CONTRACT_TEXT,
+  cartas: [PLAN360_WELCOME_TEXT, PLAN360_WELCOME_TEXT_CA, PLAN360_WELCOME_TEXT_EN],
   tit: I18N.es['plan360.programTitle'],
 }));
-await caso('P1-2 La duración es «4 semanas (28 días)» en carta, contrato y cabecera; ningún «26 días»', async () => {
-  assert.ok(/28 días/.test(dur.carta) && !/26 días/.test(dur.carta));
-  assert.ok(/28 días/.test(dur.contrato) && !/26 días/.test(dur.contrato));
-  assert.ok(/28/.test(dur.tit));
+await caso('P1-2 La carta habla de 30 días en los tres idiomas y no pide pagar ni firmar (ya se hizo al reservar)', async () => {
+  dur.cartas.forEach(c => assert.ok(/día 30|dia 30|day 30/.test(c) && !/28|26 días|\bfirmar|\bsignar|\bsign the|Realizar el pago|Fer el pagament|Make the payment/i.test(c), c.slice(0, 40)));
+  assert.ok(!/28/.test(dur.tit));
 });
 
 // ── P1-12 idiomas
@@ -67,30 +66,19 @@ await caso('P1-12 La carta de bienvenida y los títulos de día salen en catalá
   assert.equal(idi.en.propio, 'Semana de la cocina');
 });
 
-// ── P1-3 contrato en vivo
-await page.evaluate(() => { DB.business.plan360Contract = Object.assign({}, DB.business.plan360Contract, {precio:'950 € + IVA', formaPago:'Transferencia'}); delete DB.business.plan360Contract.signedAt; renderPlan360Contract(); });
-await page.type('#p360-c-nombre', 'Casa Paco SL');
-await page.type('#p360-c-nif', 'B12345678');
-await page.type('#p360-c-direccion', 'Calle Mayor 1');
-const con = await page.evaluate(() => ({
-  texto: document.getElementById('p360-contrato-texto').innerText,
-  firmaN: document.getElementById('p360-sign-name').value, firmaD: document.getElementById('p360-sign-dni').value,
-  boton: [...document.querySelectorAll('#plan360-content button')].some(b => /Actualizar datos del contrato/.test(b.textContent)),
-}));
-await caso('P1-3 Escribir nombre/NIF/dirección rehace el texto del contrato sin pulsar nada y sin «Actualizar datos»', async () => {
-  assert.ok(/Casa Paco SL/.test(con.texto) && /B12345678/.test(con.texto) && /Calle Mayor 1/.test(con.texto));
-  assert.ok(!/________/.test(con.texto.replace(/\s+/g, ' ').split('3. Tarifas')[0]));
-  assert.equal(con.boton, false);
-});
-await caso('P1-3b Solo firma el contrato el propietario: con la sesión de un empleado (aunque sepa el PIN de Gestión) no se firma', async () => {
+// ── P1-3 condiciones de El Pase: se aceptan al pagar, aquí no se firma
+await caso('P1-3 Sin firmar nada: la pantalla enlaza las condiciones de la web en el idioma del aparato', async () => {
   const r = await page.evaluate(() => {
-    const antes = localStorage.getItem('gastrogoan_access_session');
-    localStorage.setItem('gastrogoan_access_session', JSON.stringify({type: 'employee', employeeId: 77, ts: Date.now()}));
-    const dueno = plan360EsOwner(); plan360SignContract(); const firmado = (DB.business.plan360Contract || {}).signedAt || null;
-    localStorage.setItem('gastrogoan_access_session', antes);
-    return {dueno, firmado, vuelve: plan360EsOwner()};
+    delete DB.business.plan360Contract.signedAt; const antes = localStorage.getItem(LANG_LS), o = {};
+    for(const l of ['es', 'ca', 'en']){ localStorage.setItem(LANG_LS, l); renderPlan360Contract(); const c = document.getElementById('plan360-content'); o[l] = {url: c.querySelector('a').href, campos: c.querySelectorAll('input,textarea').length, botones: c.querySelectorAll('button').length}; }
+    if(antes === null) localStorage.removeItem(LANG_LS); else localStorage.setItem(LANG_LS, antes); renderPlan360Contract(); return o;
   });
-  assert.deepEqual(r, {dueno: false, firmado: null, vuelve: true});
+  assert.deepEqual([r.es.url, r.ca.url, r.en.url], ['https://gastrogoan.com/condiciones#el-pase', 'https://gastrogoan.com/condicions#el-pase', 'https://gastrogoan.com/terms#el-pase']);
+  for(const l of ['es', 'ca', 'en']){ assert.equal(r[l].campos, 0); assert.equal(r[l].botones, 1, 'solo «Volver»'); }
+});
+await caso('P1-3b Quien firmó el acuerdo antiguo lo sigue viendo con su texto exacto', async () => {
+  const t = await page.evaluate(() => { const b = DB.business, a = b.plan360Contract; b.plan360Contract = Object.assign({}, a, {signedAt: 1700000000000, signedName: 'Casa Paco SL', signedDNI: 'B12345678', signedText: 'TEXTO FIRMADO ORIGINAL'}); renderPlan360Contract(); const x = document.getElementById('plan360-content').innerText; b.plan360Contract = a; renderPlan360Contract(); return x; });
+  assert.ok(/TEXTO FIRMADO ORIGINAL/.test(t) && /Casa Paco SL/.test(t) && /imprimir/i.test(t));
 });
 await caso('P1-3d Cuestionario: salir con «Atrás» sin pulsar «Guardar» no pierde lo escrito', async () => {
   const r = await page.evaluate(() => { const c = DB.business.plan360Contract; plan360Donde = null; renderPlan360Questionnaire(); return {hay: !!document.getElementById('p360-intake-0-1'), c: !!c}; });
@@ -117,13 +105,6 @@ await caso('P1-3c El ticket medio de una semana cuenta los pedidos de una plataf
   const v = Object.values(JSON.parse(r.k)).map(x => x && typeof x === 'object' ? x.valor ?? x.v : x).concat(Object.values(JSON.parse(r.k)));
   assert.ok(v.some(x => typeof x === 'number' && Math.abs(x - r.esperado) < 0.02), r.k + ' esperado ' + r.esperado);
 });
-await caso('P1-3 La firma sale ya con nombre y NIF; una sola vez en todo el flujo', async () => {
-  assert.equal(con.firmaN, 'Casa Paco SL'); assert.equal(con.firmaD, 'B12345678');
-  await page.evaluate(() => { document.getElementById('p360-c-nombre').dispatchEvent(new Event('change')); plan360SignContract(); });
-  const c = await page.evaluate(() => DB.business.plan360Contract);
-  assert.ok(c.signedAt && c.signedName === 'Casa Paco SL' && /Casa Paco SL/.test(c.signedText));
-});
-
 // ── P1-4 prueba en tareas (+ P1-6 tarea plegable)
 await page.evaluate(() => navigate('plan360'));
 const png = await page.evaluate(() => new Promise(res => { const c = document.createElement('canvas'); c.width = 3000; c.height = 2000; const x = c.getContext('2d'); x.fillStyle = '#c33'; x.fillRect(0,0,3000,2000); x.fillStyle = '#39c'; for(let i=0;i<400;i++) x.fillRect(Math.random()*3000, Math.random()*2000, 90, 90); c.toBlob(b => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(b); }, 'image/png'); }));
@@ -164,16 +145,16 @@ await page.evaluate(() => {
   localStorage.removeItem('gastrogoan_avisos_vistos');
 });
 const av = await page.evaluate(() => avisosDeLaApp().filter(i => /plan360/.test(i.id || '')).map(i => ({id:i.id, count:i.count, label:i.label, campana:i.campana, soloDueno:i.soloDueno, oc:!!i.ocultable})));
-await caso('P1-5 Sin firmar y con el cuestionario a medias salen los avisos, en campana y solo para el propietario', async () => {
-  const c = av.find(x => x.id === 'plan360Contrato'), q = av.find(x => x.id === 'plan360Cuestionario');
-  assert.ok(c && c.campana && c.soloDueno); assert.ok(q && q.count === 2 && /1\/3/.test(q.label));
+await caso('P1-5 Con el cuestionario a medias sale el aviso, en campana y solo para el propietario; y nadie pide firmar', async () => {
+  const q = av.find(x => x.id === 'plan360Cuestionario');
+  assert.ok(!av.some(x => x.id === 'plan360Contrato')); assert.ok(q && q.campana && q.soloDueno && q.count === 2 && /1\/3/.test(q.label));
 });
 await caso('P1-5 «Tu coach te ha enviado el acta» sale con Visto y se apaga al marcarlo', async () => {
   const e = av.find(x => /^plan360Envio-acta/.test(x.id)); assert.ok(e && e.oc);
   await page.evaluate(id => plan360AvisoEnvioVisto(id), e.id);
   assert.equal(await page.evaluate(() => avisosDeLaApp().filter(i => /^plan360Envio-acta/.test(i.id || '')).length), 0);
 });
-await caso('P1-5 Firmado y cuestionario completo, los avisos desaparecen; un empleado no los ve', async () => {
+await caso('P1-5 Con el cuestionario completo el aviso desaparece; un empleado no los ve', async () => {
   await page.evaluate(() => { const b = DB.business; b.plan360Contract.signedAt = Date.now(); b.plan360Intake.sections[0].questions.forEach(q => q.a = 'ok'); });
   assert.equal(await page.evaluate(() => avisosDeLaApp().filter(i => /^plan360(Contrato|Cuestionario)/.test(i.id || '')).length), 0);
   await page.evaluate(() => { DB.business.plan360Contract.signedAt = 0; localStorage.setItem('gastrogoan_access_session', JSON.stringify({type:'employee', employeeId:'x', area:'sala', ts:Date.now()})); });

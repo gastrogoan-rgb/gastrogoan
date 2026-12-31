@@ -5544,7 +5544,7 @@ FASES DEL PROCESO
 
 — Día 1: diagnóstico completo (cliente misterioso, inspección física y reunión presencial).
 — Día 2: presentación y entrega del plan de acción.
-— 4 semanas de programa en total (28 días, con los dos días presenciales dentro): ejecución guiada de las iniciativas acordadas.
+— Hasta el día 30: ejecución guiada de las iniciativas acordadas, con sesiones en su local y online, y reunión de cierre.
 — Seguimiento y ajustes (opcional): revisión de métricas y optimizaciones continuas.
 
 RESPONSABILIDADES COMPARTIDAS
@@ -5564,9 +5564,7 @@ Usted como cliente se compromete a:
 PRÓXIMOS PASOS
 
 — Confirmar la recepción de este documento y completar el cuestionario inicial.
-— Realizar el pago correspondiente por los servicios GastroGoan.
-— Leer y firmar el Acuerdo de Servicios y el RGPD, aquí mismo.
-— Agendar la reunión presencial de arranque.
+— Estar en su local el Día 1, en el servicio que eligió al reservar.
 
 Quedo a su disposición para cualquier duda o comentario.
 
@@ -5574,8 +5572,8 @@ Un cordial saludo,
 Marcos González Anguiano — GastroGoan`;
 // La carta en catalán y en inglés (auditoría QA del 25/11): un cliente con la app en otro idioma recibía la
 // bienvenida entera en castellano. Mismo contenido, mismo orden de apartados (las líneas en MAYÚSCULAS son títulos).
-// ⚠️ El CONTRATO no se traduce aquí a propósito: es un texto legal firmado en castellano y una traducción sin
-// revisar por un abogado podría contradecirlo; el contrato sigue en castellano en los tres idiomas.
+// ⚠️ El acuerdo de MANTENIMIENTO no se traduce a propósito: es un texto legal firmado en castellano y una traducción sin
+// revisar por un abogado podría contradecirlo. Las condiciones de El Pase viven en la web, en los tres idiomas.
 const PLAN360_WELCOME_TEXT_CA =
 `Estimat/da {{cliente}}:
 
@@ -5593,7 +5591,7 @@ FASES DEL PROCÉS
 
 — Dia 1: diagnòstic complet (client misteriós, inspecció física i reunió presencial).
 — Dia 2: presentació i lliurament del pla d'acció.
-— 4 setmanes de programa en total (28 dies, amb els dos dies presencials a dins): execució guiada de les iniciatives acordades.
+— Fins al dia 30: execució guiada de les iniciatives acordades, amb sessions al vostre local i en línia, i reunió de tancament.
 — Seguiment i ajustos (opcional): revisió de mètriques i optimitzacions contínues.
 
 RESPONSABILITATS COMPARTIDES
@@ -5613,9 +5611,7 @@ Vós, com a client, us comprometeu a:
 PROPERS PASSOS
 
 — Confirmar la recepció d'aquest document i completar el qüestionari inicial.
-— Fer el pagament corresponent pels serveis GastroGoan.
-— Llegir i signar l'Acord de Serveis i el RGPD, aquí mateix.
-— Agendar la reunió presencial d'arrencada.
+— Ser al vostre local el Dia 1, en el servei que vau triar en reservar.
 
 Quedo a la vostra disposició per a qualsevol dubte o comentari.
 
@@ -5638,7 +5634,7 @@ STAGES OF THE PROCESS
 
 — Day 1: full diagnosis (mystery guest, on-site inspection and in-person meeting).
 — Day 2: presentation and delivery of the action plan.
-— 4 weeks of programme in total (28 days, including the two on-site days): guided execution of the agreed initiatives.
+— Up to day 30: guided execution of the agreed initiatives, with sessions at your venue and online, and a closing meeting.
 — Follow-up and adjustments (optional): metrics review and ongoing optimisation.
 
 SHARED RESPONSIBILITIES
@@ -5658,84 +5654,17 @@ You, as the client, commit to:
 NEXT STEPS
 
 — Confirm you have received this document and complete the initial questionnaire.
-— Make the payment for the GastroGoan services.
-— Read and sign the Service Agreement and the GDPR agreement, right here.
-— Schedule the on-site kick-off meeting.
+— Be at your venue on Day 1, during the service you chose when booking.
 
 I remain at your disposal for any question or comment.
 
 Kind regards,
 Marcos González Anguiano — GastroGoan`;
 function plan360WelcomeTexto(){ return gl({es: PLAN360_WELCOME_TEXT, ca: PLAN360_WELCOME_TEXT_CA, en: PLAN360_WELCOME_TEXT_EN}); }
-// Contrato real (2. CONTRATO_RGPD.docx). {{cliente}}, {{nif}}, {{direccion}},
-// {{precio}} y {{formaPago}} se sustituyen por lo que se rellene antes de firmar.
-const PLAN360_CONTRACT_TEXT =
-`ACUERDO DE PRESTACIÓN DE SERVICIOS
-
-Partes: de una parte, {{coachNombre}} (GastroGoan), con DNI {{coachDni}} y domicilio en {{coachDomicilio}}. De otra parte, {{cliente}}, con NIF {{nif}} y domicilio en {{direccion}}.
-
-1. Objeto y alcance
-GastroGoan se compromete a prestar servicios de asesoría gastronómica integral 360°, consistentes en diagnóstico y análisis operativo, financiero y de marketing; diseño e implementación de estrategias a medida; formación de equipo y optimización de procesos; y seguimiento y reporting de resultados con indicadores clave.
-
-2. Duración
-Duración inicial: 4 semanas (28 días), desde la firma hasta la entrega del informe final y seguimiento.
-
-3. Tarifas y forma de pago
-Precio total del servicio: {{precio}}.
-Modalidad de pago: {{formaPago}}.
-Pago mediante el enlace de pago seguro de Stripe que GastroGoan facilita al cliente — Concepto: Programa 360 GastroGoan.
-
-4. Responsabilidades
-GastroGoan se compromete a aportar su experiencia y herramientas especializadas, mantener comunicación fluida y reportes periódicos, adaptar las estrategias según necesidades y mantener confidencial la información del cliente (cláusula 7).
-El cliente se compromete a proporcionar información precisa y oportuna, aplicar las medidas correctivas indicadas en el dosier, participar activamente en reuniones y validaciones, y compartir feedback para mejorar continuamente.
-
-5. Garantías y limitación de responsabilidad
-GastroGoan garantiza la prestación profesional de sus servicios, pero no responde de resultados concretos distintos a los objetivos mutuamente acordados. La responsabilidad total no excederá el importe efectivamente abonado.
-Garantía de continuidad: GastroGoan seguirá trabajando en los objetivos pendientes hasta treinta (30) días más, sin coste adicional, cuando se cumplan a la vez estas cinco condiciones: (1) que en la reunión de cierre quede sin cumplir al menos uno de los objetivos acordados por escrito en el plan de acción, según la medida del primer día y la del último; (2) que el cliente y su equipo hayan realizado las tareas del plan que les correspondían en su fecha, o en la nueva fecha acordada por escrito, y mantenido al día los datos del negocio en la app; (3) que el cliente haya facilitado el acceso necesario al local, al equipo y a la información, y se hayan celebrado las sesiones acordadas; (4) que esté al corriente de pago; y (5) que no esté conforme y lo comunique por escrito en los siete (7) días siguientes a la reunión de cierre, indicando qué objetivo falta. Si falta alguna de ellas, la garantía no se aplica.
-El plazo de treinta (30) días cuenta desde la entrega del plan para los objetivos pendientes, y la garantía se utiliza una sola vez. Termina antes si se cumplen esos objetivos, si el cliente deja de cumplir lo anterior o por acuerdo de las partes. No cubre las medidas que el cliente decidiera no aplicar, las causas ajenas a ambas partes (obras, licencias, averías, bajas de personal o cierres obligados), el cierre, traspaso o cambio de concepto del negocio, ni objetivos que no figuraran en el plan. No asegura una cifra de ventas o de beneficio ni da derecho a la devolución del importe abonado.
-
-6. Propiedad intelectual
-Todos los entregables, metodologías, plantillas y materiales desarrollados permanecen como propiedad de GastroGoan. El cliente recibe una copia exclusiva para uso interno y no comercial.
-
-7. Confidencialidad
-Las partes se someten a lo establecido en el contrato de confidencialidad (RGPD) que forma parte integrante de este acuerdo, más abajo.
-
-8. Terminación anticipada
-El cliente podrá rescindir este contrato durante las 4 semanas (28 días) que dura el programa, mediante notificación por escrito. En caso de rescisión voluntaria, deberá abonar a GastroGoan el importe restante del precio pactado, exigible en el plazo de treinta días desde la notificación.
-
-9. Resolución de conflictos
-En caso de discrepancias, las partes intentarán solucionarlas amistosamente; si no fuera posible, se someterán a mediación previa y, en última instancia, a los Juzgados y Tribunales de Barcelona.
-
-10. Legislación aplicable
-Ley española.
-
-11. Servicio de mantenimiento (opcional)
-Al terminar el programa, el cliente podrá contratar el seguimiento mensual de GastroGoan por {{precioMantenimiento}}. Ese servicio se rige por su propio «Acuerdo de servicio de mantenimiento», que el cliente lee y firma en el momento de activarlo: qué incluye, su duración, el pago y la baja se recogen en ese acuerdo. Hasta que se firme, este acuerdo no obliga a contratarlo. El acuerdo de confidencialidad (RGPD) se aplica también a ese servicio.
-
-CONTRATO DE CONFIDENCIALIDAD (RGPD)
-
-1. Definición de información confidencial
-Se considera "información confidencial" todo dato, documento, proceso, know-how, modelo de negocio, informe, presupuesto, plan estratégico, recetas, proveedores, bases de datos, software y cualquier material entregado por la parte reveladora durante la relación.
-
-2. Obligaciones del receptor
-Mantener en estricta reserva la información confidencial; no utilizarla para fines distintos a los acordados; no reproducirla, difundirla ni cederla a terceros sin autorización escrita; adoptar medidas de seguridad equivalentes a las propias. El receptor responde por los incumplimientos de sus empleados, subcontratistas y filiales.
-
-3. Protección de datos
-Si la información confidencial contiene datos personales, las partes cumplirán con la normativa aplicable en materia de protección de datos.
-
-4. Excepciones
-No se considera confidencial la información que sea de dominio público sin culpa del receptor, que el receptor ya poseyera antes de la revelación, que se obtenga legítimamente de un tercero sin obligación de confidencialidad, o que deba revelarse por mandato legal o judicial (notificándolo antes a la parte reveladora).
-
-5. Plazo de vigencia
-Las obligaciones de confidencialidad permanecen vigentes durante la relación contractual y un (1) año posterior a su finalización.
-
-6. Penalizaciones
-El incumplimiento da derecho a la parte reveladora a reclamar daños y perjuicios, con una penalización mínima de 250 € por cada infracción comprobada.
-
-7. Legislación y jurisdicción
-Ley española. Juzgados y Tribunales de Barcelona.`;
-/* PLAN360_MANT_CONTRACT_TEXT: contrato propio del servicio de MANTENIMIENTO (75 € + IVA al mes), aparte del acuerdo del Plan 360.
-   BORRADOR PENDIENTE DE REVISIÓN POR UN ABOGADO (como el del 360). Mismos marcadores que PLAN360_CONTRACT_TEXT; se rellena con
+/* El acuerdo del Plan 360 que se firmaba aquí se quitó el 31/12: las condiciones de El Pase se aceptan al pagar y viven SOLO en
+   gastrogoan.com/condiciones#el-pase. Los que ya se firmaron se siguen viendo con su texto exacto (c.signedText). */
+/* PLAN360_MANT_CONTRACT_TEXT: contrato propio del servicio de MANTENIMIENTO (75 € + IVA al mes), aparte de El Pase.
+   BORRADOR PENDIENTE DE REVISIÓN POR UN ABOGADO. Sus marcadores se rellenan con
    plan360FillTemplate y se firma al ACEPTAR el mantenimiento (DB.business.plan360ContratoMant = {signedAt, signedText, …}).
    Una COPIA idéntica vive en admin-panel/plan360.html (test/plan360-contrato-mant.mjs lo exige). Sin datos personales reales:
    los del coach salen de «Mis datos». */
@@ -5782,7 +5711,7 @@ GastroGoan garantiza la prestación profesional del servicio, pero no garantiza 
 Los entregables, metodologías, plantillas y materiales desarrollados permanecen como propiedad de GastroGoan. El cliente recibe una copia exclusiva para uso interno y no comercial.
 
 11. Confidencialidad y protección de datos
-Se aplica a este servicio el contrato de confidencialidad (RGPD) firmado junto con el Acuerdo de prestación de servicios del Plan 360°, que sigue vigente mientras dure la relación.
+Se aplica a este servicio la confidencialidad acordada al contratar El Pase (en sus condiciones o, si se firmó, en el contrato de confidencialidad y RGPD), que sigue vigente mientras dure la relación.
 
 12. Resolución de conflictos
 Las partes intentarán solucionar amistosamente cualquier discrepancia; si no fuera posible, se someterán a mediación previa y, en última instancia, a los Juzgados y Tribunales de Barcelona.
@@ -6016,7 +5945,7 @@ function ensurePlan360Program(){
   // atrasados y un «Día 1» y un «antes» de un mes que aún no había empezado. Sin fecha: «tu coach está fijando…».
   if(!DB.business.plan360Contract){
     DB.business.plan360Contract = {
-      clienteNombre: '', clienteNIF: '', clienteDireccion: '', precio: '950 € + IVA', formaPago: 'Un pago al firmar, o dos de 475 € + IVA (al firmar y el día 15)',
+      clienteNombre: '', clienteNIF: '', clienteDireccion: '', precio: '950 € + IVA', formaPago: 'Un solo pago, con tarjeta, al reservar',
       signedName: '', signedDNI: '', signedAt: null,
     };
   }

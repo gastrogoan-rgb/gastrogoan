@@ -17,7 +17,7 @@ caso('El CSV lleva cabecera, BOM, separador «;» y una fila por cobro (360 y ma
   assert.ok(csv.startsWith('﻿"concepto"')); const filas = csv.split('\r\n'); assert.equal(filas.length, 4);
 });
 caso('475 € + IVA da 99,75 € de IVA y 574,75 € de total; el mantenimiento 75 € → 15,75 € y 90,75 €', () => {
-  assert.ok(csv.includes('"Plan 360 - Al firmar";"";"2026-11-03";"475.00";"99.75";"574.75"'), csv);
+  assert.ok(csv.includes('"Plan 360 - Pago de El Pase";"";"2026-11-03";"475.00";"99.75";"574.75"'), csv);
   assert.ok(csv.includes('"Mantenimiento";"2026-12";"2026-11-18";"75.00";"15.75";"90.75"'), csv);
 });
 caso('Sin cobros solo sale la cabecera (nada inventado)', () => {
