@@ -82,7 +82,7 @@ function doGet(e) {
     if (!r) {
       const hoy = diaDe(new Date()), A = leerAgenda_(hoy), no = {};
       for (let i = 0; i <= HASTA; i++) { const d = suma(hoy, i), k = noPuedo_(A, d); if (k) no[d] = k; }
-      r = JSON.stringify({ok: 1, v: 9, no}); ca.put('agenda', r, 120);
+      r = JSON.stringify({ok: 1, v: 10, no}); ca.put('agenda', r, 120);
     }
   } catch (e) { console.error(e); r = '{"ok":0}'; }
   return sale_(r);
@@ -236,7 +236,7 @@ function confirma_(dia, cena, l) {
 function appVendida_(s, P) {
   const d = datos_(s), pe = JSON.parse(P.getProperty('SIN_HORA') || '{}'); let q = null; try { q = cita_(s.id); } catch (e) {}
   correo_('App vendida: ' + d.neg, d.txt + '\n\n' + (q ? 'Ya ha elegido hora: ' + q.i + '. Está en tu calendario.' : 'Todavía no ha elegido la hora de su puesta en marcha. Puede hacerlo aquí:\n' + WEB + '/gracias?s=' + s.id) + '\n\nLo que te toca: crear su cuenta y su código en el panel antes de la reunión.');
-  if (!q) appCliente_(lim_((s.customer_details || {}).email), (/^(es|ca|en)/.exec(s.locale || '') || ['es'])[0], s.id, null);
+  if (!q) appCliente_(lim_((s.customer_details || {}).email), (/(?:^|_)(es|ca|en)\b/.exec((s.client_reference_id || '') + ' ') || [0, s.locale === 'en' ? 'en' : 'es'])[1], s.id, null);
   if (!q) { pe[s.id] = Math.floor(Date.now() / 1000); P.setProperty('SIN_HORA', JSON.stringify(pe)); }
 }
 function sinHora_(P) {

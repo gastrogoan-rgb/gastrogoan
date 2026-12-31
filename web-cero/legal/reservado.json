@@ -26,7 +26,7 @@
    "Tienes que estar.",
    "Necesito que ese día estés en tu local <b>{d} y al terminar</b>. Si no estás y no me has avisado al menos 48 horas antes, <b>El Pase se anula y pierdes el importe íntegro.</b>"
   ],
-  "n": "No tienes que escribirme: tu reserva me llega sola, y a ti te llega la confirmación por email.",
+  "n": "No tienes que escribirme: tu reserva me llega sola, y a ti te llega la confirmación por email, con lo que tienes que tener preparado.",
   "s": [
    [
     "Qué pasa ahora",
@@ -74,7 +74,7 @@
    "Hi has de ser.",
    "Necessito que aquell dia siguis al teu local <b>{d} i en acabar</b>. Si no hi ets i no m’has avisat com a mínim 48 hores abans, <b>El Pase s’anul·la i perds l’import íntegre.</b>"
   ],
-  "n": "No cal que m’escriguis: la teva reserva m’arriba sola, i a tu t’arriba la confirmació per correu.",
+  "n": "No cal que m’escriguis: la teva reserva m’arriba sola, i a tu t’arriba la confirmació per correu, amb el que has de tenir a punt.",
   "s": [
    [
     "Què passa ara",
@@ -122,7 +122,7 @@
    "You have to be there.",
    "I need you at your place that day <b>{d} and afterwards</b>. If you’re not there and you haven’t told me at least 48 hours before, <b>The Pass is cancelled and you lose the full amount.</b>"
   ],
-  "n": "There’s no need to write to me: your booking reaches me on its own, and you get the confirmation by email.",
+  "n": "There’s no need to write to me: your booking reaches me on its own, and you get the confirmation by email, with what to have ready.",
   "s": [
    [
     "What happens now",

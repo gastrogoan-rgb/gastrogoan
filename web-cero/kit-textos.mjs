@@ -5,7 +5,7 @@
    ⚠️ Lo de cada área (A) tiene que ser verdad en la app: si cambia una función, cambia aquí. Lo que lleva IA usa la clave gratuita de cada negocio. */
 const N='\u00a0',COMPRA='https://buy.stripe.com/bJebJ0cKCfN19Bsc19dwc03';/* el enlace vigente: 300 € + IVA el primer año, 240 € + IVA después */
 export const KIT={
-es:{l:'es',compra:COMPRA,
+es:{l:'es',compra:COMPRA+'?client_reference_id=app_es&locale=es',/* el idioma viaja con el pago: así el email al cliente sale en el suyo (Stripe no tiene catalán: su página, en castellano) */
  a:['Todo tu negocio gastronómico','en una sola app'],a2:['Todo tu negocio','gastronómico','en una sola app'],g:['GastroGoan ','App'],as:`Organiza, gestiona y controla *el${N}100${N}%${N}de${N}tu${N}negocio.*`,
  b:`Hoy tu negocio *está${N}repartido | en${N}mil${N}sitios.*`,
  /* los trozos: [sitio, lo que pone, y lo que contesta cuando se le pregunta] */
@@ -29,7 +29,7 @@ es:{l:'es',compra:COMPRA,
    ['¿Y si no quiero seguir?','El pago es anual y se renueva solo. Me avisas antes de esa fecha y no se cobra más. El año ya pagado no se devuelve, y tus datos siguen siendo tuyos.'],
    ['¿En qué idiomas está?','En castellano, catalán e inglés. Cada persona de tu equipo usa el suyo, y tu web de reservas también los tiene.']]},
  P2:{n:'300 €',i:'+ IVA el primer año, *instalación incluida.*',s:'Después, 240 € + IVA al año.',d:`Menos de 1${N}€ al${N}día, ¦ *IVA${N}incluido.*`,f:['Sin comisión por reserva ni por pedido','Sin límite de aparatos ni de empleados','Funciona aunque se caiga internet'],b:'Quiero la app',c:'Antes, tengo dudas',w:'Hola Marcos, tengo dudas sobre GastroGoan App.',t:'Probarla ahora',x:'Cerrar',ca:'Abriendo la app…',ej:'Es la app de verdad, con un restaurante de ejemplo.',at:{mesa:'Toma nota',cocina:'En cocina',gana:'Lo que ganas',plato:'Un plato'}}},
-ca:{l:'ca',compra:COMPRA,
+ca:{l:'ca',compra:COMPRA+'?client_reference_id=app_ca&locale=es',
  a:['Tot el teu negoci gastronòmic','en una sola app'],a2:['Tot el teu negoci','gastronòmic','en una sola app'],g:['GastroGoan ','App'],as:`Organitza, gestiona i controla *el${N}100${N}%${N}del${N}teu${N}negoci.*`,
  b:`Avui el teu negoci *està${N}repartit | en${N}mil${N}llocs.*`,
  P:{wa:['WhatsApp','Cap, demà no puc venir.','Tens 214 missatges sense llegir.'],xl:['Excel','costos_v7_BO.xlsx','Vaig pel març.'],li:['La llibreta','Pa ×40. Trucar al del gel.','Em falta un full.'],tp:['La caixa','Total del dia: 1.284,60 €','Vas vendre. Guanyar, ni idea.'],ge:['La gestoria','Em falten factures d’octubre.','A l’abril t’ho dic.'],me:['La teva memòria','Vaig demanar el peix?','Demà m’ho miro.'],
@@ -51,7 +51,7 @@ ca:{l:'ca',compra:COMPRA,
    ['I si no vull continuar?','El pagament és anual i es renova sol. M’avises abans d’aquesta data i no es cobra més. L’any ja pagat no es torna, i les teves dades continuen sent teves.'],
    ['En quins idiomes està?','En castellà, català i anglès. Cada persona del teu equip fa servir el seu, i el teu web de reserves també els té.']]},
  P2:{n:'300 €',i:'+ IVA el primer any, *instal·lació inclosa.*',s:'Després, 240 € + IVA l’any.',d:`Menys d’1${N}€ al${N}dia, ¦ *IVA${N}inclòs.*`,f:['Sense comissió per reserva ni per comanda','Sense límit d’aparells ni d’empleats','Funciona encara que caigui internet'],b:'Vull l’app',c:'Abans, tinc dubtes',w:'Hola Marcos, tinc dubtes sobre GastroGoan App.',t:'Provar-la ara',x:'Tancar',ca:'Obrint l’app…',ej:'És l’app de debò, amb un restaurant d’exemple.',at:{mesa:'Pren nota',cocina:'A cuina',gana:'El que guanyes',plato:'Un plat'}}},
-en:{l:'en',compra:COMPRA,
+en:{l:'en',compra:COMPRA+'?client_reference_id=app_en&locale=en',
  a:['Your whole food business','in one single app'],a2:['Your whole','food business','in one single app'],g:['GastroGoan ','App'],as:`Organise, manage and control *100${N}%${N}of${N}your${N}business.*`,
  b:`Right now your business *is${N}spread${N}over | a${N}thousand${N}places.*`,
  P:{wa:['WhatsApp','Boss, I can’t come in tomorrow.','You have 214 unread messages.'],xl:['Excel','costs_v7_FINAL.xlsx','I’m still on March.'],li:['The notebook','Bread ×40. Call the ice guy.','I’m missing a page.'],tp:['The till','Total for the day: €1,284.60','You sold. Made? No idea.'],ge:['The accountant','I’m missing the October invoices.','I’ll tell you in April.'],me:['Your memory','Did I order the fish?','I’ll look tomorrow.'],
