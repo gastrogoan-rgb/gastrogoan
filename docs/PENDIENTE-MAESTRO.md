@@ -21,13 +21,12 @@ App publicada con sello **26/12/2026 01:41**. Auditoría terminada: no queda nin
 
 **Juntos:** alta completa de un cliente de prueba · borrar la basura de la plataforma (unas 43.600 fichas públicas el 10/12) con la copia de la noche hecha.
 
-**Web nueva PUBLICADA en gastrogoan.com el 30/12/2026**, con el pago de El Pase encendido (visto bueno del abogado, según el dueño). El guion de la agenda ya está en la versión 3.
+**Web nueva PUBLICADA en gastrogoan.com el 30/12/2026**, con el pago de El Pase encendido (visto bueno del abogado, según el dueño). 
 
-- [ ] ⚠️ **LO PRIMERO (el dueño lo dejó para el 31/12, «muy importante»): compra de prueba de El Pase y de la App, antes de anunciar la web.**
-  1. Stripe: cupón del 100 %, duración «una vez», con código promocional difícil y límite de 2 usos. Permitir códigos promocionales en los dos Payment Links (el 30/12 ninguno enseñaba el campo).
-  2. El Pase (Asesoría → elegir día): con dirección de Cataluña, 1.149,50 € antes del código y que pida el NIF; 0 € después. Acaba en `/reservado`; en unos 5 minutos, Día 1 y Día 2 en el calendario, un email al dueño y otro al cliente.
-  3. App: 363 € antes del código, 0 € después. Acaba en `/gracias`, se elige hora y llega la invitación con videollamada.
-  4. Limpiar: cancelar la suscripción de prueba (si no, cobra 240 € + IVA al año), borrar los eventos del calendario y desactivar el código.
+- [x] **Compra de prueba de El Pase y de la App, HECHA el 31/12**: pago, 1.149,50 € y NIF, calendario, avisos y Meet, bien. De ahí salió: reservar siempre lleva a Stripe, El Pase de lunes a viernes con una semana de margen, un cliente por día, cambios con 48 h, puesta en marcha con 48 h y sin sábados, y emails al cliente con qué tener preparado.
+- [ ] Pegar en Google el guion **versión 9** (sin sábados). Se comprueba con `"v":9` en la dirección de la agenda.
+- [ ] Limpiar la prueba: cancelar la suscripción de «el barrio», borrar los eventos del 7 y el 8 de enero y la cita del 4, y desactivar el código de descuento.
+- [ ] Decirle al abogado que el aviso para cambiar el Día 1 pasa de 7 días a 48 horas.
 - [ ] Verla en un iPhone de verdad.
 - [ ] Stripe: desactivar el enlace antiguo de 240 €.
 

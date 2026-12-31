@@ -25,7 +25,7 @@ const FRANJA = {c: [12 * 60 + 30, 16 * 60 + 30], n: [19 * 60 + 30, 23 * 60 + 30]
 const DIA2 = [9 * 60 + 30, 18 * 60 + 30];                                          // el Día 2 está allí todo el día
 const PRECIO = 95000; // 950,00 € sin IVA, en céntimos
 /* las horas a las que puede EMPEZAR la puesta en marcha de la App (dura una): domingo, lunes … sábado */
-const LV = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18], HORAS = [[], LV, LV, LV, LV, LV, [9, 10, 11, 12]];
+const LV = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18], HORAS = [[], LV, LV, LV, LV, LV, []];
 const AVISO = 48, DIAS_APP = 30; // con cuántas horas de antelación, y cuántos días se enseñan
 const FIESTAS = ' 01-01 01-06 05-01 06-24 08-15 09-11 10-12 11-01 12-06 12-08 12-25 12-26 ';
 
@@ -82,7 +82,7 @@ function doGet(e) {
     if (!r) {
       const hoy = diaDe(new Date()), A = leerAgenda_(hoy), no = {};
       for (let i = 0; i <= HASTA; i++) { const d = suma(hoy, i), k = noPuedo_(A, d); if (k) no[d] = k; }
-      r = JSON.stringify({ok: 1, v: 8, no}); ca.put('agenda', r, 120);
+      r = JSON.stringify({ok: 1, v: 9, no}); ca.put('agenda', r, 120);
     }
   } catch (e) { console.error(e); r = '{"ok":0}'; }
   return sale_(r);
