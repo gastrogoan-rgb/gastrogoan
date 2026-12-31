@@ -127,6 +127,28 @@ await caso('P1-10 · acta: «Para el día» nunca es un día pasado, hay respons
   const w = await p.evaluate(() => { const id = Object.keys(remoteBiz.plan360Actas)[0]; actaImprimir(id); return window.__w; });
   assert.ok(/Acta de la reunión/.test(w) && /Ficha del arroz/.test(w) && /Marta/.test(w));
 });
+// 26/12: en GitHub esta pantalla perdía el acta recién enviada: lo que llegaba de la nube por un guardado anterior sustituía la copia de la pantalla.
+await caso('Guardar mientras otro guardado va de camino no pierde nada (ni en pantalla ni en la nube), se cruce cuando se cruce', async () => {
+  for(const ms of [0, 5, 12, 18, 24, 30]){
+    const r = await p.evaluate(async ms => {
+      const biz = () => window.__store.gastrogoan.tenants.T1.db.business, n = 'Cruce ' + ms, d = remoteBiz.plan360Program.find(x => x.phase === 'trabajo');
+      d.tasks = d.tasks || []; d.tasks.push({id: plan360GenId(), title: 'Antes ' + ms, status: 'pendiente'}); saveRemoteBiz();
+      await new Promise(r => setTimeout(r, ms));
+      actaBorrador = [{tipo: 'nota', texto: n}]; actaEnviar();
+      await new Promise(r => setTimeout(r, 160));
+      const hay = b => Object.values(b.plan360Actas || {}).some(a => a.decisiones.some(x => x.texto === n)) && b.plan360Program.some(x => (x.tasks || []).some(t => t.title === 'Antes ' + ms));
+      return {pantalla: hay(remoteBiz), nube: hay(biz())};
+    }, ms);
+    assert.deepEqual(r, {pantalla: true, nube: true}, 'cruce a los ' + ms + ' ms: ' + JSON.stringify(r));
+  }
+});
+await caso('Cambiar de cliente con un guardado de camino: lo de A se queda en A y no aparece en B', async () => {
+  await p.evaluate(() => { remoteBiz.plan360Program.find(x => x.phase === 'trabajo').tasks.push({id: plan360GenId(), title: 'Solo de A', status: 'pendiente'}); saveRemoteBiz(); openClient('T3', 'Cafetería Nueva Era'); });
+  await esperar(900);
+  const r = await p.evaluate(() => { const t = window.__store.gastrogoan.tenants, tiene = x => JSON.stringify(t[x].db.business).includes('Solo de A'); return [tiene('T1'), tiene('T3')]; });
+  assert.deepEqual(r, [true, false]);
+  await abrir('T1', 'Casa Uno');
+});
 await caso('P2-14 · ninguna pantalla del panel pinta emojis ni símbolos (✏ ★ ✓ ⚠ ✕ 🏆 🔑 ↻)', async () => {
   const malos = [];
   const emo = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{2705}\u{274C}\u{21BB}\u{21BA}\u{FE0F}]/u;

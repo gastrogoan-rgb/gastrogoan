@@ -3,7 +3,7 @@
 // pueden decir si «el negocio marca sin conexión mientras el coach cambia el plan» se pisa o no.
 //   1) coach pone tareas/objetivos mientras el negocio marca y escribe SIN conexión, y luego vuelve: nada se pisa
 //   2) una foto de prueba viaja en su propio bloque (plan360Pruebas), llega al otro aparato y NO engorda `business`
-//   3) el contrato firmado en un aparato se ve en el otro y su aviso («Firma el contrato») desaparece en los dos
+//   3) nadie pide firmar El Pase (se acepta al pagar) y el acuerdo de mantenimiento firmado en un aparato se ve en el otro y su aviso desaparece
 //   4) el aviso del cuestionario desaparece en los dos al contestarlo (cada aparato contesta una parte)
 import puppeteer from 'puppeteer-core';
 import assert from 'node:assert/strict';
@@ -124,22 +124,26 @@ await caso('2 · Quitar la foto en el móvil la quita en la tablet y en la nube 
 
 // ── 3 y 4) Contrato y cuestionario: los avisos
 const avisos = d => d.page.evaluate(() => plan360AvisosDeHoy().map(a => a.id).filter(Boolean).sort());
-await caso('3 · Con precio, forma de pago y datos del coach, los dos aparatos avisan «Firma el contrato» y «Contesta el cuestionario»', async () => {
-  assert.ok(await esperar(B, () => plan360AvisosDeHoy().some(a => a.id === 'plan360Contrato'), null, 20000));
-  for(const d of [A, B]){ const a = await avisos(d); assert.ok(a.includes('plan360Contrato') && a.includes('plan360Cuestionario'), d.nombre + ': ' + a.join()); }
+// El Pase ya no se firma aparte (31/12: las condiciones se aceptan al pagar en la web). Lo que sí se firma en la app es el acuerdo de MANTENIMIENTO.
+await caso('3 · Los dos aparatos avisan «Contesta el cuestionario» y ninguno pide firmar un contrato que ya no existe', async () => {
+  assert.ok(await esperar(B, () => plan360AvisosDeHoy().some(a => a.id === 'plan360Cuestionario'), null, 20000));
+  for(const d of [A, B]){ const a = await avisos(d); assert.ok(a.includes('plan360Cuestionario') && !a.includes('plan360Contrato') && !a.includes('plan360ContratoMant'), d.nombre + ': ' + a.join()); }
 });
-// El contrato ya no lleva IBAN (se cobra por enlace de Stripe, test/plan360-contrato-mant.mjs): se comprueba que van nombre, DNI y domicilio y que el IBAN NO se cuela.
-await caso('3 · El propietario firma en la tablet: el contrato firmado y el texto con los datos del coach se ven en el móvil y el aviso desaparece en los dos', async () => {
-  await A.page.evaluate(() => { navigate('plan360'); renderPlan360Contract();
-    document.getElementById('p360-c-nombre').value = 'Casa Prueba SL'; document.getElementById('p360-c-nif').value = 'B00000000'; document.getElementById('p360-c-direccion').value = 'Calle Mayor 1';
-    plan360SaveContractFields();
-    document.getElementById('p360-sign-name').value = 'Paco Prueba'; document.getElementById('p360-sign-dni').value = '11111111H'; plan360SignContract(); });
-  assert.ok(await esperar(B, () => !!(DB.business.plan360Contract || {}).signedAt, null, 30000), 'el móvil no vio la firma');
-  const r = await B.page.evaluate(() => { const c = DB.business.plan360Contract; return {nombre: c.signedName, texto: c.signedText, coach: /Coach de Prueba/.test(c.signedText) && /Calle Falsa 1/.test(c.signedText) && /00000000T/.test(c.signedText) && !/ES00 0000/.test(c.signedText), cliente: /Casa Prueba SL/.test(c.signedText), aviso: plan360AvisosDeHoy().some(a => a.id === 'plan360Contrato')}; });
-  assert.equal(r.nombre, 'Paco Prueba'); assert.ok(r.coach && r.cliente, 'el texto firmado no lleva los datos de las dos partes'); assert.equal(r.aviso, false);
-  assert.ok(!(await avisos(A)).includes('plan360Contrato'), 'la tablet sigue avisando de firmar');
-  const nube = await C.page.evaluate(async () => !!((await cloudRef.child('business/plan360Contract/signedAt').once('value')).val()));
-  assert.ok(nube);
+await caso('3 · El propietario firma el mantenimiento en la tablet: el acuerdo con los datos del coach se ve en el móvil y el aviso desaparece en los dos', async () => {
+  const servicio = await C.page.evaluate(async () => { const n = cloudRef.child('business/plan360Servicio'); const v = (await n.once('value')).val(); await n.update({fase: 'mant'}); return v; });
+  for(const d of [A, B]) assert.ok(await esperar(d, () => plan360AvisosDeHoy().some(a => a.id === 'plan360ContratoMant'), null, 30000), d.nombre + ' no avisa de firmar el mantenimiento');
+  await A.page.evaluate(() => { navigate('plan360'); renderPlan360ContractMant();
+    const pon = (id, v) => { document.getElementById(id).value = v; };
+    pon('p360-cm-nombre', 'Casa Prueba SL'); pon('p360-cm-nif', 'B00000000'); pon('p360-cm-direccion', 'Calle Mayor 1');
+    pon('p360-cm-sign-name', 'Paco Prueba'); pon('p360-cm-sign-dni', '11111111H'); plan360ContratoMantFirmar(); });
+  assert.ok(await esperar(B, () => !!(DB.business.plan360ContratoMant || {}).signedAt, null, 30000), 'el móvil no vio la firma');
+  const r = await B.page.evaluate(() => { const c = DB.business.plan360ContratoMant, x = c.signedText || ''; return {nombre: c.signedName, coach: /Coach de Prueba/.test(x) && /00000000T/.test(x), cliente: /Casa Prueba SL/.test(x), iban: /ES00 0000/.test(x)}; });
+  assert.deepEqual(r, {nombre: 'Paco Prueba', coach: true, cliente: true, iban: false});
+  for(const d of [A, B]) assert.ok(await esperar(d, () => !plan360AvisosDeHoy().some(a => a.id === 'plan360ContratoMant'), null, 20000), d.nombre + ' sigue avisando de firmar');
+  assert.ok(await C.page.evaluate(async () => !!((await cloudRef.child('business/plan360ContratoMant/signedAt').once('value')).val())));
+  // se deja el servicio como estaba: el caso 4 es de un negocio en pleno programa
+  await C.page.evaluate(async v => { await cloudRef.child('business/plan360Servicio').set(v); }, servicio);
+  for(const d of [A, B]) assert.ok(await esperar(d, () => (DB.business.plan360Servicio || {}).fase !== 'mant', null, 30000));
 });
 await caso('4 · El cuestionario se contesta entre los dos aparatos (cada uno una parte): el aviso desaparece en ambos y no se pierde ninguna respuesta', async () => {
   await B.page.evaluate(() => { DB.business.plan360Intake.sections.forEach((s, si) => s.questions.forEach((q, qi) => { if(si === 0 && qi === 0) return; if(si % 2 === 1) return; q.a = q.a || 'respuesta móvil'; })); saveDB(); });

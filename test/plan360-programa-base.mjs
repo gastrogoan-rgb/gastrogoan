@@ -28,17 +28,24 @@ caso('ningún texto de relleno «pendiente de definir» en la semilla', () => {
   return 'sin task ni relleno';
 });
 
-caso('la semilla evalúa a 28 días: 2 presenciales + 26 de trabajo, sin tareas', () => {
+caso('la semilla evalúa a 30 días: 2 presenciales + 28 de trabajo, sin tareas', () => {
   const PLAN360_DEFAULT_PROGRAM = new Function(bloque.replace(/^const PLAN360_DEFAULT_PROGRAM = /, 'return ').replace(/;$/, '') + ';')();
-  assert.equal(PLAN360_DEFAULT_PROGRAM.length, 28);
+  assert.equal(PLAN360_DEFAULT_PROGRAM.length, 30);
   assert.deepEqual(PLAN360_DEFAULT_PROGRAM.slice(0, 2).map(d => d.phase), ['presencial', 'presencial']);
-  assert.equal(PLAN360_DEFAULT_PROGRAM.filter(d => d.phase === 'trabajo').length, 26);
+  assert.equal(PLAN360_DEFAULT_PROGRAM.filter(d => d.phase === 'trabajo').length, 28);
   PLAN360_DEFAULT_PROGRAM.forEach((d, i) => {
     assert.equal(d.day, i + 1);
     assert.ok(d.title && d.title.length > 0, 'día sin título: ' + d.day);
     assert.equal('task' in d, false, 'día ' + d.day + ' lleva task');
   });
-  return '28 días, títulos y sin task';
+  return '30 días, títulos y sin task';
+});
+
+caso('la app siembra el mismo programa que el panel', () => {
+  const app = readFileSync(new URL('../js/core.js', import.meta.url), 'utf8');
+  const a = app.indexOf('const PLAN360_DEFAULT_PROGRAM = ['), b = app.indexOf('];', a);
+  const saca = x => new Function(x.replace(/^const PLAN360_DEFAULT_PROGRAM = /, 'return ').replace(/;$/, '') + ';')();
+  assert.deepEqual(saca(app.slice(a, b + 2)), saca(bloque));
 });
 
 console.log(fallos ? `\n❌ ${fallos} fallo(s)` : '\n✅ todos los casos de la semilla del programa pasaron');

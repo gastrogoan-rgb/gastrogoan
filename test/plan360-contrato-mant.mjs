@@ -12,8 +12,8 @@ const constante = (src, nombre) => { const m = src.match(new RegExp('const ' + n
 
 // ============================================================ 1 · el texto y sus dos copias
 const core = leer('js/core.js'), panelSrc = leer('admin-panel/plan360.html');
-await caso('1 · PLAN360_MANT_CONTRACT_TEXT y PLAN360_CONTRACT_TEXT son idénticos en js/core.js y admin-panel/plan360.html', () => {
-  for(const n of ['PLAN360_MANT_CONTRACT_TEXT', 'PLAN360_CONTRACT_TEXT']) assert.equal(constante(core, n), constante(panelSrc, n), n + ' difiere entre las dos copias');
+await caso('1 · PLAN360_MANT_CONTRACT_TEXT es idéntico en js/core.js y admin-panel/plan360.html', () => {
+  for(const n of ['PLAN360_MANT_CONTRACT_TEXT']) assert.equal(constante(core, n), constante(panelSrc, n), n + ' difiere entre las dos copias');
 });
 await caso('1 · el acuerdo de mantenimiento lleva todos los marcadores y las cláusulas que pide el servicio, y ningún dato personal', () => {
   const t = constante(core, 'PLAN360_MANT_CONTRACT_TEXT');
@@ -24,19 +24,15 @@ await caso('1 · el acuerdo de mantenimiento lleva todos los marcadores y las cl
   assert.ok(!/coachIban|transferencia bancaria/i.test(t) && /enlace de pago seguro de Stripe/.test(t), 'el cobro debe ser por Stripe, sin IBAN');
   assert.ok(!/(?<![A-Za-z0-9])\d{8}[A-Z](?![A-Za-z0-9])/.test(t) && !/[A-Z]{2}\d{2}(?: ?[0-9A-Z]{4}){2,}/.test(t), 'hay un dato con forma de DNI o IBAN');
 });
-await caso('1 · la cláusula 3 del acuerdo del 360 cobra por el enlace de Stripe, sin IBAN, y el IBAN ya no es obligatorio para el coach', () => {
-  const t = constante(core, 'PLAN360_CONTRACT_TEXT');
-  assert.ok(/enlace de pago seguro de Stripe[^\n]*Concepto: Programa 360 GastroGoan/.test(t) && !/coachIban|Transferencia bancaria/.test(t));
+await caso('1 · El Pase ya no se firma aparte: el acuerdo antiguo (28 días, 250 €, dos pagos) no está ni en la app ni en el panel', () => {
+  for(const [n, s] of [['app', core], ['panel', panelSrc]]){
+    assert.ok(!/const PLAN360_CONTRACT_TEXT/.test(s), n + ': sigue el acuerdo antiguo');
+    assert.ok(!/penalización mínima de 250|4 semanas \(28 días\)|dos de 475/.test(s), n + ': quedan condiciones antiguas');
+  }
+  assert.ok(/gastrogoan\.com\/condiciones#el-pase/.test(panelSrc) && /gastrogoan\.com\/condiciones#el-pase/.test(leer('js/app.js')), 'falta el enlace a las condiciones');
   assert.ok(/replace\(\/\\\{\\\{coachIban/.test(core) && /coach\(Nombre\|Dni\|Domicilio\|Iban\)/.test(panelSrc), 'el marcador sigue soportado en plan360FillTemplate');
   assert.ok(/\{k: 'iban'[^}]*obl: false/.test(panelSrc));
 });
-await caso('1 · la cláusula 11 del acuerdo del 360 remite al acuerdo propio (ya no regula el servicio)', () => {
-  const t = constante(core, 'PLAN360_CONTRACT_TEXT');
-  const c11 = t.split('11. Servicio de mantenimiento (opcional)')[1].split('CONTRATO DE CONFIDENCIALIDAD')[0];
-  assert.ok(/Acuerdo de servicio de mantenimiento/.test(c11) && /{{precioMantenimiento}}/.test(c11));
-  assert.ok(!/cuatro contactos|15 días/.test(c11), 'la cláusula 11 aún regula el servicio');
-});
-
 // ============================================================ 2 · la app del negocio
 const browser = await puppeteer.launch({executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'], headless: true});
 const page = await browser.newPage();
@@ -57,7 +53,7 @@ await page.evaluate(() => {
   Object.assign(DB.business, {netlifySetupDone: true, extConnPromptSeen: true, tourSeen: true, categoryIconHintSeen: true, plan360: true});
   ['plan360StartDate', 'plan360Program', 'plan360Servicio', 'plan360Mant', 'plan360Cierre', 'plan360Contract', 'plan360ContratoMant', 'plan360Coach'].forEach(k => delete DB.business[k]);
   ensurePlan360Program();
-  DB.business.plan360StartDate = addDaysStr(todayStr(), -30);
+  DB.business.plan360StartDate = addDaysStr(todayStr(), -34);
   DB.business.plan360Contract = Object.assign({}, DB.business.plan360Contract, {clienteNombre: 'Casa Paco SL', clienteNIF: 'B12345678', clienteDireccion: 'Calle Mayor 1', precio: '950 € + IVA', formaPago: 'Transferencia'});
   DB.business.plan360Cierre = Object.assign(DB.business.plan360Cierre || {}, {mantenimiento: {precio: '75 € + IVA al mes', respuesta: null, volverAHablarFecha: '', firmaNombre: '', firmaFecha: null}, informeVistoEn: Date.now()});
   document.getElementById('plan360-content') || document.body.insertAdjacentHTML('beforeend', '<div id="plan360-content"></div>');
@@ -202,8 +198,13 @@ await caso('3 · firmarlo en persona guarda el texto exacto, deja el mantenimien
   assert.ok(r.cm.signedAt && r.cm.signedName === 'Ana Pérez' && !/\{\{|________/.test(r.cm.signedText) && /ACUERDO DE SERVICIO DE MANTENIMIENTO/.test(r.cm.signedText));
   assert.equal(r.resp, 'acepta'); assert.equal(r.fase, 'mant'); assert.ok(/^Firmado por Ana Pérez/.test(r.estado)); assert.ok(/Firmado por/.test(r.vista)); assert.ok(r.esClave);
 });
-await caso('3 · la firma en persona del 360 ahora también guarda el texto aceptado (un cambio del modelo no reescribe lo firmado)', async () => {
-  assert.ok(/c\.signedText = plan360FillTemplate\(PLAN360_CONTRACT_TEXT, c\)/.test(panelSrc));
+await caso('3 · un acuerdo antiguo ya firmado se sigue viendo con su texto exacto, y sin firmar no hay botón de firma', async () => {
+  const r = await ev(() => {
+    const antes = remoteBiz.plan360Contract, ver = c => { remoteBiz.plan360Contract = Object.assign({}, antes, c); renderContractPage(); return document.getElementById('client-grid').innerText; };
+    const firmado = ver({signedAt: 1700000000000, signedName: 'Ana', signedDNI: '1', signedText: 'TEXTO FIRMADO ORIGINAL'}), sin = ver({signedAt: null, signedText: ''});
+    remoteBiz.plan360Contract = antes; return {firmado, sin};
+  });
+  assert.ok(/TEXTO FIRMADO ORIGINAL/.test(r.firmado) && /Firmado por Ana/.test(r.firmado)); assert.ok(/condiciones/.test(r.sin) && !/Firmar y aceptar/.test(r.sin));
 });
 await caso('3 · el panel no lanzó errores de JavaScript', () => { assert.deepEqual(errs, []); });
 await b.close();

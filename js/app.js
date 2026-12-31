@@ -6130,8 +6130,8 @@ function plan360ObjPriorityColor(p){
 function plan360EnfoqueColorHex(c){
   return c === 'rojo' ? 'var(--red)' : c === 'ambar' ? 'var(--amber)' : c === 'verde' ? 'var(--green)' : 'var(--border)';
 }
-function plan360FormatDate(day){
-  const dstr = plan360DateForDay(day);
+function plan360FormatDate(day, fecha){
+  const dstr = fecha || plan360DateForDay(day);
   const [y, m, d] = dstr.split('-').map(Number);
   const dt = new Date(y, m - 1, d);
   return {
@@ -6238,7 +6238,8 @@ function plan360DiaDeHoy(){
   const [ys, ms, ds] = start.split('-').map(Number);
   const [yt, mt, dt] = todayStr().split('-').map(Number);
   const diffDays = Math.round((new Date(yt, mt - 1, dt) - new Date(ys, ms - 1, ds)) / 86400000);
-  return diffDays + 1;
+  // Empezó en viernes: el sábado y el domingo siguen siendo «Día 1» y el lunes es el Día 2.
+  return (diffDays > 0 ? Math.max(0, diffDays - plan360SaltoFinde(start)) : diffDays) + 1;
 }
 // Cualquier tarea de un día de trabajo YA PASADO que no esté "hecha" —
 // da igual que esté en pendiente o en no_hecha, las dos cuentan como
@@ -6264,13 +6265,12 @@ function plan360DescReal(tk){
   const x = tk && typeof tk.description === 'string' ? tk.description.trim() : '';
   return x && !/contenido pendiente de definir/i.test(x) ? x : '';
 }
-// Cuántos días de retraso se cuentan como máximo: pasado el día 28 el programa
+// Cuántos días de retraso se cuentan como máximo: pasado el último día el programa
 // ya terminó y «53 días de retraso» no dice nada útil, solo entierra el cierre.
-const PLAN360_DIAS_PROGRAMA = 28;
 function plan360TareasAtrasadas(diaHoy){
   const prog = DB.business.plan360Program || [];
   const atrasadas = [];
-  const ref = Math.min(diaHoy, PLAN360_DIAS_PROGRAMA + 1);
+  const ref = Math.min(diaHoy, plan360TotalDias() + 1);
   prog.filter(d => d.phase === 'trabajo' && d.day < diaHoy).forEach(d => {
     (d.tasks || []).forEach((tk, i) => {
       if(plan360TareaReal(tk) && tk.status !== 'hecha') atrasadas.push({day: d.day, i, tk, retraso: ref - d.day});
@@ -6297,11 +6297,15 @@ function plan360HoyCardHtml(){
   const prog = DB.business.plan360Program || [];
   const dHoy = prog.find(x => x.day === diaHoy);
   const atrasadas = plan360TareasAtrasadas(diaHoy);
-  const fechaHoy = dHoy ? plan360FormatDate(diaHoy) : {weekday: '', dayMonth: ''};
+  const fechaHoy = dHoy ? plan360FormatDate(diaHoy, todayStr()) :   // la de HOY: el sábado tras un Día 1 en viernes no es «vie 15»
+    {weekday: '', dayMonth: ''};
 
   let cuerpoHoy;
   if(!dHoy){
     cuerpoHoy = `<p class="muted" style="margin:0">${escapeHtml(t(diaHoy < 1 ? 'plan360.programNotStartedYet' : 'plan360.programFinished'))}</p>`;
+  } else if(plan360DateForDay(diaHoy) !== todayStr()){
+    // fin de semana entre el Día 1 (viernes) y el Día 2 (lunes)
+    cuerpoHoy = `<p class="muted" style="margin:0">${escapeHtml(gl({es:'Hoy no toca nada. El Día 2 es el lunes.', ca:'Avui no toca res. El Dia 2 és dilluns.', en:'Nothing to do today. Day 2 is on Monday.'}))}</p>`;
   } else if(dHoy.phase === 'presencial'){
     cuerpoHoy = `<p style="margin:0 0 10px;font-size:13.5px">${escapeHtml(t('plan360.todayIsPresencial'))}</p><button class="btn btn-sm btn-toque" onclick="renderPlan360DayDetail(${diaHoy})">${escapeHtml(t('common.view'))} <i class="ti ti-chevron-right"></i></button>`;
   } else {
@@ -6313,7 +6317,7 @@ function plan360HoyCardHtml(){
 
   const visibles = plan360AtrasadasTodas ? atrasadas : atrasadas.slice(0, PLAN360_ATRASADAS_VISIBLES);
   const ocultas = atrasadas.length - visibles.length;
-  const terminado = diaHoy > PLAN360_DIAS_PROGRAMA;
+  const terminado = diaHoy > plan360TotalDias();
   return `<div class="card p360-hoy">
     <div class="p360-hoy-cab">
       <strong><i class="ti ti-sun"></i> ${escapeHtml(t('plan360.today'))}</strong>
@@ -6416,13 +6420,13 @@ function plan360HeroHtml(diaHoy, hechos, totalTareas){
   const dia2 = (DB.business.plan360Program || []).find(x => x.day === 2);
   const objetivos = ((dia2 && dia2.objectives) || []).filter(o => o.titulo);
   const cumplidos = objetivos.filter(o => o.estadoFinal === 'cumplido').length;
-  const diaMostrado = diaHoy === null ? 0 : Math.max(1, Math.min(28, diaHoy));
+  const diaMostrado = diaHoy === null ? 0 : Math.max(1, Math.min(plan360TotalDias(), diaHoy));
   const pct = totalTareas ? Math.round((hechos / totalTareas) * 100) : 0;
   return `<div class="p360-hero">
     <div class="p360-hero-title">${escapeHtml(t('plan360.programTitle'))}</div>
     <div class="p360-hero-sub">${escapeHtml(t('plan360.heroSub'))}</div>
     <div class="p360-hero-stats">
-      <div class="p360-hero-stat"><div class="p360-hero-stat-num">${diaMostrado}<span class="p360-hero-de">/28</span></div><div class="p360-hero-stat-label">${escapeHtml(t('plan360.heroDay'))}</div></div>
+      <div class="p360-hero-stat"><div class="p360-hero-stat-num">${diaMostrado}<span class="p360-hero-de">/${plan360TotalDias()}</span></div><div class="p360-hero-stat-label">${escapeHtml(t('plan360.heroDay'))}</div></div>
       <div class="p360-hero-stat"><div class="p360-hero-stat-num">${hechos}<span class="p360-hero-de">/${totalTareas}</span></div><div class="p360-hero-stat-label">${escapeHtml(t('plan360.tasksDone'))}</div></div>
       ${objetivos.length ? `<div class="p360-hero-stat"><div class="p360-hero-stat-num">${cumplidos}<span class="p360-hero-de">/${objetivos.length}</span></div><div class="p360-hero-stat-label">${escapeHtml(t('plan360.heroObjectives'))}</div></div>` : ''}
     </div>
@@ -6431,17 +6435,17 @@ function plan360HeroHtml(diaHoy, hechos, totalTareas){
 }
 let plan360MantAutoAbierto = false;
 function renderPlan360Grid(){
-  // En mantenimiento, lo que toca es su mes, no el calendario de 28 días
+  // En mantenimiento, lo que toca es su mes, no el calendario del programa
   // (que sigue a un clic, como histórico). Solo la primera vez por sesión.
   if(!plan360MantAutoAbierto && (DB.business.plan360Servicio || {}).fase === 'mant'){ plan360MantAutoAbierto = true; renderPlan360Mant(); return; }
   plan360MantAutoAbierto = true;
-  // Sin fecha de inicio (la confirma el coach, no se fija sola): no hay calendario que enseñar. Pintar los 28 días con
+  // Sin fecha de inicio (la confirma el coach, no se fija sola): no hay calendario que enseñar. Pintar los días con
   // fechas de «hoy» en adelante era enseñar un programa que todavía no ha empezado, con atrasados incluidos.
   if(!DB.business.plan360StartDate){
     document.getElementById('plan360-content').innerHTML = `
       <div class="card" style="max-width:640px">
         <h3><i class="ti ti-calendar-event"></i> ${escapeHtml(gl({es:'Tu coach está fijando la primera visita', ca:'El teu coach està fixant la primera visita', en:'Your coach is setting the first visit'}))}</h3>
-        <p class="txt-muted" style="margin:6px 0 0">${escapeHtml(gl({es:'En cuanto confirme la fecha, aquí aparecerá tu calendario de 4 semanas con lo que toca cada día. Mientras tanto no tienes que hacer nada.', ca:'Quan confirmi la data, aquí apareixerà el teu calendari de 4 setmanes amb el que toca cada dia. Mentrestant no has de fer res.', en:'As soon as the date is confirmed, your 4-week calendar with what is due each day will appear here. Until then there is nothing for you to do.'}))}</p>
+        <p class="txt-muted" style="margin:6px 0 0">${escapeHtml(gl({es:'En cuanto confirme la fecha, aquí aparecerá tu calendario de 30 días con lo que toca cada día. Mientras tanto no tienes que hacer nada.', ca:'Quan confirmi la data, aquí apareixerà el teu calendari de 30 dies amb el que toca cada dia. Mentrestant no has de fer res.', en:'As soon as the date is confirmed, your 30-day calendar with what is due each day will appear here. Until then there is nothing for you to do.'}))}</p>
       </div>`;
     return;
   }
@@ -6473,7 +6477,7 @@ function renderPlan360Grid(){
     const colStyle = k === 0 ? `grid-column-start:${col};` : '';
     const [diaNum, ...mesPartes] = dayMonth.split(' ');
     const fechaHtml = `${escapeHtml(diaNum)}<span class="p360-day-mes"> ${escapeHtml(mesPartes.join(' '))}</span>`;
-    const esHoy = d.day === diaHoy;
+    const esHoy = d.day === diaHoy && plan360DateForDay(d.day) === todayStr();
     const anillo = esHoy ? 'outline:2px solid var(--olive);outline-offset:-2px' : '';
     if(d.phase === 'presencial'){
       return `<div class="p360-day p360-day-presencial" style="${colStyle}${anillo}" onclick="renderPlan360DayDetail(${d.day})">
@@ -6619,12 +6623,12 @@ function plan360CierreHtml(){
   const hayAcciones = acciones.some(n => n.total > 0);
   const m = cierre.mantenimiento || {};
   // El cierre (y con él la oferta de mantenimiento) solo aparece cuando
-  // toca: en el día 28 o cuando el coach ya ha empezado la revisión final.
+  // toca: en el último día o cuando el coach ya ha empezado la revisión final.
   // Antes bastaba con tener objetivos — o sea, desde el Día 2 — y el
   // negocio podía «aceptar» el mantenimiento a mitad de programa.
   const diaHoy = plan360DiaDeHoy();
   const revisionFinal = hayKpis || objetivos.some(o => o.estadoFinal) || cierre.mejorasVisibles || cierre.queVigilar || cierre.siguienteNivel;
-  if(!((diaHoy !== null && diaHoy >= 28) || revisionFinal || m.respuesta)) return '';
+  if(!((diaHoy !== null && diaHoy >= plan360TotalDias()) || revisionFinal || m.respuesta)) return '';
   const esOwner = plan360EsOwner();
   return `
     <div class="p360-week">
@@ -6952,7 +6956,7 @@ function plan360PlanAccionHtml(){
   const sueltas = tareas.filter(x => !ids.has(x.tk.objectiveId));
   const otras = sueltas.length ? `<h2>${escapeHtml(L({es:'Otras acciones', ca:'Altres accions', en:'Other actions'}))}</h2><table>${sueltas.map(fila).join('')}</table>` : '';
   return `<style>h2{font:600 16px 'Schibsted Grotesk',sans-serif;margin:20px 0 4px;letter-spacing:-.01em}h2 .n{font:600 11px 'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:.08em;color:#4A5D4E;margin-left:8px}table{width:100%;border-collapse:collapse}td{padding:7px 8px 7px 0;border-bottom:1px solid #E7E2D9;font-size:13px;vertical-align:top}td.c{width:26px;font-size:18px;line-height:1}td.f{width:120px;color:#716C65;font:12px 'IBM Plex Mono',monospace}.m{color:#716C65;font-size:12px;margin:2px 0}</style>
-    <p class="m">${escapeHtml(L({es:'Programa de 4 semanas con tu coach', ca:'Programa de 4 setmanes amb el teu coach', en:'4-week programme with your coach'}))} · ${escapeHtml(plan360FechaLegible(b.plan360StartDate))}</p>
+    <p class="m">${escapeHtml(L({es:`Programa de ${plan360TotalDias()} días con tu coach`, ca:`Programa de ${plan360TotalDias()} dies amb el teu coach`, en:`${plan360TotalDias()}-day programme with your coach`}))} · ${escapeHtml(plan360FechaLegible(b.plan360StartDate))}</p>
     ${bloques}${otras}`;
 }
 function plan360ImprimirPlan(){
@@ -6990,7 +6994,7 @@ function plan360InformeCierreHtml(){
   const nombreNegocio = b.name || b.businessName || '';
   const f = d => plan360FechaLegible(d);
   const inicio = b.plan360StartDate || '';
-  const fin = inicio ? plan360DateForDay(PLAN360_DIAS_PROGRAMA) : '';
+  const fin = inicio ? plan360DateForDay(plan360TotalDias()) : '';
   // Todo el informe lleva la misma maquetación: etiquetas mono, filetes finos, aire por los cuatro lados y nada de iconos de fuente (la
   // ventana de impresión no los carga). Sin emojis ni símbolos raros: ni las flechas del radar van como carácter, son texto.
   const css = `<style>
@@ -7633,13 +7637,10 @@ function renderPlan360Questionnaire(){
     </div>
   `;
 }
-/* ---- Contrato + RGPD: se lee y se firma en el sitio (firma electrónica
-   simple: nombre + DNI + fecha, sobre el texto exacto aceptado). No es una
-   firma digital certificada, pero es una aceptación electrónica válida —
-   suficiente para un contrato de servicios de este importe.
-   Es su propia pantalla (como la carta de bienvenida), no un bloque más
-   suelto dentro de Documentación inicial: un contrato entero de un tirón
-   ahí mezclado con lo demás no queda profesional. */
+/* ---- Condiciones de El Pase: se aceptan al PAGAR en gastrogoan.com (casilla de Stripe), así que aquí no se firma nada aparte
+   (31/12: el acuerdo antiguo decía 28 días y 250 € y no cuadraba con ellas). El texto vive SOLO en la web, para que no haya dos.
+   Quien firmó el acuerdo antiguo lo sigue viendo tal cual lo firmó (c.signedText). ---- */
+const PLAN360_CONDICIONES_URL = {es:'https://gastrogoan.com/condiciones#el-pase', ca:'https://gastrogoan.com/condicions#el-pase', en:'https://gastrogoan.com/terms#el-pase'};
 function renderPlan360Contract(){
   document.getElementById('plan360-content').innerHTML = `
     <button class="btn btn-sm btn-back" onclick="renderPlan360Intake()"><i class="ti ti-arrow-left"></i> <span>${escapeHtml(t('common.back'))}</span></button>
@@ -7649,10 +7650,8 @@ function renderPlan360Contract(){
 }
 function plan360ContractSectionHtml(){
   const c = DB.business.plan360Contract || {};
-  // Firmado, se enseña el texto que se firmó (guardado al firmar), no el
-  // de la versión actual de la app: si el contrato cambia, el firmado no.
-  const texto = (c.signedAt && c.signedText) || plan360FillTemplate(PLAN360_CONTRACT_TEXT, c);
   if(c.signedAt){
+    const texto = c.signedText || '';
     return `<div class="card" style="margin-top:14px">
       <div class="p360-txt p360-txt-box" style="margin-bottom:10px">${plan360TextoHtml(texto)}</div>
       <div class="card" style="background:var(--green-l);border-color:var(--green)">
@@ -7662,32 +7661,9 @@ function plan360ContractSectionHtml(){
       <button class="btn btn-sm" style="margin-top:10px" onclick="plan360PrintContract()"><i class="ti ti-printer"></i> ${escapeHtml(t('plan360.contractPrint'))}</button>
     </div>`;
   }
-  // Sin precio o forma de pago (los pacta el coach, no se tocan desde
-  // aquí) no se puede firmar: si no, se firma un contrato con el precio
-  // en blanco, y eso no vale como acuerdo de servicios.
-  const coachListo = !!plan360CoachDatos();
-  const listoParaFirmar = !!(c.precio && c.formaPago) && coachListo && !plan360SoloLectura();
-  return `<div class="card" style="margin-top:14px">
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-      <div class="field" style="flex:1;min-width:200px"><label>${escapeHtml(t('plan360.contractName'))}</label><input id="p360-c-nombre" value="${escapeHtml(c.clienteNombre || '')}" oninput="plan360ContratoVivo()" onchange="plan360SaveContractFields()"></div>
-      <div class="field" style="flex:1;min-width:140px"><label>${escapeHtml(t('plan360.contractNIF'))}</label><input id="p360-c-nif" value="${escapeHtml(c.clienteNIF || '')}" oninput="plan360ContratoVivo()" onchange="plan360SaveContractFields()"></div>
-    </div>
-    <div class="field"><label>${escapeHtml(t('plan360.contractAddress'))}</label><input id="p360-c-direccion" value="${escapeHtml(c.clienteDireccion || '')}" oninput="plan360ContratoVivo()" onchange="plan360SaveContractFields()"></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-      <div class="field" style="flex:1;min-width:160px"><label>${escapeHtml(t('plan360.contractPrice'))}</label><div style="min-height:46px;display:flex;align-items:center;padding:0 11px;border:1px solid var(--border);background:var(--cream, #F1EFE9);color:var(--muted)">${escapeHtml(c.precio || '—')}</div></div>
-      <div class="field" style="flex:1;min-width:160px"><label>${escapeHtml(t('plan360.contractPayment'))}</label><div style="min-height:46px;display:flex;align-items:center;padding:0 11px;border:1px solid var(--border);background:var(--cream, #F1EFE9);color:var(--muted)">${escapeHtml(c.formaPago || '—')}</div></div>
-    </div>
-    <p class="view-subtitle" style="margin:-4px 0 10px">${escapeHtml(t('plan360.priceLockedHint'))}</p>
-    <div id="p360-contrato-texto" class="p360-txt p360-txt-box" style="margin-bottom:14px">${plan360TextoHtml(texto)}</div>
-    ${!coachListo ? `<div class="card" id="p360-coach-pendiente" style="background:var(--amber-l);border-color:var(--amber);margin-bottom:14px"><i class="ti ti-user-edit"></i> ${escapeHtml(gl({es:'Tu coach completará sus datos antes de la firma. Cuando lo haga, podrás firmar aquí mismo.', ca:'El teu coach completarà les seves dades abans de la signatura. Quan ho faci, podràs signar aquí mateix.', en:'Your coach will complete their details before signing. Once done, you will be able to sign right here.'}))}</div>` : ''}
-    ${!(c.precio && c.formaPago) ? `<div class="card" style="background:var(--amber-l);border-color:var(--amber);margin-bottom:14px"><i class="ti ti-alert-triangle"></i> ${escapeHtml(t('plan360.signBlockedNoPrice'))}</div>` : ''}
-    <div style="font-weight:600;margin-bottom:6px">${escapeHtml(t('plan360.signHere'))}</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-      <div class="field" style="flex:1;min-width:180px"><label>${escapeHtml(t('plan360.signName'))}</label><input id="p360-sign-name" value="${escapeHtml(c.clienteNombre || '')}" oninput="this.dataset.tocado='1'" ${listoParaFirmar ? '' : 'disabled'}></div>
-      <div class="field" style="flex:1;min-width:140px"><label>${escapeHtml(t('plan360.signDNI'))}</label><input id="p360-sign-dni" value="${escapeHtml(c.clienteNIF || '')}" oninput="this.dataset.tocado='1'" ${listoParaFirmar ? '' : 'disabled'}></div>
-    </div>
-    <button class="btn btn-primary" onclick="plan360SignContract()" ${listoParaFirmar ? '' : 'disabled'}>${escapeHtml(t('plan360.signSubmit'))}</button>
-    <p class="view-subtitle" style="margin-top:8px">${escapeHtml(t('plan360.signLegalNote'))}</p>
+  return `<div class="card" id="p360-condiciones" style="margin-top:14px">
+    <p style="margin:0 0 12px">${escapeHtml(gl({es:'Aquí no hay nada que firmar: las condiciones de El Pase se aceptan al pagar. Puedes leerlas cuando quieras.', ca:'Aquí no hi ha res a signar: les condicions d\'El Pase s\'accepten en pagar. Les pots llegir quan vulguis.', en:'There is nothing to sign here: The Pass terms are accepted when you pay. You can read them whenever you like.'}))}</p>
+    <a class="btn btn-primary" href="${gl(PLAN360_CONDICIONES_URL)}" target="_blank" rel="noopener"><i class="ti ti-file-text"></i> ${escapeHtml(gl({es:'Leer las condiciones', ca:'Llegir les condicions', en:'Read the terms'}))}</a>
   </div>`;
 }
 // Ventana aparte con el texto ya rellenado + el bloque de firma, para que
@@ -7696,7 +7672,7 @@ function plan360ContractSectionHtml(){
 function plan360PrintContract(){
   const c = DB.business.plan360Contract || {};
   if(!c.signedAt) return;
-  plan360ImprimirFirmado(t('plan360.contract'), c.signedText || plan360FillTemplate(PLAN360_CONTRACT_TEXT, c), c);
+  plan360ImprimirFirmado(t('plan360.contract'), c.signedText || '', c);
 }
 function plan360ImprimirFirmado(titulo, texto, c){
   const win = window.open('', '_blank', 'width=700,height=800');
@@ -7708,51 +7684,6 @@ function plan360ImprimirFirmado(titulo, texto, c){
     </body></html>`);
   win.document.close();
   ggEsperarYImprimir(win);
-}
-// El texto del contrato se rehace MIENTRAS se escribe (nombre, NIF, domicilio) y la firma ya sale con esos mismos datos:
-// antes había que pulsar «Actualizar datos del contrato» (si no, el texto seguía con «________») y volver a teclear nombre y
-// DNI en «Firma aquí» — lo mismo dos veces. No se guarda en cada tecla (saveDB es caro): eso lo hace el onchange.
-// Los campos de la firma solo se siguen si la persona no los ha tocado a mano (firmar con otro nombre es legítimo).
-function plan360ContratoVivo(){
-  const val = id => ((document.getElementById(id) || {}).value || '').trim();
-  const c = Object.assign({}, DB.business.plan360Contract || {}, {clienteNombre: val('p360-c-nombre'), clienteNIF: val('p360-c-nif'), clienteDireccion: val('p360-c-direccion')});
-  const caja = document.getElementById('p360-contrato-texto');
-  if(caja) caja.innerHTML = plan360TextoHtml(plan360FillTemplate(PLAN360_CONTRACT_TEXT, c));
-  [['p360-sign-name', c.clienteNombre], ['p360-sign-dni', c.clienteNIF]].forEach(([id, v]) => {
-    const el = document.getElementById(id);
-    if(el && !el.dataset.tocado) el.value = v;
-  });
-}
-// El precio y la forma de pago NO se tocan desde aquí: los pacta el coach,
-// no se editan desde la app del negocio (solo se ven, en gris). Se cambian
-// exclusivamente desde admin-panel/plan360.html.
-function plan360SaveContractFields(){
-  if(plan360SoloLecturaAviso()) return;   // servicio terminado: solo se mira
-  const c = DB.business.plan360Contract;
-  c.clienteNombre = (document.getElementById('p360-c-nombre').value || '').trim();
-  c.clienteNIF = (document.getElementById('p360-c-nif').value || '').trim();
-  c.clienteDireccion = (document.getElementById('p360-c-direccion').value || '').trim();
-  saveDB();
-}
-function plan360SignContract(){
-  if(plan360SoloLecturaAviso()) return;   // servicio terminado: solo se mira
-  // Firmar obliga al negocio: solo desde la sesión del propietario, como el contrato de mantenimiento. Un encargado que ha entrado en Gestión con el PIN no puede.
-  if(!plan360EsOwner()){ showToast(gl({es:'Solo el propietario puede firmar el contrato. Entra por «Acceso propietario».', ca:'Només el propietari pot signar el contracte. Entra per «Accés propietari».', en:'Only the owner can sign the contract. Sign in through “Owner access”.'})); return; }
-  const c = DB.business.plan360Contract || {};
-  if(!c.precio || !c.formaPago){ showToast(t('plan360.signBlockedNoPrice')); return; }
-  if(!plan360CoachDatos()){ showToast(gl({es:'Tu coach completará sus datos antes de la firma.', ca:'El teu coach completarà les seves dades abans de la signatura.', en:'Your coach will complete their details before signing.'})); return; }
-  const name = (document.getElementById('p360-sign-name').value || '').trim();
-  const dni = (document.getElementById('p360-sign-dni').value || '').trim();
-  if(!name || !dni){ showToast(t('plan360.signMissing')); return; }
-  plan360SaveContractFields();
-  c.signedName = name;
-  c.signedDNI = dni;
-  c.signedAt = Date.now();
-  c.signedText = plan360FillTemplate(PLAN360_CONTRACT_TEXT, c);
-  saveDB();
-  plan360PingActivity();
-  showToast(t('plan360.saved'));
-  renderPlan360Contract();
 }
 function savePlan360Intake(){
   if(plan360SoloLecturaAviso()) return;   // servicio terminado: solo se mira

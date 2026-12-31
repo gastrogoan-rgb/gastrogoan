@@ -1613,17 +1613,12 @@ function plan360AvisosDeHoy(){
     const b = DB.business || {};
     if(!Array.isArray(b.plan360Program)) return [];
     const out = [];
-    // Los avisos de «lo que falta por hacer» (contrato, cuestionario) y los de «tu coach te ha enviado» no dependen de que ya haya
-    // fecha de inicio: justo son lo que ocurre ANTES del primer día. Antes, con el contrato sin firmar y el cuestionario a 0/28,
+    // Los avisos de «lo que falta por hacer» (cuestionario) y los de «tu coach te ha enviado» no dependen de que ya haya
+    // fecha de inicio: justo son lo que ocurre ANTES del primer día. Antes, con el cuestionario a 0/28,
     // la campana y el Panel no decían nada (auditoría QA del 25/11). Se calculan, no se guardan: se apagan solos al hacerse.
-    const c = b.plan360Contract || {};
-    // Sin precio o forma de pago (los pacta el coach) no se puede firmar: avisar de firmar algo imposible sería un callejón sin salida.
     // Un cliente que ya pasó al mantenimiento (o terminó) no necesita que se le recuerde lo del arranque.
     const faseSv = (b.plan360Servicio || {}).fase;
     const enArranque = faseSv !== 'mant' && faseSv !== 'fin';
-    if(enArranque && !c.signedAt && c.precio && c.formaPago && typeof plan360CoachDatos === 'function' && plan360CoachDatos()){   // tampoco si el coach aún no ha completado sus datos: no se puede firmar
-      out.push({count: 1, icon:'ti-signature', id:'plan360Contrato', campana:true, soloDueno:true, warn:true, label: gl({es:'Firma el contrato del Plan 360º', ca:'Signa el contracte del Pla 360º', en:'Sign the 360º Plan agreement'}), onclick: `navigate('plan360'); renderPlan360Contract()`});
-    }
     // Mantenimiento activo y sin SU acuerdo firmado (el acuerdo del 360º no lo cubre): lo firma el propietario cuando el coach ya tiene sus datos.
     if(faseSv === 'mant' && !(b.plan360ContratoMant || {}).signedAt && !(typeof plan360SoloLectura === 'function' && plan360SoloLectura()) && typeof plan360CoachDatos === 'function' && plan360CoachDatos()){
       out.push({count: 1, icon:'ti-signature', id:'plan360ContratoMant', campana:true, soloDueno:true, warn:true, label: gl({es:'Firma el acuerdo de mantenimiento', ca:'Signa l\'acord de manteniment', en:'Sign the maintenance agreement'}), onclick: `navigate('plan360'); renderPlan360ContractMant()`});
@@ -1660,7 +1655,7 @@ function plan360AvisosDeHoy(){
     if(deHoy + atrasadas > 0) out.push({count: deHoy + atrasadas, icon:'ti-target-arrow', label: gl({es: atrasadas ? `Tareas del Plan 360º (${atrasadas} atrasadas)` : 'Tareas del Plan 360º para hoy', ca: atrasadas ? `Tasques del Pla 360º (${atrasadas} endarrerides)` : 'Tasques del Pla 360º per a avui', en: atrasadas ? `360º Plan tasks (${atrasadas} overdue)` : '360º Plan tasks for today'}), onclick: `navigate('plan360')`, warn: atrasadas > 0});
     const cierre = b.plan360Cierre || {};
     const mant = cierre.mantenimiento || {};
-    if(diaHoy >= 28 && !cierre.informeVistoEn && !mant.respuesta) out.push({count: 1, icon:'ti-file-text', label: gl({es:'Tu informe de cierre del Plan 360º está listo', ca:'El teu informe de tancament del Pla 360º està a punt', en:'Your 360º Plan closing report is ready'}), onclick: `navigate('plan360')`});
+    if(diaHoy >= plan360TotalDias() && !cierre.informeVistoEn && !mant.respuesta) out.push({count: 1, icon:'ti-file-text', label: gl({es:'Tu informe de cierre del Plan 360º está listo', ca:'El teu informe de tancament del Pla 360º està a punt', en:'Your 360º Plan closing report is ready'}), onclick: `navigate('plan360')`});
     return out;
   }catch(e){ return []; }
 }

@@ -183,32 +183,9 @@ await caso('3 · El código no lleva DNI ni IBAN escritos (js/core.js y js/app.j
   });
   Object.entries(r).forEach(([f, v]) => { assert.equal(v.dni, 0, f + ' lleva un DNI escrito'); assert.equal(v.iban, 0, f + ' lleva un IBAN escrito'); });
 });
-await caso('3 · El contrato se rellena con plan360Coach y la firma queda con esos datos', async () => {
-  const r = await page.evaluate(() => {
-    const c = DB.business.plan360Contract; c.precio = '950 € + IVA'; c.formaPago = 'Transferencia'; delete c.signedAt;
-    renderPlan360Contract();
-    const texto = document.getElementById('p360-contrato-texto').innerText;
-    return {texto, aviso: !!document.getElementById('p360-coach-pendiente'), boton: document.querySelector('button[onclick="plan360SignContract()"]').disabled};
-  });
-  assert.ok(/Coach de Prueba/.test(r.texto) && /00000000T/.test(r.texto) && /Calle Falsa 1/.test(r.texto) && /Stripe/.test(r.texto) && !/ES00 0000/.test(r.texto), r.texto.slice(0, 300));
-  assert.ok(!r.aviso && !r.boton);
-});
-await caso('3 · Sin plan360Coach el contrato dice que el coach completará sus datos y NO deja firmar', async () => {
-  const r = await page.evaluate(() => {
-    const b = DB.business; const guardado = b.plan360Coach; delete b.plan360Coach;
-    renderPlan360Contract();
-    const o = {aviso: (document.getElementById('p360-coach-pendiente') || {}).innerText || '', boton: document.querySelector('button[onclick="plan360SignContract()"]').disabled,
-      campo: document.getElementById('p360-sign-name').disabled};
-    document.getElementById('p360-sign-name').disabled = false; document.getElementById('p360-sign-name').value = 'Paco'; document.getElementById('p360-sign-dni').value = '1';
-    showToast(''); plan360SignContract();
-    o.firmado = !!b.plan360Contract.signedAt; o.toast = (document.querySelector('.toast') || {}).textContent || '';
-    // datos a medias (sin IBAN) tampoco valen
-    b.plan360Coach = {nombre:'X', dni:'1', domicilio:'', iban:'ES00 0000'}; o.incompleto = plan360CoachDatos();
-    b.plan360Coach = guardado;
-    return o;
-  });
-  assert.ok(/completará sus datos antes de la firma/.test(r.aviso), r.aviso); assert.ok(r.boton && r.campo);
-  assert.equal(r.firmado, false); assert.ok(/completará sus datos/.test(r.toast)); assert.equal(r.incompleto, null);
+
+await caso('3 · Datos de coach a medias no valen (el acuerdo de mantenimiento no se firma con ellos)', async () => {
+  assert.equal(await page.evaluate(() => { const b = DB.business, g = b.plan360Coach; b.plan360Coach = {nombre:'X', dni:'1', domicilio:'', iban:'ES00 0000'}; const r = plan360CoachDatos(); b.plan360Coach = g; return r; }), null);
 });
 
 // ── 4) Marcador semanal frente al Día 1
@@ -341,8 +318,6 @@ await caso('7 · Solo lectura: objetivos con campos desactivados, no se puede me
     document.getElementById('p360-obj-medicion-0') && (document.getElementById('p360-obj-medicion-0').value = '9');
     plan360AddMedicion(0);
     o.med = b.plan360Program.find(d => d.day === 2).objectives[0].mediciones.length - med;
-    b.plan360Contract.precio = 'x'; b.plan360Contract.formaPago = 'y'; delete b.plan360Contract.signedAt; renderPlan360Contract();
-    o.firmaDisabled = document.querySelector('button[onclick="plan360SignContract()"]').disabled;
     b.plan360Mant = {meses:{[hoy.slice(0, 7)]:{semanas:{s1:{items:{a:{tipo:'tarea', titulo:'T', dia:0}}}}}}};
     plan360MantMes = hoy.slice(0, 7); plan360MantMarcar('s1', 'a', true); o.mant = !!b.plan360Mant.meses[hoy.slice(0, 7)].semanas.s1.items.a.hecho;
     await plan360SolicitarBaja(); o.baja = !!(b.plan360Servicio || {}).baja && !(b.plan360Servicio || {}).baja.por;
@@ -351,7 +326,7 @@ await caso('7 · Solo lectura: objetivos con campos desactivados, no se puede me
     renderPlan360Grid(); o.cierreVisible = !!document.querySelector('.p360-week-label');
     return o;
   });
-  assert.equal(r.campos, 0, 'quedan campos editables'); assert.ok(r.banner); assert.equal(r.med, 0); assert.ok(r.firmaDisabled);
+  assert.equal(r.campos, 0, 'quedan campos editables'); assert.ok(r.banner); assert.equal(r.med, 0);
   assert.equal(r.mant, false); assert.equal(r.visto, false, 'abrir el informe no escribe nada en solo lectura'); assert.ok(r.informe, 'el informe sigue pudiéndose abrir');
 });
 await caso('7 · La baja del mantenimiento deja el Plan en solo lectura cuando es efectiva (fin del mes en que se pidió), no antes', async () => {
@@ -378,15 +353,8 @@ await caso('7 · Con el servicio vivo nada cambia: se puede marcar, anotar y fir
   });
   assert.ok(r.botones >= 1 && !r.banner); assert.equal(r.estado, 'hecha');
 });
-await caso('3 · El aviso «Firma el contrato» solo sale si se puede firmar (precio, forma de pago Y datos del coach) y no sale con el servicio terminado', async () => {
-  const r = await page.evaluate(() => {
-    const b = DB.business; const c = b.plan360Contract; Object.assign(c, {precio:'950 € + IVA', formaPago:'Transferencia'}); delete c.signedAt;
-    const hay = () => plan360AvisosDeHoy().some(a => a.id === 'plan360Contrato');
-    const con = hay(); const coach = b.plan360Coach; delete b.plan360Coach; const sin = hay(); b.plan360Coach = coach;
-    b.plan360Servicio = {fase:'fin'}; const fin = hay(); delete b.plan360Servicio;
-    return {con, sin, fin};
-  });
-  assert.deepEqual(r, {con:true, sin:false, fin:false});
+await caso('3 · Ningún aviso pide firmar El Pase', async () => {
+  assert.equal(await page.evaluate(() => { delete DB.business.plan360Contract.signedAt; return plan360AvisosDeHoy().some(a => a.id === 'plan360Contrato'); }), false);
 });
 await caso('Ningún error de JavaScript', async () => { assert.deepEqual(errs, []); });
 await browser.close();

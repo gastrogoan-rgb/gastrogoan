@@ -6,6 +6,12 @@
 import puppeteer from 'puppeteer-core';
 import assert from 'node:assert/strict';
 const CODE = 'EMUSES001', DB_NEGOCIO = 'http://127.0.0.1:9000/?ns=demo-gastrogoan', BASE = 'http://app.test:8951';
+// La cuenta del propietario tiene que EXISTIR en la plataforma: si no, la app hace lo correcto, cierra la sesión («se cambió en otro aparato»), y la prueba
+// fallaba o no según lo que tardara en contestar el emulador (31/12: sola pasaba y en la tanda completa se caía).
+for(const [ruta, dato] of [['ownerNames/jefe', {ts: 1}], ['ownerAuth/' + 'k'.repeat(20), {user: 'jefe', createdAt: 1}]]){
+  const r = await fetch(`http://127.0.0.1:9000/gastrogoan/${ruta}.json?ns=demo-plataforma`, {method: 'PUT', headers: {Authorization: 'Bearer owner'}, body: JSON.stringify(dato)});
+  if(!r.ok) throw new Error('no se pudo crear la cuenta de prueba en el emulador: ' + r.status);
+}
 const browser = await puppeteer.launch({executablePath:'/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args:['--no-sandbox', '--host-resolver-rules=MAP app.test 127.0.0.1'], headless:true});
 let fallos = 0;
 async function caso(n, fn){ try{ await fn(); console.log('✅ ' + n); }catch(e){ fallos++; console.log('❌ ' + n + '\n   ⤷ ' + e.message); } }

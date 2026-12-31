@@ -59,15 +59,14 @@ await caso('C · IBAN y DNI: se reconoce el dígito de control y la letra (y se 
   const r = await ev(() => [coachIbanValido('ES91 2100 0418 4502 0005 1332'), coachIbanValido('ES91 2100 0418 4502 0005 1333'), coachDniValido('12345678Z'), coachDniValido('1234567'), coachDniValido('X1234567L'), coachDniValido('B12345674')]);
   assert.deepEqual(r, [true, false, true, false, true, true]);
 });
-await caso('C · sin datos de coach el contrato NO se puede enviar ni firmar, y el panel avisa antes de enviar un diagnóstico', async () => {
+await caso('C · sin datos de coach el acuerdo de mantenimiento NO se puede enviar, y el panel avisa antes de enviar un diagnóstico', async () => {
   await abrir('T3', 'Cafetería Nueva Era');
   const r = await ev(() => {
-    const antes = JSON.stringify(remoteBiz.plan360Contract);
-    renderContractPage();
+    const antes = JSON.stringify(remoteBiz.plan360ContratoMant || null);
+    renderContractMantPage();
     const banner = !!document.getElementById('coach-aviso');
-    document.getElementById('c-nombre').value = 'Bar Nuevo SL';
-    plan360SaveContractFields();
-    const despues = JSON.stringify(remoteBiz.plan360Contract);
+    mantContratoGuardar(true);
+    const despues = JSON.stringify(remoteBiz.plan360ContratoMant || null);
     let confirmado = null; const c = window.confirm; window.confirm = m => { confirmado = m; return false; };
     const dia1 = remoteBiz.plan360Program.find(x => x.day === 1); sendMisteryCheck(1);
     window.confirm = c;
@@ -104,12 +103,11 @@ await caso('C · guardar «Mis datos» → plataforma + navegador; el negocio re
   await abrir('T4', 'Taberna Cuatro'); await esperar(300);
   assert.equal(await ev(() => window.__store.gastrogoan.tenants.T4.db.business.plan360Coach.nombre), 'Ana Coach Prueba');
 });
-await caso('C · con los datos puestos el contrato se puede actualizar y sale con ellos (no con rayas)', async () => {
+await caso('C · los datos del cliente se guardan sin firmar nada, y el acuerdo de mantenimiento sale con ellos y con los del coach', async () => {
   await abrir('T3', 'Cafetería Nueva Era');
-  const r = await ev(() => { renderContractPage(); document.getElementById('c-nombre').value = 'Bar Nuevo SL'; const bloq = plan360SaveContractFields() === false; return {bloq, texto: document.getElementById('client-grid').innerText, c: remoteBiz.plan360Contract.clienteNombre}; });
-  assert.equal(r.bloq, false); assert.equal(r.c, 'Bar Nuevo SL');
-  assert.ok(/Ana Coach Prueba/.test(r.texto) && /12345678Z/.test(r.texto) && /Stripe/.test(r.texto) && !/ES91 2100/.test(r.texto), 'el contrato debe llevar los datos del coach');
-  assert.ok(!/Partes: de una parte, ________/.test(r.texto));
+  const r = await ev(() => { renderContractPage(); const cond = document.getElementById('client-grid').innerText; document.getElementById('c-nombre').value = 'Bar Nuevo SL'; plan360SaveContractFields(); const precio = remoteBiz.plan360Contract.precio; renderContractMantPage(); return {cond, precio, texto: document.getElementById('client-grid').innerText, c: remoteBiz.plan360Contract.clienteNombre}; });
+  assert.equal(r.c, 'Bar Nuevo SL'); assert.equal(r.precio, '950 € + IVA', 'guardar los datos no puede borrar el precio'); assert.ok(/no se firma aparte/.test(r.cond));
+  assert.ok(/Ana Coach Prueba/.test(r.texto) && /12345678Z/.test(r.texto) && /Stripe/.test(r.texto) && !/ES91 2100/.test(r.texto), 'el acuerdo debe llevar los datos del coach');
 });
 await caso('C · si la plataforma rechaza la escritura (reglas sin publicar) se guarda en el navegador y la pantalla lo avisa', async () => {
   const r = await ev(async () => {

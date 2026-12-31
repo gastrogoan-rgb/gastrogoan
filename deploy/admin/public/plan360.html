@@ -220,7 +220,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ink)}
 /* Botones de solo icono (papelera, flechas de mes): sin texto medían 26 px de ancho. */
 .btn{min-width:36px}
 @media (max-width:600px){
-  /* El calendario de 28 días en un móvil (7/10): siete columnas de ~30 px
+  /* El calendario del programa en un móvil (7/10): siete columnas de ~30 px
      partían «28 sept» letra a letra en seis renglones. En cuatro columnas
      cada día cabe con su fecha en dos líneas, y la semana se lee igual. */
   .p360-week-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -466,13 +466,17 @@ async function loadClientList(){
 let currentTenantId = null;
 let currentBizRef = null;
 let remoteBiz = null;
-let savingRemote = false;
+// Guardados del coach que van de camino. Lo que llegue de la nube mientras tanto puede ser anterior a lo que se acaba
+// de tocar: no sustituye la copia de la pantalla; se vuelve a mirar cuando el último ha terminado (26/12).
+let guardadosEnVuelo = 0, lecturaPendiente = false;
 let lastPushedJson = null;
 
 /* Todo el estado en memoria que pertenece a UN cliente. El borrador del acta se quedaba al cambiar de cliente: se
    apuntaba una decisión en A, se abría B y «Enviar el acta» creaba la tarea de A en el programa de B y se la enviaba a B.
    Se reinicia aquí, al abrir y al cerrar, para que ningún estado global cruce de un negocio a otro. */
+let recibirBiz = null;
 function reiniciarEstadoDeCliente(){
+  guardadosEnVuelo = 0; lecturaPendiente = false; recibirBiz = null;
   lastPushedJson = null; mantBase = null; programaBase = null; remoteBiz = null;
   actaBorrador = [];
   plan360TrabajoDiaActivo = null;
@@ -513,12 +517,13 @@ async function openClient(tenantId, name){
     if(!bizApp.auth().currentUser) await bizApp.auth().signInAnonymously();
     bizApp.database().goOnline();   // «Mi semana» la deja desconectada al terminar de leer
     currentBizRef = bizApp.database().ref('gastrogoan/tenants/' + tenantId + '/db/business');
-    currentBizRef.on('value', snap => {
+    const recibir = snap => {
       const val = snap.val();
       // Solo cuenta lo del Plan 360: si el negocio vende o cambia su
       // configuración, al coach no le afecta y no hay que tocar su pantalla.
       const huella = plan360Huella(val);
       if(huella === lastPushedJson) return; // eco de nuestro guardado, o un cambio del negocio fuera del Plan 360
+      if(guardadosEnVuelo){ lecturaPendiente = true; return; }
       const primeraCarga = lastPushedJson === null;
       lastPushedJson = huella;
       remoteBiz = plan360SanearRemoto(val || {});
@@ -539,7 +544,9 @@ async function openClient(tenantId, name){
       if(primeraCarga && p360Fase(remoteBiz) === 'mant'){ mantMesActivo = null; renderMantPage(); }
       else if(primeraCarga || document.getElementById('p360-coach-calendario')) renderClientGrid();
       else avisoCambiosDelNegocio();
-    }, err => {
+    };
+    recibirBiz = recibir;
+    currentBizRef.on('value', recibir, err => {
       console.error(err);
       document.getElementById('client-status').textContent = 'Error de conexión: ' + (err.message || err.code || 'error');
     });
@@ -713,9 +720,11 @@ function mantDiferencias(antes, ahora, ruta, nivel){
 }
 function saveRemoteBiz(){
   if(!currentBizRef || !remoteBiz) return;
+  // El guardado es de ESTE cliente aunque el coach abra otro antes de que termine: sin fijarlo aquí, lo de A se escribía en B.
+  const ref = currentBizRef, sigueAqui = () => currentBizRef === ref;
   const limpio = sinIndefinidos(remoteBiz);
   lastPushedJson = plan360Huella(limpio);
-  savingRemote = true;
+  guardadosEnVuelo++;
   // update() y SOLO las claves del Plan 360: con set() se reescribía el
   // negocio entero y, si el negocio cambiaba algo a la vez (una venta, su
   // configuración), el guardado del coach lo borraba.
@@ -730,29 +739,35 @@ function saveRemoteBiz(){
     Object.assign(cambios, mantDiferencias(mantBase, limpio.plan360Mant || {}, 'plan360Mant'));
   }
   mantBase = JSON.parse(JSON.stringify(limpio.plan360Mant || {}));
+  const baseAntes = programaBase;
   // El programa: se funde con lo que hay AHORA en la nube antes de subirlo (ver fusion3Panel). Si no se puede leer, se
   // sube como antes: perder la conexión no puede impedir guardar.
   const subir = async () => {
-    if(programaBase && cambios.plan360Program && currentBizRef){
+    if(baseAntes && cambios.plan360Program){
       try{
-        const snap = await currentBizRef.child('plan360Program').once('value');
+        const snap = await ref.child('plan360Program').once('value');
         const nube = sinIndefinidos(snap.val());
-        const mezcla = fusion3Panel(programaBase, cambios.plan360Program, nube === undefined ? null : nube);
+        const mezcla = fusion3Panel(baseAntes, cambios.plan360Program, nube === undefined ? null : nube);
         if(mezcla !== undefined && mezcla !== null){
           const cambioAjeno = stableJson(mezcla) !== stableJson(cambios.plan360Program);
           cambios.plan360Program = mezcla;
-          if(cambioAjeno){ remoteBiz.plan360Program = JSON.parse(JSON.stringify(mezcla)); plan360RepararVaciosCoach(remoteBiz); avisoCambiosDelNegocio(); }
-          lastPushedJson = plan360Huella(Object.assign({}, limpio, {plan360Program: mezcla}));
+          if(cambioAjeno && sigueAqui()){ remoteBiz.plan360Program = JSON.parse(JSON.stringify(mezcla)); plan360RepararVaciosCoach(remoteBiz); avisoCambiosDelNegocio(); }
+          if(sigueAqui()) lastPushedJson = plan360Huella(Object.assign({}, limpio, {plan360Program: mezcla}));
         }
       }catch(e){ console.warn('Sin poder leer la nube para fundir el programa: se sube tal cual', e); }
-      programaBase = JSON.parse(JSON.stringify(cambios.plan360Program));
-    }else if(cambios.plan360Program) programaBase = JSON.parse(JSON.stringify(cambios.plan360Program));
-    return currentBizRef.update(cambios);
+      if(sigueAqui()) programaBase = JSON.parse(JSON.stringify(cambios.plan360Program));
+    }else if(cambios.plan360Program && sigueAqui()) programaBase = JSON.parse(JSON.stringify(cambios.plan360Program));
+    return ref.update(cambios);
   };
   subir().catch(e => {
     console.error('Error guardando en la nube del negocio', e);
     alert('No se pudo guardar en la nube: ' + (e.message || e.code || 'error'));
-  }).finally(() => { savingRemote = false; });
+  }).finally(() => {
+    if(!sigueAqui()) return;
+    guardadosEnVuelo = Math.max(0, guardadosEnVuelo - 1);
+    // Lo que llegó mientras tanto se mira ahora, ya con todo lo mío subido: si es mi propio eco, la huella coincide y no pasa nada.
+    if(!guardadosEnVuelo && lecturaPendiente){ lecturaPendiente = false; ref.once('value').then(s => { if(sigueAqui() && recibirBiz) recibirBiz(s); }).catch(() => {}); }
+  });
 }
 /* ============================================================
    "COACH PRIVATE" — db/coachPrivate, HERMANO de db/business, no dentro.
@@ -2875,7 +2890,7 @@ FASES DEL PROCESO
 
 — Día 1: diagnóstico completo (cliente misterioso, inspección física y reunión presencial).
 — Día 2: presentación y entrega del plan de acción.
-— 4 semanas de implementación (26 días): ejecución guiada de las iniciativas acordadas.
+— Hasta el día 30: ejecución guiada de las iniciativas acordadas, con sesiones en su local y online, y reunión de cierre.
 — Seguimiento y ajustes (opcional): revisión de métricas y optimizaciones continuas.
 
 RESPONSABILIDADES COMPARTIDAS
@@ -2895,79 +2910,16 @@ Usted como cliente se compromete a:
 PRÓXIMOS PASOS
 
 — Confirmar la recepción de este documento y completar el cuestionario inicial.
-— Realizar el pago correspondiente por los servicios GastroGoan.
-— Leer y firmar el Acuerdo de Servicios y el RGPD, aquí mismo.
-— Agendar la reunión presencial de arranque.
+— Estar en su local el Día 1, en el servicio que eligió al reservar.
 
 Quedo a su disposición para cualquier duda o comentario.
 
 Un cordial saludo,
 Marcos González Anguiano — GastroGoan`;
-const PLAN360_CONTRACT_TEXT =
-`ACUERDO DE PRESTACIÓN DE SERVICIOS
-
-Partes: de una parte, {{coachNombre}} (GastroGoan), con DNI {{coachDni}} y domicilio en {{coachDomicilio}}. De otra parte, {{cliente}}, con NIF {{nif}} y domicilio en {{direccion}}.
-
-1. Objeto y alcance
-GastroGoan se compromete a prestar servicios de asesoría gastronómica integral 360°, consistentes en diagnóstico y análisis operativo, financiero y de marketing; diseño e implementación de estrategias a medida; formación de equipo y optimización de procesos; y seguimiento y reporting de resultados con indicadores clave.
-
-2. Duración
-Duración inicial: 4 semanas (28 días), desde la firma hasta la entrega del informe final y seguimiento.
-
-3. Tarifas y forma de pago
-Precio total del servicio: {{precio}}.
-Modalidad de pago: {{formaPago}}.
-Pago mediante el enlace de pago seguro de Stripe que GastroGoan facilita al cliente — Concepto: Programa 360 GastroGoan.
-
-4. Responsabilidades
-GastroGoan se compromete a aportar su experiencia y herramientas especializadas, mantener comunicación fluida y reportes periódicos, adaptar las estrategias según necesidades y mantener confidencial la información del cliente (cláusula 7).
-El cliente se compromete a proporcionar información precisa y oportuna, aplicar las medidas correctivas indicadas en el dosier, participar activamente en reuniones y validaciones, y compartir feedback para mejorar continuamente.
-
-5. Garantías y limitación de responsabilidad
-GastroGoan garantiza la prestación profesional de sus servicios, pero no responde de resultados concretos distintos a los objetivos mutuamente acordados. La responsabilidad total no excederá el importe efectivamente abonado.
-
-6. Propiedad intelectual
-Todos los entregables, metodologías, plantillas y materiales desarrollados permanecen como propiedad de GastroGoan. El cliente recibe una copia exclusiva para uso interno y no comercial.
-
-7. Confidencialidad
-Las partes se someten a lo establecido en el contrato de confidencialidad (RGPD) que forma parte integrante de este acuerdo, más abajo.
-
-8. Terminación anticipada
-El cliente podrá rescindir este contrato durante las 4 semanas (28 días) que dura el programa, mediante notificación por escrito. En caso de rescisión voluntaria, deberá abonar a GastroGoan el importe restante del precio pactado, exigible en el plazo de treinta días desde la notificación.
-
-9. Resolución de conflictos
-En caso de discrepancias, las partes intentarán solucionarlas amistosamente; si no fuera posible, se someterán a mediación previa y, en última instancia, a los Juzgados y Tribunales de Barcelona.
-
-10. Legislación aplicable
-Ley española.
-
-11. Servicio de mantenimiento (opcional)
-Al terminar el programa, el cliente podrá contratar el seguimiento mensual de GastroGoan por {{precioMantenimiento}}. Ese servicio se rige por su propio «Acuerdo de servicio de mantenimiento», que el cliente lee y firma en el momento de activarlo: qué incluye, su duración, el pago y la baja se recogen en ese acuerdo. Hasta que se firme, este acuerdo no obliga a contratarlo. El acuerdo de confidencialidad (RGPD) se aplica también a ese servicio.
-
-CONTRATO DE CONFIDENCIALIDAD (RGPD)
-
-1. Definición de información confidencial
-Se considera "información confidencial" todo dato, documento, proceso, know-how, modelo de negocio, informe, presupuesto, plan estratégico, recetas, proveedores, bases de datos, software y cualquier material entregado por la parte reveladora durante la relación.
-
-2. Obligaciones del receptor
-Mantener en estricta reserva la información confidencial; no utilizarla para fines distintos a los acordados; no reproducirla, difundirla ni cederla a terceros sin autorización escrita; adoptar medidas de seguridad equivalentes a las propias. El receptor responde por los incumplimientos de sus empleados, subcontratistas y filiales.
-
-3. Protección de datos
-Si la información confidencial contiene datos personales, las partes cumplirán con la normativa aplicable en materia de protección de datos.
-
-4. Excepciones
-No se considera confidencial la información que sea de dominio público sin culpa del receptor, que el receptor ya poseyera antes de la revelación, que se obtenga legítimamente de un tercero sin obligación de confidencialidad, o que deba revelarse por mandato legal o judicial (notificándolo antes a la parte reveladora).
-
-5. Plazo de vigencia
-Las obligaciones de confidencialidad permanecen vigentes durante la relación contractual y un (1) año posterior a su finalización.
-
-6. Penalizaciones
-El incumplimiento da derecho a la parte reveladora a reclamar daños y perjuicios, con una penalización mínima de 250 € por cada infracción comprobada.
-
-7. Legislación y jurisdicción
-Ley española. Juzgados y Tribunales de Barcelona.`;
-/* PLAN360_MANT_CONTRACT_TEXT: contrato propio del servicio de MANTENIMIENTO (75 € + IVA al mes), aparte del acuerdo del Plan 360.
-   BORRADOR PENDIENTE DE REVISIÓN POR UN ABOGADO (como el del 360). Mismos marcadores que PLAN360_CONTRACT_TEXT; se rellena con
+/* El acuerdo del Plan 360 que se firmaba aquí se quitó el 31/12: las condiciones de El Pase se aceptan al pagar y viven SOLO en
+   gastrogoan.com/condiciones#el-pase. Los que ya se firmaron se siguen viendo con su texto exacto (c.signedText). */
+/* PLAN360_MANT_CONTRACT_TEXT: contrato propio del servicio de MANTENIMIENTO (75 € + IVA al mes), aparte de El Pase.
+   BORRADOR PENDIENTE DE REVISIÓN POR UN ABOGADO. Sus marcadores se rellenan con
    plan360FillTemplate y se firma al ACEPTAR el mantenimiento (DB.business.plan360ContratoMant = {signedAt, signedText, …}).
    Una COPIA idéntica vive en admin-panel/plan360.html (test/plan360-contrato-mant.mjs lo exige). Sin datos personales reales:
    los del coach salen de «Mis datos». */
@@ -3014,7 +2966,7 @@ GastroGoan garantiza la prestación profesional del servicio, pero no garantiza 
 Los entregables, metodologías, plantillas y materiales desarrollados permanecen como propiedad de GastroGoan. El cliente recibe una copia exclusiva para uso interno y no comercial.
 
 11. Confidencialidad y protección de datos
-Se aplica a este servicio el contrato de confidencialidad (RGPD) firmado junto con el Acuerdo de prestación de servicios del Plan 360°, que sigue vigente mientras dure la relación.
+Se aplica a este servicio la confidencialidad acordada al contratar El Pase (en sus condiciones o, si se firmó, en el contrato de confidencialidad y RGPD), que sigue vigente mientras dure la relación.
 
 12. Resolución de conflictos
 Las partes intentarán solucionar amistosamente cualquier discrepancia; si no fuera posible, se someterán a mediación previa y, en última instancia, a los Juzgados y Tribunales de Barcelona.
@@ -3042,7 +2994,7 @@ function plan360FillTemplate(text, c){
 const PLAN360_DEFAULT_PROGRAM = [
   {day: 1, phase: 'presencial', title: 'Cliente misterioso y diagnóstico'},
   {day: 2, phase: 'presencial', title: 'Presentación y entrega del plan'},
-  ...Array.from({length: 26}, (_, i) => ({
+  ...Array.from({length: 28}, (_, i) => ({   // días 3 a 30, igual que en la app
     day: i + 3, phase: 'trabajo', title: 'Día ' + (i + 3),
   })),
 ];
@@ -3319,7 +3271,7 @@ function plan360FreshReunionPersonal(){
 // documento aparte, pulido, sin preguntas — el "libro de marca" — que se
 // construye a partir de esto pero es una entrega distinta, todavía por
 // diseñar. Se queda para siempre en el negocio como material de trabajo
-// de los 28 días (ej.: si aquí se define "cocina de autor", las tareas
+// del programa (ej.: si aquí se define "cocina de autor", las tareas
 // de las semanas siguientes lo hacen realidad).
 // ⚠️ Van 8 áreas en total (01/08 a 08/08 en el documento). Solo la primera
 // (Concepto) está transcrita por ahora — las 7 restantes se añaden a
@@ -4303,7 +4255,12 @@ function ensureRemotePlan360(){
       });
     });
   }
-  // Migración: días de trabajo (3-28) de antes de que existiera el
+  // Un programa de 28 días cuyo Día 1 todavía no está confirmado pasa a 30, que es lo que se vende ahora.
+  if(!remoteBiz.plan360StartDateConfirmed && (remoteBiz.plan360Program || []).length === 28 && remoteBiz.plan360Program.every(d => d && d.day <= 28)){
+    PLAN360_DEFAULT_PROGRAM.filter(d => d.day > 28).forEach(d => remoteBiz.plan360Program.push({day: d.day, phase: 'trabajo', title: d.title, priority: null, reunion: null, enfoqueTitulo: '', enfoqueColor: null, tasks: []}));
+    migracionIdsPendiente = true;
+  }
+  // Migración: días de trabajo de antes de que existiera el
   // enfoque del día (título + color rojo/ámbar/verde del resumen visual).
   (remoteBiz.plan360Program || []).filter(x => x.phase === 'trabajo').forEach(x => {
     if(x.enfoqueTitulo === undefined) x.enfoqueTitulo = '';
@@ -4384,7 +4341,7 @@ function ensureRemotePlan360(){
   if(!remoteBiz.plan360Cierre) remoteBiz.plan360Cierre = plan360FreshCierre();
   if(!remoteBiz.plan360Contract){
     remoteBiz.plan360Contract = {
-      clienteNombre: '', clienteNIF: '', clienteDireccion: '', precio: '950 € + IVA', formaPago: 'Un pago al firmar, o dos de 475 € + IVA (al firmar y el día 15)',
+      clienteNombre: '', clienteNIF: '', clienteDireccion: '', precio: '950 € + IVA', formaPago: 'Un solo pago, con tarjeta, al reservar',
       signedName: '', signedDNI: '', signedAt: null,
     };
   }
@@ -4400,8 +4357,20 @@ function addDaysStr(fechaStr, dias){
   dt.setDate(dt.getDate() + dias);
   return dt.getFullYear() + '-' + String(dt.getMonth()+1).padStart(2,'0') + '-' + String(dt.getDate()).padStart(2,'0');
 }
+/* El Pase dura 30 días (31/12/2026); los programas que ya estaban en marcha con 28 acaban en 28. Y si el Día 1 es viernes, el
+   Día 2 es el lunes. Las mismas dos reglas viven en la app (plan360TotalDias y plan360SaltoFinde). */
+function p360TotalDias(b){
+  const p = (b && Array.isArray(b.plan360Program) && b.plan360Program) || [];
+  return p.length ? Math.max(28, ...p.map(d => Number(d && d.day) || 0)) : 30;
+}
+function p360SaltoFinde(b, start){
+  if(!start || p360TotalDias(b) < 30) return 0;
+  const [y, m, d] = start.split('-').map(Number);
+  return new Date(y, m - 1, d).getDay() === 5 ? 2 : 0;
+}
 function plan360DateForDay(day){
-  return addDaysStr(remoteBiz.plan360StartDate || todayStr(), day - 1);
+  const start = remoteBiz.plan360StartDate || todayStr();
+  return addDaysStr(start, day - 1 + (day > 1 ? p360SaltoFinde(remoteBiz, start) : 0));
 }
 function plan360FormatDate(day){
   const dstr = plan360DateForDay(day);
@@ -4572,7 +4541,7 @@ function renderClientGrid(){
       </div>
     </div>
     <div class="card p360-summary-bar" onclick="renderSummaryPage()">
-      <div>Programa de 28 días</div>
+      <div>Programa de ${p360TotalDias(remoteBiz)} días</div>
       <div class="p360-summary-count">${hechos} / ${totalTareas} tareas hechas</div>
     </div>
     ${semanas.map((s, i) => `
@@ -5531,7 +5500,7 @@ function kpiRellenarCierre(){
    PLAN 360 Y MANTENIMIENTO: DOS SERVICIOS, BIEN SEPARADOS (6/10)
    ============================================================
    Son dos cosas distintas que se hacen de forma distinta: el Plan 360 es
-   un programa de 28 días con su calendario y su cierre; el mantenimiento,
+   un programa de 30 días con su calendario y su cierre; el mantenimiento,
    meses de cuatro lunes. Antes el cliente se abría siempre en el
    calendario del 360 y el mantenimiento era una tarjeta más; la lista no
    decía quién estaba en qué. Ahora cada cliente tiene un SERVICIO ACTIVO
@@ -5543,11 +5512,12 @@ const P360_FASES = {
   'piensa': {label: 'Se lo piensa', color: '#86600F'},
   'fin': {label: 'Sin servicio activo', color: '#716C65'},
 };
-function p360DiaDelPrograma(b){
+function p360DiaDelPrograma(b, fecha){   // fecha 'AAAA-MM-DD' opcional; sin ella, hoy
   if(!b || !b.plan360StartDate) return null;
   const [y, m, d] = b.plan360StartDate.split('-').map(Number);
-  const ini = new Date(y, m - 1, d), hoy = new Date(); hoy.setHours(0, 0, 0, 0);
-  return Math.floor((hoy - ini) / 86400000) + 1;
+  const ini = new Date(y, m - 1, d), hoy = fecha ? new Date(fecha + 'T00:00:00') : new Date(); hoy.setHours(0, 0, 0, 0);
+  const dif = Math.round((hoy - ini) / 86400000);   // round: con floor, el cambio de hora de marzo restaba un día
+  return (dif > 0 ? Math.max(0, dif - p360SaltoFinde(b, b.plan360StartDate)) : dif) + 1;
 }
 function p360MantTieneMeses(b){
   const meses = b && b.plan360Mant && b.plan360Mant.meses;
@@ -5558,13 +5528,13 @@ function p360Fase(b){
   const m = (b.plan360Cierre && b.plan360Cierre.mantenimiento) || {};
   const sv = b.plan360Servicio || {}, fijada = sv.fase;
   // La fase fijada a mano manda, salvo que el negocio haya contestado
-  // DESPUÉS en el cierre, o que sea «Plan 360» con los 28 días ya pasados.
+  // DESPUÉS en el cierre, o que sea «Plan 360» con el programa ya terminado.
   const respondido = m.respondidoEn || m.firmaFecha || 0;
   const diaF = p360DiaDelPrograma(b);
-  if(fijada && P360_FASES[fijada] && !(respondido > (sv.cambiado || 0)) && !(fijada === '360' && diaF !== null && diaF > 28)) return fijada;
+  if(fijada && P360_FASES[fijada] && !(respondido > (sv.cambiado || 0)) && !(fijada === '360' && diaF !== null && diaF > p360TotalDias(b))) return fijada;
   if(m.respuesta === 'acepta') return 'mant';
   const dia = p360DiaDelPrograma(b);
-  if(dia !== null && dia <= 28) return '360';
+  if(dia !== null && dia <= p360TotalDias(b)) return '360';
   if(m.respuesta === 'piensa') return 'piensa';
   if(p360MantTieneMeses(b)) return 'mant';
   if(dia === null) return '360';   // aún no ha empezado: está para el 360
@@ -5792,7 +5762,7 @@ function mantTarjetasHtml(conMant, lista){
 function p360Fecha(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function p360FechaDiaPrograma(b, dia){
   const [y, m, d] = b.plan360StartDate.split('-').map(Number);
-  return p360Fecha(new Date(y, m - 1, d + dia - 1));
+  return p360Fecha(new Date(y, m - 1, d + dia - 1 + (dia > 1 ? p360SaltoFinde(b, b.plan360StartDate) : 0)));
 }
 function p360ResumenPrograma(b, hoyStr){
   const prog = Array.isArray(b.plan360Program) ? b.plan360Program : [];
@@ -5813,7 +5783,7 @@ function p360EventosDia(f, fechaStr){
       if(p360FechaDiaPrograma(b, d.day) !== fechaStr) return;
       if(d.phase === 'presencial') out.push({i: 'ti-map-pin', t: 'Día ' + d.day + ' presencial'});
       else if(d.reunion) out.push({i: d.reunion.tipo === 'presencial' ? 'ti-users' : 'ti-video', t: 'Reunión ' + (d.reunion.tipo === 'presencial' ? 'presencial' : 'online')});
-      if(d.day === 28) out.push({i: 'ti-flag-check', t: 'Cierre del Plan 360'});
+      if(d.day === p360TotalDias(b)) out.push({i: 'ti-flag-check', t: 'Cierre del Plan 360'});
     });
   }
   if(f.fase === 'mant' && b.plan360Mant && b.plan360Mant.meses){
@@ -5847,7 +5817,7 @@ function p360EventosDia(f, fechaStr){
     if(f.fase === 'mant' && sv.mantHasta && sv.mantHasta <= claveHoy) out.push({i: 'ti-refresh', t: sv.mantHasta < claveHoy ? 'Contrato vencido: hablar de la renovación' : 'Renueva este mes', alerta: true});
     const mc = (b.plan360Cierre && b.plan360Cierre.mantenimiento) || {};
     const dia = p360DiaDelPrograma(b);
-    if(dia !== null && dia > 28 && !mc.respuesta && f.fase !== 'mant') out.push({i: 'ti-alert-triangle', t: 'Plan 360 terminado sin respuesta al mantenimiento', alerta: true});
+    if(dia !== null && dia > p360TotalDias(b) && !mc.respuesta && f.fase !== 'mant') out.push({i: 'ti-alert-triangle', t: 'Plan 360 terminado sin respuesta al mantenimiento', alerta: true});
     if(f.fase === 'piensa' && mc.volverAHablarFecha && mc.volverAHablarFecha < fechaStr) out.push({i: 'ti-phone-call', t: 'Vencido: volver a hablar del mantenimiento', alerta: true});
   }
   const m = (b.plan360Cierre && b.plan360Cierre.mantenimiento) || {};
@@ -5916,8 +5886,8 @@ async function renderMiSemana(){
   const lista = (arr, n) => arr.slice(0, n).map(esc).join(' · ') + (arr.length > n ? ` y ${arr.length - n} más` : '');
   const tarjeta360 = f => `<div class="card" style="margin-bottom:8px;cursor:pointer" data-t="${esc(f.tenantId)}" data-n="${esc(f.name)}" onclick="openClient(this.dataset.t, this.dataset.n)">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><strong style="flex:1">${esc(f.name)}</strong>${p360MenuArchivar(f)}
-        <span style="font-size:12px">${f.dia === null ? 'Falta confirmar la fecha' : f.dia < 1 ? 'Empieza en ' + (1 - f.dia) + ' días' : 'Día ' + Math.min(f.dia, 28) + ' de 28'}</span></div>
-      <div style="font-size:13px">${f.prog.total === 0 ? 'Programa sin preparar: ábrelo para ver los primeros pasos' : f.prog.hechas + ' de ' + f.prog.total + ' acciones hechas'}${f.biz.plan360StartDate ? ' · cierre el ' + esc(new Date(p360FechaDiaPrograma(f.biz, 28) + 'T12:00:00').toLocaleDateString('es-ES', {day: 'numeric', month: 'short'})) : ''}</div>
+        <span style="font-size:12px">${f.dia === null ? 'Falta confirmar la fecha' : f.dia < 1 ? 'Empieza en ' + (1 - f.dia) + ' días' : 'Día ' + Math.min(f.dia, p360TotalDias(f.biz)) + ' de ' + p360TotalDias(f.biz)}</span></div>
+      <div style="font-size:13px">${f.prog.total === 0 ? 'Programa sin preparar: ábrelo para ver los primeros pasos' : f.prog.hechas + ' de ' + f.prog.total + ' acciones hechas'}${f.biz.plan360StartDate ? ' · cierre el ' + esc(new Date(p360FechaDiaPrograma(f.biz, p360TotalDias(f.biz)) + 'T12:00:00').toLocaleDateString('es-ES', {day: 'numeric', month: 'short'})) : ''}</div>
       ${f.prog.atrasadas.length ? `<div style="font-size:13px;color:var(--red)"><i class="ti ti-alert-triangle"></i> ${f.prog.atrasadas.length} atrasadas: ${lista(f.prog.atrasadas, 2)}</div>` : ''}
       ${(() => { const a = (f.alertas || []).find(x => x.id === 'sin_marcar'); return a ? `<div style="font-size:13px;color:var(--red);font-weight:600"><i class="ti ti-phone-call"></i> ${esc(a.texto)}</div>` : ''; })()}
     </div>`;
@@ -5966,7 +5936,7 @@ function plan360PageHeader(title, subtitle){
    (coachConfig/programaPlantilla) empezaba sin nada. Esta es la lista de partida: el recorrido típico de un restaurante
    que arranca con la app, ordenado de lo que da orden (datos y costes) a lo que da dinero (carta y clientes) y por
    último lo que se mantiene (equipo y rutinas). Cada tarea dice QUÉ hacer, POR QUÉ y CÓMO SABER QUE ESTÁ HECHA, y lleva
-   su «Ir a…» a la pantalla de la app donde se hace. Se reparten por los días laborables (lun-vie) de los días 3-28:
+   su «Ir a…» a la pantalla de la app donde se hace. Se reparten por los días laborables (lun-vie) desde el día 3:
    un restaurante no trabaja el plan en sábado ni domingo. El coach la ajusta a cada cliente (quitar, añadir, mover);
    no es un guion cerrado, es el suelo. Aplicarla NO pisa nada: solo añade lo que falta (mismo criterio que
    plantillaAplicar). */
@@ -6020,7 +5990,8 @@ function plantillaBaseParaPrograma(prog, startDate){
     let dow = 1;
     if(startDate){
       const [y, m, dd] = startDate.split('-').map(Number);
-      dow = new Date(y, m - 1, dd + d.day - 1).getDay();
+      const salto = d.day > 1 && (prog || []).some(x => x && x.day >= 30) && new Date(y, m - 1, dd).getDay() === 5 ? 2 : 0;   // Día 1 en viernes: el Día 2, el lunes
+      dow = new Date(y, m - 1, dd + d.day - 1 + salto).getDay();
     }else dow = ((d.day - 1) % 7) + 1;
     return {day: d.day, dow};
   }).filter(x => x.dow !== 0 && x.dow !== 6).map(x => x.day);
@@ -6096,10 +6067,10 @@ async function plantillaPonerAEsteCliente(){
 }
 
 /* ---- Cobros del Plan 360º (17/11) ----
-   950 € + IVA: un pago al firmar, o dos de 475 € + IVA (al firmar y el día 15). Se apuntan en plan360Servicio.cobros360 =
-   {firma:{ts,importe}, dia15:{ts,importe}} (objetos con clave, nunca lista). Junto a los cobros del mantenimiento
+   950 € + IVA en un solo pago, al reservar en la web (31/12). Se apunta en plan360Servicio.cobros360 =
+   {firma:{ts,importe}} (objetos con clave, nunca lista); dia15 es el segundo pago de los clientes antiguos y solo sale si lo tienen. Junto a los cobros del mantenimiento
    (plan360Servicio.cobros) salen en un CSV para el gestor. La app del negocio NO toca esta clave. */
-const COBROS360 = [{k: 'firma', n: 'Al firmar', importe: 475}, {k: 'dia15', n: 'Día 15', importe: 475}];
+const COBROS360 = [{k: 'firma', n: 'Pago de El Pase', importe: 950}, {k: 'dia15', n: 'Segundo pago', importe: 475}];
 function cobros360Datos(){
   const sv = (remoteBiz && remoteBiz.plan360Servicio) || {};
   const c = (sv.cobros360 && typeof sv.cobros360 === 'object') ? sv.cobros360 : {};
@@ -6157,9 +6128,9 @@ function renderCobros360Page(){
   const {c} = cobros360Datos();
   const cobrado = COBROS360.reduce((n, x) => n + (c[x.k] ? Number(c[x.k].importe) || 0 : 0), 0);
   document.getElementById('client-grid').innerHTML = `
-    ${plan360PageHeader('Cobros del Plan 360º', '950 € + IVA: al firmar y el día 15 (475 € + IVA cada uno), o uno solo')}
+    ${plan360PageHeader('Cobros del Plan 360º', '950 € + IVA, en un solo pago al reservar')}
     <div class="card" style="font-size:15px">
-      ${COBROS360.map(x => `<div style="display:grid;grid-template-columns:auto minmax(80px,1fr) auto;gap:6px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">
+      ${COBROS360.filter(x => x.k !== 'dia15' || c.dia15).map(x => `<div style="display:grid;grid-template-columns:auto minmax(80px,1fr) auto;gap:6px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">
         <input type="checkbox" ${c[x.k] ? 'checked' : ''} onchange="cobros360Marcar('${x.k}',this.checked)" style="width:24px;height:24px;margin:0" aria-label="${esc(x.n)} cobrado">
         <span style="font-weight:600;font-size:15px">${esc(x.n)}</span>
         <span style="display:flex;align-items:center;gap:6px;white-space:nowrap"><input type="number" min="0" step="1" value="${c[x.k] ? Number(c[x.k].importe) || 0 : x.importe}" onchange="cobros360Importe('${x.k}',this.value)" style="width:84px" aria-label="Importe de ${esc(x.n)}"> <span style="font-size:13px">€ + IVA</span></span>
@@ -6475,7 +6446,7 @@ function renderCoachDatosPage(){
   document.getElementById('view-coach').innerHTML = `
     <button class="btn btn-sm" onclick="cerrarCoachDatos()">← Volver</button>
     <h2 style="margin:10px 0 4px">Mis datos de coach</h2>
-    <p class="muted" style="margin-bottom:12px">Salen en el contrato que firma cada negocio. Se guardan en tu cuenta de administrador y se copian a cada negocio que abres (solo si cambian).</p>
+    <p class="muted" style="margin-bottom:12px">Salen en el acuerdo de mantenimiento que firma cada negocio. Se guardan en tu cuenta de administrador y se copian a cada negocio que abres (solo si cambian).</p>
     <div class="card">
       ${COACH_CAMPOS.map(c => `<div class="field"><label for="coach-${c.k}">${esc(c.lbl)}${c.obl ? ' *' : ''}</label><input id="coach-${c.k}" type="${c.tipo || 'text'}" autocomplete="${c.ac}" value="${esc(d[c.k] || '')}"></div>`).join('')}
       <button class="btn btn-primary" onclick="coachDatosGuardarPantalla()">Guardar</button>
@@ -7086,7 +7057,7 @@ function renderIntakePage(){
       <div style="display:flex;align-items:center;gap:10px">
         <i class="ti ${(remoteBiz.plan360Contract && remoteBiz.plan360Contract.signedAt) ? 'ti-circle-check' : 'ti-file-text'}" style="font-size:20px;${(remoteBiz.plan360Contract && remoteBiz.plan360Contract.signedAt) ? 'color:var(--green)' : ''}"></i>
         <div style="flex:1">
-          <strong>Contrato y RGPD</strong>
+          <strong>Condiciones y datos del cliente</strong>
           ${(remoteBiz.plan360Contract && remoteBiz.plan360Contract.signedAt) ? `<div class="p360-day-tag">Firmado por ${esc(remoteBiz.plan360Contract.signedName)}</div>` : ''}
         </div>
         <i class="ti ti-chevron-right"></i>
@@ -7139,16 +7110,15 @@ function renderWelcomePage(fromIntake){
 function renderContractPage(){
   document.getElementById('client-grid').innerHTML = `
     <button class="btn btn-sm" onclick="renderIntakePage()">← Documentación inicial</button>
-    <h2 style="margin:10px 0 4px">Contrato y RGPD</h2>
-    ${coachDatosBannerHtml()}
+    <h2 style="margin:10px 0 4px">Condiciones y datos del cliente</h2>
     ${plan360ContractSectionHtml()}
   `;
 }
 function plan360ContractSectionHtml(){
   const c = remoteBiz.plan360Contract || {};
-  // Un contrato ya firmado se enseña con el texto EXACTO que se aceptó (c.signedText, lo guarda la app), no con el de hoy.
-  const texto = (c.signedAt && c.signedText) || plan360FillTemplate(PLAN360_CONTRACT_TEXT, c);
+  // Quien firmó el acuerdo antiguo lo sigue viendo con el texto EXACTO que aceptó (c.signedText).
   if(c.signedAt){
+    const texto = c.signedText || '';
     return `<div class="card" style="margin-top:14px">
       <div style="white-space:pre-wrap;font-size:13px;line-height:1.6;border:1px solid var(--border);padding:12px;margin-bottom:10px">${esc(texto)}</div>
       <div class="card" style="background:var(--green-l);border-color:var(--green)">
@@ -7162,48 +7132,18 @@ function plan360ContractSectionHtml(){
       <div class="field" style="flex:1;min-width:140px"><label>NIF</label><input id="c-nif" value="${esc(c.clienteNIF || '')}"></div>
     </div>
     <div class="field"><label>Dirección</label><input id="c-direccion" value="${esc(c.clienteDireccion || '')}"></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-      <div class="field" style="flex:1;min-width:160px"><label>Precio del servicio</label><input id="c-precio" value="${esc(c.precio || '')}"></div>
-      <div class="field" style="flex:1;min-width:160px"><label>Forma de pago</label><input id="c-formapago" value="${esc(c.formaPago || '')}"></div>
-    </div>
-    <button class="btn btn-sm" onclick="plan360SaveContractFields();renderContractPage()" style="margin-bottom:10px">Actualizar datos del contrato</button>
-    <div style="white-space:pre-wrap;font-size:13px;line-height:1.6;border:1px solid var(--border);padding:12px;margin-bottom:14px">${esc(texto)}</div>
-    <div style="font-weight:600;margin-bottom:6px">Firma aquí (si la recoges tú en persona)</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-      <div class="field" style="flex:1;min-width:180px"><label>Nombre completo</label><input id="sign-name"></div>
-      <div class="field" style="flex:1;min-width:140px"><label>DNI</label><input id="sign-dni"></div>
-    </div>
-    <button class="btn btn-primary" onclick="plan360SignContract()">Firmar y aceptar</button>
-    <p class="muted" style="margin-top:8px">Firma electrónica simple: queda registrada con el texto exacto aceptado, el nombre, el DNI y la fecha. Lo normal es que la firme el propio negocio desde su app.</p>
+    <button class="btn btn-sm btn-primary" onclick="plan360SaveContractFields();renderContractPage()">Guardar los datos</button>
+    <p class="muted" style="margin:14px 0 0">El Pase no se firma aparte: el cliente acepta las <a href="https://gastrogoan.com/condiciones#el-pase" target="_blank" rel="noopener">condiciones</a> al pagar y Stripe guarda la fecha y la hora. Estos datos se usan en la carta de bienvenida y en el acuerdo de mantenimiento.</p>
   </div>`;
 }
 function plan360SaveContractFields(){
-  // «Actualizar datos del contrato» es lo que deja el contrato listo para que el negocio lo vea y lo firme: sin tus datos no sale.
-  if(coachBloqueaContrato()) return false;
   coachDatosSincronizar();
   const c = remoteBiz.plan360Contract;
   c.clienteNombre = (document.getElementById('c-nombre').value || '').trim();
   c.clienteNIF = (document.getElementById('c-nif').value || '').trim();
   c.clienteDireccion = (document.getElementById('c-direccion').value || '').trim();
-  c.precio = (document.getElementById('c-precio').value || '').trim();
-  c.formaPago = (document.getElementById('c-formapago').value || '').trim();
   saveRemoteBiz();
 }
-function plan360SignContract(){
-  if(coachBloqueaContrato()) return;
-  const name = (document.getElementById('sign-name').value || '').trim();
-  const dni = (document.getElementById('sign-dni').value || '').trim();
-  if(!name || !dni){ alert('Escribe el nombre completo y el DNI para firmar.'); return; }
-  plan360SaveContractFields();
-  const c = remoteBiz.plan360Contract;
-  c.signedName = name;
-  c.signedDNI = dni;
-  c.signedAt = Date.now();
-  c.signedText = plan360FillTemplate(PLAN360_CONTRACT_TEXT, c);   // el texto EXACTO aceptado: sin él, un cambio del modelo reescribiría un contrato ya firmado
-  saveRemoteBiz();
-  renderContractPage();
-}
-
 /* ---- Acuerdo de mantenimiento (contrato propio, aparte del del Plan 360) ----
    remoteBiz.plan360ContratoMant = {clienteNombre, clienteNIF, clienteDireccion, precioMantenimiento, enviadoEn, signedName, signedDNI,
    signedAt, signedText}. Lo firma el negocio desde su app al aceptar el mantenimiento; aquí lo preparas (Guardar y enviar) y, si lo
@@ -8221,7 +8161,7 @@ function saveObjetivos(day){
    las 4 semanas → masterclass de la app → team building. Las dos últimas
    son notas simples con "marcar como hecha" — dinámicas presenciales sin
    más contenido que rellenar. El plan de acción es el propio calendario
-   (días 3-28) que ya existe, no una pantalla nueva. */
+   (del día 3 al último) que ya existe, no una pantalla nueva. */
 function renderDia2Hub(d){
   const {weekday, dayMonth} = plan360FormatDate(d.day);
   document.getElementById('client-grid').innerHTML = `
@@ -8231,8 +8171,8 @@ function renderDia2Hub(d){
     <div class="card" style="cursor:pointer" onclick="renderPlanAccionPage(${jsNum(d.day)})">
       <div style="display:flex;align-items:center;gap:10px">
         <i class="ti ti-calendar-event" style="font-size:20px"></i>
-        <div style="flex:1"><strong>1. Plan de acción — 4 semanas</strong>
-          <div class="p360-day-tag">Objetivos por prioridad + resumen visual de los días 3-28</div>
+        <div style="flex:1"><strong>1. Plan de acción — ${p360TotalDias(remoteBiz)} días</strong>
+          <div class="p360-day-tag">Objetivos por prioridad + resumen visual de los días 3-${p360TotalDias(remoteBiz)}</div>
         </div>
         <i class="ti ti-chevron-right"></i>
       </div>
@@ -8267,7 +8207,7 @@ function renderDia2Hub(d){
   `;
 }
 /* ---- Plan de acción: objetivos por prioridad arriba (ya fijados en su
-   propia pantalla) + debajo un resumen visual de los días 3-28 — cada
+   propia pantalla) + debajo un resumen visual desde el día 3 — cada
    día, al abrirlo, ya trae su propio contenido detallado; esto es solo
    la foto de conjunto. ---- */
 // Semáforo del ENFOQUE del día (rojo/ámbar/verde según el tipo de
@@ -8313,7 +8253,7 @@ function renderPlanAccionPage(day){
   const objetivos = (d.objectives || []).filter(o => o.titulo).slice().sort((a, b) => (orden[a.prioridad] ?? 1) - (orden[b.prioridad] ?? 1));
   document.getElementById('client-grid').innerHTML = `
     <button class="btn btn-sm" onclick="renderDayDetail(${jsNum(day)})">← Día ${day}</button>
-    <h2 style="margin:10px 0 4px">Plan de acción — 4 semanas</h2>
+    <h2 style="margin:10px 0 4px">Plan de acción — ${p360TotalDias(remoteBiz)} días</h2>
     <div class="card" style="margin-top:14px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
         <strong>Objetivos por urgencia</strong>

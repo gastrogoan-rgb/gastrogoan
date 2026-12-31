@@ -21,6 +21,9 @@ async function montar(ancho){
   await page.goto(`http://localhost:${PORT}/index.html#home`, {waitUntil:'domcontentloaded'});
   await page.waitForFunction(() => typeof kdsAcomodar === 'function' && typeof DB !== 'undefined' && DB && DB.business, {timeout: 20000});
   await page.evaluate(altos => {
+    // 26/12: en una máquina lenta, el arranque de la app navegaba a Inicio (o la cocina se repintaba sola) entre montar los tickets y medirlos: la pantalla
+    // quedaba oculta, todo medía 0 y salía «los primeros no están en columnas distintas». Aquí solo se prueba la colocación, así que nada la cambia por detrás.
+    window.navigate = () => {}; window.renderComandasCocina = () => {};
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     let vista = document.getElementById('view-comandascocina'); vista.classList.add('active');
     const c = document.getElementById('comandascocina-content');

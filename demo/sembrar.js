@@ -243,15 +243,18 @@
   const ahora = new Date();
   const haceMin = n => new Date(ahora.getTime() - n*60000).toISOString();
   // ⚠️ La hora de envío a cocina es `enviadoAt` (25/12): estaba como `pedidoAt`, que la app no lee, y Comandas Cocina decía «0' esperando» en todas.
-  const linea = (p, estado, min) => ({name: p.name, qty: 1, price: p.price, recipeId: p.id,
+  // La «tanda» es la sección de la carta (lo que hace el TPV al tocar el plato): sin ella la comanda salía bajo «Sin categoría» (30/12, visto en la web).
+  const seccionDe = p => { for(const c of DB.cartas) for(const s of c.secciones) if(s.platos.some(x => x.nombre === p.name || x.recipeId === p.id)) return s.nombre; return ''; };
+  const plato = (n, si) => platos.find(p => p.name === n) || platos[si];
+  const linea = (p, estado, min, qty = 1) => ({name: p.name, tanda: seccionDe(p), qty, price: p.price, recipeId: p.id,
     ivaPct: 10, bebida: false, estado, costeUnitario: recipeCost(p),
     enviadoAt: haceMin(min), entregadoAt: estado === 'entregado' ? haceMin(min - 8) : null});
   DB.tpvOrders = [
     {id: 9701, tableId: DB.tables[1].id, tipo:'mesa', pax: 4, status:'abierta', cerrada: false,
      clienteNombre:'', camareroId: DB.employees[1] ? DB.employees[1].id : null,
      createdAt: haceMin(22), tandas: [], recibidoEnCocinaAt: haceMin(21),
-     items: [linea(platos[0], 'entregado', 20), linea(platos[1], 'preparando', 12),
-             linea(platos[2], 'cocina', 6)]},
+     items: [linea(platos[0], 'entregado', 20), linea(platos[1], 'entregado', 20),
+             linea(plato('GG Classic', 2), 'preparando', 9, 2), linea(platos.filter(p => seccionDe(p) === 'Hamburguesas')[2] || platos[3], 'preparando', 9, 2)]},
     {id: 9702, tableId: DB.tables[3].id, tipo:'mesa', pax: 2, status:'abierta', cerrada: false,
      clienteNombre:'', camareroId: DB.employees[1] ? DB.employees[1].id : null,
      createdAt: haceMin(14), tandas: [], recibidoEnCocinaAt: haceMin(13),
@@ -271,6 +274,8 @@
      createdAt: haceMin(75), tandas: [], recibidoEnCocinaAt: haceMin(74),
      items: [linea(platos[1], 'entregado', 70), linea(platos[5] || platos[0], 'entregado', 62)]},
   ];
+
+  DB.tpvOrders.forEach(o => { o.tandas = [...new Set(o.items.map(l => l.tanda).filter(Boolean))]; });
 
   /* Historial de pedidos a proveedor. El estado es una clave fija en
      español (BORRADOR | ENVIADO | RECIBIDO): con cualquier otra cosa la
@@ -344,8 +349,11 @@
      lo peor que puede salir en un vídeo de venta, y encima contando algo que
      no es cierto de la app real. */
   if(typeof recordSyncError === 'function') window.recordSyncError = () => {};
-  const verde = () => { try{ updateSyncBadge('online'); }catch(e){} };
-  verde(); setInterval(verde, 1500);
+  /* Se repintaba en verde cada 1,5 s, y entre medias un reintento lo dejaba en rojo un instante (lo cazaba la
+     batería con la máquina cargada, y se habría visto en un vídeo). Ahora cualquier estado se pinta en verde. */
+  const pintaNube = updateSyncBadge;
+  window.updateSyncBadge = () => pintaNube('online');
+  updateSyncBadge();
 
   await saveDB();
 

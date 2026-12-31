@@ -158,6 +158,8 @@ await caso('Las pantallas de datos salen LLENAS, no con guiones', async ()=>{
   /* La demo tenía clientes y reservas con nombres de campo inventados: la app
      no reventaba, pero pintaba una tabla de "—" y ceros. En un vídeo de venta
      eso es peor que no enseñar la pantalla. */
+  /* con la máquina cargada, el indicador puede estar un momento en «Guardando…»: se le deja llegar a verde (si no llega en 10 s, falla abajo) */
+  await page.waitForFunction("lastSyncBadgeState === 'online'", {timeout:10000}).catch(()=>{});
   const r = await page.evaluate(()=>{
     const out = {};
     navigate('clientes');
