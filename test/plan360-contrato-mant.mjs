@@ -53,7 +53,7 @@ await page.evaluate(() => {
   Object.assign(DB.business, {netlifySetupDone: true, extConnPromptSeen: true, tourSeen: true, categoryIconHintSeen: true, plan360: true});
   ['plan360StartDate', 'plan360Program', 'plan360Servicio', 'plan360Mant', 'plan360Cierre', 'plan360Contract', 'plan360ContratoMant', 'plan360Coach'].forEach(k => delete DB.business[k]);
   ensurePlan360Program();
-  DB.business.plan360StartDate = addDaysStr(todayStr(), -30);
+  DB.business.plan360StartDate = addDaysStr(todayStr(), -34);
   DB.business.plan360Contract = Object.assign({}, DB.business.plan360Contract, {clienteNombre: 'Casa Paco SL', clienteNIF: 'B12345678', clienteDireccion: 'Calle Mayor 1', precio: '950 € + IVA', formaPago: 'Transferencia'});
   DB.business.plan360Cierre = Object.assign(DB.business.plan360Cierre || {}, {mantenimiento: {precio: '75 € + IVA al mes', respuesta: null, volverAHablarFecha: '', firmaNombre: '', firmaFecha: null}, informeVistoEn: Date.now()});
   document.getElementById('plan360-content') || document.body.insertAdjacentHTML('beforeend', '<div id="plan360-content"></div>');

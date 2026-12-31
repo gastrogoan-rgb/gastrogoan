@@ -1655,7 +1655,7 @@ function plan360AvisosDeHoy(){
     if(deHoy + atrasadas > 0) out.push({count: deHoy + atrasadas, icon:'ti-target-arrow', label: gl({es: atrasadas ? `Tareas del Plan 360º (${atrasadas} atrasadas)` : 'Tareas del Plan 360º para hoy', ca: atrasadas ? `Tasques del Pla 360º (${atrasadas} endarrerides)` : 'Tasques del Pla 360º per a avui', en: atrasadas ? `360º Plan tasks (${atrasadas} overdue)` : '360º Plan tasks for today'}), onclick: `navigate('plan360')`, warn: atrasadas > 0});
     const cierre = b.plan360Cierre || {};
     const mant = cierre.mantenimiento || {};
-    if(diaHoy >= 28 && !cierre.informeVistoEn && !mant.respuesta) out.push({count: 1, icon:'ti-file-text', label: gl({es:'Tu informe de cierre del Plan 360º está listo', ca:'El teu informe de tancament del Pla 360º està a punt', en:'Your 360º Plan closing report is ready'}), onclick: `navigate('plan360')`});
+    if(diaHoy >= plan360TotalDias() && !cierre.informeVistoEn && !mant.respuesta) out.push({count: 1, icon:'ti-file-text', label: gl({es:'Tu informe de cierre del Plan 360º está listo', ca:'El teu informe de tancament del Pla 360º està a punt', en:'Your 360º Plan closing report is ready'}), onclick: `navigate('plan360')`});
     return out;
   }catch(e){ return []; }
 }

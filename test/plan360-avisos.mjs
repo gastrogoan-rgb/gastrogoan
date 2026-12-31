@@ -24,6 +24,7 @@ const r = await page.evaluate(() => {
   delete DB.business.plan360StartDate; delete DB.business.plan360Program;
   ensurePlan360Program();
   out.sinFecha = busca().length;                                     // sin fecha de inicio: nada
+  window.plan360SaltoFinde = () => 0;   // el salto viernes → lunes tiene su propio caso en plan360.mjs; aquí el día no puede depender de en qué día de la semana corre la prueba
   DB.business.plan360StartDate = addDaysStr(todayStr(), -4);         // día 5
   const prog = DB.business.plan360Program;
   const trabajo = prog.filter(d => d.phase === 'trabajo');
@@ -34,7 +35,7 @@ const r = await page.evaluate(() => {
   const a = busca(); out.tareas = a.find(i => /target-arrow/.test(i.icon)) || null;
   dAyer.tasks[0].status = 'hecha'; dHoy.tasks[0].status = 'hecha';
   out.todoHecho = busca().filter(i => /target-arrow/.test(i.icon)).length;
-  DB.business.plan360StartDate = addDaysStr(todayStr(), -27);        // día 28
+  DB.business.plan360StartDate = addDaysStr(todayStr(), -31);        // último día (30) o después, también si aquel día fue viernes
   DB.business.plan360Cierre = DB.business.plan360Cierre || {kpis:{}, mantenimiento:{}};
   delete DB.business.plan360Cierre.informeVistoEn;
   out.cierre = busca().some(i => /file-text/.test(i.icon));
@@ -51,7 +52,7 @@ await caso('El día 5 con una tarea de hoy y una atrasada pendientes: un aviso d
   assert.ok(r.tareas, 'no salió el aviso'); assert.equal(r.tareas.count, 2); assert.equal(r.tareas.warn, true); assert.ok(/1 atrasada/.test(r.tareas.label), r.tareas.label);
 });
 await caso('Con todo hecho el aviso desaparece', async () => assert.equal(r.todoHecho, 0));
-await caso('El día 28 sale «Tu informe de cierre está listo» y se apaga al abrirlo', async () => { assert.equal(r.cierre, true); assert.equal(r.cierreVisto, false); });
+await caso('Al acabar los 30 días sale «Tu informe de cierre está listo» y se apaga al abrirlo', async () => { assert.equal(r.cierre, true); assert.equal(r.cierreVisto, false); });
 await caso('Un empleado no ve nada del Plan 360', async () => assert.equal(r.empleado, 0));
 await browser.close();
 console.log(mal ? '\n❌ ' + mal + ' caso(s) fallaron' : '\n✅ Plan 360 · avisos: ' + ok + ' casos en orden');

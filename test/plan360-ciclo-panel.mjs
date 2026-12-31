@@ -95,13 +95,13 @@ const hechas = await p.evaluate(() => {
   const P = remoteBiz && remoteBiz.plan360Program || [];
   return {dias: P.length, tareas: P.reduce((n, d) => n + (d.tasks || []).length, 0), relleno: P.reduce((n, d) => n + (d.tasks || []).filter(t => !plan360TareaReal(t)).length, 0)};
 });
-if(hechas.dias !== 28) fallos.push('el programa tras aplicar la plantilla no tiene 28 días: ' + hechas.dias);
+if(hechas.dias !== 30) fallos.push('el programa tras aplicar la plantilla no tiene 30 días: ' + hechas.dias);
 if(hechas.tareas < 30) fallos.push('la plantilla base no dejó tareas (hay ' + hechas.tareas + ')');
 if(hechas.relleno) fallos.push('la plantilla base dejó ' + hechas.relleno + ' tarea(s) de relleno');
 const ETAPAS = [
   ['plantilla recién aplicada (día 1)', async () => {}],
   ['en marcha (día 12)', async () => { await p.evaluate(() => { const P = remoteBiz.plan360Program; remoteBiz.plan360StartDate = addDaysStr(todayStr(), -11); P.forEach(d => (d.tasks || []).forEach((t, i) => { if(d.day < 9) t.status = i % 2 ? 'hecha' : 'no_hecha'; if(d.day === 7 && i === 0) t.note = 'Sin tiempo esta semana por la reforma de la cocina'; })); }); }],
-  ['cierre (día 28)', async () => { await p.evaluate(() => { remoteBiz.plan360StartDate = addDaysStr(todayStr(), -27); }); }],
+  ['cierre (programa terminado)', async () => { await p.evaluate(() => { remoteBiz.plan360StartDate = addDaysStr(todayStr(), -31); }); }],
   ['mantenimiento', async () => { await p.evaluate(() => { const d = new Date(); const k = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0'); remoteBiz.plan360Servicio = {fase:'mant', mantDesde:k, cuota:75}; remoteBiz.plan360Mant = {meses:{[k]:{objetivo:'Bajar mermas', semanas:{s1:{canal:'whatsapp', items:{a:{tipo:'tarea', titulo:'Revisar el escandallo de las cinco especialidades de la carta de temporada', dia:0}}}}}}}; }); }],
 ];
 for(const [nombre, prep] of ETAPAS){

@@ -220,7 +220,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ink)}
 /* Botones de solo icono (papelera, flechas de mes): sin texto medían 26 px de ancho. */
 .btn{min-width:36px}
 @media (max-width:600px){
-  /* El calendario de 28 días en un móvil (7/10): siete columnas de ~30 px
+  /* El calendario del programa en un móvil (7/10): siete columnas de ~30 px
      partían «28 sept» letra a letra en seis renglones. En cuatro columnas
      cada día cabe con su fecha en dos líneas, y la semana se lee igual. */
   .p360-week-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -2994,7 +2994,7 @@ function plan360FillTemplate(text, c){
 const PLAN360_DEFAULT_PROGRAM = [
   {day: 1, phase: 'presencial', title: 'Cliente misterioso y diagnóstico'},
   {day: 2, phase: 'presencial', title: 'Presentación y entrega del plan'},
-  ...Array.from({length: 26}, (_, i) => ({
+  ...Array.from({length: 28}, (_, i) => ({   // días 3 a 30, igual que en la app
     day: i + 3, phase: 'trabajo', title: 'Día ' + (i + 3),
   })),
 ];
@@ -3271,7 +3271,7 @@ function plan360FreshReunionPersonal(){
 // documento aparte, pulido, sin preguntas — el "libro de marca" — que se
 // construye a partir de esto pero es una entrega distinta, todavía por
 // diseñar. Se queda para siempre en el negocio como material de trabajo
-// de los 28 días (ej.: si aquí se define "cocina de autor", las tareas
+// del programa (ej.: si aquí se define "cocina de autor", las tareas
 // de las semanas siguientes lo hacen realidad).
 // ⚠️ Van 8 áreas en total (01/08 a 08/08 en el documento). Solo la primera
 // (Concepto) está transcrita por ahora — las 7 restantes se añaden a
@@ -4255,7 +4255,12 @@ function ensureRemotePlan360(){
       });
     });
   }
-  // Migración: días de trabajo (3-28) de antes de que existiera el
+  // Un programa de 28 días cuyo Día 1 todavía no está confirmado pasa a 30, que es lo que se vende ahora.
+  if(!remoteBiz.plan360StartDateConfirmed && (remoteBiz.plan360Program || []).length === 28 && remoteBiz.plan360Program.every(d => d && d.day <= 28)){
+    PLAN360_DEFAULT_PROGRAM.filter(d => d.day > 28).forEach(d => remoteBiz.plan360Program.push({day: d.day, phase: 'trabajo', title: d.title, priority: null, reunion: null, enfoqueTitulo: '', enfoqueColor: null, tasks: []}));
+    migracionIdsPendiente = true;
+  }
+  // Migración: días de trabajo de antes de que existiera el
   // enfoque del día (título + color rojo/ámbar/verde del resumen visual).
   (remoteBiz.plan360Program || []).filter(x => x.phase === 'trabajo').forEach(x => {
     if(x.enfoqueTitulo === undefined) x.enfoqueTitulo = '';
@@ -4352,8 +4357,20 @@ function addDaysStr(fechaStr, dias){
   dt.setDate(dt.getDate() + dias);
   return dt.getFullYear() + '-' + String(dt.getMonth()+1).padStart(2,'0') + '-' + String(dt.getDate()).padStart(2,'0');
 }
+/* El Pase dura 30 días (31/12/2026); los programas que ya estaban en marcha con 28 acaban en 28. Y si el Día 1 es viernes, el
+   Día 2 es el lunes. Las mismas dos reglas viven en la app (plan360TotalDias y plan360SaltoFinde). */
+function p360TotalDias(b){
+  const p = (b && Array.isArray(b.plan360Program) && b.plan360Program) || [];
+  return p.length ? Math.max(28, ...p.map(d => Number(d && d.day) || 0)) : 30;
+}
+function p360SaltoFinde(b, start){
+  if(!start || p360TotalDias(b) < 30) return 0;
+  const [y, m, d] = start.split('-').map(Number);
+  return new Date(y, m - 1, d).getDay() === 5 ? 2 : 0;
+}
 function plan360DateForDay(day){
-  return addDaysStr(remoteBiz.plan360StartDate || todayStr(), day - 1);
+  const start = remoteBiz.plan360StartDate || todayStr();
+  return addDaysStr(start, day - 1 + (day > 1 ? p360SaltoFinde(remoteBiz, start) : 0));
 }
 function plan360FormatDate(day){
   const dstr = plan360DateForDay(day);
@@ -4524,7 +4541,7 @@ function renderClientGrid(){
       </div>
     </div>
     <div class="card p360-summary-bar" onclick="renderSummaryPage()">
-      <div>Programa de 28 días</div>
+      <div>Programa de ${p360TotalDias(remoteBiz)} días</div>
       <div class="p360-summary-count">${hechos} / ${totalTareas} tareas hechas</div>
     </div>
     ${semanas.map((s, i) => `
@@ -5483,7 +5500,7 @@ function kpiRellenarCierre(){
    PLAN 360 Y MANTENIMIENTO: DOS SERVICIOS, BIEN SEPARADOS (6/10)
    ============================================================
    Son dos cosas distintas que se hacen de forma distinta: el Plan 360 es
-   un programa de 28 días con su calendario y su cierre; el mantenimiento,
+   un programa de 30 días con su calendario y su cierre; el mantenimiento,
    meses de cuatro lunes. Antes el cliente se abría siempre en el
    calendario del 360 y el mantenimiento era una tarjeta más; la lista no
    decía quién estaba en qué. Ahora cada cliente tiene un SERVICIO ACTIVO
@@ -5495,11 +5512,12 @@ const P360_FASES = {
   'piensa': {label: 'Se lo piensa', color: '#86600F'},
   'fin': {label: 'Sin servicio activo', color: '#716C65'},
 };
-function p360DiaDelPrograma(b){
+function p360DiaDelPrograma(b, fecha){   // fecha 'AAAA-MM-DD' opcional; sin ella, hoy
   if(!b || !b.plan360StartDate) return null;
   const [y, m, d] = b.plan360StartDate.split('-').map(Number);
-  const ini = new Date(y, m - 1, d), hoy = new Date(); hoy.setHours(0, 0, 0, 0);
-  return Math.floor((hoy - ini) / 86400000) + 1;
+  const ini = new Date(y, m - 1, d), hoy = fecha ? new Date(fecha + 'T00:00:00') : new Date(); hoy.setHours(0, 0, 0, 0);
+  const dif = Math.round((hoy - ini) / 86400000);   // round: con floor, el cambio de hora de marzo restaba un día
+  return (dif > 0 ? Math.max(0, dif - p360SaltoFinde(b, b.plan360StartDate)) : dif) + 1;
 }
 function p360MantTieneMeses(b){
   const meses = b && b.plan360Mant && b.plan360Mant.meses;
@@ -5510,13 +5528,13 @@ function p360Fase(b){
   const m = (b.plan360Cierre && b.plan360Cierre.mantenimiento) || {};
   const sv = b.plan360Servicio || {}, fijada = sv.fase;
   // La fase fijada a mano manda, salvo que el negocio haya contestado
-  // DESPUÉS en el cierre, o que sea «Plan 360» con los 28 días ya pasados.
+  // DESPUÉS en el cierre, o que sea «Plan 360» con el programa ya terminado.
   const respondido = m.respondidoEn || m.firmaFecha || 0;
   const diaF = p360DiaDelPrograma(b);
-  if(fijada && P360_FASES[fijada] && !(respondido > (sv.cambiado || 0)) && !(fijada === '360' && diaF !== null && diaF > 28)) return fijada;
+  if(fijada && P360_FASES[fijada] && !(respondido > (sv.cambiado || 0)) && !(fijada === '360' && diaF !== null && diaF > p360TotalDias(b))) return fijada;
   if(m.respuesta === 'acepta') return 'mant';
   const dia = p360DiaDelPrograma(b);
-  if(dia !== null && dia <= 28) return '360';
+  if(dia !== null && dia <= p360TotalDias(b)) return '360';
   if(m.respuesta === 'piensa') return 'piensa';
   if(p360MantTieneMeses(b)) return 'mant';
   if(dia === null) return '360';   // aún no ha empezado: está para el 360
@@ -5744,7 +5762,7 @@ function mantTarjetasHtml(conMant, lista){
 function p360Fecha(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function p360FechaDiaPrograma(b, dia){
   const [y, m, d] = b.plan360StartDate.split('-').map(Number);
-  return p360Fecha(new Date(y, m - 1, d + dia - 1));
+  return p360Fecha(new Date(y, m - 1, d + dia - 1 + (dia > 1 ? p360SaltoFinde(b, b.plan360StartDate) : 0)));
 }
 function p360ResumenPrograma(b, hoyStr){
   const prog = Array.isArray(b.plan360Program) ? b.plan360Program : [];
@@ -5765,7 +5783,7 @@ function p360EventosDia(f, fechaStr){
       if(p360FechaDiaPrograma(b, d.day) !== fechaStr) return;
       if(d.phase === 'presencial') out.push({i: 'ti-map-pin', t: 'Día ' + d.day + ' presencial'});
       else if(d.reunion) out.push({i: d.reunion.tipo === 'presencial' ? 'ti-users' : 'ti-video', t: 'Reunión ' + (d.reunion.tipo === 'presencial' ? 'presencial' : 'online')});
-      if(d.day === 28) out.push({i: 'ti-flag-check', t: 'Cierre del Plan 360'});
+      if(d.day === p360TotalDias(b)) out.push({i: 'ti-flag-check', t: 'Cierre del Plan 360'});
     });
   }
   if(f.fase === 'mant' && b.plan360Mant && b.plan360Mant.meses){
@@ -5799,7 +5817,7 @@ function p360EventosDia(f, fechaStr){
     if(f.fase === 'mant' && sv.mantHasta && sv.mantHasta <= claveHoy) out.push({i: 'ti-refresh', t: sv.mantHasta < claveHoy ? 'Contrato vencido: hablar de la renovación' : 'Renueva este mes', alerta: true});
     const mc = (b.plan360Cierre && b.plan360Cierre.mantenimiento) || {};
     const dia = p360DiaDelPrograma(b);
-    if(dia !== null && dia > 28 && !mc.respuesta && f.fase !== 'mant') out.push({i: 'ti-alert-triangle', t: 'Plan 360 terminado sin respuesta al mantenimiento', alerta: true});
+    if(dia !== null && dia > p360TotalDias(b) && !mc.respuesta && f.fase !== 'mant') out.push({i: 'ti-alert-triangle', t: 'Plan 360 terminado sin respuesta al mantenimiento', alerta: true});
     if(f.fase === 'piensa' && mc.volverAHablarFecha && mc.volverAHablarFecha < fechaStr) out.push({i: 'ti-phone-call', t: 'Vencido: volver a hablar del mantenimiento', alerta: true});
   }
   const m = (b.plan360Cierre && b.plan360Cierre.mantenimiento) || {};
@@ -5868,8 +5886,8 @@ async function renderMiSemana(){
   const lista = (arr, n) => arr.slice(0, n).map(esc).join(' · ') + (arr.length > n ? ` y ${arr.length - n} más` : '');
   const tarjeta360 = f => `<div class="card" style="margin-bottom:8px;cursor:pointer" data-t="${esc(f.tenantId)}" data-n="${esc(f.name)}" onclick="openClient(this.dataset.t, this.dataset.n)">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><strong style="flex:1">${esc(f.name)}</strong>${p360MenuArchivar(f)}
-        <span style="font-size:12px">${f.dia === null ? 'Falta confirmar la fecha' : f.dia < 1 ? 'Empieza en ' + (1 - f.dia) + ' días' : 'Día ' + Math.min(f.dia, 28) + ' de 28'}</span></div>
-      <div style="font-size:13px">${f.prog.total === 0 ? 'Programa sin preparar: ábrelo para ver los primeros pasos' : f.prog.hechas + ' de ' + f.prog.total + ' acciones hechas'}${f.biz.plan360StartDate ? ' · cierre el ' + esc(new Date(p360FechaDiaPrograma(f.biz, 28) + 'T12:00:00').toLocaleDateString('es-ES', {day: 'numeric', month: 'short'})) : ''}</div>
+        <span style="font-size:12px">${f.dia === null ? 'Falta confirmar la fecha' : f.dia < 1 ? 'Empieza en ' + (1 - f.dia) + ' días' : 'Día ' + Math.min(f.dia, p360TotalDias(f.biz)) + ' de ' + p360TotalDias(f.biz)}</span></div>
+      <div style="font-size:13px">${f.prog.total === 0 ? 'Programa sin preparar: ábrelo para ver los primeros pasos' : f.prog.hechas + ' de ' + f.prog.total + ' acciones hechas'}${f.biz.plan360StartDate ? ' · cierre el ' + esc(new Date(p360FechaDiaPrograma(f.biz, p360TotalDias(f.biz)) + 'T12:00:00').toLocaleDateString('es-ES', {day: 'numeric', month: 'short'})) : ''}</div>
       ${f.prog.atrasadas.length ? `<div style="font-size:13px;color:var(--red)"><i class="ti ti-alert-triangle"></i> ${f.prog.atrasadas.length} atrasadas: ${lista(f.prog.atrasadas, 2)}</div>` : ''}
       ${(() => { const a = (f.alertas || []).find(x => x.id === 'sin_marcar'); return a ? `<div style="font-size:13px;color:var(--red);font-weight:600"><i class="ti ti-phone-call"></i> ${esc(a.texto)}</div>` : ''; })()}
     </div>`;
@@ -5918,7 +5936,7 @@ function plan360PageHeader(title, subtitle){
    (coachConfig/programaPlantilla) empezaba sin nada. Esta es la lista de partida: el recorrido típico de un restaurante
    que arranca con la app, ordenado de lo que da orden (datos y costes) a lo que da dinero (carta y clientes) y por
    último lo que se mantiene (equipo y rutinas). Cada tarea dice QUÉ hacer, POR QUÉ y CÓMO SABER QUE ESTÁ HECHA, y lleva
-   su «Ir a…» a la pantalla de la app donde se hace. Se reparten por los días laborables (lun-vie) de los días 3-28:
+   su «Ir a…» a la pantalla de la app donde se hace. Se reparten por los días laborables (lun-vie) desde el día 3:
    un restaurante no trabaja el plan en sábado ni domingo. El coach la ajusta a cada cliente (quitar, añadir, mover);
    no es un guion cerrado, es el suelo. Aplicarla NO pisa nada: solo añade lo que falta (mismo criterio que
    plantillaAplicar). */
@@ -5972,7 +5990,8 @@ function plantillaBaseParaPrograma(prog, startDate){
     let dow = 1;
     if(startDate){
       const [y, m, dd] = startDate.split('-').map(Number);
-      dow = new Date(y, m - 1, dd + d.day - 1).getDay();
+      const salto = d.day > 1 && (prog || []).some(x => x && x.day >= 30) && new Date(y, m - 1, dd).getDay() === 5 ? 2 : 0;   // Día 1 en viernes: el Día 2, el lunes
+      dow = new Date(y, m - 1, dd + d.day - 1 + salto).getDay();
     }else dow = ((d.day - 1) % 7) + 1;
     return {day: d.day, dow};
   }).filter(x => x.dow !== 0 && x.dow !== 6).map(x => x.day);
@@ -8142,7 +8161,7 @@ function saveObjetivos(day){
    las 4 semanas → masterclass de la app → team building. Las dos últimas
    son notas simples con "marcar como hecha" — dinámicas presenciales sin
    más contenido que rellenar. El plan de acción es el propio calendario
-   (días 3-28) que ya existe, no una pantalla nueva. */
+   (del día 3 al último) que ya existe, no una pantalla nueva. */
 function renderDia2Hub(d){
   const {weekday, dayMonth} = plan360FormatDate(d.day);
   document.getElementById('client-grid').innerHTML = `
@@ -8152,8 +8171,8 @@ function renderDia2Hub(d){
     <div class="card" style="cursor:pointer" onclick="renderPlanAccionPage(${jsNum(d.day)})">
       <div style="display:flex;align-items:center;gap:10px">
         <i class="ti ti-calendar-event" style="font-size:20px"></i>
-        <div style="flex:1"><strong>1. Plan de acción — 4 semanas</strong>
-          <div class="p360-day-tag">Objetivos por prioridad + resumen visual de los días 3-28</div>
+        <div style="flex:1"><strong>1. Plan de acción — ${p360TotalDias(remoteBiz)} días</strong>
+          <div class="p360-day-tag">Objetivos por prioridad + resumen visual de los días 3-${p360TotalDias(remoteBiz)}</div>
         </div>
         <i class="ti ti-chevron-right"></i>
       </div>
@@ -8188,7 +8207,7 @@ function renderDia2Hub(d){
   `;
 }
 /* ---- Plan de acción: objetivos por prioridad arriba (ya fijados en su
-   propia pantalla) + debajo un resumen visual de los días 3-28 — cada
+   propia pantalla) + debajo un resumen visual desde el día 3 — cada
    día, al abrirlo, ya trae su propio contenido detallado; esto es solo
    la foto de conjunto. ---- */
 // Semáforo del ENFOQUE del día (rojo/ámbar/verde según el tipo de
@@ -8234,7 +8253,7 @@ function renderPlanAccionPage(day){
   const objetivos = (d.objectives || []).filter(o => o.titulo).slice().sort((a, b) => (orden[a.prioridad] ?? 1) - (orden[b.prioridad] ?? 1));
   document.getElementById('client-grid').innerHTML = `
     <button class="btn btn-sm" onclick="renderDayDetail(${jsNum(day)})">← Día ${day}</button>
-    <h2 style="margin:10px 0 4px">Plan de acción — 4 semanas</h2>
+    <h2 style="margin:10px 0 4px">Plan de acción — ${p360TotalDias(remoteBiz)} días</h2>
     <div class="card" style="margin-top:14px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
         <strong>Objetivos por urgencia</strong>

@@ -639,7 +639,7 @@ espera $PATRH "Atrás en Escandallo y Fichas: la hoja de un plato o una ficha es
 espera $PATRP "Atrás cierra el chat, la ayuda, la campana y el menú ⋯ en vez de salir de la pantalla" "$SALIDA/atraspaneles.txt" "todos los casos pasaron"
 espera $PAJAP "Ajustes del aparato (alarma, avisos del navegador, Bluetooth) lo dicen en pantalla; claves secretas solo en localStorage" "$SALIDA/ajustesaparato.txt" "todos los casos pasaron"
 espera $PNOVF "Novedades: el día de una oferta semanal sale en el idioma activo (es, ca, en) y no queda ningún locale fijo" "$SALIDA/novedadesfecha.txt" "fecha de Novedades pasaron"
-espera $PP360B "Plan 360º · semilla del programa del panel: sin texto de relleno y 28 días" "$SALIDA/plan360prog.txt" "semilla del programa pasaron"
+espera $PP360B "Plan 360º · semilla del programa del panel: sin texto de relleno y 30 días" "$SALIDA/plan360prog.txt" "semilla del programa pasaron"
 espera $PFRDIA "Frases del día: 365 frases, sin repetir, con autor y fuente en es, ca y en" "$SALIDA/frasesdia.txt" "todas las frases del día pasaron"
 espera $P177 "Panel de Control v2: equilibrio destacado, reservas/ventas/gastos/resultado con gráfica de semana o mes, análisis con picos, clientela y atención ampliada" "$SALIDA/panelv2.txt" "todos los casos pasaron"
 espera $P178 "Chat interno (mis mensajes no avisan, áreas separadas, fijar, urgente, directo) y Ayuda (cada tema se encuentra en los tres idiomas)" "$SALIDA/chatayuda.txt" "todos los casos pasaron"

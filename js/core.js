@@ -5769,7 +5769,7 @@ function plan360FreshReunionInicial(){
 const PLAN360_DEFAULT_PROGRAM = [
   {day: 1, phase: 'presencial', title: 'Cliente misterioso y diagnóstico'},
   {day: 2, phase: 'presencial', title: 'Presentación y entrega del plan'},
-  ...Array.from({length: 26}, (_, i) => ({
+  ...Array.from({length: 28}, (_, i) => ({   // días 3 a 30
     day: i + 3, phase: 'trabajo', title: 'Día ' + (i + 3),
     // Sin `task`: el aviso «(Contenido pendiente de definir)» que llevaba aquí
     // acabó como tarea real visible en 25 filas de «atrasado». Los programas ya
@@ -5964,9 +5964,22 @@ function ensurePlan360Program(){
 }
 
 // Fecha real (YYYY-MM-DD) que le corresponde al día N del programa.
+// El Pase dura 30 días desde el 31/12/2026 (antes, 28). Manda el programa de cada negocio: el que ya estaba en marcha
+// con 28 acaba en 28, que es lo que se le vendió.
+function plan360TotalDias(prog){
+  const p = prog || (DB.business && DB.business.plan360Program) || [];
+  return p.length ? Math.max(28, ...p.map(d => Number(d && d.day) || 0)) : 30;
+}
+// El Pase es de lunes a viernes: si el Día 1 es viernes, el Día 2 es el lunes (dicho por el dueño el 31/12), así que todo lo
+// que viene después se corre dos días. Los programas antiguos (28 días) conservan las fechas que ya tenían.
+function plan360SaltoFinde(start){
+  if(!start || plan360TotalDias() < 30) return 0;
+  const [y, m, d] = start.split('-').map(Number);
+  return new Date(y, m - 1, d).getDay() === 5 ? 2 : 0;
+}
 function plan360DateForDay(day){
   const start = DB.business.plan360StartDate || todayStr();
-  return addDaysStr(start, day - 1);
+  return addDaysStr(start, day - 1 + (day > 1 ? plan360SaltoFinde(start) : 0));
 }
 
 // Una licencia guardada es válida si su tenantId es el que de verdad se

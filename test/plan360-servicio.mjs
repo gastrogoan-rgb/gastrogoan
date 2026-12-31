@@ -35,6 +35,7 @@ const r = await page.evaluate(async () => {
   plan360RetirarBaja();
   out.sinBaja = !DB.business.plan360Servicio.baja; out.cobrosTras = Object.keys(DB.business.plan360Servicio.cobros).length;
   // resumen semanal
+  window.plan360SaltoFinde = () => 0;   // el salto viernes → lunes tiene su propio caso en plan360.mjs; aquí el día no puede depender de en qué día de la semana corre la prueba
   DB.business.plan360StartDate = addDaysStr(hoy, -2);
   const prog = DB.business.plan360Program; prog.filter(d => d.phase === 'trabajo').forEach(d => { d.tasks = []; });
   const hoyDia = plan360DiaDeHoy();

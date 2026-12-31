@@ -27,6 +27,7 @@ async function abrir(ancho){
     ensurePlan360Program();
     // Datos FICTICIOS del coach: el contrato los lee de plan360Coach (ya no hay ninguno escrito en el código) y sin ellos no se firma.
     DB.business.plan360Coach = {nombre:'Coach de Prueba', dni:'00000000T', domicilio:'Calle Falsa 1, Ciudad de Prueba', iban:'ES00 0000 0000 0000 0000 0000', email:'coach@example.test', telefono:'600000000'};
+    window.plan360SaltoFinde = () => 0;   // el salto viernes → lunes tiene su propio caso en plan360.mjs; aquí el día no puede depender de en qué día de la semana corre la prueba
     DB.business.plan360StartDate = addDaysStr(todayStr(), -4);   // día 5
     const d5 = DB.business.plan360Program.find(d => d.day === 5);
     d5.tasks = [{id:101, title:'Revisar mermas', description:'Pesa lo que se tira', status:'pendiente', note:''}, {id:102, title:'Llamar al proveedor', status:'hecha', note:''}];

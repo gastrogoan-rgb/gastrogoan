@@ -20,6 +20,7 @@ const r = await page.evaluate(() => {
   ['netlify-gate','license-gate','extconn-gate','firebase-gate','revoked-gate'].forEach(id=>document.getElementById(id)?.remove());
   DB.business.plan360 = true; delete DB.business.plan360Program; ensurePlan360Program();
   const hoy = todayStr();
+  window.plan360SaltoFinde = () => 0;   // el salto viernes → lunes tiene su propio caso en plan360.mjs; aquí el día no puede depender de en qué día de la semana corre la prueba
   DB.business.plan360StartDate = addDaysStr(hoy, -4);                       // hoy es el día 5
   DB.employees = [{id:'e1', name:'Ana Pérez', area:'cocina', activo:true}, {id:'e2', name:'Luis Gil', area:'cocina', activo:true}];
   const prog = DB.business.plan360Program; prog.filter(d => d.phase === 'trabajo').forEach(d => { d.tasks = []; });

@@ -6130,8 +6130,8 @@ function plan360ObjPriorityColor(p){
 function plan360EnfoqueColorHex(c){
   return c === 'rojo' ? 'var(--red)' : c === 'ambar' ? 'var(--amber)' : c === 'verde' ? 'var(--green)' : 'var(--border)';
 }
-function plan360FormatDate(day){
-  const dstr = plan360DateForDay(day);
+function plan360FormatDate(day, fecha){
+  const dstr = fecha || plan360DateForDay(day);
   const [y, m, d] = dstr.split('-').map(Number);
   const dt = new Date(y, m - 1, d);
   return {
@@ -6238,7 +6238,8 @@ function plan360DiaDeHoy(){
   const [ys, ms, ds] = start.split('-').map(Number);
   const [yt, mt, dt] = todayStr().split('-').map(Number);
   const diffDays = Math.round((new Date(yt, mt - 1, dt) - new Date(ys, ms - 1, ds)) / 86400000);
-  return diffDays + 1;
+  // Empezó en viernes: el sábado y el domingo siguen siendo «Día 1» y el lunes es el Día 2.
+  return (diffDays > 0 ? Math.max(0, diffDays - plan360SaltoFinde(start)) : diffDays) + 1;
 }
 // Cualquier tarea de un día de trabajo YA PASADO que no esté "hecha" —
 // da igual que esté en pendiente o en no_hecha, las dos cuentan como
@@ -6264,13 +6265,12 @@ function plan360DescReal(tk){
   const x = tk && typeof tk.description === 'string' ? tk.description.trim() : '';
   return x && !/contenido pendiente de definir/i.test(x) ? x : '';
 }
-// Cuántos días de retraso se cuentan como máximo: pasado el día 28 el programa
+// Cuántos días de retraso se cuentan como máximo: pasado el último día el programa
 // ya terminó y «53 días de retraso» no dice nada útil, solo entierra el cierre.
-const PLAN360_DIAS_PROGRAMA = 28;
 function plan360TareasAtrasadas(diaHoy){
   const prog = DB.business.plan360Program || [];
   const atrasadas = [];
-  const ref = Math.min(diaHoy, PLAN360_DIAS_PROGRAMA + 1);
+  const ref = Math.min(diaHoy, plan360TotalDias() + 1);
   prog.filter(d => d.phase === 'trabajo' && d.day < diaHoy).forEach(d => {
     (d.tasks || []).forEach((tk, i) => {
       if(plan360TareaReal(tk) && tk.status !== 'hecha') atrasadas.push({day: d.day, i, tk, retraso: ref - d.day});
@@ -6297,11 +6297,15 @@ function plan360HoyCardHtml(){
   const prog = DB.business.plan360Program || [];
   const dHoy = prog.find(x => x.day === diaHoy);
   const atrasadas = plan360TareasAtrasadas(diaHoy);
-  const fechaHoy = dHoy ? plan360FormatDate(diaHoy) : {weekday: '', dayMonth: ''};
+  const fechaHoy = dHoy ? plan360FormatDate(diaHoy, todayStr()) :   // la de HOY: el sábado tras un Día 1 en viernes no es «vie 15»
+    {weekday: '', dayMonth: ''};
 
   let cuerpoHoy;
   if(!dHoy){
     cuerpoHoy = `<p class="muted" style="margin:0">${escapeHtml(t(diaHoy < 1 ? 'plan360.programNotStartedYet' : 'plan360.programFinished'))}</p>`;
+  } else if(plan360DateForDay(diaHoy) !== todayStr()){
+    // fin de semana entre el Día 1 (viernes) y el Día 2 (lunes)
+    cuerpoHoy = `<p class="muted" style="margin:0">${escapeHtml(gl({es:'Hoy no toca nada. El Día 2 es el lunes.', ca:'Avui no toca res. El Dia 2 és dilluns.', en:'Nothing to do today. Day 2 is on Monday.'}))}</p>`;
   } else if(dHoy.phase === 'presencial'){
     cuerpoHoy = `<p style="margin:0 0 10px;font-size:13.5px">${escapeHtml(t('plan360.todayIsPresencial'))}</p><button class="btn btn-sm btn-toque" onclick="renderPlan360DayDetail(${diaHoy})">${escapeHtml(t('common.view'))} <i class="ti ti-chevron-right"></i></button>`;
   } else {
@@ -6313,7 +6317,7 @@ function plan360HoyCardHtml(){
 
   const visibles = plan360AtrasadasTodas ? atrasadas : atrasadas.slice(0, PLAN360_ATRASADAS_VISIBLES);
   const ocultas = atrasadas.length - visibles.length;
-  const terminado = diaHoy > PLAN360_DIAS_PROGRAMA;
+  const terminado = diaHoy > plan360TotalDias();
   return `<div class="card p360-hoy">
     <div class="p360-hoy-cab">
       <strong><i class="ti ti-sun"></i> ${escapeHtml(t('plan360.today'))}</strong>
@@ -6416,13 +6420,13 @@ function plan360HeroHtml(diaHoy, hechos, totalTareas){
   const dia2 = (DB.business.plan360Program || []).find(x => x.day === 2);
   const objetivos = ((dia2 && dia2.objectives) || []).filter(o => o.titulo);
   const cumplidos = objetivos.filter(o => o.estadoFinal === 'cumplido').length;
-  const diaMostrado = diaHoy === null ? 0 : Math.max(1, Math.min(28, diaHoy));
+  const diaMostrado = diaHoy === null ? 0 : Math.max(1, Math.min(plan360TotalDias(), diaHoy));
   const pct = totalTareas ? Math.round((hechos / totalTareas) * 100) : 0;
   return `<div class="p360-hero">
     <div class="p360-hero-title">${escapeHtml(t('plan360.programTitle'))}</div>
     <div class="p360-hero-sub">${escapeHtml(t('plan360.heroSub'))}</div>
     <div class="p360-hero-stats">
-      <div class="p360-hero-stat"><div class="p360-hero-stat-num">${diaMostrado}<span class="p360-hero-de">/28</span></div><div class="p360-hero-stat-label">${escapeHtml(t('plan360.heroDay'))}</div></div>
+      <div class="p360-hero-stat"><div class="p360-hero-stat-num">${diaMostrado}<span class="p360-hero-de">/${plan360TotalDias()}</span></div><div class="p360-hero-stat-label">${escapeHtml(t('plan360.heroDay'))}</div></div>
       <div class="p360-hero-stat"><div class="p360-hero-stat-num">${hechos}<span class="p360-hero-de">/${totalTareas}</span></div><div class="p360-hero-stat-label">${escapeHtml(t('plan360.tasksDone'))}</div></div>
       ${objetivos.length ? `<div class="p360-hero-stat"><div class="p360-hero-stat-num">${cumplidos}<span class="p360-hero-de">/${objetivos.length}</span></div><div class="p360-hero-stat-label">${escapeHtml(t('plan360.heroObjectives'))}</div></div>` : ''}
     </div>
@@ -6431,17 +6435,17 @@ function plan360HeroHtml(diaHoy, hechos, totalTareas){
 }
 let plan360MantAutoAbierto = false;
 function renderPlan360Grid(){
-  // En mantenimiento, lo que toca es su mes, no el calendario de 28 días
+  // En mantenimiento, lo que toca es su mes, no el calendario del programa
   // (que sigue a un clic, como histórico). Solo la primera vez por sesión.
   if(!plan360MantAutoAbierto && (DB.business.plan360Servicio || {}).fase === 'mant'){ plan360MantAutoAbierto = true; renderPlan360Mant(); return; }
   plan360MantAutoAbierto = true;
-  // Sin fecha de inicio (la confirma el coach, no se fija sola): no hay calendario que enseñar. Pintar los 28 días con
+  // Sin fecha de inicio (la confirma el coach, no se fija sola): no hay calendario que enseñar. Pintar los días con
   // fechas de «hoy» en adelante era enseñar un programa que todavía no ha empezado, con atrasados incluidos.
   if(!DB.business.plan360StartDate){
     document.getElementById('plan360-content').innerHTML = `
       <div class="card" style="max-width:640px">
         <h3><i class="ti ti-calendar-event"></i> ${escapeHtml(gl({es:'Tu coach está fijando la primera visita', ca:'El teu coach està fixant la primera visita', en:'Your coach is setting the first visit'}))}</h3>
-        <p class="txt-muted" style="margin:6px 0 0">${escapeHtml(gl({es:'En cuanto confirme la fecha, aquí aparecerá tu calendario de 4 semanas con lo que toca cada día. Mientras tanto no tienes que hacer nada.', ca:'Quan confirmi la data, aquí apareixerà el teu calendari de 4 setmanes amb el que toca cada dia. Mentrestant no has de fer res.', en:'As soon as the date is confirmed, your 4-week calendar with what is due each day will appear here. Until then there is nothing for you to do.'}))}</p>
+        <p class="txt-muted" style="margin:6px 0 0">${escapeHtml(gl({es:'En cuanto confirme la fecha, aquí aparecerá tu calendario de 30 días con lo que toca cada día. Mientras tanto no tienes que hacer nada.', ca:'Quan confirmi la data, aquí apareixerà el teu calendari de 30 dies amb el que toca cada dia. Mentrestant no has de fer res.', en:'As soon as the date is confirmed, your 30-day calendar with what is due each day will appear here. Until then there is nothing for you to do.'}))}</p>
       </div>`;
     return;
   }
@@ -6473,7 +6477,7 @@ function renderPlan360Grid(){
     const colStyle = k === 0 ? `grid-column-start:${col};` : '';
     const [diaNum, ...mesPartes] = dayMonth.split(' ');
     const fechaHtml = `${escapeHtml(diaNum)}<span class="p360-day-mes"> ${escapeHtml(mesPartes.join(' '))}</span>`;
-    const esHoy = d.day === diaHoy;
+    const esHoy = d.day === diaHoy && plan360DateForDay(d.day) === todayStr();
     const anillo = esHoy ? 'outline:2px solid var(--olive);outline-offset:-2px' : '';
     if(d.phase === 'presencial'){
       return `<div class="p360-day p360-day-presencial" style="${colStyle}${anillo}" onclick="renderPlan360DayDetail(${d.day})">
@@ -6619,12 +6623,12 @@ function plan360CierreHtml(){
   const hayAcciones = acciones.some(n => n.total > 0);
   const m = cierre.mantenimiento || {};
   // El cierre (y con él la oferta de mantenimiento) solo aparece cuando
-  // toca: en el día 28 o cuando el coach ya ha empezado la revisión final.
+  // toca: en el último día o cuando el coach ya ha empezado la revisión final.
   // Antes bastaba con tener objetivos — o sea, desde el Día 2 — y el
   // negocio podía «aceptar» el mantenimiento a mitad de programa.
   const diaHoy = plan360DiaDeHoy();
   const revisionFinal = hayKpis || objetivos.some(o => o.estadoFinal) || cierre.mejorasVisibles || cierre.queVigilar || cierre.siguienteNivel;
-  if(!((diaHoy !== null && diaHoy >= 28) || revisionFinal || m.respuesta)) return '';
+  if(!((diaHoy !== null && diaHoy >= plan360TotalDias()) || revisionFinal || m.respuesta)) return '';
   const esOwner = plan360EsOwner();
   return `
     <div class="p360-week">
@@ -6952,7 +6956,7 @@ function plan360PlanAccionHtml(){
   const sueltas = tareas.filter(x => !ids.has(x.tk.objectiveId));
   const otras = sueltas.length ? `<h2>${escapeHtml(L({es:'Otras acciones', ca:'Altres accions', en:'Other actions'}))}</h2><table>${sueltas.map(fila).join('')}</table>` : '';
   return `<style>h2{font:600 16px 'Schibsted Grotesk',sans-serif;margin:20px 0 4px;letter-spacing:-.01em}h2 .n{font:600 11px 'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:.08em;color:#4A5D4E;margin-left:8px}table{width:100%;border-collapse:collapse}td{padding:7px 8px 7px 0;border-bottom:1px solid #E7E2D9;font-size:13px;vertical-align:top}td.c{width:26px;font-size:18px;line-height:1}td.f{width:120px;color:#716C65;font:12px 'IBM Plex Mono',monospace}.m{color:#716C65;font-size:12px;margin:2px 0}</style>
-    <p class="m">${escapeHtml(L({es:'Programa de 4 semanas con tu coach', ca:'Programa de 4 setmanes amb el teu coach', en:'4-week programme with your coach'}))} · ${escapeHtml(plan360FechaLegible(b.plan360StartDate))}</p>
+    <p class="m">${escapeHtml(L({es:`Programa de ${plan360TotalDias()} días con tu coach`, ca:`Programa de ${plan360TotalDias()} dies amb el teu coach`, en:`${plan360TotalDias()}-day programme with your coach`}))} · ${escapeHtml(plan360FechaLegible(b.plan360StartDate))}</p>
     ${bloques}${otras}`;
 }
 function plan360ImprimirPlan(){
@@ -6990,7 +6994,7 @@ function plan360InformeCierreHtml(){
   const nombreNegocio = b.name || b.businessName || '';
   const f = d => plan360FechaLegible(d);
   const inicio = b.plan360StartDate || '';
-  const fin = inicio ? plan360DateForDay(PLAN360_DIAS_PROGRAMA) : '';
+  const fin = inicio ? plan360DateForDay(plan360TotalDias()) : '';
   // Todo el informe lleva la misma maquetación: etiquetas mono, filetes finos, aire por los cuatro lados y nada de iconos de fuente (la
   // ventana de impresión no los carga). Sin emojis ni símbolos raros: ni las flechas del radar van como carácter, son texto.
   const css = `<style>

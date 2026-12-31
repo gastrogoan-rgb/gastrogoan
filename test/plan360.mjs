@@ -89,9 +89,9 @@ await caso('La oferta de mantenimiento NO aparece a mitad de programa', async ()
     DB.business.plan360Cierre = DB.business.plan360Cierre || {kpis: {}, mantenimiento: {}};
     renderPlan360Grid();
     const aDia9 = document.getElementById('plan360-content').textContent.includes(t('plan360.maintenancePlan'));
-    DB.business.plan360StartDate = addDaysStr(todayStr(), -27); // día 28
+    DB.business.plan360StartDate = addDaysStr(todayStr(), -31); // programa terminado (también si aquel día fue viernes)
     renderPlan360Grid();
-    // 17/11: el día 28 sale primero el informe de cierre (paso 1); la oferta de mantenimiento, tras abrirlo.
+    // 17/11: al acabar sale primero el informe de cierre (paso 1); la oferta de mantenimiento, tras abrirlo.
     const informeDia28 = /Tu informe de cierre/.test(document.getElementById('plan360-content').textContent);
     DB.business.plan360Cierre.informeVistoEn = Date.now();
     renderPlan360Grid();
@@ -101,8 +101,29 @@ await caso('La oferta de mantenimiento NO aparece a mitad de programa', async ()
     return {aDia9, aDia28};
   });
   assert.equal(r.aDia9, false, 'con objetivos puestos ya se ofrecía el mantenimiento el día 9');
-  assert.equal(r.aDia28, true, 'el día 28 sí tiene que aparecer');
-  return 'día 9 no · día 28 sí';
+  assert.equal(r.aDia28, true, 'al acabar el programa sí tiene que aparecer');
+  return 'día 9 no · al acabar sí';
+});
+
+await caso('30 días; uno antiguo se queda en 28; y con el Día 1 en viernes, el Día 2 es el lunes', async () => {
+  const r = await page.evaluate(() => {
+    const antes = {prog: DB.business.plan360Program, ini: DB.business.plan360StartDate, hoy: window.todayStr}, o = {};
+    const pon = (h, ini) => { window.todayStr = () => h; DB.business.plan360StartDate = ini; };
+    o.nuevo = plan360TotalDias(antes.prog); o.viejo = plan360TotalDias(antes.prog.filter(d => d.day <= 28));
+    pon('2027-01-15', '2027-01-15'); o.fechas = [1, 2, 3, 30].map(plan360DateForDay);
+    o.dias = ['2027-01-15', '2027-01-16', '2027-01-17', '2027-01-18', '2027-02-15'].map(h => { pon(h, '2027-01-15'); return plan360DiaDeHoy(); });
+    pon('2027-01-16', '2027-01-15'); renderPlan360Grid(); o.sabado = document.getElementById('plan360-content').innerText;
+    pon('2027-01-18', '2027-01-15'); renderPlan360Grid(); o.lunes = document.getElementById('plan360-content').innerText;
+    DB.business.plan360Program = antes.prog.filter(d => d.day <= 28); o.viejas = [2, 28].map(plan360DateForDay);
+    Object.assign(DB.business, {plan360Program: antes.prog, plan360StartDate: antes.ini}); window.todayStr = antes.hoy; renderPlan360Grid();
+    return o;
+  });
+  assert.deepEqual([r.nuevo, r.viejo], [30, 28]);
+  assert.deepEqual(r.fechas, ['2027-01-15', '2027-01-18', '2027-01-19', '2027-02-15']);
+  assert.deepEqual(r.dias, [1, 1, 1, 2, 30]);
+  assert.match(r.sabado, /El Día 2 es el lunes/); assert.match(r.sabado, /Hoy\s+sáb · 16 ene/); assert.doesNotMatch(r.lunes, /El Día 2 es el lunes/); assert.match(r.lunes, /\/30/);
+  assert.deepEqual(r.viejas, ['2027-01-16', '2027-02-11']);
+  return 'app: 30 / 28 / viernes → lunes';
 });
 
 await caso('El Libro de marca se lee de su propio nodo y solo si es un PDF', async () => {

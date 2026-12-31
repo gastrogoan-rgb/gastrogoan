@@ -15,6 +15,7 @@ const trozo = (ini, fin) => js.slice(js.indexOf(ini), js.indexOf(fin, js.indexOf
 const ctx = {console, Date, remoteBiz: null};
 vm.createContext(ctx);
 vm.runInContext([
+  trozo('function p360TotalDias', 'function plan360DateForDay'),
   trozo('function kpiClaveMes', '\nfunction', ),
   trozo('function kpiNombreMes', '\nfunction'),
   trozo('function mantLunesDelMes', '\nfunction'),
@@ -27,6 +28,7 @@ vm.runInContext([
   trozo('const MANT_NIVELES', 'function saveRemoteBiz'),
   'const MANT_CUOTA = 75;',
   'this.mantDiferencias = mantDiferencias;',
+  'this.p360TotalDias = p360TotalDias; this.p360FechaDiaPrograma = p360FechaDiaPrograma; this.p360DiaDelPrograma = p360DiaDelPrograma;',
   'this.p360Fase = p360Fase; this.p360EventosDia = p360EventosDia; this.p360Fecha = p360Fecha;',
 ].join('\n'), ctx);
 const hace = n => { const d = new Date(); d.setDate(d.getDate() - n); return ctx.p360Fecha(d); };
@@ -34,11 +36,26 @@ const hoy = ctx.p360Fecha(new Date());
 
 caso('Día 10 del programa: Plan 360', () => assert.equal(ctx.p360Fase({plan360StartDate: hace(9)}), '360'));
 caso('Acepta el mantenimiento: Mantenimiento', () => assert.equal(ctx.p360Fase({plan360StartDate: hace(30), plan360Cierre: {mantenimiento: {respuesta: 'acepta'}}}), 'mant'));
-caso('Se lo piensa tras el día 28', () => assert.equal(ctx.p360Fase({plan360StartDate: hace(30), plan360Cierre: {mantenimiento: {respuesta: 'piensa'}}}), 'piensa'));
+caso('Se lo piensa al acabar el programa', () => assert.equal(ctx.p360Fase({plan360StartDate: hace(34), plan360Cierre: {mantenimiento: {respuesta: 'piensa'}}}), 'piensa'));
 caso('Terminado sin respuesta: sin servicio', () => assert.equal(ctx.p360Fase({plan360StartDate: hace(40)}), 'fin'));
-caso('«Plan 360» fijado a mano deja de valer pasados los 28 días', () => assert.equal(ctx.p360Fase({plan360StartDate: hace(40), plan360Servicio: {fase: '360', cambiado: 1}}), 'fin'));
+caso('«Plan 360» fijado a mano deja de valer al terminar el programa', () => assert.equal(ctx.p360Fase({plan360StartDate: hace(40), plan360Servicio: {fase: '360', cambiado: 1}}), 'fin'));
 caso('Si el negocio contesta DESPUÉS de fijarlo el coach, manda su respuesta', () =>
   assert.equal(ctx.p360Fase({plan360StartDate: hace(30), plan360Servicio: {fase: 'fin', cambiado: 1}, plan360Cierre: {mantenimiento: {respuesta: 'acepta', respondidoEn: 2}}}), 'mant'));
+const prog = n => Array.from({length: n}, (_, i) => ({day: i + 1, phase: i < 2 ? 'presencial' : 'trabajo'}));
+caso('El programa nuevo dura 30 días y uno antiguo de 28 acaba en 28', () => {
+  assert.equal(ctx.p360TotalDias({}), 30); assert.equal(ctx.p360TotalDias({plan360Program: prog(30)}), 30); assert.equal(ctx.p360TotalDias({plan360Program: prog(28)}), 28);
+  assert.equal(ctx.p360Fase({plan360StartDate: hace(27), plan360Program: prog(28)}), '360');
+  assert.equal(ctx.p360Fase({plan360StartDate: hace(28), plan360Program: prog(28)}), 'fin');
+  assert.equal(ctx.p360Fase({plan360StartDate: hace(32), plan360Program: prog(30)}), 'fin');
+});
+caso('Día 1 en viernes: el Día 2 es el lunes, en la fecha y en la cuenta de días', () => {
+  const vie = {plan360StartDate: '2027-01-15', plan360Program: prog(30)}, jue = {plan360StartDate: '2027-01-14', plan360Program: prog(30)}, viejo = {plan360StartDate: '2027-01-15', plan360Program: prog(28)};
+  assert.deepEqual([1, 2, 3, 30].map(d => ctx.p360FechaDiaPrograma(vie, d)), ['2027-01-15', '2027-01-18', '2027-01-19', '2027-02-15']);
+  assert.deepEqual([1, 2, 30].map(d => ctx.p360FechaDiaPrograma(jue, d)), ['2027-01-14', '2027-01-15', '2027-02-12']);
+  assert.equal(ctx.p360FechaDiaPrograma(viejo, 2), '2027-01-16', 'un programa antiguo no cambia de fechas');
+  assert.deepEqual(['2027-01-15', '2027-01-16', '2027-01-17', '2027-01-18', '2027-02-15'].map(h => ctx.p360DiaDelPrograma(vie, h)), [1, 1, 1, 2, 30]);
+  assert.equal(ctx.p360DiaDelPrograma({plan360StartDate: '2027-03-22', plan360Program: prog(30)}, '2027-03-29'), 8, 'el cambio de hora de marzo restaba un día');
+});
 caso('Un día vacío en el programa no tumba la agenda', () => {
   const ev = ctx.p360EventosDia({fase: '360', hoyStr: hoy, biz: {plan360StartDate: hoy, plan360Program: [null, {day: 1, phase: 'presencial'}]}}, hoy);
   assert.ok(ev.some(e => /presencial/.test(e.t)));
