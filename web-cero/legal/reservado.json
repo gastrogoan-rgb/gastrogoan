@@ -24,7 +24,7 @@
   ],
   "ojo": [
    "Tienes que estar.",
-   "Necesito que ese día estés en tu local <b>{d} y al terminar</b>. Si no estás y no me has avisado al menos 7 días antes, <b>El Pase se anula y pierdes el importe íntegro.</b>"
+   "Necesito que ese día estés en tu local <b>{d} y al terminar</b>. Si no estás y no me has avisado al menos 48 horas antes, <b>El Pase se anula y pierdes el importe íntegro.</b>"
   ],
   "n": "No tienes que escribirme: tu reserva me llega sola, y a ti te llega la confirmación por email.",
   "s": [
@@ -38,7 +38,7 @@
    ],
    [
     "¿Necesitas cambiar el día?",
-    "Puedes hacerlo una vez, avisándome al menos 7 días antes. <a href=\"{wa}\" target=\"_blank\" rel=\"noopener\">Escríbeme por WhatsApp</a>. Si soy yo quien no puede, te propongo el más cercano; si no te va bien, te devuelvo el dinero."
+    "Puedes hacerlo una vez, avisándome al menos 48 horas antes. <a href=\"{wa}\" target=\"_blank\" rel=\"noopener\">Escríbeme por WhatsApp</a>. Si soy yo quien no puede, te propongo el más cercano; si no te va bien, te devuelvo el dinero."
    ],
    [
     "Tu factura",
@@ -72,7 +72,7 @@
   ],
   "ojo": [
    "Hi has de ser.",
-   "Necessito que aquell dia siguis al teu local <b>{d} i en acabar</b>. Si no hi ets i no m’has avisat com a mínim 7 dies abans, <b>El Pase s’anul·la i perds l’import íntegre.</b>"
+   "Necessito que aquell dia siguis al teu local <b>{d} i en acabar</b>. Si no hi ets i no m’has avisat com a mínim 48 hores abans, <b>El Pase s’anul·la i perds l’import íntegre.</b>"
   ],
   "n": "No cal que m’escriguis: la teva reserva m’arriba sola, i a tu t’arriba la confirmació per correu.",
   "s": [
@@ -86,7 +86,7 @@
    ],
    [
     "Necessites canviar el dia?",
-    "Ho pots fer una vegada, avisant-me com a mínim 7 dies abans. <a href=\"{wa}\" target=\"_blank\" rel=\"noopener\">Escriu-me per WhatsApp</a>. Si soc jo qui no pot, et proposo el més proper; si no et va bé, et torno els diners."
+    "Ho pots fer una vegada, avisant-me com a mínim 48 hores abans. <a href=\"{wa}\" target=\"_blank\" rel=\"noopener\">Escriu-me per WhatsApp</a>. Si soc jo qui no pot, et proposo el més proper; si no et va bé, et torno els diners."
    ],
    [
     "La teva factura",
@@ -120,7 +120,7 @@
   ],
   "ojo": [
    "You have to be there.",
-   "I need you at your place that day <b>{d} and afterwards</b>. If you’re not there and you haven’t told me at least 7 days before, <b>The Pass is cancelled and you lose the full amount.</b>"
+   "I need you at your place that day <b>{d} and afterwards</b>. If you’re not there and you haven’t told me at least 48 hours before, <b>The Pass is cancelled and you lose the full amount.</b>"
   ],
   "n": "There’s no need to write to me: your booking reaches me on its own, and you get the confirmation by email.",
   "s": [
@@ -134,7 +134,7 @@
    ],
    [
     "Need to change the day?",
-    "You can do it once, telling me at least 7 days before. <a href=\"{wa}\" target=\"_blank\" rel=\"noopener\">Write to me on WhatsApp</a>. If I’m the one who can’t make it, I’ll suggest the closest day; if it doesn’t suit you, you get your money back."
+    "You can do it once, telling me at least 48 hours before. <a href=\"{wa}\" target=\"_blank\" rel=\"noopener\">Write to me on WhatsApp</a>. If I’m the one who can’t make it, I’ll suggest the closest day; if it doesn’t suit you, you get your money back."
    ],
    [
     "Your invoice",
