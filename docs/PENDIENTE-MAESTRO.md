@@ -31,6 +31,7 @@ App publicada con sello **26/12/2026 01:41**. Auditoría terminada: no queda nin
 - [ ] Stripe: desactivar el enlace antiguo de 240 €.
 
 **Web y app, lo que cuelga de ellas** (cómo se vuelve a publicar la web: `web-cero/LEEME.md`, «PUBLICADA en gastrogoan.com»):
+- [ ] **Interfaz de El Pase, empezada el 31/12** (yo, sala a sala con el dueño): proyecto `el-pase` de Cloudflare Pages, sin conectar a GitHub y cerrado con la cuenta de admin. **El método y el código NO van a este repositorio, que es público**: la copia del código está en el artefacto privado «El Pase por dentro» (`codigo-elpase.json`, con las instrucciones para seguir). Guarda en `gastrogoan/coachConfig/elpase` de la plataforma. Hecho: entrada, negocios, cartas y cuestionario del Día 1 y del Día 30. Falta: montar las salas.
 - [x] **App y panel PUBLICADOS el 31/12, sello 31/12/2026 16:08**: El Pase dura 30 días (los que estén en marcha con 28 acaban en 28; Día 1 en viernes, Día 2 en lunes), ya no se firma el acuerdo antiguo y la app y el panel enlazan las condiciones de la web. Batería y emulador en verde.
 - [x] **Precio corregido y publicado (26/12)**: el contrato que enlaza Stripe decía 100 € sin renovación y el mensaje de renovación del panel, 100 €/año. Ya dicen lo que se cobra (300 € + IVA el primer año, 240 € + IVA después).
 - [x] **Garantía de El Pase en el acuerdo del Plan 360** (cláusula 5): escrita y probada en la rama; se publica con la siguiente versión de la app, cuando el dueño haya leído las condiciones. **Publicado el 31/12.**
