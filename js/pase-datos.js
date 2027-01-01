@@ -166,7 +166,9 @@ function paseDias(desde, hasta){
     (DB.employees || []).filter(e => e && e.active !== false).forEach(e => { try{ distTareasDelDia(e, f, (x.getDay() + 6) % 7, x).forEach(q => { total++; if(q.done) hechas++; }); }catch(err){} });
     if(total){ dia(f).tt = total; dia(f).th = hechas; }
   });
-  if(dentro(hoy)){ const fs = paseFotoCarta(); if(fs) dia(hoy).fs = fs; }
+  if(dentro(hoy)){ const fs = paseFotoCarta(); if(fs) dia(hoy).fs = fs; paseFotoHoy(dia(hoy)); }
+  const sb = DB.ge && DB.ge.saldoBanco;                                       // lo que el dueño escribió en Beneficio y caja, en el día en que lo miró
+  if(sb && dentro(sb.fecha) && isFinite(parseFloat(sb.importe))) dia(sb.fecha).sb = parseFloat(sb.importe);
 
   Object.keys(D).forEach(f => {
     const o = D[f];
@@ -190,6 +192,15 @@ function paseFotoCarta(){
   })));
   const L = Object.values(todos);
   return L.length ? [L.filter(Boolean).length, L.length] : null;
+}
+
+/* Hoy: a cuántos clientes se les puede escribir (la misma regla que Novedades: con permiso, y con un email bueno o un móvil) y lo que
+   queda por pagar a proveedores (sin anuladas; un recibo domiciliado de una fecha pasada ya lo cobró el banco). Solo cuentas. */
+function paseFotoHoy(o){
+  const L = (DB.clients || []).filter(Boolean);
+  if(L.length) o.cp = L.filter(c => c.marketingConsent !== false && (nvEmailValido(c.email) || whatsappDeTelefono(c.phone))).length;
+  const V = gastosVariablesActivos().filter(v => v && v.fechaPago), hoy = todayStr();
+  if(V.length) o.pe = V.filter(v => !v.pagada && (v.formaPago !== 'domiciliado' || v.fechaPago >= hoy)).reduce((a, v) => a + (parseFloat(v.importe) || 0) * (1 + (parseFloat(v.iva) || 0) / 100), 0);
 }
 
 /* Un mes: las cifras de su Cuenta de Resultados, y sus gastos fijos uno a uno (sin nóminas). */
@@ -318,7 +329,8 @@ function paseCambios(base, nuevo){
   Object.keys(nuevo.d || {}).forEach(f => {
     const viejo = (b.d || {})[f] || {}, n = {...nuevo.d[f]};
     if(f < foto) ['th', 'tt', 'sm'].forEach(k => { if(viejo[k] != null) n[k] = viejo[k]; });   // ya no se puede volver a contar: se queda lo que se contó aquel día
-    if(f !== todayStr() && viejo.fs) n.fs = viejo.fs;
+    if(f !== todayStr()) ['fs', 'cp', 'pe'].forEach(k => { if(viejo[k] != null) n[k] = viejo[k]; });
+    if(f !== todayStr() && viejo.sb != null && n.sb == null) n.sb = viejo.sb;                       // la app solo guarda el último saldo: el de aquel día se queda
     if(paseTxt(n) !== paseTxt(viejo)) u['d/' + f] = paseSinVacios(n);
   });
   Object.keys(nuevo.m || {}).forEach(c => { if(paseTxt(nuevo.m[c]) !== paseTxt((b.m || {})[c])) u['m/' + c] = paseSinVacios(nuevo.m[c]); });

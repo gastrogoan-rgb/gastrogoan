@@ -57,10 +57,14 @@ const r = await page.evaluate(() => {
     // por un enlace con origen
     {id: 8, date: '2026-10-18', createdAt: t('2026-10-18', '13:30'), total: 11, tipo: 'takeaway', origenCaptacion: 'ig', items: [L('Bocadillo', 11, 1)]},
   ];
-  DB.clients = [{id: 1, name: 'Persona Uno', phone: '600000001'}, {id: 2, name: 'Persona Dos', phone: '600000002'}];
+  DB.clients = [{id: 1, name: 'Persona Uno', phone: '600000001'}, {id: 2, name: 'Persona Dos', phone: '600000002'}, {id: 3, name: 'Persona Ocho', phone: '600000003', marketingConsent: false}, {id: 4, name: 'Persona Nueve', phone: '972000000'}, {id: 5, name: 'Persona Diez', email: 'diez@ejemplo.es'}];
   DB.employees = [{id: 5, name: 'Ana', area: 'cocina', active: true}, {id: 6, name: 'Luis', area: 'sala', active: true}];
   DB.ge.variables = [{id: 1, fecha: '2026-10-20', mes: 9, año: 2026, importe: 90, iva: 10, proveedor: 'Pescados', categoria: 'MATERIA PRIMA'}];
   DB.ge.fijos = [{id: 9, nombre: 'ALQUILER', importe: 3100, iva: 21, categoria: 'FIJOS', periodicidadMeses: 1, diaPago: 1}, {id: 11, nombre: 'ANA', importe: 6200, categoria: 'PERSONAL', periodicidadMeses: 1}];
+  // por pagar: 100 + 10 % y 200 + 21 % (recibo que aún no ha llegado) = 110 + 242. Fuera: la pagada, la anulada y el recibo que ya pasó
+  DB.ge.variables.push({id: 2, fecha: '2026-10-02', mes: 9, año: 2026, importe: 100, iva: 10, proveedor: 'A', fechaPago: '2026-10-30'}, {id: 3, fecha: '2026-10-02', mes: 9, año: 2026, importe: 200, iva: 21, proveedor: 'B', fechaPago: '2026-10-25', formaPago: 'domiciliado'},
+    {id: 4, fecha: '2026-10-02', mes: 9, año: 2026, importe: 50, iva: 10, proveedor: 'C', fechaPago: '2026-10-12', pagada: true}, {id: 5, fecha: '2026-10-02', mes: 9, año: 2026, importe: 60, iva: 10, proveedor: 'D', fechaPago: '2026-10-30', anulado: true}, {id: 6, fecha: '2026-10-02', mes: 9, año: 2026, importe: 70, iva: 10, proveedor: 'E', fechaPago: '2026-10-05', formaPago: 'domiciliado'});
+  DB.ge.saldoBanco = {importe: 4321.5, fecha: '2026-10-19'};
   DB.ge.fijosLog = []; DB.ge.capex = [];
   DB.fichajes = [{id: 1, employeeId: 5, fecha: '2026-10-20', entrada: t('2026-10-20', '12:00'), salida: t('2026-10-20', '16:00')}, {id: 2, employeeId: 5, fecha: '2026-10-20', entrada: t('2026-10-20', '20:00'), salida: t('2026-10-21', '01:00')}];
   DB.turnos = [{id: 1, employeeId: 6, fecha: '2026-10-22', tipo: 'C', entrada: '12:00', salida: '20:00'}];
@@ -83,7 +87,7 @@ const r = await page.evaluate(() => {
   const plano = JSON.stringify(n);
   const c1 = paseCambios({}, n), igual = paseCambios(JSON.parse(JSON.stringify({d: Object.fromEntries(Object.entries(n.d).map(([k, v]) => [k, paseSinVacios(v)]).filter(x => x[1])), m: paseSinVacios(n.m), p: paseSinVacios(n.p), c: n.c, a: paseSinVacios(n.a), i: n.i})), n);
   // lo que ya no se puede volver a contar se respeta
-  const viejo = paseCambios({d: {'2026-10-10': {th: 5, tt: 6, fs: [1, 2]}}}, n)['d/2026-10-10'];
+  const viejo = paseCambios({d: {'2026-10-10': {th: 5, tt: 6, fs: [1, 2], cp: 7, pe: 0, sb: 12}}}, n)['d/2026-10-10'];
   const enlace = paseEnlace();
   const antes = {...DB.business}; delete DB.business.plan360; delete DB.business.plan360StartDate; const apagado = [paseActivo(), paseAccesoHtml()]; Object.assign(DB.business, antes);
   return {n, plano, rutas: Object.keys(c1).length, igual: Object.keys(igual), viejo, enlace, apagado, html: paseAccesoHtml(), dias: Object.keys(n.d).sort(), kpis: plan360KpisMes(2026, 9)};
@@ -122,6 +126,9 @@ await caso('Lo que no se sabe no sale: ni mermas, ni tareas, ni un cero inventad
 });
 await caso('El lunes, que cierra, va marcado como cerrado', async () => { assert.equal(D['2026-10-19'].ce, 1); assert.equal(m.ce, undefined); });
 await caso('Hoy: platos de la carta con receta y coste', async () => { assert.deepEqual(D['2026-10-21'].fs, [1, 2]); });
+await caso('Hoy: a cuántos clientes puede escribir, lo que queda por pagar y el saldo en el día en que lo anotó', async () => {
+  const h = D['2026-10-21']; assert.equal(h.cp, 3, 'dos móviles y un email; fuera quien dijo que no y quien solo dejó un fijo'); cerca(h.pe, 352, 'por pagar'); cerca(D['2026-10-19'].sb, 4321.5, 'saldo'); assert.equal(h.sb, undefined);
+});
 await caso('No se inventa historia: empieza en el primer dato del negocio', async () => { assert.equal(r.dias[0], '2026-10-01'); assert.equal(r.dias.at(-1), '2026-10-21'); });
 await caso('El mes es el de su Cuenta de Resultados, con sus gastos fijos uno a uno y sin nóminas', async () => {
   const M = r.n.m['2026-10']; assert.equal(M.v, r.kpis.netas); assert.equal(M.res, r.kpis.resultado); assert.equal(M.peq, r.kpis.puntoEquilibrio); assert.deepEqual(M.gf, [{n: 'ALQUILER', i: 3100}]);
@@ -144,7 +151,7 @@ await caso('Ficha: nombre, Día 1, plazas y horario', async () => {
 });
 await caso('Ningún dato de clientes: ni nombres ni teléfonos', async () => { assert.ok(!/Persona|6000000/.test(r.plano), 'ha salido un dato de cliente'); });
 await caso('Solo se sube lo que cambia, y lo que ya no se puede contar se respeta', async () => {
-  assert.ok(r.rutas > 10); assert.deepEqual(r.igual, []); assert.deepEqual([r.viejo.th, r.viejo.tt, r.viejo.fs], [5, 6, [1, 2]]);
+  assert.ok(r.rutas > 10); assert.deepEqual(r.igual, []); assert.deepEqual([r.viejo.th, r.viejo.tt, r.viejo.fs, r.viejo.cp, r.viejo.pe, r.viejo.sb], [5, 6, [1, 2], 7, 0, 12]);
 });
 await caso('El enlace lleva la llave detrás de la almohadilla y se puede abrir', async () => {
   const [a, b] = r.enlace.split('#abre='); assert.equal(a, 'https://el-pase.pages.dev/'); assert.ok(/^[\w-]+$/.test(b));
