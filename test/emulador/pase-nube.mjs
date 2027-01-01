@@ -95,6 +95,16 @@ if(process.env.PASE_WEB){
   Q.red = true; await Q.page.evaluate(() => EP.nube.ya()); await w(1500); await P.page.evaluate(() => EP.nube.ya()); await w(800);
   const [a, b] = await Promise.all([P, Q].map(d => d.page.evaluate(() => Object.keys(EP.nube.lee('agenda').items).sort().join())));
   ok('Al volver, los dos aparatos tienen lo mismo y lo borrado no vuelve', a === 't2,t3' && b === 't2,t3', `${a} / ${b}`);
+  // Un papel de 1,5 MB subido en uno se abre idéntico en el otro, y al borrarlo no queda en la nube
+  if(await P.page.evaluate(() => !!EP.archivo)){
+    const sha = `async b => [...new Uint8Array(await crypto.subtle.digest('SHA-1', await b.arrayBuffer()))].join()`;
+    const h1 = await P.page.evaluate(`(async () => { const u = new Uint8Array(1.5e6); for(let i = 0; i < u.length; i += 65536) crypto.getRandomValues(u.subarray(i, Math.min(u.length, i + 65536))); u.set([37, 80, 68, 70]); const b = new Blob([u], {type: 'application/pdf'}), o = EP.docs.lee(); await EP.archivo.pon('doc1', b); o.f.doc1 = {t: 'Papel de prueba', k: 'otro', g: 'otros', x: 'pdf', z: b.size, f: '2027-01-01', c: 1}; EP.nube.guarda('docs', o); EP.archivo.empuja(); return (${sha})(b); })()`);
+    ok('Un archivo sube a la nube del negocio, a trozos', await hasta(async () => ((await lee(R + '/tu/docs/f/doc1')) || {}).up === 3 && Object.keys((await lee(R + '/archivos/doc1')) || {}).length === 3));
+    await Q.page.evaluate(() => EP.nube.ya()); await w(800);
+    ok('Y el otro aparato abre el mismo', h1 === await Q.page.evaluate(`(async () => (${sha})(await EP.archivo.trae('doc1', EP.docs.uno('doc1'))))()`));
+    await P.page.evaluate(() => { const o = EP.docs.lee(); delete o.f.doc1; EP.nube.guarda('docs', o); EP.archivo.borra('doc1'); const k = Object.keys(localStorage).find(x => x.startsWith('elpase.borra')), b = JSON.parse(localStorage.getItem(k)); for(const i in b) b[i] -= 7e4; localStorage.setItem(k, JSON.stringify(b)); EP.archivo.empuja(); });
+    ok('Al quitarlo, no queda en la nube', await hasta(async () => !(await lee(R + '/archivos/doc1')) && !(await lee(R + '/tu/docs/f/doc1'))));
+  }
   await Q.page.reload({waitUntil: 'load'}); await w(1200);
   ok('Al recargar sigue conectado, sin volver a abrirlo desde la app', await Q.page.evaluate(() => EP.nube.conectada() && EP.nube.nombre() === 'Casa Prueba'));
   await Q.page.evaluate(() => { localStorage.setItem('elpase.visto.v1', String(Date.now() - 9 * 36e5)); }); await Q.page.reload({waitUntil: 'load'}); await w(500);
