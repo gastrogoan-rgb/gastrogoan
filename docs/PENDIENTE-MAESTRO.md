@@ -6,7 +6,7 @@ Los demás pendientes antiguos siguen en `docs/PENDIENTES.md`, `docs/PENDIENTE.m
 
 ## ⏸ DÓNDE NOS QUEDAMOS (1/01/2027, de madrugada). Leer primero
 
-**Cómo está todo ahora** (comprobado al cerrar): app publicada con sello **SELLO-PENDIENTE**; web, reservas y El Pase abren bien; nada a medias ni sin subir.
+**Cómo está todo ahora** (comprobado al cerrar): app publicada con sello **01/01/2027 06:03**; web, reservas y El Pase abren bien; nada a medias ni sin subir.
 
 **1. Informes de personal: hecho el 1/01** (informe de horas de cada empleado, informes del equipo, pluses y festivos, paso a la nómina). Queda del dueño:
 - [ ] **Tú**: escribir en Fichajes → Pluses y festivos lo que paga (lo fija el convenio; preguntar a la gestoría) y las dos fiestas del municipio.
