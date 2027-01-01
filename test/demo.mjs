@@ -117,7 +117,8 @@ await caso('Ninguna pantalla del recorrido sale vacía', async ()=>{
     ...(new Date().getHours() >= 6 ? [['comandascocina','cocina', "setComandasCocinaTab('cerradas')"]] : []),
     ['carta','cocina', null], ['megalista','cocina', null], ['escandallo','cocina', null],
     ['fichas','cocina', null], ['proveedores','cocina', null],
-    ['pedidos','cocina', "setPedidosTab('historial')"],
+    // El historial se abre por el mes en curso: los primeros días del mes aún no ha llegado ningún pedido y el hueco es correcto (1/01/2027).
+    ...(new Date().getDate() > 4 ? [['pedidos','cocina', "setPedidosTab('historial')"]] : []),
     ['stock','cocina', null], ['horarios','cocina', "setHorariosTab('semana')"],
     ['distribucion','cocina', null],
     ['limpieza','cocina', "setLimpiezaTab('temperaturas')"],
