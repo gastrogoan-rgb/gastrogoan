@@ -6405,6 +6405,7 @@ function renderHorariosPersonal(){
         <input type="text" class="search-input st-buscar" value="${escapeHtml(personalSearch)}" placeholder="${t('ph.searchEmployee')}" oninput="setPersonalSearch(this.value)">
       </div>
       <div class="pr-barra-bt">
+        <button type="button" class="owner-strict btn btn-fino" onclick="openInformesEquipo()"><i class="ti ti-report"></i> ${gl({es:'Informes', ca:'Informes', en:'Reports'})}</button>
         <button type="button" class="owner-strict btn btn-fino" onclick="openPersonalLogModal()"><i class="ti ti-history"></i> ${t('title.personalLog')}</button>
         <button type="button" class="owner-strict btn btn-fino is-on" onclick="openEmployeeModal()"><i class="ti ti-plus"></i> ${t('btn.addEmployee')}</button>
       </div>
@@ -6845,9 +6846,15 @@ function openEmployeeModal(id){
         <label for="emp-name">${t('common.name')}</label>
         <input type="text" id="emp-name" value="${escapeHtml(e.name)}" placeholder="${t('ph.employeeName')}">
       </div>
-      <div class="field">
-        <label for="emp-rol">${t('label.role')}</label>
-        <input type="text" id="emp-rol" value="${escapeHtml(e.rol||'')}" placeholder="${t('ph.roleExample')}">
+      <div class="field-row">
+        <div class="field">
+          <label for="emp-rol">${t('label.role')}</label>
+          <input type="text" id="emp-rol" value="${escapeHtml(e.rol||'')}" placeholder="${t('ph.roleExample')}">
+        </div>
+        <div class="field owner-strict">
+          <label for="emp-dni">${gl({es:'DNI / NIE', ca:'DNI / NIE', en:'ID number'})}</label>
+          <input type="text" id="emp-dni" maxlength="20" autocomplete="off" value="${escapeHtml(e.dni||e.nif||'')}" placeholder="${gl({es:'Sale en sus informes', ca:'Surt als seus informes', en:'Shown on their reports'})}">
+        </div>
       </div>
       <div class="field">
         <label>${t('label.identifyingColor')}</label>
@@ -6941,6 +6948,7 @@ function saveEmployee(id){
   const name = document.getElementById('emp-name').value.trim();
   if(!name){ showToast(t('msg.nameRequired')); return; }
   const rol = document.getElementById('emp-rol').value.trim();
+  const dniEl = document.getElementById('emp-dni'), dni = dniEl ? dniEl.value.trim().toUpperCase() : '';
   const color = document.getElementById('emp-color').value;
   const phone = document.getElementById('emp-phone').value.trim();
   const email = document.getElementById('emp-email').value.trim();
@@ -6957,7 +6965,7 @@ function saveEmployee(id){
     const eraRepartidor = emp.esRepartidor;
     // La baja se valida ANTES de tocar nada: si hay un error en las fechas, no se guarda ni lo demás a medias.
     { const sigueActivo = empActiveEl ? empActiveEl.checked : emp.active !== false; const errBaja = sigueActivo ? bajaAplicarDeFicha(emp) : null; if(errBaja){ showToast(errBaja, 5000); return; } }
-    Object.assign(emp, {name, rol, color, phone, email, canUnlockEdit, esRepartidor, vacationDaysPerYear, area: emp.area||currentArea()});
+    Object.assign(emp, {name, rol, dni, color, phone, email, canUnlockEdit, esRepartidor, vacationDaysPerYear, area: emp.area||currentArea()});
     if(empActiveEl) emp.active = empActiveEl.checked;
     // Si deja de repartir con pedidos ya asignados, esos pedidos se quedaban
     // "en camino" apuntando a alguien que ya no reparte — autoAssignRepartidor
@@ -6966,7 +6974,7 @@ function saveEmployee(id){
     if(eraRepartidor && (!esRepartidor || emp.active === false || empEnBaja(emp))) liberarPedidosDeRepartidor(id);
   } else {
     // Nuevo empleado: se asigna automáticamente al área desde la que se crea, siempre activo.
-    DB.employees.push({id: genId(), name, rol, color, phone, email, canUnlockEdit, esRepartidor, vacationDaysPerYear, area: currentArea(), pin:hashPin('1234', codigoNegocioParaPin()), pinChanged:false, active:true, fechaAlta: todayStr()});
+    DB.employees.push({id: genId(), name, rol, dni, color, phone, email, canUnlockEdit, esRepartidor, vacationDaysPerYear, area: currentArea(), pin:hashPin('1234', codigoNegocioParaPin()), pinChanged:false, active:true, fechaAlta: todayStr()});
     logAudit('create', t('audit.createdEmployee').replace('${name}', name));
   }
   saveDB();
@@ -7047,8 +7055,7 @@ function fmtHora(iso){
   return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
 }
 function fmtDuracion(hours){
-  const h = Math.floor(hours);
-  const m = Math.round((hours - h) * 60);
+  const min = Math.round(hours * 60), h = Math.floor(min / 60), m = min % 60;   // se redondea antes de partir: 7,999 h salía «7h 60m»
   return `${h}h ${String(m).padStart(2,'0')}m`;
 }
 function getOpenFichaje(employeeId){
@@ -7238,6 +7245,7 @@ function skipMoodCheckin(employeeId){
 function openEmployeeFicharModal(employeeId){
   const e = DB.employees.find(x=>x.id===employeeId);
   if(!e) return;
+  ipPinOk = e.id;   // aquí solo se llega ya identificado: puede sacar su informe (js/informes-personal.js)
   const open = getOpenFichaje(e.id);
   const weekDates = getWeekDates(0).map(d=>dateStr(d));
   const now = new Date();
@@ -7281,6 +7289,7 @@ function openEmployeeFicharModal(employeeId){
       </div>
       <div class="pr-ficha-bt">
         <button type="button" class="btn btn-sm btn-fino" onclick="openFichajeHistoryModal(${e.id})"><i class="ti ti-history"></i> ${t('hr2.viewLastClockIns')}</button>
+        <button type="button" class="btn btn-sm btn-fino" onclick="openInformeEmpleado(${e.id})"><i class="ti ti-printer"></i> ${gl({es:'Informe de horas', ca:'Informe d\'hores', en:'Hours report'})}</button>
         ${asOwner ? '' : `
         <button type="button" class="btn btn-sm btn-fino" onclick="openTurnoSwapRequestModal(${e.id})"><i class="ti ti-replace"></i> ${t('swap.requestBtn')}</button>
         <button type="button" class="btn btn-sm btn-fino" onclick="openVacationRequestModal(${e.id})"><i class="ti ti-beach"></i> ${t('vacation.requestBtn')}</button>
@@ -7442,9 +7451,18 @@ function vacationDaysBetween(fromDate, toDate){
 // pendientes (todavía puede rechazarse, pero mientras está pendiente ya
 // "reserva" el hueco para que no le aprueben dos rangos que se pasan del
 // total sin darse cuenta). Recorta cada solicitud al año en curso.
+// Cada día de vacaciones de verdad entre dos fechas, sin repetir: las solicitudes aprobadas y los días «V» que el dueño pone a mano en el calendario. Hasta el
+// 1/01/2027 las puestas a mano no contaban en ningún sitio: «le quedan 30 días» a quien ya había gastado quince.
+function vacacionesDias(employeeId, desde, hasta){
+  const d = new Set();
+  (DB.vacationRequests||[]).forEach(r => { if(r.employeeId===employeeId && r.status==='approved') for(let f = r.fromDate > desde ? r.fromDate : desde; f <= r.toDate && f <= hasta; f = addDaysStr(f, 1)) d.add(f); });
+  (DB.turnos||[]).forEach(x => { if(x.employeeId===employeeId && x.tipo==='V' && x.fecha >= desde && x.fecha <= hasta) d.add(x.fecha); });
+  return [...d].sort();
+}
 function vacationDaysCommitted(employeeId, year, statuses){
   const yFrom = year+'-01-01', yTo = year+'-12-31';
-  return (DB.vacationRequests||[]).filter(r => r.employeeId===employeeId && statuses.includes(r.status)).reduce((sum, r) => {
+  const aprobadas = statuses.includes('approved') ? vacacionesDias(employeeId, yFrom, yTo).length : 0;
+  return aprobadas + (DB.vacationRequests||[]).filter(r => r.employeeId===employeeId && r.status!=='approved' && statuses.includes(r.status)).reduce((sum, r) => {
     const from = r.fromDate < yFrom ? yFrom : r.fromDate;
     const to = r.toDate > yTo ? yTo : r.toDate;
     if(to < from) return sum;
@@ -7697,7 +7715,7 @@ function openFichajeHistoryModal(employeeId){
               const mismatch = planned!=null && sumaDia!=null && Math.abs(sumaDia-planned) > FICHAJE_TURNO_MISMATCH_THRESHOLD;
               return `
               <tr>
-                <td>${escapeHtml(f.fecha)}</td>
+                <td>${escapeHtml(fichFechaLegible(f.fecha))}</td>
                 <td>${fmtHora(f.entrada)}</td>
                 <td>${f.salida ? fmtHora(f.salida) : fichajeOlvidado(f) ? `<span class="badge badge-red">${escapeHtml(gl({es:'Sin salida', ca:'Sense sortida', en:'No clock-out'}))}</span>` : `<span class="badge badge-green">${t('hr2.inProgress')}</span>`}</td>
                 <td style="${mismatch?'color:var(--red);font-weight:700':''}">${actual!=null ? fmtDuracion(actual) : '—'}${mismatch?` <i class="ti ti-alert-triangle" title="${t('hr2.shiftMismatch')}"></i>`:''}</td>
@@ -7711,6 +7729,7 @@ function openFichajeHistoryModal(employeeId){
     ` : `<div class="empty"><i class="ti ti-clock-play"></i>${t('hr2.noClockInsYet')}</div>`}
     <div class="modal-footer">
       <button class="btn" onclick="closeModal()">${t('common.close')}</button>
+      <button type="button" class="btn btn-primary" onclick="openInformeEmpleado(${e.id})"><i class="ti ti-printer"></i> ${gl({es:'Imprimir o descargar', ca:'Imprimir o descarregar', en:'Print or download'})}</button>
     </div>
   `, {xl:true});
 }

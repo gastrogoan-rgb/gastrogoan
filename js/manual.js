@@ -1934,7 +1934,27 @@ const MANUAL_CHAPTERS = [
 <ul><li><strong>Añadir fichaje</strong> (cuando alguien se olvidó del todo) o <strong>Corregir</strong>: eliges la hora de entrada y salida y el <strong>motivo</strong>. Queda guardado quién lo cambió, cuándo y la hora de antes: sin ese rastro el registro de jornada no vale ante la Inspección.</li>
 <li>Un fichaje sin salida de más de 16 horas <strong>no suma horas</strong> hasta que lo cierres: así la nómina no se llena de días falsos.</li>
 <li>El empleado puede pedir el cambio desde su ficha con <strong>Me olvidé de fichar</strong>; te llega a la campana y, al aceptarlo, se convierte en fichaje.</li>
-<li><strong>Descargar para la nómina</strong> (o CSV) genera un Excel con el resumen por empleado, las incidencias y el registro de jornada del mes.</li></ul>`,
+<li><strong>Descargar para la nómina</strong> (o CSV) genera un Excel con el resumen por empleado, las incidencias y el registro de jornada del mes.</li></ul>
+<h4>Informe de horas de un empleado</h4>
+<div class="manual-step"><div class="sn">1</div><div class="st">En <strong>Personal</strong>, abre su ficha y pulsa <strong>Informe de horas</strong>. También llegas desde <strong>Ver últimos fichajes</strong>, con <strong>Imprimir o descargar</strong>.</div></div>
+<div class="manual-step"><div class="sn">2</div><div class="st">Elige el periodo: <strong>Mes</strong>, <strong>Trimestre</strong>, <strong>Año</strong> o <strong>Fechas</strong>. Se abre en el último mes con fichajes.</div></div>
+<div class="manual-step"><div class="sn">3</div><div class="st">Mira el resumen: horas trabajadas y previstas, de más y de menos, retrasos, días sin fichar, horas nocturnas, en domingo y en festivo, vacaciones y baja.</div></div>
+<div class="manual-step"><div class="sn">4</div><div class="st">Marca qué quieres que salga y pulsa <strong>Imprimir o PDF</strong>, o <strong>Excel</strong>.</div></div>
+<p>El papel sale solo con horas. Los euros salen si marcas <strong>Pluses en euros</strong>, y siempre como estimación. Si ha estado de baja, pone «Baja» y nunca el motivo. Cada empleado puede sacar su propio informe, sin euros.</p>
+<h4>Informes del equipo: horas, vacaciones, bajas y puntualidad</h4>
+<p>En <strong>Personal</strong> o en <strong>Fichajes</strong>, pulsa <strong>Informes</strong> (solo el propietario). Hay cinco:</p>
+<ul><li><strong>Horas y pluses</strong>: una fila por persona, lo que pide la gestoría.</li>
+<li><strong>Vacaciones</strong>: las que le tocan, las hechas, las ya puestas, las pedidas y las que le quedan. Cuentan las aprobadas y las que pones a mano en el calendario.</li>
+<li><strong>Bajas y ausencias</strong>: fechas, días y tipo, y los días con turno y sin fichar. Lleva datos de salud: guárdalo bien.</li>
+<li><strong>Puntualidad</strong>: cuántas veces llegó a su hora, los retrasos y el tiempo que suman.</li>
+<li><strong>Una hoja por empleado</strong>: el informe de todos, seguido, para imprimir y firmar.</li></ul>
+<h4>Pluses y festivos</h4>
+<p>En <strong>Fichajes → Pluses y festivos</strong> escribes lo que pagas por hora nocturna, en domingo, en festivo y por hora extra, en euros o en %. <strong>Lo fija tu convenio</strong>: pregúntaselo a tu gestoría. La app no propone ninguna cifra.</p>
+<ul><li><strong>La noche</strong> va de 22:00 a 6:00, como dice la ley. Puedes cambiarla.</li>
+<li><strong>Domingos y festivos</strong>: por la hora real (un sábado hasta las 2:00 son dos horas de domingo) o por el día en que empieza el turno. Un festivo en domingo cuenta una sola vez, como festivo.</li>
+<li><strong>Festivos</strong>: vienen los de tu comunidad de 2026 y 2027, según el BOE. Añade las dos fiestas de tu municipio.</li>
+<li><strong>Pagar en %</strong> necesita las horas al año de tu convenio y que esa persona tenga la nómina automática en Gastos Fijos.</li></ul>
+<p><strong>Pasar a la nómina</strong>: en <strong>Informes → Horas y pluses</strong>, con un mes elegido, pasa las horas extra y los pluses a la nómina de ese mes. Puedes retocarlos antes. Lo que dejes escrito sustituye a lo que hubiera, y cuenta en tu Cuenta de Resultados y en el Modelo 111. Un mes cerrado en Tesorería no se toca.</p>`,
     ca:`<h3>Què és i per a què serveix</h3>
 <p>Aquí dones d'alta el teu equip, organitzes els seus torns, veus qui està treballant ara mateix i resols el que et demanen (canvis de torn i vacances). És també el lloc on cada empleat fitxa l'entrada i la sortida, i d'aquí surt el registre de jornada que el teu negoci ha de guardar. S'obre des de la targeta <strong>Personal</strong> de Cuina o de Sala: cada àrea té el seu propi equip i el seu propi horari.</p>
 <p>Té dues pestanyes:</p>
@@ -2026,7 +2046,27 @@ const MANUAL_CHAPTERS = [
 <ul><li><strong>Afegir fitxatge</strong> (quan algú s'ha oblidat del tot) o <strong>Corregir</strong>: tries l'hora d'entrada i de sortida i el <strong>motiu</strong>. Queda guardat qui ho ha canviat, quan i l'hora d'abans: sense aquest rastre el registre de jornada no val davant la Inspecció.</li>
 <li>Un fitxatge sense sortida de més de 16 hores <strong>no suma hores</strong> fins que el tanquis: així la nòmina no s'omple de dies falsos.</li>
 <li>L'empleat pot demanar el canvi des de la seva fitxa amb <strong>M'he oblidat de fitxar</strong>; t'arriba a la campana i, en acceptar-ho, es converteix en fitxatge.</li>
-<li><strong>Descarregar per a la nòmina</strong> (o CSV) genera un Excel amb el resum per empleat, les incidències i el registre de jornada del mes.</li></ul>`,
+<li><strong>Descarregar per a la nòmina</strong> (o CSV) genera un Excel amb el resum per empleat, les incidències i el registre de jornada del mes.</li></ul>
+<h4>Informe d'hores d'un empleat</h4>
+<div class="manual-step"><div class="sn">1</div><div class="st">A <strong>Personal</strong>, obre la seva fitxa i prem <strong>Informe d'hores</strong>. També hi arribes des de <strong>Veure últims fitxatges</strong>, amb <strong>Imprimir o descarregar</strong>.</div></div>
+<div class="manual-step"><div class="sn">2</div><div class="st">Tria el període: <strong>Mes</strong>, <strong>Trimestre</strong>, <strong>Any</strong> o <strong>Dates</strong>. S'obre a l'últim mes amb fitxatges.</div></div>
+<div class="manual-step"><div class="sn">3</div><div class="st">Mira el resum: hores treballades i previstes, de més i de menys, retards, dies sense fitxar, hores nocturnes, en diumenge i en festiu, vacances i baixa.</div></div>
+<div class="manual-step"><div class="sn">4</div><div class="st">Marca què vols que surti i prem <strong>Imprimir o PDF</strong>, o <strong>Excel</strong>.</div></div>
+<p>El paper surt només amb hores. Els euros surten si marques <strong>Plusos en euros</strong>, i sempre com a estimació. Si ha estat de baixa, hi posa «Baixa» i mai el motiu. Cada empleat pot treure el seu propi informe, sense euros.</p>
+<h4>Informes de l'equip: hores, vacances, baixes i puntualitat</h4>
+<p>A <strong>Personal</strong> o a <strong>Fitxatges</strong>, prem <strong>Informes</strong> (només el propietari). N'hi ha cinc:</p>
+<ul><li><strong>Hores i plusos</strong>: una fila per persona, el que demana la gestoria.</li>
+<li><strong>Vacances</strong>: les que li toquen, les fetes, les ja posades, les demanades i les que li queden. Compten les aprovades i les que poses a mà al calendari.</li>
+<li><strong>Baixes i absències</strong>: dates, dies i tipus, i els dies amb torn i sense fitxar. Porta dades de salut: guarda-ho bé.</li>
+<li><strong>Puntualitat</strong>: quantes vegades va arribar a l'hora, els retards i el temps que sumen.</li>
+<li><strong>Un full per empleat</strong>: l'informe de tots, seguit, per imprimir i signar.</li></ul>
+<h4>Plusos i festius</h4>
+<p>A <strong>Fitxatges → Plusos i festius</strong> escrius el que pagues per hora nocturna, en diumenge, en festiu i per hora extra, en euros o en %. <strong>Ho fixa el teu conveni</strong>: pregunta-ho a la teva gestoria. L'app no proposa cap xifra.</p>
+<ul><li><strong>La nit</strong> va de 22:00 a 6:00, com diu la llei. La pots canviar.</li>
+<li><strong>Diumenges i festius</strong>: per l'hora real (un dissabte fins a les 2:00 són dues hores de diumenge) o pel dia en què comença el torn. Un festiu en diumenge compta una sola vegada, com a festiu.</li>
+<li><strong>Festius</strong>: hi ha els de la teva comunitat de 2026 i 2027, segons el BOE. Afegeix les dues festes del teu municipi.</li>
+<li><strong>Pagar en %</strong> necessita les hores a l'any del teu conveni i que aquella persona tingui la nòmina automàtica a Despeses Fixes.</li></ul>
+<p><strong>Passar a la nòmina</strong>: a <strong>Informes → Hores i plusos</strong>, amb un mes triat, passa les hores extra i els plusos a la nòmina d'aquell mes. Els pots retocar abans. El que deixis escrit substitueix el que hi hagués, i compta al teu Compte de Resultats i al Model 111. Un mes tancat a Tresoreria no es toca.</p>`,
     en:`<h3>What it is and what it's for</h3>
 <p>This is where you add your team, organise their shifts, see who is working right now and deal with what they ask you for (shift swaps and time off). It is also where each employee clocks in and out, and where the working-time record your business has to keep comes from. You open it from the <strong>Staff</strong> card in Kitchen or in the Dining Room: each area has its own team and its own schedule.</p>
 <p>It has two tabs:</p>
@@ -2118,7 +2158,27 @@ const MANUAL_CHAPTERS = [
 <ul><li><strong>Add clock-in</strong> (when someone forgot completely) or <strong>Fix</strong>: choose the in and out times and the <strong>reason</strong>. We keep who changed it, when and the time before: without that trail the time record is worthless to an inspector.</li>
 <li>A clock-in with no clock-out older than 16 hours <strong>counts no hours</strong> until you close it, so payroll does not fill up with false days.</li>
 <li>An employee can ask for the change from their card with <strong>I forgot to clock</strong>; it reaches your bell and, once accepted, becomes a clock-in.</li>
-<li><strong>Download for payroll</strong> (or CSV) produces an Excel with the summary by employee, the incidents and the month's time record.</li></ul>`}
+<li><strong>Download for payroll</strong> (or CSV) produces an Excel with the summary by employee, the incidents and the month's time record.</li></ul>
+<h4>An employee's hours report</h4>
+<div class="manual-step"><div class="sn">1</div><div class="st">In <strong>Staff</strong>, open their record and press <strong>Hours report</strong>. You can also get there from <strong>View last clock-ins</strong>, with <strong>Print or download</strong>.</div></div>
+<div class="manual-step"><div class="sn">2</div><div class="st">Choose the period: <strong>Month</strong>, <strong>Quarter</strong>, <strong>Year</strong> or <strong>Dates</strong>. It opens on the last month with clock-ins.</div></div>
+<div class="manual-step"><div class="sn">3</div><div class="st">Check the summary: hours worked and planned, over and short, late arrivals, days not clocked, night, Sunday and public holiday hours, holidays and sick leave.</div></div>
+<div class="manual-step"><div class="sn">4</div><div class="st">Tick what you want in it and press <strong>Print or PDF</strong>, or <strong>Excel</strong>.</div></div>
+<p>The printout shows hours only. Euros appear if you tick <strong>Bonuses in euros</strong>, always as an estimate. If they were on sick leave it says "Sick leave" and never why. Each employee can get their own report, without euros.</p>
+<h4>Team reports: hours, holidays, sick leave and punctuality</h4>
+<p>In <strong>Staff</strong> or in <strong>Clock-ins</strong>, press <strong>Reports</strong> (owner only). There are five:</p>
+<ul><li><strong>Hours and bonuses</strong>: one row per person, what your accountant asks for.</li>
+<li><strong>Holidays</strong>: days due, taken, booked, requested and left. Approved ones and those you set by hand in the calendar both count.</li>
+<li><strong>Sick leave and absences</strong>: dates, days and type, plus days with a shift and no clock-in. It holds health data: keep it safe.</li>
+<li><strong>Punctuality</strong>: how often they were on time, the late arrivals and the time they add up to.</li>
+<li><strong>One sheet per employee</strong>: everyone's report in a row, to print and sign.</li></ul>
+<h4>Bonuses and holidays</h4>
+<p>In <strong>Clock-ins → Bonuses and holidays</strong> you enter what you pay per night, Sunday, public holiday and overtime hour, in euros or in %. <strong>Your collective agreement sets it</strong>: ask your accountant. The app never suggests a figure.</p>
+<ul><li><strong>Night</strong> runs from 22:00 to 6:00, as the law says. You can change it.</li>
+<li><strong>Sundays and holidays</strong>: by the actual hour (a Saturday until 2:00 is two hours of Sunday) or by the day the shift starts. A holiday on a Sunday counts once, as a holiday.</li>
+<li><strong>Public holidays</strong>: your region's 2026 and 2027 ones are included, from the official gazette. Add your town's two local holidays.</li>
+<li><strong>Paying by %</strong> needs your agreement's yearly hours and that person's automatic payroll in Fixed Costs.</li></ul>
+<p><strong>Send to payroll</strong>: in <strong>Reports → Hours and bonuses</strong>, with a month chosen, it sends overtime and bonuses to that month's payroll. You can adjust them first. What you leave there replaces whatever was set, and it counts in your Profit and Loss and in Form 111. A month closed in Treasury is never changed.</p>`}
   },
   {id:'distribucion', area:'cocina',
     title:{es:`<i class="ti ti-clipboard-list"></i> Distribución del Trabajo`, ca:`<i class="ti ti-clipboard-list"></i> Distribució de la Feina`, en:`<i class="ti ti-clipboard-list"></i> Work Distribution`},

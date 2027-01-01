@@ -1973,6 +1973,17 @@ Plan y estado punto a punto en `reports/plan-sala-gestion-18-11.md`. Cada una sa
 - **Repuesto de la web de reservas** (`worker/repuesto-reservas-worker.js`, `docs/REPUESTO-RESERVAS.md`): solo cambia `proxied` del registro A, nunca borra ni crea registros. No volver al CNAME de Pages (error 522 si el dominio no está dado de alta). Prueba: `test/repuesto-reservas.mjs`.
 - **⚠️ A `main` se sube SOLO con `tools/subir-a-main.sh "mensaje" fichero...`** (26/12). El servidor de reservas en marcha borra la versión en uso si `deploy/reservas/public/` no cambia en varias publicaciones seguidas (404 real el 26/12; lo tapó el repuesto). El guion renueva `version-servidor.txt` en cada subida. Al publicar la app entera, incluir ese paso igual. Deja de hacer falta cuando se recree el servidor con `servidor/fase1/cloud-init.yaml`, ya corregido.
 
+## Informes de personal (1/01/2027, `js/informes-personal.js`, `test/informes-personal.mjs`)
+
+Ficha del empleado → «Informe de horas»; Personal o Fichajes → «Informes» (horas y pluses, vacaciones, bajas, puntualidad, una hoja por empleado); Fichajes → «Pluses y festivos». Por mes, trimestre, año o fechas; papel/PDF y Excel.
+- **Una sola cuenta**: todo sale de `fichCalcular(anio, mes, todos, {dias, emps})` (js/fichajes.js). Nunca calcules horas aparte para un informe.
+- **Los precios de los pluses nacen vacíos** (`DB.business.pluses`): los fija el convenio de cada sitio y la app no propone ninguna cifra. Sin precio, las horas se cuentan pero no valen euros. La noche es 22:00-6:00 (art. 36 ET) y se puede cambiar.
+- **De más y de menos no se compensan.** Domingo y festivo van por la hora real del reloj (`criterio:'real'`) o por el día en que empieza el turno (`'inicio'`); un festivo en domingo cuenta una vez, como festivo.
+- **El papel del empleado dice «Baja», nunca el tipo** (dato de salud), y lleva solo horas salvo que el dueño marque los euros. El empleado saca el suyo, sin euros.
+- **«Pasar a la nómina» sustituye** lo del mes en `g.extrasMes` (conserva `plusNoCot`) y no toca un mes cerrado.
+- **Vacaciones**: cuentan las aprobadas ∪ los días V puestos a mano en el calendario (`vacacionesDias`), sin contar dos veces.
+- **Festivos** en `FESTIVOS_OFICIALES` (js/tablas-oficiales.js), 2026 y 2027 del BOE; los locales los añade el negocio (`DB.business.festivos`). Cargar el año siguiente cada octubre o noviembre: `docs/TABLAS-OFICIALES.md`.
+
 ## El Pase ↔ la app (31/12, `js/pase-datos.js`)
 
 El Pase (antes Plan 360) tiene interfaz propia, `el-pase.pages.dev`. Orden del dueño: **el máximo de casillas se rellena solo desde la app**; a mano, solo lo que la app no puede saber.

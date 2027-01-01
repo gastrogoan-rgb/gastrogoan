@@ -43,3 +43,15 @@ Para un **año nuevo**: añadir su bloque con lo que ya esté publicado y dejar 
 
 - **Enero y febrero**: Orden de cotización (Ministerio de Seguridad Social, en el BOE). Suele tener efectos desde el 1 de enero aunque salga después.
 - **Noviembre y diciembre**: Orden de módulos, salario mínimo, algoritmo de retenciones y leyes de acompañamiento de las comunidades autónomas.
+- **Octubre y noviembre**: la relación de fiestas laborales del año siguiente (Dirección General de Trabajo, en el BOE).
+
+## Festivos (`FESTIVOS_OFICIALES`, al final de `js/tablas-oficiales.js`)
+
+Cargados **2026** (BOE-A-2025-21667) y **2027** (BOE-A-2026-21254): los nacionales y los de cada comunidad. De ahí salen las horas en festivo de los informes de personal.
+
+1. Abrir la Resolución en el BOE y leer **la tabla en el PDF**, no el texto copiado: al copiarlo se pierden las columnas y una fiesta acaba en la comunidad de al lado.
+2. Añadir el año con su código. `en:'*'` es para todas; si no, la lista de territorios. `op` marca las que solo valen en una isla o en Ceuta y Melilla: salen apagadas.
+3. Contar: cada comunidad tiene que sumar **12** (Canarias, 11 y la de su isla). Las dos fiestas del municipio no vienen en el BOE: las añade cada negocio.
+4. Poner el año en `test/informes-personal.mjs` y pasarla.
+
+Si un año no está cargado, la app solo cuenta los festivos que el negocio haya puesto a mano, y lo avisa.

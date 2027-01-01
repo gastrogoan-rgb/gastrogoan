@@ -364,6 +364,7 @@ lanzar; node test/food-cost-objetivo.mjs > "$SALIDA/fcobjetivo.txt" 2>&1 & PFCO=
 lanzar; node test/megalista-seed-sin-duplicados.mjs > "$SALIDA/mlseed.txt" 2>&1 & PMLS=$!
 lanzar; node test/alarma-no-satura.mjs > "$SALIDA/alarmanosatura.txt" 2>&1 & PALN=$!
 lanzar; node test/fichajes-incidencias.mjs > "$SALIDA/fichincid.txt" 2>&1 & PFIN=$!
+lanzar; node test/informes-personal.mjs > "$SALIDA/informes-personal.txt" 2>&1 & PINFP=$!
 lanzar; node test/fichas-t6.mjs > "$SALIDA/fichast6.txt" 2>&1 & PFT6=$!
 lanzar; node test/escandallo-ordenar.mjs > "$SALIDA/escordenar.txt" 2>&1 & PESO=$!
 lanzar; node test/pedido-resumen-categorias.mjs > "$SALIDA/pedcat.txt" 2>&1 & PPCA=$!
@@ -861,5 +862,6 @@ espera $PFREN "Freno a los intentos de PIN: 5 fallos seguidos y espera de 30 s q
 espera $PTABL "Tablas oficiales por año: 2026 y 2027 cada una con lo suyo (salario mínimo, cotizaciones, retenciones, módulos, difícil justificación, 130 al 19 %), el aviso nombra lo que falta, y las nóminas pasan solas al año nuevo sin mover los meses de antes" "$SALIDA/tablas-oficiales.txt" "las tablas oficiales van cada una con su año"
 espera $PTECL "Teclado del móvil abierto: la pantalla útil se queda en ~45 % y aun así se puede terminar (llegar al botón de guardar) cualquier formulario" "$SALIDA/teclado.txt" "con el teclado abierto se puede terminar cualquier formulario"
 espera $PVT360 "Todas las ventanas de la app (57, pulsando los botones de cada pantalla) a 360 px: nada cortado, palabras partidas, letra < 11 px, toque < 36 px (28 px en la comanda del TPV) ni campos < 16 px" "$SALIDA/ventanas-todas-360.txt" "ventanas sin hallazgos a 360px"
+espera $PINFP "Informes de personal: horas nocturnas, en domingo y en festivo, retrasos, de más y de menos, vacaciones puestas a mano, pluses, festivos del BOE, papel, Excel y paso a la nómina, con cifras hechas a mano" "$SALIDA/informes-personal.txt" "Sin errores"
 espera $PVT1280 "Todas las ventanas de la app (59) a 1280 px, con los mismos criterios" "$SALIDA/ventanas-todas-1280.txt" "ventanas sin hallazgos a 1280px"
 exit $FALLOS
