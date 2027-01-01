@@ -62,7 +62,8 @@ function ipAnios(){
   return out.sort((x, y) => y - x);
 }
 function ipRango(p){
-  p = p || ipPer;
+  if(!p && !ipPer) ipPeriodoInicial();
+  p = p || ipPer;   // abrir una ventana suelta, sin haber elegido periodo, no puede reventar
   const loc = localeActual();
   if(p.tipo === 'mes') return {desde: `${p.anio}-${String(p.mes + 1).padStart(2, '0')}-01`, hasta: ipFinMes(p.anio, p.mes), txt: new Date(p.anio, p.mes, 1).toLocaleDateString(loc, {month: 'long', year: 'numeric'}), arch: `${p.anio}-${String(p.mes + 1).padStart(2, '0')}`};
   if(p.tipo === 'tri') return {desde: `${p.anio}-${String(p.tri * 3 + 1).padStart(2, '0')}-01`, hasta: ipFinMes(p.anio, p.tri * 3 + 2), txt: gl({es:`${p.tri + 1}.º trimestre de ${p.anio}`, ca:`${['1r','2n','3r','4t'][p.tri]} trimestre de ${p.anio}`, en:`Q${p.tri + 1} ${p.anio}`}), arch: `${p.anio}-T${p.tri + 1}`};
@@ -185,6 +186,7 @@ function ipVacacionesDe(e, anio){
   return {total, hechas, puestas: d.length - hechas, pedidas, quedan: total == null ? null : Math.max(0, total - d.length - pedidas)};
 }
 function ipPintarEmpleado(){
+  if(!ipVista) return;
   const e = (DB.employees || []).find(x => x.id === ipVista.id); if(!e) return;
   const r = ipRango(), x = ipDatos(e, r), dueno = isOwnerSession(), O = ipVista.op;
   const pl = dueno && O.eur ? ipPluses(x.resumen, e, +r.desde.slice(0, 4)) : null;
@@ -401,6 +403,7 @@ function ipTablaHtml(cab, filas, total, clase){
 }
 function ipVacioTxt(tipo){ return tipo === 'bajas' ? gl({es:'Nadie ha estado de baja en este periodo.', ca:'Ningú no ha estat de baixa en aquest període.', en:'Nobody has been on sick leave in this period.'}) : gl({es:'No hay nadie en este periodo.', ca:'No hi ha ningú en aquest període.', en:'There is nobody in this period.'}); }
 function ipPintarEquipo(){
+  if(!ipVista || !isOwnerSession()) return;
   const V = ipVista, r = ipRango(), K = IP_TIPOS[V.tipo], T = V.tipo === 'fichas' ? null : ipTabla(V.tipo, r, V.area, V.op);
   const cerrable = V.tipo === 'horas' && ipPer.tipo === 'mes';
   const area = `<label class="ip-sel"><span>${escapeHtml(gl({es:'Quién', ca:'Qui', en:'Who'}))}</span><select id="ip-area" onchange="ipArea(this.value)">${[['', gl({es:'Todo el equipo', ca:'Tot l\'equip', en:'Whole team'})], ['cocina', t('folder.cocina.title')], ['sala', t('folder.sala.title')]].map(([k, x]) => `<option value="${k}"${k === V.area ? ' selected' : ''}>${escapeHtml(x)}</option>`).join('')}</select></label>`;
@@ -518,7 +521,7 @@ function ipFestivoAnadir(){
 /* La nómina de Gestión Económica ya sabía llevar extras (g.extrasMes['AAAA-MM'], con su cotización y su 111): hasta hoy había que teclearlos. Aquí se ve lo que sale de los
    fichajes, se puede retocar y se guarda. Lo que queda escrito en las casillas es lo que queda en la nómina: no suma a escondidas a lo que hubiera. */
 function openPlusesNomina(){
-  if(!isOwnerSession()) return;
+  if(!isOwnerSession() || !ipVista) return;
   const r = ipRango(), ym = ipClave(r.desde), anio = +ym.slice(0, 4);
   if(geIsDateClosed(ym + '-01')){ showToast(gl({es:'Ese mes está cerrado en Tesorería: su nómina no se puede tocar.', ca:'Aquest mes està tancat a Tresoreria: la seva nòmina no es pot tocar.', en:'That month is closed in Treasury: its payroll cannot be changed.'}), 6000); return; }
   ipVolverA = ipVista;

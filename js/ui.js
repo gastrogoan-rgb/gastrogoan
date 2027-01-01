@@ -1118,7 +1118,8 @@ const HELP_TOPIC_GROUPS = [
     {idx:49, label:{es:'Varios locales, sucursales y licencias', ca:'Diversos locals, sucursals i llicències', en:'Several venues, branches and licenses'}},
     {idx:50, label:{es:'Impuestos, estimaciones y gestor', ca:'Impostos, estimacions i gestor', en:'Taxes, estimates and accountant'}},
     {idx:51, label:{es:'Me equivoqué al cobrar: anular una venta', ca:'M’he equivocat en cobrar: anul·lar una venda', en:'I charged by mistake: cancel a sale'}},
-    {idx:52, label:{es:'Se olvidaron de fichar: incidencias y nómina', ca:'S’han oblidat de fitxar: incidències i nòmina', en:'Forgot to clock in: incidents and payroll'}}
+    {idx:52, label:{es:'Imprimir fichajes, informes y pluses', ca:'Imprimir fitxatges, informes i plusos', en:'Print clock-ins, reports and bonuses'}},
+    {idx:53, label:{es:'Se olvidaron de fichar: incidencias y nómina', ca:'S’han oblidat de fitxar: incidències i nòmina', en:'Forgot to clock in: incidents and payroll'}}
   ]},
   { cat:{es:'TPV y Comandas', ca:'TPV i Comandes', en:'POS and Orders'}, items:[
     /* 17/12: los índices de aquí se habían quedado UNO por detrás desde que la pregunta «pedir en grupo» pasó a ser la primera (posición 0): cada tema abría la
