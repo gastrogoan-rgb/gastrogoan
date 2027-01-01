@@ -1,8 +1,31 @@
 # Pendiente maestro de GastroGoan
 
-**Un solo sitio para todo lo que queda por hacer.** Actualizado el **25/12/2026** (viernes). Meta: app terminada según `docs/PLAN-DE-TRABAJO-APP.md` y empezar a vender.
+**Un solo sitio para todo lo que queda por hacer.** Actualizado el **01/01/2027**. Meta: app terminada según `docs/PLAN-DE-TRABAJO-APP.md` y empezar a vender.
 Quién: **Yo** = Claude · **Juntos** = hacen falta tus cuentas · **Tú** = solo tú puedes. Marca `[x]` al terminar y ponle la fecha.
 Los demás pendientes antiguos siguen en `docs/PENDIENTES.md`, `docs/PENDIENTE.md` y `reports/`; este manda cuando haya duda.
+
+## ⏸ DÓNDE NOS QUEDAMOS (1/01/2027, de madrugada). Leer primero
+
+**Cómo está todo ahora** (comprobado al cerrar): app publicada con sello **01/01/2027 02:19**; web, reservas y El Pase abren bien; nada a medias ni sin subir.
+
+**1. Lo primero al volver: cambios en la APP.** El dueño quiere aplicar unos cambios y aún no ha dicho cuáles. Como siempre: escribirle aquí qué se haría, esperar su sí, hacerlo, probarlo con la batería y el emulador, y publicar con `tools/subir-a-main.sh`.
+
+**2. Después, seguir con la interfaz de El Pase** (https://el-pase.pages.dev; con datos de mentira, añadiendo `?ejemplo`)
+
+| Pantalla | Estado |
+|---|---|
+| Panel: Agenda, Plan, Jugadas, Números, Reuniones, Documentos, Antes y después | Primera versión publicada, dada por buena por el dueño |
+| Tablero | Publicada la mesa con las 32 cartas y una página por carta. **Falta que el dueño diga qué le parece.** Por dentro, vacías |
+| Mis datos | Vacía |
+
+**Preguntas que esperan su respuesta**
+- [ ] ¿Cambia algo de la mesa? En el móvil salen antes las negras; se le ofreció poner primero las verdes.
+- [ ] ¿Se empieza por **Concepto**? Si dice que sí: primero la propuesta de lo que lleva dentro, en el chat.
+- [ ] Conversación y Actividad: Claude propuso no hacerlas.
+
+**Antes de llenar las cartas:** el método solo puede verse entrando desde la app, porque hoy la dirección la abre cualquiera.
+
+**Dónde está el código de la interfaz:** no está aquí, que es público. La última copia, con sus notas (`CONTRATO.md`) y sus pruebas, está en la página privada «El Pase por dentro» del dueño, fichero `codigo-interfaz-4.json` (versión «Código con el Tablero»). No lleva la letra (`letra.woff2`, está al lado), las dos texturas (las hace `pano.py`) ni `pdf.js` (se baja de npm); `_leeme` lo explica.
 
 ## ▶ EMPEZAR AQUÍ (26/12/2026). Manda sobre todo lo de abajo
 App publicada con sello **26/12/2026 01:41**. Auditoría terminada: no queda ningún fallo conocido que impida vender. Primeros clientes: enero de 2027.
