@@ -96,9 +96,9 @@ Plantilla para que el restaurante la rellene (o la rellene GastroGoan con él). 
 | Campo | Contenido |
 |---|---|
 | Finalidad | Horarios, fichajes, nóminas y control interno |
-| Datos | Nombre, rol, teléfono, correo, color, área, permisos, **PIN (hash)**, vacaciones, turnos, fichajes (entrada/salida, hora original si se corrige), horas extra y pluses, DNI/NIF (si se rellena, `empleadoDni`), coste de nómina (para la Cuenta de Resultados) |
+| Datos | Nombre, rol, teléfono, correo, color, área, permisos, **PIN (hash)**, vacaciones, turnos, fichajes (entrada/salida, hora original si se corrige), horas extra y pluses, DNI/NIF (si se rellena: campo de la ficha desde el 1/01/2027), **bajas con fechas y tipo (dato de salud, art. 9 RGPD)**, coste de nómina (para la Cuenta de Resultados) |
 | Origen | El propio empleado / el propietario |
-| Destinatarios | Propietario; el jefe de área solo ve su propia ficha (CLAUDE.md, decisión del 1/09); asesoría laboral si el propietario le envía el paquete |
+| Destinatarios | Propietario; el jefe de área solo ve su propia ficha (CLAUDE.md, decisión del 1/09); asesoría laboral si el propietario le envía el paquete. Los informes de personal (1/01/2027) los saca solo el propietario; cada empleado puede sacar el suyo. El informe de un empleado dice «Baja», nunca el tipo; el informe de bajas del equipo sí lleva el tipo y lo avisa |
 | Conservación **real** | Los **fichajes se guardan 4 años** (art. 34.9 ET, documentado en js/hr.js) y **no se purgan solos a los 4 años**: la app no tiene ese borrado. **Al eliminar un empleado** su ficha va a la papelera 30 días y **sus fichajes NO se borran**: se les apunta nombre y DNI para seguir siendo legibles. Turnos y horarios fijos sí se borran con él. **A decidir con el abogado**: purga a los 4 años y qué se hace con nombre/DNI en el fichaje |
 | Registro de auditoría | `DB.auditLog` se limita a los **500 últimos** eventos (js/core.js); incluye nombres de empleados y de clientes en las acciones críticas |
 

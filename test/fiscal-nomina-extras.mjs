@@ -22,7 +22,7 @@ await new Promise(r => setTimeout(r, 2000));
 const r = await page.evaluate(() => {
   const out = {};
   // Ficha de nómina de prueba: bruto 1.500 €/mes en 12 pagas, grupo 7, SS empresa 32,15 %, SS trabajador 6,5 %, IRPF 15 %.
-  const base = {brutoMes: 1500, ssPct: 32.15, ssTrabPct: 6.5, irpfPct: 15, grupo: 7, jornada: 100};
+  const base = {brutoMes: 1500, ssPct: 32.15, ssTrabPct: 6.5, irpfPct: 15, grupo: 7, jornada: 100, año: 2026};   // año fijo: las cuentas están hechas con los topes y la solidaridad de 2026
   out.A = GE.nominaExtrasMes({horas: 10, precioHora: 10}, base);            // 100 € que cotizan
   out.B = GE.nominaExtrasMes({plusCot: 500}, {...base, brutoMes: 5000});     // tope: 5.000 + 500 = 5.500 > 5.101,20
   out.C = GE.nominaExtrasMes({plusNoCot: 200}, base);                        // plus que no cotiza

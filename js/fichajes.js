@@ -46,13 +46,17 @@ function fichDiasDelMes(anio, mes){
   return out;
 }
 // Baja o vacaciones aprobadas que cubren ese día: no se espera que fiche.
-function fichAusencia(e, fecha){
+// También las que el dueño pone A MANO en el calendario (turno V o B): hasta el 1/01/2027 esas no contaban en ningún resumen.
+function fichAusencia(e, fecha, turno){
   if(typeof empBajaEn === 'function' && empBajaEn(e, fecha)) return 'baja';
+  const tr = turno !== undefined ? turno : (DB.turnos || []).find(x => x.employeeId === e.id && x.fecha === fecha);
+  if(tr && tr.tipo === 'B') return 'baja';
+  if(tr && tr.tipo === 'V') return 'vacaciones';
   if((DB.vacationRequests || []).some(r => r.employeeId === e.id && r.status === 'approved' && r.fromDate <= fecha && r.toDate >= fecha)) return 'vacaciones';
   return null;
 }
-function fichPrevisto(e, fecha){
-  const turno = (DB.turnos || []).find(x => x.employeeId === e.id && x.fecha === fecha);
+function fichPrevisto(e, fecha, tr){
+  const turno = tr !== undefined ? tr : (DB.turnos || []).find(x => x.employeeId === e.id && x.fecha === fecha);
   const trabaja = !!turno && !['D', 'V', 'B'].includes(turno.tipo);
   return {turno: trabaja ? turno : null, horas: trabaja ? turnoHours(turno) : 0};
 }
@@ -87,24 +91,35 @@ const FICH_TIPOS = {
 
 /* Todo lo del mes, calculado de una vez y sin tocar nada:
    → {empleados:[{e, resumen:{…}}], incidencias:[{empId, nombre, fecha, tipo, detalle, fichajeId, previsto, abierta}]} */
-function fichCalcular(anio, mes, todoElEquipo){
-  const dias = fichDiasDelMes(anio, mes), hoy = todayStr(), pref = fichMesClave(anio, mes);
+/* `o` (1/01/2027, informes de personal): {dias: [...] otro periodo en vez del mes · emps: solo esos empleados}. El detalle de cada día va en `x.dias`: el informe
+   impreso sale de AQUÍ y no de otra cuenta, así que nunca puede decir otra cosa que esta pantalla. */
+function fichCalcular(anio, mes, todoElEquipo, o){
+  o = o || {};
+  const dias = o.dias || fichDiasDelMes(anio, mes), hoy = todayStr(), pref = fichMesClave(anio, mes);
+  const enPeriodo = f => o.dias ? (f.fecha || '') >= (dias[0] || '9') && f.fecha <= dias[dias.length - 1] : (f.fecha || '').startsWith(pref);
+  const porEmp = new Map(), turnoDe = new Map();
+  (DB.fichajes || []).forEach(f => { if(f && enPeriodo(f)){ if(!porEmp.has(f.employeeId)) porEmp.set(f.employeeId, []); porEmp.get(f.employeeId).push(f); } });
+  (DB.turnos || []).forEach(x => { if(x && x.fecha >= (dias[0] || '9') && x.fecha <= dias[dias.length - 1]){ const k = x.employeeId + '|' + x.fecha; if(!turnoDe.has(k)) turnoDe.set(k, x); } });
+  const esp = typeof fichEspecialesCfg === 'function' ? fichEspecialesCfg(dias) : null;
   // `todoElEquipo`: las dos áreas (el fichero de la nómina y los avisos). El campo es `active`: se miraba `activo`, que no existe, y quien ya no trabaja
   // aquí seguía saliendo cada mes como «sin fichar». Si fichó ese mes SÍ sale (se le deben esas horas), sin faltas a partir de su último día.
-  const ultimoFich = id => (DB.fichajes || []).reduce((m, f) => f.employeeId === id && (f.fecha || '').startsWith(pref) && f.fecha > m ? f.fecha : m, '');
-  const emps = (todoElEquipo || typeof areaEmployees !== 'function' ? (DB.employees || []) : areaEmployees()).filter(e => e && (e.active !== false || ultimoFich(e.id)));
+  const ultimoFich = id => (porEmp.get(id) || []).reduce((m, f) => f.fecha > m ? f.fecha : m, '');
+  const emps = o.emps || (todoElEquipo || typeof areaEmployees !== 'function' ? (DB.employees || []) : areaEmployees()).filter(e => e && (e.active !== false || ultimoFich(e.id)));
   const incidencias = [], empleados = [];
   emps.forEach(e => {
-    const R = {diasFichados: 0, horas: 0, previstas: 0, extra: 0, sinTurno: 0, baja: 0, vacaciones: 0, sinfichar: 0, sinsalida: 0, tarde: 0, menos: 0, corregidos: 0};
-    const fs = (DB.fichajes || []).filter(f => f.employeeId === e.id && (f.fecha || '').startsWith(pref));
+    const R = {diasFichados: 0, horas: 0, previstas: 0, extra: 0, sinTurno: 0, baja: 0, vacaciones: 0, sinfichar: 0, sinsalida: 0, tarde: 0, menos: 0, corregidos: 0, minTarde: 0, peorTarde: 0, entradas: 0, horasMenos: 0, noche: 0, domingo: 0, festivo: 0}, detalle = [];
+    const fs = porEmp.get(e.id) || [];
     const hasta = e.active === false ? ultimoFich(e.id) : '9999';
     dias.forEach(fecha => {
       if(fecha > hasta) return;
-      const ausencia = fichAusencia(e, fecha), prev = fichPrevisto(e, fecha);
-      const delDia = fs.filter(f => f.fecha === fecha);
+      const tr = turnoDe.get(e.id + '|' + fecha) || null, ausencia = fichAusencia(e, fecha, tr), prev = fichPrevisto(e, fecha, tr);
+      const delDia = fs.filter(f => f.fecha === fecha).sort((a, b) => String(a.entrada || '').localeCompare(String(b.entrada || '')));
+      const D = {fecha, ausencia, turno: prev.turno, previstas: ausencia ? 0 : prev.horas, fichajes: delDia, horas: 0, dif: null, tarde: 0, noche: 0, domingo: 0, festivo: 0, tipos: []};
+      if(delDia.length || ausencia || prev.turno) detalle.push(D);
       if(ausencia === 'baja') R.baja++; else if(ausencia === 'vacaciones') R.vacaciones++;
       const inc = (tipo, detalle, f) => {
         incidencias.push({empId: e.id, nombre: e.name, fecha, tipo, detalle, fichajeId: f ? f.id : null, previsto: prev.turno ? turnoHorarioLabel(prev.turno) : '', abierta: FICH_TIPOS[tipo].g >= 2});
+        D.tipos.push(tipo);
         if(['sinfichar', 'sinsalida', 'tarde', 'menos'].includes(tipo)) R[tipo]++;   // «extra» es una suma de HORAS, no un contador
       };
       if(prev.horas > 0 && !ausencia) R.previstas += prev.horas;
@@ -118,29 +133,31 @@ function fichCalcular(anio, mes, todoElEquipo){
         if(!cerrado && viejo){ inc('sinsalida', gl({es:'Entró a las ' + fichHoraTxt(f.entrada) + ' y no hay salida', ca:'Va entrar a les ' + fichHoraTxt(f.entrada) + ' i no hi ha sortida', en:'Clocked in at ' + fichHoraTxt(f.entrada) + ', no clock-out'}), f); return; }
         if(!cerrado) return;   // hoy y en curso: aún no es incidencia
         const h = fichajeHoras(f); horasDia += h;
-        if(f.manual || f.editado){ R.corregidos++; incidencias.push({empId: e.id, nombre: e.name, fecha, tipo: 'corregido', detalle: (f.manual ? gl({es:'Añadido a mano', ca:'Afegit a mà', en:'Added by hand'}) : gl({es:'Corregido', ca:'Corregit', en:'Corrected'})) + (f.motivo ? ' · ' + fichMotivoTxt(f.motivo) : '') + (f.motivoNota ? ' · ' + f.motivoNota : ''), fichajeId: f.id, previsto: prev.turno ? turnoHorarioLabel(prev.turno) : '', abierta: false}); }
+        if(esp){ const x = fichHorasEspeciales(f, esp); ['noche', 'domingo', 'festivo'].forEach(k => { D[k] += x[k]; R[k] += x[k]; }); }
+        if(f.manual || f.editado){ R.corregidos++; D.tipos.push('corregido'); incidencias.push({empId: e.id, nombre: e.name, fecha, tipo: 'corregido', detalle: (f.manual ? gl({es:'Añadido a mano', ca:'Afegit a mà', en:'Added by hand'}) : gl({es:'Corregido', ca:'Corregit', en:'Corrected'})) + (f.motivo ? ' · ' + fichMotivoTxt(f.motivo) : '') + (f.motivoNota ? ' · ' + f.motivoNota : ''), fichajeId: f.id, previsto: prev.turno ? turnoHorarioLabel(prev.turno) : '', abierta: false}); }
         if(prev.turno && f.entrada && prev.turno.entrada){
           const en = new Date(f.entrada), enMin = en.getHours() * 60 + en.getMinutes();
           const minDe = h => { const [ph, pm] = h.split(':').map(Number); return ph * 60 + pm; };
           // El tramo al que corresponde esta entrada: el de hora de inicio más cercana.
           const tramo = fichTramos(prev.turno).sort((a, b) => Math.abs(enMin - minDe(a.entrada)) - Math.abs(enMin - minDe(b.entrada)))[0] || prev.turno;
           const retraso = enMin - minDe(tramo.entrada);
-          if(retraso > FICH_TARDE_MIN && retraso < 12 * 60 && !f.manual && !f.editado) inc('tarde', gl({es:`Entró a las ${fichHoraTxt(f.entrada)} (+${retraso} min)`, ca:`Va entrar a les ${fichHoraTxt(f.entrada)} (+${retraso} min)`, en:`Clocked in at ${fichHoraTxt(f.entrada)} (+${retraso} min)`}), f);
+          R.entradas++;
+          if(retraso > FICH_TARDE_MIN && retraso < 12 * 60 && !f.manual && !f.editado){ D.tarde += retraso; R.minTarde += retraso; R.peorTarde = Math.max(R.peorTarde, retraso); inc('tarde', gl({es:`Entró a las ${fichHoraTxt(f.entrada)} (+${retraso} min)`, ca:`Va entrar a les ${fichHoraTxt(f.entrada)} (+${retraso} min)`, en:`Clocked in at ${fichHoraTxt(f.entrada)} (+${retraso} min)`}), f); }
         }
       });
       if(horasDia > 0) R.diasFichados++;
-      R.horas += horasDia;
+      R.horas += horasDia; D.horas = horasDia;
       if(!prev.turno){ if(horasDia > 0){ R.sinTurno += horasDia; inc('sinturno', gl({es:`Trabajó ${fmtDuracion(horasDia)} sin turno planificado`, ca:`Va treballar ${fmtDuracion(horasDia)} sense torn planificat`, en:`Worked ${fmtDuracion(horasDia)} with no planned shift`}), delDia[0]); } }
       else if(fecha < hoy && !ausencia && fichTramosSinCubrir(prev.turno, fecha, delDia).length){
         fichTramosSinCubrir(prev.turno, fecha, delDia).forEach(tr => inc('sinfichar', gl({es:`Turno partido: falta el tramo ${tr.entrada}-${tr.salida}`, ca:`Torn partit: falta el tram ${tr.entrada}-${tr.salida}`, en:`Split shift: ${tr.entrada}-${tr.salida} is missing`})));
       }
       else if(horasDia > 0 && !delDia.some(f => !f.salida)){
-        const dif = horasDia - prev.horas;
+        const dif = horasDia - prev.horas; D.dif = dif;
         if(dif > FICH_UMBRAL_H){ R.extra += dif; inc('extra', gl({es:`+${fmtDuracion(dif)} sobre el turno (${fmtDuracion(prev.horas)})`, ca:`+${fmtDuracion(dif)} sobre el torn (${fmtDuracion(prev.horas)})`, en:`+${fmtDuracion(dif)} over the shift (${fmtDuracion(prev.horas)})`}), delDia[0]); }
-        else if(dif < -FICH_UMBRAL_H){ inc('menos', gl({es:`−${fmtDuracion(-dif)} sobre el turno (${fmtDuracion(prev.horas)})`, ca:`−${fmtDuracion(-dif)} sobre el torn (${fmtDuracion(prev.horas)})`, en:`−${fmtDuracion(-dif)} under the shift (${fmtDuracion(prev.horas)})`}), delDia[0]); }
+        else if(dif < -FICH_UMBRAL_H){ R.horasMenos += -dif; inc('menos', gl({es:`−${fmtDuracion(-dif)} sobre el turno (${fmtDuracion(prev.horas)})`, ca:`−${fmtDuracion(-dif)} sobre el torn (${fmtDuracion(prev.horas)})`, en:`−${fmtDuracion(-dif)} under the shift (${fmtDuracion(prev.horas)})`}), delDia[0]); }
       }
     });
-    empleados.push({e, resumen: R});
+    empleados.push({e, resumen: R, dias: detalle});
   });
   const orden = (a, b) => (FICH_TIPOS[b.tipo].g - FICH_TIPOS[a.tipo].g) || a.fecha.localeCompare(b.fecha) || a.nombre.localeCompare(b.nombre);
   incidencias.sort(orden);
@@ -176,6 +193,8 @@ function renderHorariosFichajes(){
       <span class="fj-chips">${chip('inc', gl({es:'Incidencias', ca:'Incidències', en:'Incidents'}))}${chip('todo', gl({es:'Todo', ca:'Tot', en:'All'}))}</span>
       <button type="button" class="btn btn-fino is-on fj-desc" onclick="fichDescargar('xlsx')"><i class="ti ti-download"></i> ${escapeHtml(gl({es:'Descargar para la nómina', ca:'Descarregar per a la nòmina', en:'Download for payroll'}))}</button>
       <button type="button" class="btn btn-fino" onclick="fichDescargar('csv')" aria-label="CSV">CSV</button>
+      <button type="button" class="btn btn-fino" onclick="openInformesEquipo()"><i class="ti ti-report"></i> ${escapeHtml(gl({es:'Informes', ca:'Informes', en:'Reports'}))}</button>
+      <button type="button" class="btn btn-fino" onclick="openPlusesConfig()"><i class="ti ti-adjustments"></i> ${escapeHtml(gl({es:'Pluses y festivos', ca:'Plusos i festius', en:'Bonuses and holidays'}))}</button>
     </div>
     <div class="st-resumen fj-cifras">
       <div class="st-cel"><span class="st-cel-et">${escapeHtml(gl({es:'Horas fichadas', ca:'Hores fitxades', en:'Hours clocked'}))}</span><b>${fmtDuracion(tot.h)}</b></div>
@@ -451,8 +470,8 @@ function fichHojas(anio, mes){
   const T = FICH_TIPOS, hora = iso => fichHoraTxt(iso);
   const titulo = (txt) => [txt + ' · ' + t('months.full')[mes] + ' ' + anio, b.name || '', b.cif || ''];
   const resumen = {nombre: gl({es:'Resumen', ca:'Resum', en:'Summary'}), cabecera: 2, filas: [titulo(gl({es:'Incidencias de fichajes', ca:'Incidències de fitxatges', en:'Clock-in incidents'})), [],
-    [gl({es:'Empleado', ca:'Empleat', en:'Employee'}), gl({es:'DNI/NIE', ca:'DNI/NIE', en:'ID'}), gl({es:'Días fichados', ca:'Dies fitxats', en:'Days clocked'}), gl({es:'Horas fichadas', ca:'Hores fitxades', en:'Hours clocked'}), gl({es:'Horas previstas', ca:'Hores previstes', en:'Planned hours'}), gl({es:'Diferencia', ca:'Diferència', en:'Difference'}), gl({es:'Horas de más', ca:'Hores de més', en:'Extra hours'}), gl({es:'Horas sin turno', ca:'Hores sense torn', en:'Hours without shift'}), gl({es:'Días sin fichar', ca:'Dies sense fitxar', en:'Days not clocked'}), gl({es:'Fichajes sin salida', ca:'Fitxatges sense sortida', en:'No clock-out'}), gl({es:'Llegadas tarde', ca:'Arribades tard', en:'Late arrivals'}), gl({es:'Fichajes corregidos', ca:'Fitxatges corregits', en:'Corrected'}), gl({es:'Días de baja', ca:'Dies de baixa', en:'Sick days'}), gl({es:'Días de vacaciones', ca:'Dies de vacances', en:'Holiday days'})]]};
-  C.empleados.forEach(x => { const R = x.resumen; resumen.filas.push([x.e.name, x.e.dni || x.e.nif || '', R.diasFichados, fichNum(R.horas), fichNum(R.previstas), fichNum(R.horas - R.previstas), fichNum(R.extra), fichNum(R.sinTurno), R.sinfichar, R.sinsalida, R.tarde, R.corregidos, R.baja, R.vacaciones]); });
+    [gl({es:'Empleado', ca:'Empleat', en:'Employee'}), gl({es:'DNI/NIE', ca:'DNI/NIE', en:'ID'}), gl({es:'Días fichados', ca:'Dies fitxats', en:'Days clocked'}), gl({es:'Horas fichadas', ca:'Hores fitxades', en:'Hours clocked'}), gl({es:'Horas previstas', ca:'Hores previstes', en:'Planned hours'}), gl({es:'Diferencia', ca:'Diferència', en:'Difference'}), gl({es:'Horas de más', ca:'Hores de més', en:'Extra hours'}), gl({es:'Horas sin turno', ca:'Hores sense torn', en:'Hours without shift'}), gl({es:'Días sin fichar', ca:'Dies sense fitxar', en:'Days not clocked'}), gl({es:'Fichajes sin salida', ca:'Fitxatges sense sortida', en:'No clock-out'}), gl({es:'Llegadas tarde', ca:'Arribades tard', en:'Late arrivals'}), gl({es:'Fichajes corregidos', ca:'Fitxatges corregits', en:'Corrected'}), gl({es:'Días de baja', ca:'Dies de baixa', en:'Sick days'}), gl({es:'Días de vacaciones', ca:'Dies de vacances', en:'Holiday days'}), gl({es:'Minutos de retraso', ca:'Minuts de retard', en:'Minutes late'}), gl({es:'Horas de menos', ca:'Hores de menys', en:'Hours short'}), gl({es:'Horas nocturnas', ca:'Hores nocturnes', en:'Night hours'}), gl({es:'Horas en domingo', ca:'Hores en diumenge', en:'Sunday hours'}), gl({es:'Horas en festivo', ca:'Hores en festiu', en:'Public holiday hours'})]]};
+  C.empleados.forEach(x => { const R = x.resumen; resumen.filas.push([x.e.name, x.e.dni || x.e.nif || '', R.diasFichados, fichNum(R.horas), fichNum(R.previstas), fichNum(R.horas - R.previstas), fichNum(R.extra), fichNum(R.sinTurno), R.sinfichar, R.sinsalida, R.tarde, R.corregidos, R.baja, R.vacaciones, R.minTarde, fichNum(R.horasMenos), fichNum(R.noche), fichNum(R.domingo), fichNum(R.festivo)]); });
   const inc = {nombre: gl({es:'Incidencias', ca:'Incidències', en:'Incidents'}), cabecera: 2, filas: [titulo(gl({es:'Incidencias', ca:'Incidències', en:'Incidents'})), [],
     [gl({es:'Fecha', ca:'Data', en:'Date'}), gl({es:'Empleado', ca:'Empleat', en:'Employee'}), gl({es:'Tipo', ca:'Tipus', en:'Type'}), gl({es:'Detalle', ca:'Detall', en:'Detail'}), gl({es:'Turno', ca:'Torn', en:'Shift'}), gl({es:'Estado', ca:'Estat', en:'Status'})]]};
   C.incidencias.slice().sort((a, b) => a.fecha.localeCompare(b.fecha) || a.nombre.localeCompare(b.nombre)).forEach(i => inc.filas.push([i.fecha, i.nombre, gl(T[i.tipo].l), i.detalle, i.previsto, i.abierta ? gl({es:'Pendiente de resolver', ca:'Pendent de resoldre', en:'Pending'}) : (i.tipo === 'corregido' ? gl({es:'Resuelta a mano', ca:'Resolta a mà', en:'Resolved by hand'}) : gl({es:'Informativa', ca:'Informativa', en:'Info'}))]));

@@ -148,3 +148,70 @@ function pf130Porque(año){
     : gl({es:`Al 20 %: en ${y} facturaste ${v}, que llega a ${lim}.`, ca:`Al 20 %: el ${y} vas facturar ${v}, que arriba a ${lim}.`, en:`At 20 %: ${y} sales were ${v}, which reaches ${lim}.`});
   return base + (x.ventas < PF130_REDUCIDO.sinObligacion ? ' ' + gl({es:`Si además Hacienda te devolvió todos los pagos fraccionados de ${y}, ya no tienes que presentarlo: pregúntaselo a tu gestoría.`, ca:`Si a més Hisenda et va tornar tots els pagaments fraccionats del ${y}, ja no l'has de presentar: pregunta-ho a la teva gestoria.`, en:`If the tax office also refunded all your ${y} instalments, you no longer have to file it: ask your accountant.`}) : '');
 }
+
+/* ---------- Fiestas laborales (1/01/2027) ----------
+   Para contar las horas trabajadas en festivo (js/informes-personal.js). Solo lo publicado en el BOE, leído sobre la REJILLA del anexo (en el texto de la web del BOE
+   los asteriscos llegan sin columna y es fácil equivocarse de comunidad):
+     · 2026: Resolución de 17/10/2025, BOE 28/10/2025, BOE-A-2025-21667.   · 2027: Resolución de 8/10/2026, BOE 13/10/2026, BOE-A-2026-21254.
+   Cuadre: cada comunidad suma 12 (14 menos las 2 locales de cada municipio); Canarias 11, porque la 12.ª es la de cada isla. Lo vigila test/informes-personal.mjs.
+   `en`: '*' = toda España, o la lista de territorios (las claves de FISCAL_TERRITORIOS). `op` = solo en una parte (isla, Ceuta o Melilla): sale apagada y la enciende el
+   dueño. Las 2 fiestas LOCALES no están en el BOE: las añade él. En Arán se cambia un festivo por el 17 de junio: también a mano. */
+const FESTIVOS_OFICIALES = (() => {
+  const n = (es, ca, en) => ({es, ca: ca || es, en: en || es});
+  const NOM = {
+    ano: n('Año Nuevo', 'Any Nou', 'New Year\'s Day'), reyes: n('Reyes', 'Reis', 'Epiphany'), jose: n('San José', 'Sant Josep', 'Saint Joseph'),
+    jueves: n('Jueves Santo', 'Dijous Sant', 'Maundy Thursday'), viernes: n('Viernes Santo', 'Divendres Sant', 'Good Friday'), pascua: n('Lunes de Pascua', 'Dilluns de Pasqua', 'Easter Monday'),
+    trabajo: n('Fiesta del Trabajo', 'Festa del Treball', 'Labour Day'), asuncion: n('Asunción', 'Assumpció', 'Assumption Day'), asuncionL: n('Lunes siguiente a la Asunción', 'Dilluns després de l\'Assumpció', 'Monday after Assumption'),
+    espana: n('Fiesta Nacional de España', 'Festa Nacional d\'Espanya', 'National Day of Spain'), santos: n('Todos los Santos', 'Tots Sants', 'All Saints\' Day'), santosL: n('Lunes siguiente a Todos los Santos', 'Dilluns després de Tots Sants', 'Monday after All Saints\' Day'),
+    consti: n('Día de la Constitución', 'Dia de la Constitució', 'Constitution Day'), constiL: n('Lunes siguiente a la Constitución', 'Dilluns després de la Constitució', 'Monday after Constitution Day'),
+    inma: n('Inmaculada Concepción', 'Immaculada Concepció', 'Immaculate Conception'), navidad: n('Navidad', 'Nadal', 'Christmas Day'), esteban: n('San Esteban', 'Sant Esteve', 'Saint Stephen\'s Day'),
+    juan: n('San Juan', 'Sant Joan', 'Saint John'), santiago: n('Santiago Apóstol', 'Sant Jaume', 'Saint James'), corpus: n('Corpus Christi'), fitr: n('Fiesta del Eid Fitr', 'Festa de l\'Eid Fitr', 'Eid al-Fitr'), adha: n('Fiesta del Sacrificio', 'Festa del Sacrifici', 'Eid al-Adha'),
+    and: n('Día de Andalucía'), bal: n('Día de les Illes Balears', 'Dia de les Illes Balears'), balL: n('Lunes siguiente al Día de les Illes Balears', 'Dilluns després del Dia de les Illes Balears'), ara: n('San Jorge, Día de Aragón', 'Sant Jordi, Dia d\'Aragó'), cyl: n('Fiesta de Castilla y León'),
+    mad: n('Fiesta de la Comunidad de Madrid'), gal: n('Día de las Letras Gallegas'), can: n('Día de Canarias'), clm: n('Día de Castilla-La Mancha'), mur: n('Día de la Región de Murcia'), rio: n('Día de La Rioja'), cant: n('Día de las Instituciones de Cantabria'),
+    africa: n('Nuestra Señora de África'), ceuta: n('Día de Ceuta'), ast: n('Día de Asturias'), ext: n('Día de Extremadura'), extA: n('Sustitución del 15 de agosto'), cat: n('Fiesta Nacional de Cataluña', 'Diada Nacional de Catalunya', 'National Day of Catalonia'),
+    aparecida: n('La Bien Aparecida'), eus: n('Aniversario del primer Gobierno Vasco'), val: n('Día de la Comunitat Valenciana', 'Dia de la Comunitat Valenciana'), candelaria: n('Virgen de la Candelaria'), nieves: n('Nuestra Señora de las Nieves'), pino: n('Nuestra Señora del Pino'),
+    volcanes: n('Nuestra Señora de los Volcanes'), pena: n('Nuestra Señora de la Peña'), reyesH: n('Nuestra Señora de los Reyes'), guadalupe: n('Nuestra Señora de Guadalupe')
+  };
+  const f = (fecha, nom, en, op) => ({fecha, n: NOM[nom], en: en === '*' ? '*' : en.split(' '), op: op || ''});
+  const JUEVES = 'andalucia aragon asturias baleares canarias cantabria clm cyl extremadura galicia madrid murcia navarra pais_vasco rioja ceuta_melilla';
+  return {
+    2026: {fuente: 'BOE-A-2025-21667', dias: [
+      f('2026-01-01','ano','*'), f('2026-01-06','reyes','*'), f('2026-02-28','and','andalucia'), f('2026-03-02','balL','baleares'), f('2026-03-19','jose','galicia murcia navarra pais_vasco valencia'),
+      f('2026-03-20','fitr','ceuta_melilla','Melilla'), f('2026-04-02','jueves',JUEVES), f('2026-04-03','viernes','*'), f('2026-04-06','pascua','baleares clm cataluna navarra pais_vasco rioja valencia'),
+      f('2026-04-23','ara','aragon'), f('2026-04-23','cyl','cyl'), f('2026-05-01','trabajo','*'), f('2026-05-02','mad','madrid'), f('2026-05-27','adha','ceuta_melilla'), f('2026-05-30','can','canarias'),
+      f('2026-06-04','corpus','clm'), f('2026-06-09','mur','murcia'), f('2026-06-09','rio','rioja'), f('2026-06-24','juan','cataluna galicia valencia'), f('2026-07-25','santiago','galicia pais_vasco'), f('2026-07-28','cant','cantabria'),
+      f('2026-08-05','africa','ceuta_melilla','Ceuta'), f('2026-08-15','asuncion','*'), f('2026-09-02','ceuta','ceuta_melilla','Ceuta'), f('2026-09-08','ast','asturias'), f('2026-09-08','ext','extremadura'), f('2026-09-11','cat','cataluna'),
+      f('2026-09-15','aparecida','cantabria'), f('2026-10-09','val','valencia'), f('2026-10-12','espana','*'), f('2026-11-02','santosL','andalucia aragon asturias canarias clm cyl extremadura madrid navarra'),
+      f('2026-12-07','constiL','andalucia aragon asturias cantabria cyl extremadura madrid murcia rioja'), f('2026-12-07','constiL','ceuta_melilla','Melilla'), f('2026-12-08','inma','*'), f('2026-12-25','navidad','*'), f('2026-12-26','esteban','baleares cataluna'),
+      f('2026-02-02','candelaria','canarias','Tenerife'), f('2026-08-05','nieves','canarias','La Palma'), f('2026-09-08','pino','canarias','Gran Canaria'), f('2026-09-15','volcanes','canarias','Lanzarote'),
+      f('2026-09-18','pena','canarias','Fuerteventura'), f('2026-09-24','reyesH','canarias','El Hierro'), f('2026-10-05','guadalupe','canarias','La Gomera')
+    ]},
+    2027: {fuente: 'BOE-A-2026-21254', dias: [
+      f('2027-01-01','ano','*'), f('2027-01-06','reyes','*'), f('2027-03-01','and','andalucia'), f('2027-03-01','bal','baleares'), f('2027-03-10','fitr','ceuta_melilla','Melilla'), f('2027-03-19','jose','galicia madrid murcia navarra valencia'),
+      f('2027-03-25','jueves',JUEVES), f('2027-03-26','viernes','*'), f('2027-03-29','pascua','baleares cataluna navarra pais_vasco rioja valencia'), f('2027-04-23','ara','aragon'), f('2027-04-23','cyl','cyl'), f('2027-05-01','trabajo','*'),
+      f('2027-05-17','gal','galicia'), f('2027-05-17','adha','ceuta_melilla'), f('2027-05-27','corpus','clm'), f('2027-05-31','clm','clm'), f('2027-06-09','mur','murcia'), f('2027-06-09','rio','rioja'), f('2027-06-24','juan','cataluna'),
+      f('2027-07-28','cant','cantabria'), f('2027-08-05','africa','ceuta_melilla','Ceuta'), f('2027-08-16','asuncionL','andalucia aragon asturias canarias cyl madrid'), f('2027-09-08','ast','asturias'), f('2027-09-08','ext','extremadura'),
+      f('2027-09-11','cat','cataluna'), f('2027-09-15','aparecida','cantabria'), f('2027-10-07','eus','pais_vasco'), f('2027-10-09','val','valencia'), f('2027-10-11','extA','extremadura'), f('2027-10-12','espana','*'), f('2027-11-01','santos','*'),
+      f('2027-12-06','consti','*'), f('2027-12-08','inma','*'), f('2027-12-25','navidad','*'),
+      f('2027-02-02','candelaria','canarias','Tenerife'), f('2027-08-05','nieves','canarias','La Palma'), f('2027-09-08','pino','canarias','Gran Canaria'), f('2027-09-15','volcanes','canarias','Lanzarote'),
+      f('2027-09-17','pena','canarias','Fuerteventura'), f('2027-09-24','reyesH','canarias','El Hierro'), f('2027-10-04','guadalupe','canarias','La Gomera')
+    ]}
+  };
+})();
+/* Los festivos de un año para ESTE negocio: los oficiales de su comunidad más lo que haya tocado el dueño en DB.business.festivos = {'AAAA-MM-DD': 'nombre' (uno suyo:
+   las fiestas locales) | false (oficial que aquí no se celebra) | true (oficial de una isla o ciudad, encendida)}. → [{fecha, nombre, oficial, op, on}] por fecha. */
+function festivosDelAnio(anio){
+  const t = (typeof territorioFiscal === 'function') ? territorioFiscal() : 'general', mios = (DB.business && DB.business.festivos) || {}, O = FESTIVOS_OFICIALES[anio], out = [];
+  (O ? O.dias : []).filter(d => d.en === '*' || d.en.includes(t)).forEach(d => {
+    const m = mios[d.fecha];
+    out.push({fecha: d.fecha, nombre: gl(d.n), oficial: true, op: d.op, on: d.op ? m === true : m !== false});
+  });
+  Object.keys(mios).filter(k => k.startsWith(anio + '-') && typeof mios[k] === 'string' && mios[k]).forEach(k => out.push({fecha: k, nombre: mios[k], oficial: false, op: '', on: true}));
+  return out.sort((a, b) => a.fecha.localeCompare(b.fecha));
+}
+// {'AAAA-MM-DD': nombre} de los que cuentan, para no recorrer la lista por cada fichaje.
+function festivosMapa(anios){
+  const m = {};
+  [...new Set(anios)].forEach(a => festivosDelAnio(a).forEach(x => { if(x.on && !m[x.fecha]) m[x.fecha] = x.nombre; }));
+  return m;
+}
