@@ -77,7 +77,7 @@ jobs:
           ls -la "$RUNNER_TEMP/copia"
       - name: Guardar la copia cifrada (90 días)
         if: steps.conf.outputs.lista == 'si'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: copia-plataforma-${{ github.run_number }}
           path: |
