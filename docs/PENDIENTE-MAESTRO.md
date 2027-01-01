@@ -12,6 +12,8 @@ Los demás pendientes antiguos siguen en `docs/PENDIENTES.md`, `docs/PENDIENTE.m
 - [ ] **Tú**: escribir en Fichajes → Pluses y festivos lo que paga (lo fija el convenio; preguntar a la gestoría) y las dos fiestas del municipio.
 - [ ] **Juntos**: que una gestoría mire un informe de un mes real y diga si le falta algo.
 
+**AHORA (1/01/2027, noche): las cartas de El Pase por dentro. Empezar por `docs/el-pase/LEEME.md`**, que explica cómo seguir también desde otra cuenta de Claude. Hechas 8 de 16; la siguiente es Calidad: pensarla, proponérsela y esperar lo de ChatGPT y Kosno.
+
 **2. Después, seguir con la interfaz de El Pase** (https://el-pase.pages.dev; con datos de mentira, añadiendo `?ejemplo`)
 
 | Pantalla | Estado |
@@ -22,12 +24,12 @@ Los demás pendientes antiguos siguen en `docs/PENDIENTES.md`, `docs/PENDIENTE.m
 
 **Preguntas que esperan su respuesta**
 - [ ] ¿Cambia algo de la mesa? En el móvil salen antes las negras; se le ofreció poner primero las verdes.
-- [ ] ¿Se empieza por **Concepto**? Si dice que sí: primero la propuesta de lo que lleva dentro, en el chat.
+- [x] Se empezó por Concepto el 1/01; van ocho cartas (`docs/el-pase/LEEME.md`).
 - [ ] Conversación y Actividad: Claude propuso no hacerlas.
 
 **Antes de llenar las cartas:** el método solo puede verse entrando desde la app, porque hoy la dirección la abre cualquiera.
 
-**Dónde está el código de la interfaz:** no está aquí, que es público. La última copia, con sus notas (`CONTRATO.md`) y sus pruebas, está en la página privada «El Pase por dentro» del dueño, fichero `codigo-interfaz-4.json` (versión «Código con el Tablero»). No lleva la letra (`letra.woff2`, está al lado), las dos texturas (las hace `pano.py`) ni `pdf.js` (se baja de npm); `_leeme` lo explica.
+**Dónde está el código de la interfaz:** en claro no está aquí, que es público. Va cifrado en `docs/el-pase/`. Otra copia, con sus notas (`CONTRATO.md`) y sus pruebas, está en la página privada «El Pase por dentro» del dueño, fichero `codigo-interfaz-4.json` (versión «Código con el Tablero»). No lleva la letra (`letra.woff2`, está al lado), las dos texturas (las hace `pano.py`) ni `pdf.js` (se baja de npm); `_leeme` lo explica.
 
 ## ▶ EMPEZAR AQUÍ (26/12/2026). Manda sobre todo lo de abajo
 App publicada con sello **26/12/2026 01:41**. Auditoría terminada: no queda ningún fallo conocido que impida vender. Primeros clientes: enero de 2027.

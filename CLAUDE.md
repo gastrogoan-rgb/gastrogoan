@@ -5,6 +5,8 @@ Se entrega como **dos archivos HTML sueltos** que el cliente abre desde `gastrog
 
 > 📌 **Lo pendiente vive en `docs/PENDIENTE-MAESTRO.md`** (un solo sitio, con quién hace cada cosa). Antes de empezar una sesión, léelo; al terminar, actualízalo. Para vender: `docs/CHECKLIST-LUNES.md`. Para que el dueño entienda y proteja el sistema: `docs/GUIA-PARA-EL-DUENO.md`.
 
+> 🃏 **Las cartas de El Pase (lo que se está haciendo desde el 1/01/2027): `docs/el-pase/LEEME.md`.** Cómo va, cómo se trabaja y cómo abrir el paquete cifrado, también desde otra cuenta de Claude. El paquete se abre en la carpeta temporal, nunca dentro del repositorio.
+
 > 📋 **Plan de trabajo de la app dictado por el dueño el 12/12/2026: `docs/PLAN-DE-TRABAJO-APP.md`** (guardado, sin ejecutar; arranca cuando el dueño lo diga). Trae el prompt de trabajo, la lista por bloques y el filtro de cierre. Normas nuevas que salen de él, ya vigentes:
 > - **El TPV es el módulo que MÁS se usa** y se diseña para un servicio muy ajetreado (pocos toques, lo urgente destaca solo, nada obliga a entrar a mirar). Ante la duda de diseño en el TPV gana la rapidez de servicio.
 > - **Todo lo que se hace o se ve en pantalla debe poder hacerse/verse también por ticket impreso** (pedidos, marchar, agotado, avisos cocina↔sala, anulaciones…).
@@ -1994,6 +1996,6 @@ El Pase (antes Plan 360) tiene interfaz propia, `el-pase.pages.dev`. Orden del d
 - **Un campo que falta es «no se sabe», nunca un 0.** Nada de clientes (ni nombres ni teléfonos); del equipo, solo quién está de vacaciones, nunca una baja.
 - Solo en negocios con El Pase (`paseActivo`), solo lo que cambia, y **en pasos cortos con descanso** (`pasePasos`, dentro de `conVentasEnCache`): con 20.000 ventas, hecho de una vez, paraba la pantalla 1,4 s.
 - Se abre desde Gestión → Plan 360° → «Abrir El Pase»: la llave va detrás de `#`, no llega a ningún servidor, y la interfaz la quita de la dirección. Tras 8 h sin usarla se cierra, como la app.
-- ⚠️ **El código de la interfaz y el método NO van en este repositorio (es público).** Si se activa la puerta por aparato (`accesos/{id}/activo`), hay que darle su llave a la interfaz o dejará de leer.
+- ⚠️ **El código de la interfaz y el método NO van en claro en este repositorio (es público)**: solo cifrados, en `docs/el-pase/`, y la llave la tiene el dueño. Si se activa la puerta por aparato (`accesos/{id}/activo`), hay que darle su llave a la interfaz o dejará de leer.
 - En Firebase, claves `d0`…`d6` y no `0`…`6`: los números los convierte en lista.
 - Pruebas: `test/pase-datos.mjs` (en `todo.sh`) y `VN_TEST=pase-nube.mjs bash test/emulador/run-ventas.sh` (con `PASE_WEB=<carpeta>` prueba también la interfaz).
