@@ -35,7 +35,7 @@ App publicada con sello **26/12/2026 01:41**. Auditoría terminada: no queda nin
   - **Guardado para más adelante en la interfaz de El Pase** (el dueño, 1/01: «todo lo que quede pendiente lo guardas para hacerlo más adelante»):
     - [ ] **Acceso de Marcos (coach)** desde el panel de admin: ver y escribir el plan, las jugadas y las reuniones de cada cliente.
     - [ ] **Borrar sin dejar rastro**: hoy el cliente puede quitar una tarea o un objetivo ya acordado y no queda escrito. Con el acceso de Marcos, lo acordado se archiva en vez de borrarse (de eso depende la garantía).
-    - [ ] Publicar en la app la parte de Mediciones (sello 01/01/2027 02:19) cuando la batería esté en verde.
+    - [x] Parte de la app de Mediciones publicada el 1/01 (sello 01/01/2027 02:19), con la batería en verde.
     - [ ] Verlo con un negocio de verdad y en un iPhone.
     - [ ] Entrar desde otro aparato sin pasar por la app.
     - [ ] Reuniones (con «Lo que decidimos»), Documentos, Conversación y Actividad.
