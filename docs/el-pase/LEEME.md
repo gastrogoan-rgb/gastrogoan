@@ -38,12 +38,13 @@ Comprobar que se abre y que `h/junta.sh` funciona **antes** de subirlo. Si la ll
 - Primero se piensa y se le propone en el chat, corto. Sin su ok no se hace. Con su ok, se hace entero.
 - Él pega lo de ChatGPT y lo de su ficha de Kosno. **Todo tiene que quedar dentro**, sin repetir lo que ya está en otra carta. De Kosno, solo preguntas y etiquetas genéricas; nunca datos de un cliente.
 - Cada carta abre con su objetivo, y cada punto termina en algo que se hace con ese dato (`CLAUDE.md`, normas de las cartas).
+- **Cada punto tiene dos vistas** (2/01/2027): la del negocio, donde «Tú» es siempre el hostelero, que es quien rellena, y la de Marcos, que supervisa y marca lo revisado. Arriba se dice qué hace cada uno; lo que se rellena es siempre la misma caja. Las cartas nuevas nacen así (formato, en el paquete: `h/COMO-SE-AÑADE-UNA-CARTA.md`).
 - Siempre un argumento en contra, y nunca «es mucho tiempo» ni «son muchos puntos».
 - Interfaz potente, no texto: una herramienta viva en cada punto. Se mira en los tres tamaños antes de enseñarla.
 - Ninguna cifra inventada sin decir que es un ejemplo. Nada de emojis, rayas largas ni lemas de tres en tres.
 
 ## Lo que espera respuesta suya
-- [ ] Qué le parece «Medir y corregir».
+- [ ] Qué le parecen las dos vistas (la del negocio y la suya), y si se sigue con Calidad.
 - [ ] Producción: ¿le parece bien Gestión con 12 puntos y Cocina y Sala con 5 cada una?
 - [ ] Al ordenar los cambios, el dinero pesa 40 y lo demás 20. ¿Lo deja así?
 - [ ] Cuando el programa esté entero, meterlo dentro de la app.
