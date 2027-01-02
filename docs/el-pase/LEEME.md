@@ -1,11 +1,11 @@
 # El Pase · cómo seguir desde cualquier cuenta de Claude
 
-Actualizado el **2/01/2027**. Aquí no hay método ni datos de nadie: el repositorio es público. El trabajo entero va cifrado al lado, en `el-pase.cifrado`.
+Actualizado el **2/01/2027** (por la tarde). Aquí no hay método ni datos de nadie: el repositorio es público. El trabajo entero va cifrado al lado, en `el-pase.cifrado`.
 
 ## Para el dueño: qué hacer en la cuenta nueva
 1. En la cuenta nueva, conectar el mismo GitHub de siempre y abrir una sesión con este repositorio.
-2. Adjuntar en el chat **`el-pase-completo.zip`** (el que tienes guardado; no hace falta nada más).
-3. Escribir: «Ve a la rama `claude/beautiful-dijkstra-58bru6`, lee `docs/el-pase/LEEME.md` y seguimos con la carta que toca». **Lo de la rama es importante**: esta guía no está en la rama principal.
+2. Adjuntar en el chat **`el-pase-completo.zip`** (la versión de hoy 2/01/2027 o posterior; el que tenías antes no tiene `CONTINUIDAD.md`).
+3. Pegar el texto de `docs/el-pase/PROMPT-PARA-OTRO-CLAUDE.md` (está en la rama `claude/beautiful-dijkstra-58bru6`, no en la principal). Sus normas y lo hecho están dentro del paquete, en `el-pase/CONTINUIDAD.md`.
 
 Dentro del zip va también la llave. Si no encuentras el zip, sirve `llave-el-pase.txt`, adjuntada como fichero: con ella se abre el `el-pase.cifrado` de aquí. **Sin el zip y sin la llave, lo de dentro no se puede recuperar.** Ninguno de los dos se sube nunca a GitHub.
 
