@@ -27,8 +27,7 @@ Comprobar que se abre y que `h/junta.sh` funciona **antes** de subirlo. Si la ll
 |---|---|
 | Las cartas por dentro, que es lo que se está haciendo | Página privada «El Pase, las ocho primeras cartas», en la cuenta donde se hizo: https://claude.ai/artifact/3hRDEF6rLdYWazU2DapVTx . Otra cuenta no la puede abrir ni cambiar: se crea una nueva, privada, con el paquete |
 | Negocios guardados dentro de esa página | En la base de datos de la propia página. **No van en el paquete.** Si se ha guardado alguno de verdad, sacarlo desde la página antes de dejar la cuenta |
-| **El programa entero** (interfaz y cartas juntas) | En Cloudflare, con llave, solo para el dueño. El enlace lo tiene él; cómo se sube, en `LEEME-PRIMERO.md` del paquete |
-| La interfaz que tendrá el cliente | https://el-pase.pages.dev (con `?ejemplo`, datos inventados). Se abre sin llave: nada del método dentro. Su código va en el paquete, en `pase2/` |
+| **El programa entero** (interfaz y cartas juntas) | https://el-pase.pages.dev (con `?ejemplo`, datos inventados). Abierto y sin llave por decisión del dueño (2/01/2027). Cómo se sube, en `LEEME-PRIMERO.md` del paquete |
 | Lo que la app le pasa a El Pase | `js/pase-datos.js` y el apartado «El Pase ↔ la app» de `CLAUDE.md` |
 
 ## Cómo va
@@ -47,5 +46,5 @@ Comprobar que se abre y que `h/junta.sh` funciona **antes** de subirlo. Si la ll
 - [ ] Qué le parece «Medir y corregir».
 - [ ] Producción: ¿le parece bien Gestión con 12 puntos y Cocina y Sala con 5 cada una?
 - [ ] Al ordenar los cambios, el dinero pesa 40 y lo demás 20. ¿Lo deja así?
-- [ ] La puerta de el-pase.pages.dev: hasta que solo se abra desde la app, las cartas no pueden ir ahí.
+- [ ] Cuando el programa esté entero, meterlo dentro de la app.
 - [ ] Si el diseño del libro de marca entra en los 950 €.
