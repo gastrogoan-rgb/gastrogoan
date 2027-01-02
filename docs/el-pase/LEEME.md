@@ -1,6 +1,6 @@
 # El Pase · cómo seguir desde cualquier cuenta de Claude
 
-Actualizado el **1/01/2027**. Aquí no hay método ni datos de nadie: el repositorio es público. El trabajo entero va cifrado al lado, en `el-pase.cifrado`.
+Actualizado el **2/01/2027**. Aquí no hay método ni datos de nadie: el repositorio es público. El trabajo entero va cifrado al lado, en `el-pase.cifrado`.
 
 ## Para el dueño: qué hacer en la cuenta nueva
 1. En la cuenta nueva, conectar el mismo GitHub de siempre y abrir una sesión con este repositorio.
@@ -27,6 +27,7 @@ Comprobar que se abre y que `h/junta.sh` funciona **antes** de subirlo. Si la ll
 |---|---|
 | Las cartas por dentro, que es lo que se está haciendo | Página privada «El Pase, las ocho primeras cartas», en la cuenta donde se hizo: https://claude.ai/artifact/3hRDEF6rLdYWazU2DapVTx . Otra cuenta no la puede abrir ni cambiar: se crea una nueva, privada, con el paquete |
 | Negocios guardados dentro de esa página | En la base de datos de la propia página. **No van en el paquete.** Si se ha guardado alguno de verdad, sacarlo desde la página antes de dejar la cuenta |
+| **El programa entero** (interfaz y cartas juntas) | En Cloudflare, con llave, solo para el dueño. El enlace lo tiene él; cómo se sube, en `LEEME-PRIMERO.md` del paquete |
 | La interfaz que tendrá el cliente | https://el-pase.pages.dev (con `?ejemplo`, datos inventados). Se abre sin llave: nada del método dentro. Su código va en el paquete, en `pase2/` |
 | Lo que la app le pasa a El Pase | `js/pase-datos.js` y el apartado «El Pase ↔ la app» de `CLAUDE.md` |
 
